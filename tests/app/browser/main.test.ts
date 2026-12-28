@@ -60,6 +60,7 @@ describe('application browser entry', () => {
 				'veneer-styles',
 				'veneer-themes',
 				'veneer-onehalf',
+				'veneer-highcontrast',
 			])
 			await enterPage('Launch')
 			await page.getByRole('button', { name: 'Next', exact: true }).click()

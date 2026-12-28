@@ -32,6 +32,7 @@ import {
 	createVeneerFollowPlugin,
 	createVeneerFullscreenPlugin,
 	createVeneerIntakePlugin,
+	createVeneerIntervalPlugin,
 	createVeneerMenuPlugin,
 	createVeneerOverflowPlugin,
 	createVeneerEditorPlugin,
@@ -168,6 +169,7 @@ const SCRIPT_PLUGINS = [
 	createVeneerTreePlugin(),
 	createVeneerSplitterPlugin(),
 	createVeneerIntakePlugin(),
+	createVeneerIntervalPlugin(),
 	createVeneerAttachPlugin(),
 	createVeneerConfirmPlugin(),
 	createVeneerResizerPlugin(),
@@ -1069,7 +1071,7 @@ describe('Playground', () => {
 				...new Set(
 					[
 						...SCRIPT_PLUGINS.map(({ name }) => name).filter((name) => name !== 'remote'),
-						...['form', 'interval', 'mode', 'sticky', 'table'],
+						...['form', 'mode', 'sticky', 'table'],
 					].map((name) => nameFactory(name)),
 				),
 			].toSorted(),
@@ -1530,7 +1532,7 @@ describe('Playground', () => {
 				field.value = 'North'
 				field.dispatchEvent(new InputEvent('input', { bubbles: true }))
 			},
-			reads: (root: Document) => root.querySelectorAll('tbody tr').length,
+			reads: (root: Document) => root.querySelectorAll('tbody tr:not([hidden])').length,
 			rest: 3,
 			answer: 1,
 		},

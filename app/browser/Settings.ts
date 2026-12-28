@@ -23,9 +23,9 @@ import { Preferences } from './Preferences.js'
  * One card holds the slot for the summary and the alerts, the fields, and the footer with the
  * actions and the status. Each field reserves its feedback line, and the summary waits for a refused
  * Save, so leaving a field moves nothing. Discard, Reload while the draft holds unsaved changes, and
- * the recovery Reset each confirm with a second press, and take the danger fill and keep their word
- * while armed. The status states what the second press loses, from the same render that writes every
- * other status, so no later render overwrites it. A Reload replaces the draft with what the device
+ * the recovery Reset each confirm with a second press, keep their word, take the danger fill, and
+ * write what the second press loses into the status output while armed. A Reload replaces the draft
+ * with what the device
  * holds, so the fields are `inert` while it reads. A Retry and a recovery keep the draft, and a save
  * takes a copy of it, so the fields take input through each. The switch over a channel's column
  * answers for each message under it and reads the draft back, so it is mixed while they differ.
@@ -105,25 +105,21 @@ export class Settings {
 		this.#summary = summary
 		this.#strip = strip
 		this.#spinner = spinner
-		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence and the
-		// armed button takes the danger fill. Each keeps its resting word, because a wider label moves
-		// its neighbor from under a press.
+		// Each armed button keeps its resting word, because a wider label moves its neighbor from under
+		// a press, and writes what its second press loses into the status output.
 		this.#discard = createVeneerConfirm(discard, {
-			kept: true,
-			on: { arm: () => this.#render(), disarm: () => this.#render() },
+			describe: () => 'Press Discard again to drop your changes.',
 		})
 		this.#reloads = Array.from(
 			content.querySelectorAll<HTMLButtonElement>('button[data-settings-reload]'),
 			(button) =>
 				createVeneerConfirm(button, {
-					kept: true,
 					when: () => this.#document?.dirty === true,
-					on: { arm: () => this.#render(), disarm: () => this.#render() },
+					describe: () => 'Press Reload again to replace your draft.',
 				}),
 		)
 		this.#reset = createVeneerConfirm(recover, {
-			kept: true,
-			on: { arm: () => this.#render(), disarm: () => this.#render() },
+			describe: () => 'Press Reset again to remove the unreadable preferences.',
 		})
 		this.#preferences = new Preferences(options.database)
 		fields.addEventListener(
@@ -434,17 +430,10 @@ export class Settings {
 		this.#place(held)
 	}
 
-	// Reads the status sentence and its tone. An armed Discard, Reload, or Reset names what its second
-	// press would lose ahead of every other sentence. A failed, conflicting, or unavailable state names its
+	// Reads the status sentence and its tone. A failed, conflicting, or unavailable state names its
 	// sentence in the slot's alert, so the status carries the draft's own condition there.
 	#describe(): SettingsNotice {
 		const dirty = this.#document?.dirty === true
-		if (this.#discard.armed)
-			return { text: 'Press Discard again to drop your changes.', tone: 'danger' }
-		if (this.#reloads.some((confirm) => confirm.armed))
-			return { text: 'Press Reload again to replace your draft.', tone: 'danger' }
-		if (this.#reset.armed)
-			return { text: 'Press Reset again to remove the unreadable preferences.', tone: 'danger' }
 		if (this.#state === 'initial')
 			return {
 				text: this.#document === undefined ? 'Loading preferences…' : 'Checking device storage…',

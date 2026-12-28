@@ -237,15 +237,19 @@ export function bindRates(
 ## Offer a theme choice
 
 ```ts
-export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
+import { createBootstrapButton } from '@orkestrel/veneer/browser'
+
+export function choosePack(
+	buttons: Iterable<HTMLButtonElement>,
+	pack: string | undefined,
+): boolean {
 	const root = document.documentElement
-	if (on) root.setAttribute('data-vn-theme', 'onehalf')
-	else root.removeAttribute('data-vn-theme')
-	button.classList.toggle('active', on)
-	button.setAttribute('aria-pressed', String(on))
+	if (pack === undefined) root.removeAttribute('data-vn-theme')
+	else root.setAttribute('data-vn-theme', pack)
+	for (const button of buttons) createBootstrapButton(button).toggle(button.value === pack)
 	try {
-		if (on) localStorage.setItem('pack', 'onehalf')
-		else localStorage.removeItem('pack')
+		if (pack === undefined) localStorage.removeItem('pack')
+		else localStorage.setItem('pack', pack)
 		return true
 	} catch {
 		return false
@@ -254,8 +258,12 @@ export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 ```
 
 - Offer the pack in a `btn-group` of its own, named `Theme`: `paint.md` § Pick a pack and a mode. Offer the mode by `engines-platform.md` § VeneerMode.
+- Write one `button` for each pack that the page offers, with the pack as its `value` and `aria-pressed="false"`. Refuse `data-bs-toggle="button"` on it.
+- In the `click` of a button, call `choosePack(buttons, button.value)`. Where `data-vn-theme` of `html` equals that `value`, call `choosePack(buttons, undefined)`.
+- Refuse a write of `active` or `aria-pressed` of your own on these buttons: `toggle(on)` writes both.
 - Store the pack and the mode under two keys, and remove the key of the pack with its attribute.
 - Read each key in its own `try`, and set the pack in the script that starts the mode, before the page draws. Take a stored value only where it equals one that you offer.
+- After the buttons stand, call `choosePack(buttons, pack)` one time with the pack in force.
 - Where the browser refuses to store the choice, keep it on the page and say `This browser could not remember the choice.`
 - Under `sm`, show each mode as an icon alone.
 

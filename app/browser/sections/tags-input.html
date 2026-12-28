@@ -74,7 +74,16 @@
 						buttons.
 					</p>
 					<div class="d-flex flex-wrap align-items-center gap-2">
-						<button class="btn btn-body" type="reset" data-vn-confirm data-tags-reset>Reset</button>
+						<button
+							id="tags-recipients-reset"
+							class="btn btn-body"
+							type="reset"
+							data-vn-confirm
+							data-vn-confirm-kept
+							data-tags-reset
+						>
+							Reset
+						</button>
 						<div
 							class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
 							data-vn-tone="secondary"
@@ -82,6 +91,7 @@
 							<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
 							<output
 								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								for="tags-recipients-reset"
 								aria-live="polite"
 								aria-atomic="true"
 								aria-label="Recipients status"

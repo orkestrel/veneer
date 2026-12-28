@@ -1289,7 +1289,7 @@ describe('distribution', () => {
 			expect(compiled).not.toContain(':root')
 			expect(compiled).not.toContain('--vn-drag-color')
 		})
-		it('compiles the High Contrast Sass export through a package importer with no color rule [requires the registry]', (context) => {
+		it('compiles the High contrast Sass export through a package importer with no color rule [requires the registry]', (context) => {
 			const stage = requireConsumer(STAGE, context)
 			const compiled = compileString("@use 'pkg:@orkestrel/veneer/highcontrast/scss';", {
 				importers: [new NodePackageImporter(stage.consumer)],

@@ -85,8 +85,6 @@ export class Dispatch {
 	#origin: HTMLElement | undefined
 	#fromNeeds = false
 	#receipt: HTMLElement | undefined
-	// The last state an armed Resolve covers, which returns when it disarms.
-	#rest: readonly [text: string, tone: SpecimenTone] = ['', 'secondary']
 
 	/**
 	 * Mounts the Dispatch behavior on the page stage before shared engine discovery.
@@ -594,31 +592,22 @@ export class Dispatch {
 		const resolve = item.querySelector('button[data-dispatch-resolve]')
 		this.#stage.querySelector('[data-dispatch-exceptions]')?.append(item)
 		if (!(resolve instanceof HTMLButtonElement)) return
+		resolve.id = `dispatch-resolve-${exception.id}`
 		resolve.value = exception.id
 		this.#confirms.set(
 			resolve,
 			createVeneerConfirm(resolve, {
-				kept: true,
-				on: {
-					arm: () => {
-						writeState(this.#strip, 'Press Resolve again. It cannot be reopened.', 'warning')
-					},
-					disarm: () => {
-						this.#disarm()
-					},
-				},
+				describe: () => 'Press Resolve again. It cannot be reopened.',
 			}),
 		)
 	}
 
-	// Arming a second Resolve disarms the first, so the strip keeps the warning while one stays armed.
-	#disarm(): void {
-		if (
-			this.#stage.querySelector(
-				'[data-dispatch-resolve][data-vn-armed], [data-dispatch-need-resolve][data-vn-armed]',
-			) === null
-		)
-			writeState(this.#strip, ...this.#rest)
+	#link(): void {
+		const output = this.#strip.querySelector('output')
+		if (output !== null)
+			output.htmlFor.value = [...this.#confirms.keys(), ...this.#needConfirms.keys()]
+				.map((button) => button.id)
+				.join(' ')
 	}
 
 	#needs(): void {
@@ -669,24 +658,19 @@ export class Dispatch {
 			if (button === null) continue
 			button.value = row.value
 			if (row.kind === 'resolve') {
+				button.id = `dispatch-need-resolve-${row.value}`
 				button.setAttribute('data-dispatch-need-resolve', '')
 				button.setAttribute('data-vn-confirm', '')
+				button.setAttribute('data-vn-confirm-kept', '')
 				this.#needConfirms.set(
 					button,
 					createVeneerConfirm(button, {
-						kept: true,
-						on: {
-							arm: () => {
-								writeState(this.#strip, 'Press Resolve again. It cannot be reopened.', 'warning')
-							},
-							disarm: () => {
-								this.#disarm()
-							},
-						},
+						describe: () => 'Press Resolve again. It cannot be reopened.',
 					}),
 				)
 			} else button.setAttribute('data-dispatch-need-deliver', '')
 		}
+		this.#link()
 		list.hidden = items.length === 0
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-needs-empty]')
 		if (empty !== null) empty.hidden = items.length !== 0
@@ -799,8 +783,7 @@ export class Dispatch {
 		if (clear !== null) clear.disabled = table.filter.filters().length === 0
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-empty]')
 		if (empty !== null) empty.hidden = table.count !== 0
-		const checkbox = this.#stage.querySelector<HTMLInputElement>('[data-table-page]')
-		if (checkbox !== null) checkbox.disabled = table.view.length === 0
+
 		const views = [...this.#stage.querySelectorAll<HTMLElement>('[data-dispatch-view]')]
 		for (const button of views) {
 			const current = button.dataset.dispatchView === this.#view
@@ -837,7 +820,6 @@ export class Dispatch {
 	}
 
 	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
-		this.#rest = [message, tone]
 		writeState(this.#strip, message, tone)
 	}
 }

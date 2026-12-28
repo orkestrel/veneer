@@ -24,6 +24,7 @@ import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import themes from '../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../dist/src/onehalf/index.css?raw'
+import highcontrast from '../../dist/src/highcontrast/index.css?raw'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
@@ -54,7 +55,9 @@ import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import {
 	DIALOG_STATUS,
 	EXAMPLE_SECTIONS,
+	PACK_DEFAULT,
 	PACK_STORAGE,
+	PACKS,
 	PAGE_SECTIONS,
 	TITLE,
 	THEME_STORAGE,
@@ -71,6 +74,7 @@ export class Showcase {
 	readonly #styles: HTMLStyleElement
 	readonly #themes: HTMLStyleElement
 	readonly #onehalf: HTMLStyleElement
+	readonly #highcontrast: HTMLStyleElement
 	readonly #options: ShowcaseOptions
 	#pages: ReadonlyMap<string, PageInterface> = new Map()
 	#banner: HTMLElement | undefined
@@ -119,6 +123,9 @@ export class Showcase {
 		this.#onehalf = document.createElement('style')
 		this.#onehalf.id = 'veneer-onehalf'
 		this.#onehalf.textContent = onehalf
+		this.#highcontrast = document.createElement('style')
+		this.#highcontrast.id = 'veneer-highcontrast'
+		this.#highcontrast.textContent = highcontrast
 	}
 
 	/** Settles when the current device preferences have loaded or reported their load error. */
@@ -130,7 +137,8 @@ export class Showcase {
 	 * Mounts the page under its remembered color mode and theme pack, restarting a mounted page.
 	 *
 	 * @remarks
-	 * Appends the Bootstrap sheet, the styles sheet, the themes sheet, and the One Half sheet to the head, sets the
+	 * Appends the Bootstrap sheet, the styles sheet, the themes sheet, the One Half sheet, and the
+	 * High contrast sheet to the head, sets the
 	 * document title and the root theme pack, gives the body `bg-page` and `form-touch`, appends the page to the
 	 * body, and listens to the header's buttons, to clicks and submissions in the main region, and to
 	 * the example dialog's open and close events. Copier owns its authored result outputs.
@@ -169,7 +177,13 @@ export class Showcase {
 		hold.classes.acquire(document.body, CLASS_NAMES.veneer.components.form.touch)
 		this.#hold = hold
 		if (document.documentElement.id === '') document.documentElement.id = 'veneer-root'
-		document.head.append(this.#bootstrap, this.#styles, this.#themes, this.#onehalf)
+		document.head.append(
+			this.#bootstrap,
+			this.#styles,
+			this.#themes,
+			this.#onehalf,
+			this.#highcontrast,
+		)
 		document.title = TITLE
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
 		const stored = this.#recall(THEME_STORAGE)
@@ -355,6 +369,7 @@ export class Showcase {
 		this.#styles.remove()
 		this.#themes.remove()
 		this.#onehalf.remove()
+		this.#highcontrast.remove()
 		const document = this.#document
 		document.title = this.#title
 		this.#hold?.release()
@@ -829,22 +844,25 @@ export class Showcase {
 				event.type === BOOTSTRAP_MODAL_EVENTS.shown ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// The pack button toggles data-vn-theme and keeps the mode; Color mode buttons route through --mode.
+	// A Theme menu item writes data-vn-theme and keeps the mode; Color mode buttons route through --mode.
 	#select(target: EventTarget | null): void {
 		const banner = this.#banner
 		if (banner === undefined || !(target instanceof Element) || !banner.contains(target)) return
-		const button = target.closest('button')
+		const button = target.closest<HTMLButtonElement>(
+			`.${CLASS_NAMES.bootstrap.components.dropdown.menu.base} button.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`,
+		)
 		if (button === null) return
 		const pressed = resolvePack(button.value)
-		if (pressed === undefined) return
+		const applied = resolvePack(
+			this.#document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme),
+		)
+		if (pressed === applied) return
 		const realm = this.#document.defaultView
-		const applied = this.#document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme)
-		const pack = resolvePack(applied) === pressed ? undefined : pressed
 		const remembered = this.#remember(() => {
-			if (pack === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
-			else realm?.localStorage.setItem(PACK_STORAGE, pack)
+			if (pressed === undefined) realm?.localStorage.removeItem(PACK_STORAGE)
+			else realm?.localStorage.setItem(PACK_STORAGE, pressed)
 		})
-		this.#write(pack)
+		this.#write(pressed)
 		this.#paint(remembered)
 	}
 
@@ -897,8 +915,8 @@ export class Showcase {
 		else root.setAttribute(ATTRIBUTE_NAMES.veneer.theme, pack)
 	}
 
-	// Updates outline variants for the mode and pressed state for the pack toggle; VeneerMode owns
-	// pressed state for the Color mode buttons.
+	// Updates outline variants for the mode and the Theme menu's label and pressed item; VeneerMode
+	// owns pressed state for the Color mode buttons.
 	#paint(remembered: boolean): void {
 		const banner = this.#banner
 		const engine = this.#mode
@@ -907,13 +925,29 @@ export class Showcase {
 		const pack = resolvePack(
 			this.#document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme),
 		)
-		for (const button of banner.querySelectorAll<HTMLButtonElement>('button[value]')) {
+		for (const button of banner.querySelectorAll<HTMLButtonElement>(
+			'[role="group"][aria-label="Color mode"] button[value]',
+		)) {
 			button.classList.toggle('btn-outline-dark', mode === 'light')
 			button.classList.toggle('btn-outline-light', mode === 'dark')
-			if (resolvePack(button.value) === undefined) continue
-			const pressed = button.value === pack
-			button.classList.toggle('active', pressed)
-			button.setAttribute('aria-pressed', String(pressed))
+		}
+		const applied = PACKS.find((choice) => choice.value === pack) ?? PACK_DEFAULT
+		const toggle = banner.querySelector<HTMLButtonElement>(
+			`button.${CLASS_NAMES.bootstrap.components.dropdown.toggle.base}`,
+		)
+		if (toggle !== null) {
+			const name = `Theme: ${applied.label}`
+			toggle.setAttribute('aria-label', name)
+			toggle.title = name
+			const word = toggle.querySelector('span')
+			if (word !== null) word.textContent = applied.label
+		}
+		for (const item of banner.querySelectorAll<HTMLButtonElement>(
+			`.${CLASS_NAMES.bootstrap.components.dropdown.menu.base} button.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`,
+		)) {
+			const pressed = item.value === (pack ?? '')
+			item.classList.toggle('active', pressed)
+			item.setAttribute('aria-pressed', String(pressed))
 		}
 		const status = banner.querySelector('[role="status"]')
 		if (status !== null)

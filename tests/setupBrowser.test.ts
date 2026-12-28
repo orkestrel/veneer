@@ -17,6 +17,7 @@ import { readDepartures } from './setup.js'
 import veneerGuide from '../guides/veneer.md?raw'
 import type { CapturePlacement, CaptureSourceOptions } from './setupBrowser.js'
 import derived from './fixtures/styles/onehalf.json'
+import highcontrastDerived from './fixtures/styles/highcontrast.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
 import onehalf from '../dist/src/onehalf/index.css?raw'
@@ -1218,6 +1219,7 @@ describe('browser setup', () => {
 				'dist/src/styles/index.css',
 				'dist/src/styles/themes/index.css',
 				'dist/src/onehalf/index.css',
+				'dist/src/highcontrast/index.css',
 				'app/core/**',
 				'app/browser/constants.ts',
 				'app/browser/errors.ts',
@@ -2679,7 +2681,7 @@ describe('browser setup', () => {
 	})
 
 	describe('pack readings', () => {
-		it('applies and reads One Half through its Theme button and paints the declared body in each mode', async () => {
+		it('applies and reads each theme pack through the Theme menu and paints the declared body in each mode', async () => {
 			try {
 				expect(PACK_LABEL).toBe('One Half')
 				expect(PACK_BACKGROUNDS).toStrictEqual({
@@ -2699,15 +2701,31 @@ describe('browser setup', () => {
 				).toBe(false)
 				await applyPack(true)
 				expect(readPack()).toBe('onehalf')
-				expect(readPressed(PACK_LABEL)).toBe(true)
 				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('onehalf')
 				expect(
 					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.light),
 				).toBe(true)
-				// A request that matches the pressed state presses nothing.
-				await applyPack(true)
+				// A request that matches the applied theme opens nothing.
+				await applyPack('onehalf')
 				expect(readPack()).toBe('onehalf')
+				await applyPack('highcontrast')
+				expect(readPack()).toBe('highcontrast')
+				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('highcontrast')
+				expect(
+					matchesColor(
+						readStyle(document.body, 'background-color'),
+						highcontrastDerived.light['--vn-page-bg'],
+					),
+				).toBe(true)
 				await applyTheme('dark')
+				expect(readPack()).toBe('highcontrast')
+				expect(
+					matchesColor(
+						readStyle(document.body, 'background-color'),
+						highcontrastDerived.dark['--vn-page-bg'],
+					),
+				).toBe(true)
+				await applyPack('onehalf')
 				expect(readPack()).toBe('onehalf')
 				expect(
 					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.dark),
@@ -2718,7 +2736,7 @@ describe('browser setup', () => {
 				expect(
 					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.dark),
 				).toBe(true)
-				await applyPack(false)
+				await applyPack(undefined)
 				expect(readPack()).toBeUndefined()
 			} finally {
 				localStorage.removeItem('veneer.workbench.pack')
@@ -2727,14 +2745,10 @@ describe('browser setup', () => {
 			}
 		})
 
-		it('refuses to read or apply a pack on a page that renders no Theme button', async () => {
+		it('refuses to read or apply a pack on a page that renders no Theme menu', async () => {
 			try {
-				expect(() => readPack()).toThrow(
-					'No interactive element has the accessible name "One Half"',
-				)
-				await expect(applyPack(true)).rejects.toThrow(
-					'No interactive element has the accessible name "One Half"',
-				)
+				expect(() => readPack()).toThrow('No interactive element opens the Theme menu')
+				await expect(applyPack(true)).rejects.toThrow('No interactive element opens the Theme menu')
 			} finally {
 				await parkPointer()
 			}
@@ -6176,7 +6190,7 @@ describe('browser setup', () => {
 	})
 
 	describe('shell instruments', () => {
-		it('reads the three Veneer sheets the head holds in order and a planted named sheet beside them', async () => {
+		it('reads the Veneer sheets the head holds in order and a planted named sheet beside them', async () => {
 			// Control: the runner's own head sheets carry no id, so an unmounted page reads none.
 			expect(document.head.querySelector('style:not([id])')).not.toBeNull()
 			expect(readShellSheets()).toStrictEqual([])
@@ -6188,6 +6202,7 @@ describe('browser setup', () => {
 				'veneer-styles',
 				'veneer-themes',
 				'veneer-onehalf',
+				'veneer-highcontrast',
 			])
 			// Control: a named sheet in the head joins the reading where it sits; one in the body does not.
 			const planted = document.createElement('style')
@@ -6202,6 +6217,7 @@ describe('browser setup', () => {
 					'veneer-styles',
 					'veneer-themes',
 					'veneer-onehalf',
+					'veneer-highcontrast',
 					'workbench-app',
 				])
 			} finally {
@@ -7116,8 +7132,10 @@ describe('browser setup', () => {
 				'<button type="button" aria-label="Forgot password">Forgot?</button>',
 				'<button type="button" aria-busy="false"><span class="tab-content level"><span class="tab-pane">Save this draft</span><span class="tab-pane active">Saving</span></span></button>',
 				'<button type="button" aria-busy="true"><span class="tab-content level"><span class="tab-pane active">Save</span><span class="tab-pane">Saving this draft</span></span></button>',
+				'<div class="dropdown"><button type="button" class="dropdown-toggle" aria-label="Theme: Wrong" title="Theme: Wrong"><svg class="bi bi-palette"></svg><span class="d-none d-sm-inline">Default</span></button><div class="dropdown-menu"><button type="button" class="dropdown-item" aria-pressed="true">Default</button></div></div>',
 				'</section>',
 				'<section id="allowed">',
+				'<div class="dropdown"><button type="button" class="dropdown-toggle" aria-label="Theme: High contrast" title="Theme: High contrast"><svg class="bi bi-palette"></svg><span class="d-none d-sm-inline">High contrast</span></button><div class="dropdown-menu"><button type="button" class="dropdown-item" aria-pressed="true">High contrast</button></div></div>',
 				'<ul><li>Review orders<button type="button" aria-label="Move Review orders up"',
 				' title="Move Review orders up"><svg class="bi bi-arrow-up"></svg></button>',
 				'<button type="button" draggable="true" aria-label="Move Review orders" title="Move Review orders">',
@@ -7161,6 +7179,7 @@ describe('browser setup', () => {
 				'planted: Forgot?',
 				'planted: Save this draft',
 				'planted: Saving this draft',
+				'planted: Default',
 			])
 		} finally {
 			host.remove()

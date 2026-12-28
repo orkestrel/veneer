@@ -73,9 +73,11 @@
 								to use the saved preferences.</span
 							>
 							<button
+								id="settings-conflict-reload"
 								type="button"
 								class="btn btn-sm btn-body"
 								data-vn-confirm
+								data-vn-confirm-kept
 								data-settings-reload
 							>
 								Reload
@@ -99,9 +101,11 @@
 								this device so you can start again.</span
 							>
 							<button
+								id="settings-recover"
 								type="button"
 								class="btn btn-sm btn-body"
 								data-vn-confirm
+								data-vn-confirm-kept
 								data-settings-recover
 							>
 								Reset
@@ -507,10 +511,25 @@
 					></span
 					>Save
 				</button>
-				<button type="reset" class="btn btn-body" data-vn-confirm data-settings-discard>
+				<button
+					id="settings-discard"
+					type="reset"
+					class="btn btn-body"
+					data-vn-confirm
+					data-vn-confirm-kept
+					data-settings-discard
+				>
 					Discard
 				</button>
-				<button type="button" class="btn btn-body" data-vn-confirm data-settings-reload hidden>
+				<button
+					id="settings-reload"
+					type="button"
+					class="btn btn-body"
+					data-vn-confirm
+					data-vn-confirm-kept
+					data-settings-reload
+					hidden
+				>
 					Reload
 				</button>
 				<button type="button" class="btn btn-body" data-settings-cancel hidden>Cancel</button>
@@ -521,15 +540,16 @@
 				data-settings-strip
 			>
 				<span class="status-dot" aria-hidden="true"></span>
-				<p
-					class="min-lh-1 min-w-0 mb-0"
+				<output
+					class="min-lh-1 min-w-0"
+					for="settings-discard settings-reload settings-conflict-reload settings-recover"
 					role="status"
 					aria-live="polite"
 					aria-atomic="true"
 					data-settings-status
 				>
 					Loading preferences…
-				</p>
+				</output>
 			</div>
 		</div>
 	</form>

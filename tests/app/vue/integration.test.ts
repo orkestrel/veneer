@@ -31,7 +31,7 @@ const REQUEST = inject('request')
 const RECORD = inject('record')
 const MODE = VARIANT.startsWith('dark') ? 'dark' : 'light'
 const WAIT = Object.freeze({ budget: 5000 })
-const NAMES = 'tbody tr [data-table-column="name"]'
+const NAMES = 'tbody tr:not([hidden]) [data-table-column="name"]'
 const MEMBERS = Object.freeze(['members', 'members-menu', 'members-dialog', 'members-receipt'])
 const COMPOSE = Object.freeze(['compose-list', 'compose-note', 'compose-more'])
 const BOARD = Object.freeze(['board', 'board-order', 'board-rules'])

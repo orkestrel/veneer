@@ -528,11 +528,24 @@
 					data-accounts-warning
 				>
 					<span class="status-dot" aria-hidden="true"></span>
-					<output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Editor status"
+					<output
+						class="min-lh-1 min-w-0"
+						for="accounts-cancel"
+						aria-live="polite"
+						aria-label="Editor status"
 						>Changes last for this page session.</output
 					>
 				</div>
-				<button class="btn btn-body" type="button" data-vn-confirm data-accounts-cancel>
+				<button
+					id="accounts-cancel"
+					class="btn btn-body"
+					type="button"
+					data-bs-dismiss="modal"
+					data-vn-confirm
+					data-vn-confirm-kept
+					data-vn-confirm-guarded
+					data-accounts-cancel
+				>
 					Cancel</button
 				><button class="btn btn-primary" type="submit">Save</button>
 			</div>

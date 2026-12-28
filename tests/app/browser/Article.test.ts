@@ -254,7 +254,7 @@ describe('Article', () => {
 		expect(byline.querySelector('.avatar')?.textContent?.trim()).toBe('MH')
 		expect(readText(requireValue(byline.querySelector('.avatar')))).toBe('')
 		const lines = [...byline.querySelectorAll(':scope > div > div')]
-		expect(lines.map(readText)).toStrictEqual([
+		expect(lines.map((element) => readText(element))).toStrictEqual([
 			'Mira Haddad, operations editor',
 			expect.stringMatching(/^Published .+, 7 min read$/u),
 		])

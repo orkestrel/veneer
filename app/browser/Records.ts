@@ -36,10 +36,6 @@ export class Records {
 	readonly #confirm: VeneerConfirmInterface
 	readonly #lifetime = new AbortController()
 	#undo: readonly GridRow[] | undefined
-	// Whether the state line shows the warning of an armed Reset in the place of the last result.
-	#warned = false
-	// The last result, which returns when Reset disarms.
-	#result: readonly [string, SpecimenTone] = ['Ready. Check records to review them.', 'secondary']
 
 	/** Mounts the resettable records example.
 	 * @param host - Example region with its title and lead already mounted.
@@ -101,17 +97,8 @@ export class Records {
 		})
 		this.#resizer = createVeneerResizer(table)
 		this.#confirm = createVeneerConfirm(reset, {
-			kept: true,
 			when: () => this.#changed(),
-			on: {
-				arm: () => {
-					this.#warned = true
-					writeState(this.#state, 'Press Reset again to drop your reviews.', 'warning')
-				},
-				disarm: () => {
-					if (this.#warned) this.#announce(...this.#result)
-				},
-			},
+			describe: () => 'Press Reset again to drop your reviews.',
 		})
 		host.addEventListener(
 			'input',
@@ -246,8 +233,7 @@ export class Records {
 		const hint = this.#host.querySelector<HTMLElement>('#records-table-help')
 		if (hint !== null) hint.hidden = none
 		this.#wipe.classList.toggle('invisible', this.#search.value === '')
-		const checkbox = this.#host.querySelector<HTMLInputElement>('[data-table-page]')
-		if (checkbox !== null) checkbox.disabled = table.view.length === 0
+
 		// Focus leaves a control that went inactive for the one that answers it, or the search field.
 		if (held instanceof HTMLButtonElement && held.disabled && (held === review || held === undo)) {
 			const partner = held === review ? undo : review
@@ -269,8 +255,6 @@ export class Records {
 	}
 
 	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
-		this.#warned = false
-		this.#result = [message, tone]
 		writeState(this.#state, message, tone)
 	}
 }

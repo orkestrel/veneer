@@ -94,7 +94,9 @@ describe('Access looks', () => {
 			const form = requireValue(card.querySelector<HTMLFormElement>(`form[${name}]`))
 			const footer = requireValue(form.lastElementChild)
 			expect(footer.classList.contains('card-footer')).toBe(true)
-			expect(Array.from(footer.querySelectorAll('button'), readText)).toStrictEqual(actions)
+			expect(
+				Array.from(footer.querySelectorAll('button'), (element) => readText(element)),
+			).toStrictEqual(actions)
 		}
 		const wizard = requireValue(
 			card.querySelector<HTMLFormElement>('form[data-sign-in-view="steps"][data-vn-wizard]'),
@@ -106,7 +108,7 @@ describe('Access looks', () => {
 			steps.map((step) => {
 				const footer = requireValue(step.lastElementChild)
 				expect(footer.classList.contains('card-footer')).toBe(true)
-				return Array.from(footer.querySelectorAll('button'), readText)
+				return Array.from(footer.querySelectorAll('button'), (element) => readText(element))
 			}),
 		).toStrictEqual([
 			['Continue', 'Back'],
@@ -235,9 +237,12 @@ describe('Access', () => {
 				// A pointer press from the invalid field lands on the action, whose refusal lists the field.
 				await email.fill('not-an-email')
 				await button.click()
-				expect(region.getByRole('link').elements().map(readText)).toContain(
-					`${field.replace(' (required)', '')}: Enter a valid email address.`,
-				)
+				expect(
+					region
+						.getByRole('link')
+						.elements()
+						.map((element) => readText(element)),
+				).toContain(`${field.replace(' (required)', '')}: Enter a valid email address.`)
 				await page.getByRole('tab', { name: 'Register', exact: true }).click()
 				await waitForAnimations(document.body)
 				await waitForCondition('Register is reachable after the tab transition', () =>
@@ -477,10 +482,12 @@ describe('Access', () => {
 		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 		expect(password.element()).toHaveProperty('type', 'password')
 		const summary = page.getByRole('region', { name: 'Check your sign-in', exact: true })
-		expect(summary.getByRole('link').elements().map(readText)).toEqual([
-			'Email: Enter a valid email address.',
-			'Password: Enter a value for this field.',
-		])
+		expect(
+			summary
+				.getByRole('link')
+				.elements()
+				.map((element) => readText(element)),
+		).toEqual(['Email: Enter a valid email address.', 'Password: Enter a value for this field.'])
 		await summary
 			.getByRole('link', { name: 'Password: Enter a value for this field.', exact: true })
 			.click()

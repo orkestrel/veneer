@@ -908,7 +908,12 @@
 								</div>
 							</div>
 							<div class="card-footer text-end">
-								<button type="button" class="btn btn-body btn-sm" data-questionnaire-remove>
+								<button
+									id="questionnaire-remove-driver-1"
+									type="button"
+									class="btn btn-body btn-sm"
+									data-questionnaire-remove
+								>
 									Remove<span class="visually-hidden">
 										driver <span data-questionnaire-number>1</span></span
 									>
@@ -1050,7 +1055,12 @@
 								</div>
 							</div>
 							<div class="card-footer text-end">
-								<button type="button" class="btn btn-body btn-sm" data-questionnaire-remove>
+								<button
+									id="questionnaire-remove-driver-2"
+									type="button"
+									class="btn btn-body btn-sm"
+									data-questionnaire-remove
+								>
 									Remove<span class="visually-hidden">
 										driver <span data-questionnaire-number>2</span></span
 									>
@@ -1078,11 +1088,12 @@
 						data-questionnaire-count
 					>
 						<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
-						<span
+						<output
 							class="d-block flex-grow-1 min-w-0 min-lh-1"
+							for="questionnaire-remove-driver-1 questionnaire-remove-driver-2"
 							role="status"
 							aria-label="Driver count"
-							>2 drivers listed.</span
+							>2 drivers listed.</output
 						>
 					</div>
 				</div>

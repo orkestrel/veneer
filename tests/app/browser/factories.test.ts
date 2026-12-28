@@ -1401,7 +1401,7 @@ describe('page and overview composition', () => {
 		expect(current[0]?.classList.contains('active')).toBe(true)
 	})
 
-	it.each(['Light', 'Dark', 'System', 'One Half', 'Go to'])(
+	it.each(['Light', 'Dark', 'System', 'Theme: Default', 'Go to'])(
 		'gives the %s shell header button an icon',
 		(label) => {
 			const shell = createShell(document, 'light')
@@ -2089,14 +2089,16 @@ describe('createShell', () => {
 	it.each(['light', 'dark'] as const)('presses %s and reads it in the status line', (theme) => {
 		const page = mount(createShell(document, theme))
 		try {
-			const pressed = [...page.querySelectorAll('header button[aria-pressed="true"]')]
+			const pressed = [
+				...page.querySelectorAll('header [role="group"] button[aria-pressed="true"]'),
+			]
 			expect(pressed.map((button) => button.getAttribute('value'))).toStrictEqual([theme])
 			const controls = [...page.querySelectorAll('header .btn')]
 			expect(controls.map((control) => readName(control))).toStrictEqual([
 				'Light',
 				'Dark',
 				'System',
-				'One Half',
+				'Theme: Default',
 				'Go to',
 				'Contents',
 			])
@@ -2111,7 +2113,11 @@ describe('createShell', () => {
 				controls
 					.filter((control) => !toggles.includes(control))
 					.map((control) => control.className),
-			).toStrictEqual(['btn btn-sm btn-body d-none d-md-inline-block', 'btn btn-sm btn-body'])
+			).toStrictEqual([
+				'btn btn-sm btn-body dropdown-toggle',
+				'btn btn-sm btn-body d-none d-md-inline-block',
+				'btn btn-sm btn-body',
+			])
 			// Go to opens the palette through the modal data API from md; Contents stays below lg.
 			const jump = requireValue(controls.find((control) => readName(control) === 'Go to'))
 			expect(
@@ -2128,42 +2134,67 @@ describe('createShell', () => {
 		}
 	})
 
-	it('presses One Half when the pack is selected', () => {
-		const page = mount(createShell(document, 'dark', 'onehalf'))
-		// Control: the same shell without the pack presses the color mode alone.
+	it('marks the applied theme item active and pressed in the Theme menu and names it on the toggle', () => {
+		const packed = mount(createShell(document, 'dark', 'onehalf'))
+		const contrasted = mount(createShell(document, 'dark', 'highcontrast'))
+		// Control: the same shell without a pack selects Default.
 		const plain = mount(createShell(document, 'dark'))
 		try {
-			expect(
-				[...page.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
-					button.getAttribute('value'),
-				),
-			).toStrictEqual(['dark', 'onehalf'])
-			expect(
-				[...plain.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
-					button.getAttribute('value'),
-				),
-			).toStrictEqual(['dark'])
-			expect(
-				[...page.querySelectorAll('header [role="group"]')].map((group) =>
-					group.getAttribute('aria-label'),
-				),
-			).toStrictEqual(['Color mode', 'Theme'])
-			expect(page.querySelector('[role="status"]')?.textContent).toBe(
-				'Dark color mode with the One Half theme',
-			)
-			expect(plain.querySelector('[role="status"]')?.textContent).toBe('Dark color mode')
-			for (const control of page.querySelectorAll('header .btn[aria-pressed]')) {
+			for (const [host, expectedValue, expectedLabel, expectedStatus] of [
+				[packed, 'onehalf', 'One Half', 'Dark color mode with the One Half theme'],
+				[
+					contrasted,
+					'highcontrast',
+					'High contrast',
+					'Dark color mode with the High contrast theme',
+				],
+				[plain, '', 'Default', 'Dark color mode'],
+			] as const) {
+				const toggle = requireValue(host.querySelector('header button.dropdown-toggle'))
+				expect(toggle.getAttribute('data-bs-toggle')).toBe('dropdown')
+				expect(toggle.getAttribute('aria-expanded')).toBe('false')
+				expect(readName(toggle)).toBe(`Theme: ${expectedLabel}`)
+				expect(toggle.querySelector('svg.bi-palette')).not.toBeNull()
+				expect(toggle.querySelector('span.d-none.d-sm-inline')?.textContent).toBe(expectedLabel)
+				const menu = requireValue(toggle.nextElementSibling)
+				expect(menu.className).toBe('dropdown-menu dropdown-menu-end')
+				expect(
+					[...menu.querySelectorAll<HTMLButtonElement>('button.dropdown-item')].map((item) => [
+						item.value,
+						item.textContent,
+						item.classList.contains('active'),
+						item.getAttribute('aria-pressed'),
+					]),
+				).toStrictEqual([
+					['', 'Default', expectedValue === '', String(expectedValue === '')],
+					['onehalf', 'One Half', expectedValue === 'onehalf', String(expectedValue === 'onehalf')],
+					[
+						'highcontrast',
+						'High contrast',
+						expectedValue === 'highcontrast',
+						String(expectedValue === 'highcontrast'),
+					],
+				])
+				expect(
+					[...host.querySelectorAll('header [role="group"]')].map((group) =>
+						group.getAttribute('aria-label'),
+					),
+				).toStrictEqual(['Color mode'])
+				expect(host.querySelector('[role="status"]')?.textContent).toBe(expectedStatus)
+			}
+			for (const control of packed.querySelectorAll('header .btn[aria-pressed]')) {
 				expect(control.classList.contains('btn-outline-light')).toBe(true)
 				expect(control.classList.contains('btn-outline-dark')).toBe(false)
 			}
 			const controls = requireValue(
-				page.querySelector('header [aria-label="Color mode"]')?.parentElement,
+				packed.querySelector('header [aria-label="Color mode"]')?.parentElement,
 			)
 			expect(controls.className).toBe(
 				'd-flex flex-shrink-0 align-items-center gap-1 gap-sm-2 ms-auto btn-group-sm text-nowrap',
 			)
 		} finally {
-			page.remove()
+			packed.remove()
+			contrasted.remove()
 			plain.remove()
 		}
 	})
@@ -2171,19 +2202,25 @@ describe('createShell', () => {
 	it('explains the One Half pack to a reader who does not know the name, beside the button that selects it', () => {
 		const host = mount(createShell(document, 'light'))
 		try {
-			const button = requireValue(host.querySelector('header [aria-label="Theme"] button'))
-			const explanation = requireValue(PACKS[0]?.description)
-			expect(button.textContent?.trim()).toBe('One Half')
-			expect(readName(button)).toBe('One Half')
-			expect(readStates(button)).toContain('described')
-			const note = requireValue(
-				document.getElementById(requireValue(button.getAttribute('aria-describedby'))),
-			)
-			expect(note.textContent).toBe(explanation)
-			expect(note.classList.contains('visually-hidden')).toBe(true)
-			expect(note.closest('header')).not.toBeNull()
-			expect(button.getAttribute('title')).toBe(explanation)
-			expect(explanation).toMatch(/palette/u)
+			const items = [
+				...host.querySelectorAll<HTMLButtonElement>('header .dropdown-menu button.dropdown-item'),
+			]
+			const expected = [
+				['Default', 'The colors of Bootstrap.'],
+				...PACKS.map((pack) => [pack.label, requireValue(pack.description)] as const),
+			]
+			expect(items).toHaveLength(expected.length)
+			for (const [index, [label, explanation]] of expected.entries()) {
+				const item = requireValue(items[index])
+				expect(item.textContent.trim()).toBe(label)
+				expect(item.getAttribute('title')).toBe(explanation)
+				const note = requireValue(
+					document.getElementById(requireValue(item.getAttribute('aria-describedby'))),
+				)
+				expect(note.textContent).toBe(explanation)
+				expect(note.classList.contains('visually-hidden')).toBe(true)
+				expect(note.closest('header')).not.toBeNull()
+			}
 			// Control: the color mode buttons name themselves and carry no description.
 			expect(
 				host.querySelectorAll('header [aria-label="Color mode"] [aria-describedby]'),
@@ -2249,11 +2286,14 @@ describe('createShell', () => {
 					readName(button),
 				),
 			).toStrictEqual(['Light', 'Dark', 'System'])
+			expect(readName(requireValue(header.querySelector('button.dropdown-toggle')))).toBe(
+				'Theme: Default',
+			)
 			expect(
-				[...header.querySelectorAll('[aria-label="Theme"] button')].map((button) =>
-					readName(button),
+				[...header.querySelectorAll('.dropdown-menu button.dropdown-item')].map(
+					(button) => button.textContent,
 				),
-			).toStrictEqual(['One Half'])
+			).toStrictEqual(['Default', 'One Half', 'High contrast'])
 			expect(header.querySelector('[role=status]')?.textContent).toBe('Light color mode')
 			const trigger = requireValue(header.querySelector('[data-bs-toggle=offcanvas]'))
 			expect(readName(trigger)).toBe('Contents')
@@ -2358,11 +2398,17 @@ describe('createShell', () => {
 	})
 
 	it('labels every command with one word, an icon, or a two-word label the rule lists', () => {
-		expect(
-			readLabelFindings(
-				fillScreens(createShell(document, 'light'), createScreen, SECTIONS, SCREEN_FAMILIES),
-			),
-		).toStrictEqual([])
+		for (const pack of [undefined, 'onehalf', 'highcontrast'] as const)
+			expect(
+				readLabelFindings(
+					fillScreens(
+						createShell(document, 'light', pack),
+						createScreen,
+						SECTIONS,
+						SCREEN_FAMILIES,
+					),
+				),
+			).toStrictEqual([])
 	})
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {

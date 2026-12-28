@@ -2,7 +2,9 @@ import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
 import onehalfSheet from '../../../dist/src/onehalf/index.css?raw'
+import highcontrastSheet from '../../../dist/src/highcontrast/index.css?raw'
 import derived from '../../fixtures/styles/onehalf.json'
+import highcontrastDerived from '../../fixtures/styles/highcontrast.json'
 import contentsMatrix from '../../fixtures/matrices/contents.md?raw'
 import pagesMatrix from '../../fixtures/matrices/pages.md?raw'
 
@@ -496,13 +498,14 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('mounts the page with the Bootstrap, styles, and themes sheets under the light color mode', async () => {
+	it('mounts the page with the Bootstrap, styles, themes, One Half, and High contrast sheets under the light color mode', async () => {
 		const showcase = new Showcase(document)
 		try {
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
 			expect(document.getElementById('veneer-styles')).toBeNull()
 			expect(document.getElementById('veneer-themes')).toBeNull()
 			expect(document.getElementById('veneer-onehalf')).toBeNull()
+			expect(document.getElementById('veneer-highcontrast')).toBeNull()
 			showcase.start()
 			expect(document.title).toBe(`Overview · ${TITLE}`)
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
@@ -519,9 +522,18 @@ describe('Showcase', () => {
 			const onehalf = requireValue(document.getElementById('veneer-onehalf'))
 			expect(themes.nextElementSibling).toBe(onehalf)
 			expect(onehalf.textContent).toBe(onehalfSheet)
+			const highcontrast = requireValue(document.getElementById('veneer-highcontrast'))
+			expect(onehalf.nextElementSibling).toBe(highcontrast)
+			expect(highcontrast.textContent).toBe(highcontrastSheet)
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (entry) => entry.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf'])
+			).toStrictEqual([
+				'veneer-bootstrap',
+				'veneer-styles',
+				'veneer-themes',
+				'veneer-onehalf',
+				'veneer-highcontrast',
+			])
 			await clickContents('Sortable list')
 			const handle = resolveRendered('button', 'Move Review orders')
 			expect([readStyle(handle, 'cursor'), readStyle(handle, 'touch-action')]).toStrictEqual([
@@ -540,11 +552,17 @@ describe('Showcase', () => {
 				['Light', 'false', false],
 				['Dark', 'false', false],
 				['System', 'true', true],
+				['Default', 'true', true],
 				['One Half', 'false', false],
+				['High contrast', 'false', false],
 			])
 			showcase.destroy()
 			expect(
-				first.isConnected || second.isConnected || themes.isConnected || onehalf.isConnected,
+				first.isConnected ||
+					second.isConnected ||
+					themes.isConnected ||
+					onehalf.isConnected ||
+					highcontrast.isConnected,
 			).toBe(false)
 		} finally {
 			showcase.destroy()
@@ -561,7 +579,7 @@ describe('Showcase', () => {
 			expect(readPerception('Showcase state')).toBe('Dark color mode')
 			expect(
 				Array.from(
-					document.querySelectorAll('header button[aria-pressed="true"]'),
+					document.querySelectorAll('header [aria-label="Color mode"] button[aria-pressed="true"]'),
 					(button) => button.textContent,
 				),
 			).toStrictEqual(['Dark'])
@@ -579,8 +597,9 @@ describe('Showcase', () => {
 			expect(root.hasAttribute('data-vn-theme')).toBe(false)
 			expect(localStorage.getItem('veneer.workbench.pack')).toBeNull()
 
-			// Control: the One Half press is what writes them, so their absence above is a reading.
-			await clickAccessible('button', 'One Half')
+			// Control: pressing One Half in the Theme menu is what writes them, so their absence above is a reading.
+			await clickAccessible('button', 'Theme: Default')
+			await page.getByRole('banner').getByRole('button', { name: 'One Half', exact: true }).click()
 			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
 		} finally {
@@ -597,7 +616,10 @@ describe('Showcase', () => {
 		const choices = 'header button[aria-pressed="true"]'
 		try {
 			showcase.start()
-			// Control: Bootstrap's own look paints its own body and brand mark before One Half applies.
+			const toggle = requireValue(
+				document.querySelector<HTMLButtonElement>('header button.dropdown-toggle'),
+			)
+			// Control: Bootstrap's own look paints its own body and brand mark before a pack applies.
 			const bootstrap = readStyle(requireValue(document.querySelector(brand)), 'background-color')
 			expect(
 				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.light),
@@ -607,7 +629,11 @@ describe('Showcase', () => {
 			).toBe(false)
 			expect(matchesColor(bootstrap, derived.light['--bs-primary'])).toBe(false)
 
-			await clickAccessible('button', 'One Half')
+			await clickAccessible('button', 'Theme: Default')
+			expect(toggle.getAttribute('aria-expanded')).toBe('true')
+			await page.getByRole('banner').getByRole('button', { name: 'One Half', exact: true }).click()
+			expect(toggle.getAttribute('aria-expanded')).toBe('false')
+			expect(readName(toggle)).toBe('Theme: One Half')
 			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(root.getAttribute('data-bs-theme')).toBe('light')
 			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
@@ -629,49 +655,97 @@ describe('Showcase', () => {
 				),
 			).toBe(true)
 
-			await clickAccessible('button', 'Dark')
+			// Pressing the already applied item closes the menu and changes nothing.
+			await clickAccessible('button', 'Theme: One Half')
+			expect(toggle.getAttribute('aria-expanded')).toBe('true')
+			await page.getByRole('banner').getByRole('button', { name: 'One Half', exact: true }).click()
+			expect(toggle.getAttribute('aria-expanded')).toBe('false')
 			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
-			expect(root.getAttribute('data-bs-theme')).toBe('dark')
 			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
-			expect(localStorage.getItem('veneer.workbench.theme')).toBe('dark')
-			expect(readPerception('Showcase state')).toBe('Dark color mode with the One Half theme')
+			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
+
+			await clickAccessible('button', 'Theme: One Half')
+			await page
+				.getByRole('banner')
+				.getByRole('button', { name: 'High contrast', exact: true })
+				.click()
+			expect(toggle.getAttribute('aria-expanded')).toBe('false')
+			expect(readName(toggle)).toBe('Theme: High contrast')
+			expect(root.getAttribute('data-vn-theme')).toBe('highcontrast')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('highcontrast')
+			expect(readPerception('Showcase state')).toBe('Light color mode with the High contrast theme')
 			expect(
 				Array.from(document.querySelectorAll(choices), (button) => button.textContent),
-			).toStrictEqual(['Dark', 'One Half'])
+			).toStrictEqual(['System', 'High contrast'])
+			expect(
+				matchesColor(
+					readStyle(document.body, 'background-color'),
+					highcontrastDerived.light['--vn-page-bg'],
+				),
+			).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(document.body, 'color'),
+					highcontrastDerived.light['--bs-body-color'],
+				),
+			).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(requireValue(document.querySelector(brand)), 'background-color'),
+					highcontrastDerived.light['--bs-primary'],
+				),
+			).toBe(true)
+
+			await clickAccessible('button', 'Dark')
+			expect(root.getAttribute('data-vn-theme')).toBe('highcontrast')
+			expect(root.getAttribute('data-bs-theme')).toBe('dark')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('highcontrast')
+			expect(localStorage.getItem('veneer.workbench.theme')).toBe('dark')
+			expect(readPerception('Showcase state')).toBe('Dark color mode with the High contrast theme')
+			expect(
+				Array.from(document.querySelectorAll(choices), (button) => button.textContent),
+			).toStrictEqual(['Dark', 'High contrast'])
 			const dark = [
 				readStyle(document.body, 'background-color'),
 				readStyle(document.body, 'color'),
 				readStyle(requireValue(document.querySelector(brand)), 'background-color'),
 			]
 			expect(
-				matchesColor(readStyle(document.body, 'background-color'), derived.dark['--vn-page-bg']),
+				matchesColor(
+					readStyle(document.body, 'background-color'),
+					highcontrastDerived.dark['--vn-page-bg'],
+				),
 			).toBe(true)
-			expect(matchesColor(readStyle(document.body, 'color'), derived.dark['--bs-body-color'])).toBe(
-				true,
-			)
+			expect(
+				matchesColor(
+					readStyle(document.body, 'color'),
+					highcontrastDerived.dark['--bs-body-color'],
+				),
+			).toBe(true)
 			expect(
 				matchesColor(
 					readStyle(requireValue(document.querySelector(brand)), 'background-color'),
-					derived.dark['--bs-primary'],
+					highcontrastDerived.dark['--bs-primary'],
 				),
 			).toBe(true)
 
 			showcase.destroy()
 			expect(root.hasAttribute('data-vn-theme')).toBe(false)
 			showcase.start()
-			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
+			expect(root.getAttribute('data-vn-theme')).toBe('highcontrast')
 			expect(root.getAttribute('data-bs-theme')).toBe('dark')
-			expect(readPerception('Showcase state')).toBe('Dark color mode with the One Half theme')
+			expect(readPerception('Showcase state')).toBe('Dark color mode with the High contrast theme')
 			expect(
 				Array.from(document.querySelectorAll(choices), (button) => button.textContent),
-			).toStrictEqual(['Dark', 'One Half'])
+			).toStrictEqual(['Dark', 'High contrast'])
 			expect([
 				readStyle(document.body, 'background-color'),
 				readStyle(document.body, 'color'),
 				readStyle(requireValue(document.querySelector(brand)), 'background-color'),
 			]).toStrictEqual(dark)
 
-			await clickAccessible('button', 'One Half')
+			await clickAccessible('button', 'Theme: High contrast')
+			await page.getByRole('banner').getByRole('button', { name: 'Default', exact: true }).click()
 			expect(root.hasAttribute('data-vn-theme')).toBe(false)
 			expect(root.getAttribute('data-bs-theme')).toBe('dark')
 			expect(localStorage.getItem('veneer.workbench.pack')).toBeNull()
@@ -679,7 +753,7 @@ describe('Showcase', () => {
 			expect(readPerception('Showcase state')).toBe('Dark color mode')
 			expect(
 				Array.from(document.querySelectorAll(choices), (button) => button.textContent),
-			).toStrictEqual(['Dark'])
+			).toStrictEqual(['Dark', 'Default'])
 			expect(
 				matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.default.dark),
 			).toBe(true)
@@ -702,7 +776,8 @@ describe('Showcase', () => {
 			})
 			expect(() => localStorage.setItem('Z', '')).toThrow('exceeded the quota')
 
-			await clickAccessible('button', 'One Half')
+			await clickAccessible('button', 'Theme: Default')
+			await page.getByRole('banner').getByRole('button', { name: 'One Half', exact: true }).click()
 			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(readPerception('Showcase state')).toBe(
 				'Light color mode with the One Half theme. This browser could not remember the choice.',
@@ -726,11 +801,16 @@ describe('Showcase', () => {
 			await clickAccessible('button', 'Light')
 			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
 			expect(localStorage.getItem('veneer.workbench.theme')).toBe('light')
-			await clickAccessible('button', 'One Half')
+			await clickAccessible('button', 'Theme: One Half')
+			await page.getByRole('banner').getByRole('button', { name: 'Default', exact: true }).click()
 			expect(readPerception('Showcase state')).toBe('Light color mode')
-			await clickAccessible('button', 'One Half')
-			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
-			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
+			await clickAccessible('button', 'Theme: Default')
+			await page
+				.getByRole('banner')
+				.getByRole('button', { name: 'High contrast', exact: true })
+				.click()
+			expect(readPerception('Showcase state')).toBe('Light color mode with the High contrast theme')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('highcontrast')
 		} finally {
 			await teardown.destroy()
 			await parkPointer()
@@ -739,7 +819,7 @@ describe('Showcase', () => {
 		}
 	})
 
-	it('reads every header button at 4.5:1 or more, pressed or not, in both color modes and both themes', async () => {
+	it('reads every header button at 4.5:1 or more, pressed or not, in both color modes and all three themes', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const showcase = new Showcase(document)
 		try {
@@ -749,11 +829,13 @@ describe('Showcase', () => {
 			showcase.start()
 			await clickContents('Containers')
 			const jump = resolveRendered('button', 'Go to')
-			for (const [theme, pack] of [
-				['Light', false],
-				['Dark', false],
-				['Light', true],
-				['Dark', true],
+			for (const [theme, pack, label, statusSuffix] of [
+				['Light', undefined, 'Default', ''],
+				['Dark', undefined, 'Default', ''],
+				['Light', 'onehalf', 'One Half', ' with the One Half theme'],
+				['Dark', 'onehalf', 'One Half', ' with the One Half theme'],
+				['Light', 'highcontrast', 'High contrast', ' with the High contrast theme'],
+				['Dark', 'highcontrast', 'High contrast', ' with the High contrast theme'],
 			] as const) {
 				await clickAccessible('button', theme)
 				await applyPack(pack)
@@ -761,13 +843,13 @@ describe('Showcase', () => {
 				await waitForCondition(
 					'the header buttons finish their color transitions',
 					() =>
-						Array.from(document.querySelectorAll('header button')).every(
+						Array.from(document.querySelectorAll('header .btn')).every(
 							(button) => button.getAnimations().length === 0,
 						),
 					COMPONENT_WAIT,
 				)
 				const readings = Array.from(
-					document.querySelectorAll('header button[value]'),
+					document.querySelectorAll('header [aria-label="Color mode"] button[value]'),
 					(button) => ({
 						name: button.textContent,
 						pressed: button.getAttribute('aria-pressed'),
@@ -781,19 +863,51 @@ describe('Showcase', () => {
 					['Light', String(theme === 'Light')],
 					['Dark', String(theme === 'Dark')],
 					['System', 'false'],
-					[PACK_LABEL, String(pack)],
 				])
 				expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
-				expect(document.documentElement.getAttribute('data-vn-theme')).toBe(pack ? 'onehalf' : null)
+				expect(document.documentElement.getAttribute('data-vn-theme')).toBe(pack ?? null)
+				const themeToggle = requireValue(
+					document.querySelector<HTMLButtonElement>('header button.dropdown-toggle'),
+				)
+				expect(readPaintedContrast(themeToggle)).toBeGreaterThanOrEqual(4.5)
+				await page.elementLocator(themeToggle).click()
+				await waitForCondition(
+					'the Theme menu opens for contrast readings',
+					() => themeToggle.getAttribute('aria-expanded') === 'true',
+					COMPONENT_WAIT,
+				)
+				await parkPointer()
+				const items = Array.from(
+					document.querySelectorAll<HTMLButtonElement>(
+						'header .dropdown-menu button.dropdown-item',
+					),
+					(item) => ({
+						name: item.textContent,
+						pressed: item.getAttribute('aria-pressed'),
+						ratio: readPaintedContrast(item),
+					}),
+				)
+				expect(items.map(({ name, pressed }) => [name, pressed])).toStrictEqual([
+					['Default', String(pack === undefined)],
+					[PACK_LABEL, String(pack === 'onehalf')],
+					['High contrast', String(pack === 'highcontrast')],
+				])
+				expect(items.filter(({ ratio }) => ratio < 4.5)).toEqual([])
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'the Theme menu closes on Escape',
+					() => themeToggle.getAttribute('aria-expanded') === 'false',
+					COMPONENT_WAIT,
+				)
 				const control = requireValue(
-					document.querySelector<HTMLButtonElement>('header button[aria-pressed="false"]'),
+					document.querySelector<HTMLButtonElement>(
+						'header [aria-label="Color mode"] button[aria-pressed="false"]',
+					),
 				)
 				const colors = await readOutlineColors(control)
 				expect(colors.contrast.hover).toBeGreaterThanOrEqual(4.5)
 				expect(colors.contrast.press).toBeGreaterThanOrEqual(4.5)
-				expect(readPerception('Showcase state')).toBe(
-					`${theme} color mode${pack ? ' with the One Half theme' : ''}`,
-				)
+				expect(readPerception('Showcase state')).toBe(`${theme} color mode${statusSuffix}`)
 				console.info(
 					'Header interaction contrast',
 					JSON.stringify({ theme, pack, control: control.textContent, contrast: colors.contrast }),
@@ -810,6 +924,7 @@ describe('Showcase', () => {
 						/btn-outline|btn-light/u.test(button.className),
 					]),
 				).toStrictEqual([
+					[`Theme: ${label}`, true, false],
 					['Go to', true, false],
 					['Contents', true, false],
 				])
@@ -1130,7 +1245,7 @@ describe('Showcase', () => {
 				]
 				showcase.start()
 				await clickAccessible('button', attribute === 'dark' ? 'Light' : 'Dark')
-				await clickAccessible('button', 'One Half')
+				await applyPack('onehalf')
 				expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 				expect([
 					document.title,
@@ -1430,7 +1545,13 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf'])
+			).toStrictEqual([
+				'veneer-bootstrap',
+				'veneer-styles',
+				'veneer-themes',
+				'veneer-onehalf',
+				'veneer-highcontrast',
+			])
 			showcase.destroy()
 			expect(document.title).toBe(title)
 		} finally {
@@ -1646,11 +1767,11 @@ describe('shell', () => {
 			)
 			expect(readPressed('System')).toBe(true)
 			expect(readPerception('Showcase state')).toBe(words[other])
-			// Every toggle wears the outline of the mode in force, so none keeps the replaced one.
+			// Every mode toggle wears the outline of the mode in force, so none keeps the replaced one.
 			expect([
 				document.querySelectorAll(`header .btn-outline-${preference}`).length,
 				document.querySelectorAll(`header .btn-outline-${other}`).length,
-			]).toStrictEqual([4, 0])
+			]).toStrictEqual([3, 0])
 		},
 	)
 
@@ -1675,11 +1796,49 @@ describe('shell', () => {
 				expect(document.documentElement.getAttribute('data-bs-theme')).toBe(mode)
 				expect(
 					Array.from(
-						document.querySelectorAll('header [aria-pressed="true"]'),
+						document.querySelectorAll('header [aria-label="Color mode"] [aria-pressed="true"]'),
 						(button) => button.textContent,
 					),
 				).toStrictEqual([label])
 				expect(localStorage.getItem(THEME_STORAGE)).toBe(stored ?? null)
+			} finally {
+				showcase.destroy()
+			}
+		},
+	)
+
+	it.each([
+		['highcontrast', 'highcontrast', 'High contrast', highcontrastDerived.light['--vn-page-bg']],
+		['onehalf', 'onehalf', 'One Half', derived.light['--vn-page-bg']],
+		['unknown-pack', null, 'Default', PAGE_BACKGROUNDS.default.light],
+		[undefined, null, 'Default', PAGE_BACKGROUNDS.default.light],
+	] as const)(
+		'starts the shell on the stored pack %s before the first frame paints',
+		async (stored, attribute, label, background) => {
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: 'light' }],
+			})
+			await waitForFrame()
+			for (const value of stored === undefined ? [] : [stored])
+				localStorage.setItem(PACK_STORAGE, value)
+			const showcase = new Showcase(document)
+			try {
+				showcase.start()
+				// `start` appends every theme sheet and writes `data-vn-theme` synchronously, so no frame
+				// paints in the wrong theme.
+				expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
+				expect(document.documentElement.getAttribute('data-vn-theme')).toBe(attribute)
+				expect(matchesColor(readStyle(document.body, 'background-color'), background)).toBe(true)
+				expect(
+					readName(requireValue(document.querySelector('header button.dropdown-toggle'))),
+				).toBe(`Theme: ${label}`)
+				expect(
+					Array.from(
+						document.querySelectorAll('header .dropdown-menu button[aria-pressed="true"]'),
+						(button) => button.textContent,
+					),
+				).toStrictEqual([label])
+				expect(localStorage.getItem(PACK_STORAGE)).toBe(stored ?? null)
 			} finally {
 				showcase.destroy()
 			}
@@ -1851,9 +2010,11 @@ describe('shell', () => {
 				'Light',
 				'Dark',
 				'System',
-				'One Half',
+				'Theme: Default',
 				'Contents',
 			])
+			const themeToggle = requireValue(header.querySelector('button.dropdown-toggle'))
+			expect(isRendered(requireValue(themeToggle.querySelector('span')))).toBe(false)
 			expect(new Set(buttons.map((button) => button.getBoundingClientRect().top)).size).toBe(1)
 			const navigation = page
 				.getByRole('navigation', { name: 'Primary', exact: true })
@@ -1877,6 +2038,80 @@ describe('shell', () => {
 			expect(navigation.top).toBe(35)
 			expect(header.getBoundingClientRect().height).toBe(35 + navigation.height + 1)
 			expect(document.documentElement.scrollWidth).toBe(width)
+		},
+	)
+
+	it.each([undefined, 'onehalf', 'highcontrast'] as const)(
+		'holds the brand, color mode buttons, theme toggle, Go to button, and menu button in one banner row at 320, 390, 768, and 1280 px under pack %s',
+		async (pack) => {
+			await buildShowcase()
+			await applyPack(pack)
+			const header = requireValue(document.querySelector('header'))
+			const brand = requireValue(header.querySelector('a[href="#overview"]'))
+			const themeToggle = requireValue(header.querySelector('button.dropdown-toggle'))
+			const label =
+				pack === 'onehalf' ? 'One Half' : pack === 'highcontrast' ? 'High contrast' : 'Default'
+			const readings = []
+			for (const width of [320, 390, 768, 1280]) {
+				await page.viewport(width, 844)
+				await waitForFrame()
+				const buttons = Array.from(header.querySelectorAll('.btn')).filter(isRendered)
+				const tops = new Set(
+					buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+				)
+				const brandBox = brand.getBoundingClientRect()
+				const rowTop = requireValue(buttons[0]).getBoundingClientRect().top
+				const rowBottom = requireValue(buttons[0]).getBoundingClientRect().bottom
+				readings.push({
+					width,
+					rows: tops.size,
+					brandInRow: brandBox.bottom > rowTop && brandBox.top < rowBottom,
+					wordShown: isRendered(requireValue(themeToggle.querySelector('span'))),
+					toggleName: readName(themeToggle),
+					outside: [brand, ...buttons]
+						.filter((control) => control.getBoundingClientRect().right > width)
+						.map((control) => readName(control)),
+					overflow: document.documentElement.scrollWidth > width,
+				})
+			}
+			expect(readings).toStrictEqual([
+				{
+					width: 320,
+					rows: 1,
+					brandInRow: true,
+					wordShown: false,
+					toggleName: `Theme: ${label}`,
+					outside: [],
+					overflow: false,
+				},
+				{
+					width: 390,
+					rows: 1,
+					brandInRow: true,
+					wordShown: false,
+					toggleName: `Theme: ${label}`,
+					outside: [],
+					overflow: false,
+				},
+				{
+					width: 768,
+					rows: 1,
+					brandInRow: true,
+					wordShown: true,
+					toggleName: `Theme: ${label}`,
+					outside: [],
+					overflow: false,
+				},
+				{
+					width: 1280,
+					rows: 1,
+					brandInRow: true,
+					wordShown: true,
+					toggleName: `Theme: ${label}`,
+					outside: [],
+					overflow: false,
+				},
+			])
 		},
 	)
 

@@ -357,7 +357,7 @@ export type Theme = 'light' | 'dark'
  * const pack: Pack = 'onehalf'
  * ```
  */
-export type Pack = 'onehalf'
+export type Pack = 'onehalf' | 'highcontrast'
 
 /** Describes a session board card with stable identity. */
 export interface BoardCard {

@@ -199,13 +199,13 @@ describe('test title inventory', () => {
 describe('styles face disk inventory', () => {
 	it('reads every Sass and TypeScript file in the styles faces and nothing else', () => {
 		const files = readStyleSources()
-		const expected = globSync('src/{bootstrap,styles}/**/*.{scss,ts}', {
+		const expected = globSync('src/{bootstrap,styles,onehalf,highcontrast}/**/*.{scss,ts}', {
 			cwd: WORKSPACE_ROOT,
 		})
 			.map((file) => file.replaceAll('\\', '/'))
 			.sort()
 		expect([...files.keys()].sort()).toEqual(expected)
-		for (const face of ['bootstrap', 'styles']) {
+		for (const face of ['bootstrap', 'styles', 'onehalf', 'highcontrast']) {
 			expect(files.has(`src/${face}/index.scss`)).toBe(true)
 			expect(files.has(`src/${face}/index.ts`)).toBe(true)
 		}
@@ -222,12 +222,16 @@ describe('styles face disk inventory', () => {
 			scratch.write('src/bootstrap/index.scss', "@use 'tokens';\n")
 			scratch.write('src/bootstrap/sheet.ts', "import './index.scss'\n")
 			scratch.write('src/styles/themes/_tokens.scss', '$accent: blue;\n')
+			scratch.write('src/onehalf/_tokens.scss', '$accent: teal;\n')
+			scratch.write('src/highcontrast/_tokens.scss', '$accent: navy;\n')
 			scratch.write('src/styles/index.css', '.surface { color: blue; }\n')
 			scratch.write('src/styles/README.md', '# Styles\n')
 			scratch.write('src/browser/index.ts', 'export {}\n')
 			expect([...readStyleSources(scratch.path)].sort()).toEqual([
 				['src/bootstrap/index.scss', "@use 'tokens';\n"],
 				['src/bootstrap/sheet.ts', "import './index.scss'\n"],
+				['src/highcontrast/_tokens.scss', '$accent: navy;\n'],
+				['src/onehalf/_tokens.scss', '$accent: teal;\n'],
 				['src/styles/themes/_tokens.scss', '$accent: blue;\n'],
 			])
 		} finally {

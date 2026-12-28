@@ -20,14 +20,20 @@ npm install @orkestrel/veneer
 
 ## Use
 
-Import the sheets from a stylesheet, in this order. The third line holds the theme packs, and a page
-that offers none leaves it out:
+Import the sheets from a stylesheet, in this order. Each line after `styles` holds one theme pack:
+the default pack, One Half, and High contrast. Leave out the line of each pack your page doesn't
+offer:
 
 ```css
 @import '@orkestrel/veneer/bootstrap';
 @import '@orkestrel/veneer/styles';
 @import '@orkestrel/veneer/styles/themes';
+@import '@orkestrel/veneer/onehalf';
+@import '@orkestrel/veneer/highcontrast';
 ```
+
+Set `data-vn-theme` to `onehalf` or `highcontrast` on an element to apply a pack to it and its
+subtree, beside `data-bs-theme` for light or dark.
 
 Compose the document's scope from the plugins the page uses:
 

@@ -9,7 +9,7 @@ import { MEMBERS } from '../../../../app/vue/constants.js'
 import MembersScreen from '../../../../app/vue/screens/MembersScreen.vue'
 import '../../../../app/vue/index.css'
 
-const NAMES = 'tbody tr [data-table-column="name"]'
+const NAMES = 'tbody tr:not([hidden]) [data-table-column="name"]'
 const WAIT = Object.freeze({ budget: 5000 })
 const container = document.createElement('div')
 
@@ -40,15 +40,9 @@ describe('MembersScreen', () => {
 			await page.getByRole('button', { name: 'Name', exact: true }).click()
 			expect(readRows(container, NAMES)).toStrictEqual(names.toReversed())
 			await page.getByRole('button', { name: 'Plan', exact: true }).click()
-			expect(readRows(container, 'tbody tr [data-table-column="plan"]')).toStrictEqual([
-				'Basic',
-				'Basic',
-				'Basic',
-				'Family',
-				'Family',
-				'Patron',
-				'Patron',
-			])
+			expect(
+				readRows(container, 'tbody tr:not([hidden]) [data-table-column="plan"]'),
+			).toStrictEqual(['Basic', 'Basic', 'Basic', 'Family', 'Family', 'Patron', 'Patron'])
 		} finally {
 			app.unmount()
 		}

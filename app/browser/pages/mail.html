@@ -428,14 +428,22 @@
 					data-mail-warning
 				>
 					<span class="status-dot" aria-hidden="true"></span>
-					<output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Compose status"
+					<output
+						class="min-lh-1 min-w-0"
+						for="mail-cancel"
+						aria-live="polite"
+						aria-label="Compose status"
 						>Send files this message in Sent on this page.</output
 					>
 				</div>
 				<button
+					id="mail-cancel"
 					class="btn btn-body"
 					type="button"
+					data-bs-dismiss="modal"
 					data-vn-confirm
+					data-vn-confirm-kept
+					data-vn-confirm-guarded
 					data-mail-cancel
 					form="mail-compose-form"
 				>

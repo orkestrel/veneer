@@ -432,7 +432,7 @@ After:
 
 Rules:
 
-- Write `aria-pressed` and `active` together in the `click` of a button that holds a state: the engine moves the focus alone.
+- Write `data-bs-toggle="button"` on a button that holds a state: this engine moves the focus alone.
 - Take `role="menubar"` only where every item is a `dropdown` toggle. Write `role="menuitem"`, `aria-haspopup="menu"`, and `data-bs-return-focus="true"` on each toggle, `role="menu"` with a name on its `dropdown-menu`, `role="menuitem"` on each `dropdown-item`, and `role="none"` on each `dropdown` and `li`.
 - Put a text field, a `select`, a range, or a radio last in the bar: it keeps its own keys and its own Tab stop.
 

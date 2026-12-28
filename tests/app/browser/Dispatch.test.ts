@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readStyle, readText } from '@orkestrel/test/browser'
+import { pressKeys, readPerception, readStyle, readText } from '@orkestrel/test/browser'
 import { createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -61,7 +61,9 @@ describe('Dispatch', () => {
 		await enterPage('Dispatch')
 		await page.getByRole('button', { name: 'Due today', exact: true }).click()
 		const sidebar = requireValue(document.querySelector<HTMLElement>('[data-dispatch-sidebar]'))
-		expect([...sidebar.querySelectorAll('.active')].map(readText)).toStrictEqual(['Shipments'])
+		expect(
+			[...sidebar.querySelectorAll('.active')].map((element) => readText(element)),
+		).toStrictEqual(['Shipments'])
 		await expect
 			.element(page.getByRole('button', { name: 'Due today', exact: true }))
 			.toHaveAttribute('aria-current', 'true')
@@ -139,12 +141,9 @@ describe('Dispatch', () => {
 			'status-dot status-dot-primary flex-shrink-0 mt-1',
 			'status-dot status-dot-warning flex-shrink-0 mt-1',
 		])
-		expect([...list.querySelectorAll('[data-dispatch-entry-word]')].map(readText)).toStrictEqual([
-			'Arrived',
-			'Received',
-			'Departed',
-			'Delayed',
-		])
+		expect(
+			[...list.querySelectorAll('[data-dispatch-entry-word]')].map((element) => readText(element)),
+		).toStrictEqual(['Arrived', 'Received', 'Departed', 'Delayed'])
 		expect(list.querySelectorAll('time[data-vn-time]')).toHaveLength(4)
 		const resolve = page.getByRole('button', { name: 'Resolve HL-24073', exact: true })
 		await resolve.click()
@@ -158,13 +157,9 @@ describe('Dispatch', () => {
 		)
 		await page.getByRole('button', { name: 'Deliver HL-24071', exact: true }).click()
 		expect(list.children).toHaveLength(5)
-		expect([...list.querySelectorAll('[data-dispatch-entry-word]')].map(readText)).toStrictEqual([
-			'Delivered',
-			'Resolved',
-			'Arrived',
-			'Received',
-			'Departed',
-		])
+		expect(
+			[...list.querySelectorAll('[data-dispatch-entry-word]')].map((element) => readText(element)),
+		).toStrictEqual(['Delivered', 'Resolved', 'Arrived', 'Received', 'Departed'])
 		expect(readText(requireValue(list.querySelector('[data-dispatch-entry-text]')))).toBe(
 			'HL-24071 delivered to Gdańsk.',
 		)
@@ -375,5 +370,32 @@ describe('Dispatch', () => {
 		const exceptions = page.getByRole('tab', { name: 'Exceptions', exact: true })
 		await exceptions.click()
 		expect(document.activeElement).toBe(exceptions.element())
+	})
+
+	it('hands the status line between Resolve buttons and restores the resting line on Escape', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		await page.getByRole('combobox', { name: 'Period', exact: true }).selectOptions('week')
+		const strip = requireValue(document.querySelector<HTMLElement>('[data-dispatch-strip]'))
+		expect(strip.getAttribute('data-vn-tone')).toBe('secondary')
+		expect(readPerception('Dispatch status')).toBe("Showing this week's figures.")
+		await page.getByRole('tab', { name: 'Exceptions', exact: true }).click()
+		const resolves = document.querySelectorAll<HTMLButtonElement>('[data-dispatch-resolve]')
+		const customs = requireValue(resolves[0])
+		const carrier = requireValue(resolves[1])
+		await userEvent.click(customs)
+		expect(customs.classList.contains('btn-danger')).toBe(true)
+		expect(strip.getAttribute('data-vn-tone')).toBe('warning')
+		expect(readPerception('Dispatch status')).toBe('Press Resolve again. It cannot be reopened.')
+		carrier.click()
+		expect(customs.classList.contains('btn-danger')).toBe(false)
+		expect(carrier.classList.contains('btn-danger')).toBe(true)
+		expect(strip.getAttribute('data-vn-tone')).toBe('warning')
+		expect(readPerception('Dispatch status')).toBe('Press Resolve again. It cannot be reopened.')
+		await pressKeys('{Escape}')
+		expect(carrier.classList.contains('btn-danger')).toBe(false)
+		expect(strip.getAttribute('data-vn-tone')).toBe('secondary')
+		expect(readPerception('Dispatch status')).toBe("Showing this week's figures.")
 	})
 })

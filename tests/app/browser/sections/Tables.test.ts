@@ -593,7 +593,9 @@ describe('Tables', () => {
 		it('shows a dash in the box of the header while part of the page is selected, and selects the page from it', async () => {
 			const figure = resolveSpecimen('Selection, filter, and pages')
 			const all = requireValue(figure.querySelector<HTMLInputElement>('[data-table-page]'))
-			const held = [...figure.querySelectorAll('th, td, input, button, select')]
+			const held = [...figure.querySelectorAll('th, td, input, button, select')].filter((part) =>
+				part.checkVisibility(),
+			)
 			const rest = readOffsetBoxes(held, figure)
 			expect([all.checked, all.indeterminate]).toStrictEqual([false, false])
 			await clickAccessible('checkbox', 'Select Harbour')

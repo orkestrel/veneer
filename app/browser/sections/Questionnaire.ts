@@ -127,10 +127,10 @@ export class Questionnaire implements VeneerComponentInterface {
 			for (const field of card.querySelectorAll('select')) field.value = ''
 			this.#describe(card)
 			this.#number(list, line)
-			this.#confirm(card, list, line)
+			this.#confirm(card, line)
 			card.querySelector('input')?.focus()
 		})
-		for (const card of list.children) this.#confirm(card, list, line)
+		for (const card of list.children) this.#confirm(card, line)
 		this.#listen(list, 'input', (event) => {
 			const card =
 				event.target instanceof Element
@@ -143,6 +143,8 @@ export class Questionnaire implements VeneerComponentInterface {
 				event.target instanceof Element ? event.target.closest('[data-questionnaire-remove]') : null
 			const card = button?.closest('[data-questionnaire-driver]')
 			if (!card) return
+			if (button instanceof HTMLElement && button.id !== '')
+				line.querySelector('output')?.htmlFor.remove(button.id)
 			this.#confirms.get(card)?.destroy()
 			this.#confirms.delete(card)
 			const before = card.previousElementSibling?.querySelector<HTMLElement>('h2 button')
@@ -159,22 +161,16 @@ export class Questionnaire implements VeneerComponentInterface {
 
 	// Holds Remove back until a second press. The button keeps its word and its box, and the line that
 	// counts the drivers says what the second press does.
-	#confirm(card: Element, list: HTMLElement, line: HTMLElement): void {
+	#confirm(card: Element, line: HTMLElement): void {
 		const remove = card.querySelector<HTMLButtonElement>('[data-questionnaire-remove]')
 		if (!remove) return
+		if (remove.id !== '') line.querySelector('output')?.htmlFor.add(remove.id)
 		this.#confirms.set(
 			card,
 			createVeneerConfirm(remove, {
 				kept: true,
-				on: {
-					arm: () => {
-						const number = remove.querySelector('[data-questionnaire-number]')?.textContent
-						writeState(line, `Press Remove again to delete driver ${number}.`, 'warning')
-					},
-					disarm: () => {
-						this.#number(list, line)
-					},
-				},
+				describe: () =>
+					`Press Remove again to delete driver ${remove.querySelector('[data-questionnaire-number]')?.textContent}.`,
 			}),
 		)
 	}

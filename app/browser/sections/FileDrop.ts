@@ -85,6 +85,7 @@ export class FileDrop implements VeneerComponentInterface {
 	// How many papers the page took, and how many rate sheets the covered one took.
 	#papers = 0
 	#sheets = 0
+	#serial = 0
 
 	/** Binds every file drop specimen that a script drives inside the host.
 	 * @param element - The element that holds the file drop specimens.
@@ -187,6 +188,7 @@ export class FileDrop implements VeneerComponentInterface {
 		)
 		facts.append(state, note)
 		button.type = 'button'
+		button.id = `file-drop-upload-${++this.#serial}`
 		head.append(name, button)
 		track.role = 'progressbar'
 		track.ariaLabel = file.name
@@ -195,12 +197,13 @@ export class FileDrop implements VeneerComponentInterface {
 		track.append(buildElement(document, 'div', 'progress-bar'))
 		row.append(head, facts, track)
 		list.append(row)
+		line.querySelector('output')?.htmlFor.add(button.id)
 		this.#uploads.set(row, { file, state, note, track, button, step: 0 })
 		button.addEventListener(
 			'click',
 			() => {
 				const upload = this.#uploads.get(row)
-				if (upload?.word === 'Uploaded') this.#drop(row, list, input)
+				if (upload?.word === 'Uploaded') this.#drop(row, list, line, input)
 				else if (upload?.word === 'active') this.#show(row, 'Stopped', upload.step)
 				else this.#start(row, line)
 				this.#count(line)
@@ -212,14 +215,7 @@ export class FileDrop implements VeneerComponentInterface {
 			createVeneerConfirm(button, {
 				kept: true,
 				when: () => this.#uploads.get(row)?.word === 'Uploaded',
-				on: {
-					arm: () => {
-						writeState(line, `Press Remove again to remove ${file.name}.`, 'warning')
-					},
-					disarm: () => {
-						this.#count(line)
-					},
-				},
+				describe: () => `Press Remove again to remove ${file.name}.`,
 			}),
 		)
 		return row
@@ -283,8 +279,10 @@ export class FileDrop implements VeneerComponentInterface {
 	}
 
 	// Removes a finished row and leaves the focus on the row that takes its place.
-	#drop(row: HTMLLIElement, list: HTMLElement, input: HTMLElement): void {
+	#drop(row: HTMLLIElement, list: HTMLElement, line: HTMLElement, input: HTMLElement): void {
 		const heir = (row.nextElementSibling ?? row.previousElementSibling)?.querySelector('button')
+		const button = this.#uploads.get(row)?.button
+		if (button) line.querySelector('output')?.htmlFor.remove(button.id)
 		this.#uploads.delete(row)
 		this.#confirms.get(row)?.destroy()
 		this.#confirms.delete(row)
@@ -376,14 +374,7 @@ export class FileDrop implements VeneerComponentInterface {
 			this.#own(
 				createVeneerConfirm(remove, {
 					kept: true,
-					on: {
-						arm: () => {
-							writeState(line, `Press Remove again to remove ${name.toLowerCase()}.`, 'warning')
-						},
-						disarm: () => {
-							writeState(line, `${name} shows ${image.alt}.`, 'success')
-						},
-					},
+					describe: () => `Press Remove again to remove ${name.toLowerCase()}.`,
 				}),
 			)
 			choose.addEventListener('click', () => input.click(), { signal: this.#lifetime.signal })
@@ -708,20 +699,10 @@ export class FileDrop implements VeneerComponentInterface {
 			form.addEventListener('submit', () => this.#send(form, input.name, line), { signal })
 			// A reset of an empty form changes no list, so no attach event reports it.
 			form.addEventListener('reset', () => this.#attached(line, 0), { signal })
-			const warning = 'Press Reset again to remove every attached file.'
 			this.#own(
 				createVeneerConfirm(reset, {
-					kept: true,
 					when: () => (input.files?.length ?? 0) > 0,
-					on: {
-						arm: () => {
-							writeState(line, warning, 'warning')
-						},
-						disarm: () => {
-							if (line.children[1]?.textContent === warning)
-								this.#attached(line, input.files?.length ?? 0)
-						},
-					},
+					describe: () => 'Press Reset again to remove every attached file.',
 				}),
 			)
 		}

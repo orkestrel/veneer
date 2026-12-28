@@ -634,6 +634,7 @@ export function parseUtility(
  * @example
  * ```ts
  * resolvePack('onehalf') // 'onehalf'
+ * resolvePack('highcontrast') // 'highcontrast'
  * resolvePack('onehalf-dark') // undefined
  * ```
  */
@@ -653,6 +654,7 @@ export function resolvePack(value: string | null): Pack | undefined {
  * ```ts
  * describeState('dark') // 'Dark color mode'
  * describeState('light', 'onehalf') // 'Light color mode with the One Half theme'
+ * describeState('dark', 'highcontrast') // 'Dark color mode with the High contrast theme'
  * ```
  */
 export function describeState(theme: Theme, pack?: Pack): string {

@@ -691,7 +691,15 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 					</div>
 					<div class="d-flex flex-wrap align-items-center gap-2">
 						<button type="submit" class="btn btn-primary">Save</button>
-						<button type="reset" class="btn btn-body" data-vn-confirm>Reset</button>
+						<button
+							id="rich-text-form-reset"
+							type="reset"
+							class="btn btn-body"
+							data-vn-confirm
+							data-vn-confirm-kept
+						>
+							Reset
+						</button>
 						<div
 							class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
 							data-vn-tone="secondary"
@@ -699,6 +707,7 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
 							<output
 								class="d-block flex-grow-1 min-w-0 min-lh-1"
+								for="rich-text-form-reset"
 								aria-live="polite"
 								aria-atomic="true"
 								aria-label="Save status"

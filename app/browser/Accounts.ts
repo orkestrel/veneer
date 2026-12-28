@@ -72,8 +72,6 @@ export class Accounts {
 	readonly #wipe: HTMLButtonElement
 	readonly #strip: HTMLElement
 	readonly #region: HTMLElement
-	readonly #cancel: HTMLButtonElement
-	readonly #warning: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #matchers: Readonly<Record<string, CellMatcher>>
 	readonly #stages: readonly string[]
@@ -131,7 +129,6 @@ export class Accounts {
 		const pills = stage.querySelector<HTMLElement>('[data-accounts-stages]')
 		const moves = stage.querySelector<HTMLElement>('[data-accounts-moves]')
 		const cancel = stage.querySelector<HTMLButtonElement>('button[data-accounts-cancel]')
-		const warning = stage.querySelector<HTMLElement>('[data-accounts-warning]')
 		if (
 			table === null ||
 			detail === null ||
@@ -149,8 +146,7 @@ export class Accounts {
 			region === null ||
 			pills === null ||
 			moves === null ||
-			cancel === null ||
-			warning === null
+			cancel === null
 		)
 			throw new Error(
 				'Accounts fragment is incomplete: table, drawer, editor, toast, and toolbar hooks are required',
@@ -163,12 +159,9 @@ export class Accounts {
 		this.#wipe = wipe
 		this.#strip = strip
 		this.#region = region
-		this.#cancel = cancel
-		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
-			kept: true,
 			when: () => this.#document?.dirty === true,
-			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
+			describe: () => 'Press Cancel again to drop your changes.',
 		})
 		this.#matchers = Object.freeze({ name: matchesText })
 		const column = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === 'stage')
@@ -309,7 +302,6 @@ export class Accounts {
 			{ signal },
 		)
 		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#close(), { signal })
-		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#dismiss(), { signal })
 		this.#render()
 		this.#announce(this.#describe())
@@ -326,7 +318,6 @@ export class Accounts {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
 		this.#confirm.destroy()
-		this.#warn()
 		this.#release()
 		for (const time of this.#times) time.destroy()
 		this.#times = []
@@ -388,9 +379,6 @@ export class Accounts {
 			this.#handoff = true
 			this.#drawer.hide()
 		} else if (button.hasAttribute('data-accounts-new')) this.#compose(undefined, button)
-		// The confirmation lets a press of Cancel reach this listener only while the draft is clean or
-		// on its second press.
-		else if (button.hasAttribute('data-accounts-cancel')) this.#discard()
 	}
 
 	#filter(): void {
@@ -515,8 +503,7 @@ export class Accounts {
 		this.#binding.element.hidden = none
 		this.#host.querySelector('[data-accounts-hint]')?.classList.toggle('invisible', none)
 		this.#wipe.classList.toggle('invisible', this.#search.value === '')
-		const page = this.#host.querySelector<HTMLInputElement>('input[data-table-page]')
-		if (page !== null) page.disabled = table.view.length === 0
+
 		this.#metrics(rows)
 		this.#syncBars(rows)
 	}
@@ -1065,33 +1052,6 @@ export class Accounts {
 				.querySelector(`[data-accounts-open="${CSS.escape(key)}"]`)
 				?.closest('tr')
 				?.querySelector<HTMLElement>('input') ?? undefined
-	}
-
-	// A clean or confirmed Cancel drops the draft before the editor hides, so the hide guard lets it
-	// close.
-	#discard(): void {
-		if (this.#dialog.phase !== 'shown') return
-		this.#release()
-		this.#dialog.hide()
-	}
-
-	// A draft that differs from what the editor opened with turns Close, Escape, and the backdrop into
-	// an arming press of Cancel, so every exit that would lose it passes through Cancel's second press.
-	#guard(event: Event): void {
-		if (this.#document?.dirty !== true) return
-		event.preventDefault()
-		if (!this.#confirm.armed) this.#cancel.click()
-	}
-
-	// The footer strip holds one line in both states, and the armed Cancel keeps its word, so arming
-	// moves neither button.
-	#warn(): void {
-		const armed = this.#confirm.armed
-		writeState(
-			this.#warning,
-			armed ? 'Press Cancel again to drop your changes.' : 'Changes last for this page session.',
-			armed ? 'warning' : 'secondary',
-		)
 	}
 
 	// Aborts an unsaved receipt, releases the editor document, and restores focus.

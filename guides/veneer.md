@@ -25,9 +25,11 @@ Load the sheets from a stylesheet that your entry module imports, in this order:
 @import '@orkestrel/veneer/styles';
 @import '@orkestrel/veneer/styles/themes';
 @import '@orkestrel/veneer/onehalf';
+@import '@orkestrel/veneer/highcontrast';
 ```
 
-Leave out the last two lines on a page that offers no theme pack. A sheet face declares no types, so
+Each line after `styles` holds one theme pack: the default pack, One Half, and High contrast.
+Leave out the line of each pack your page doesn't offer. A sheet face declares no types, so
 TypeScript reports TS2882 for a side-effect import of one in a module, such as
 `import '@orkestrel/veneer/bootstrap'`. Import your stylesheet from the module instead. A consumer
 of the packed package on Vite 8.4.6 and TypeScript 7.1.2, with `vite/client` in its `types`,
@@ -3863,7 +3865,9 @@ page selection uses `data-table-page`. Row expansion uses `data-table-expand`.
 
 Pass native options through `binding`, including a row renderer for model-owned rows, a detail
 renderer, an optional control scope, native hooks, and listener error handling. Authored rows
-retain their nodes and focus during sorting and filtering. Cell edits and insertion reconcile
+retain their nodes and focus during sorting and filtering. A row that the view leaves stays in the
+body with the `hidden` attribute, after the rows in view, so a script that copies or counts rows
+skips a hidden row. Cell edits and insertion reconcile
 through the native binding. Explicit metadata removes positional inference: unambiguous spanned
 cells are supported, while duplicate keys, duplicate cell declarations, mismatches, and unknown
 columns refuse before document mutation. Declare collation through core comparator options.
@@ -8922,7 +8926,7 @@ A bundler with a package-aware Sass importer, such as Vite, uses the bare specif
 ```
 
 A plain Sass load path doesn't supply the package importer. These routes expose modules;
-the existing `styles/scss`, `styles/themes/scss`, `onehalf/scss`, and `bootstrap/scss` entries compile sheets.
+the existing `styles/scss`, `styles/themes/scss`, `onehalf/scss`, `highcontrast/scss`, and `bootstrap/scss` entries compile sheets.
 
 The following table records each module's CSS side effect and variables. A module marked
 None emits no CSS on `@use`; calling its mixins can emit CSS. Every other row emits the named
@@ -8991,7 +8995,7 @@ The `./styles` sheet is Veneer's own layer: it records additions against the Boo
 does not copy the Bootstrap cascade. It can declare a Bootstrap class name to
 record an addition, and that rule wins over Bootstrap's rule by layer order; § Additions lists each
 rule that redeclares Bootstrap selectors. The built sheet
-carries no theme pack; import the `./styles/themes` sheet for packs. The sheet carries the order
+carries no theme pack; import the sheet of each pack your page offers, as § Theme packs lists. The sheet carries the order
 statement, as the `ships its declared order and writes no foreign layer or Bootstrap declarations`
 case pins; see the [styles proofs](../tests/src/styles/index.test.ts).
 
@@ -12452,10 +12456,11 @@ with the Bootstrap and theme sheets.
 
 ## Theme packs
 
-The `./styles/themes` sheet ships the default pack, and the `./onehalf` sheet ships the One Half
-pack in its own face (`src/onehalf`), compiled apart from the `./styles` sheet. Every
+The `./styles/themes` sheet ships the default pack. The `./onehalf` sheet ships the One Half pack
+and the `./highcontrast` sheet ships the High contrast pack, each in its own face (`src/onehalf`
+and `src/highcontrast`), compiled apart from the `./styles` sheet. Every
 pack is opt-in: set the `data-vn-theme` attribute to a pack's name on an element to apply that pack
-to the element and its subtree. The two sheets ship the following packs:
+to the element and its subtree. The sheets ship the following packs:
 
 - The default pack (`./styles/themes`) answers `data-vn-theme="default"`. Its light and dark maps declare Bootstrap
   5.3.8's compiled value for every name the One Half pack declares, so a Default subtree inside
@@ -12469,6 +12474,10 @@ to the element and its subtree. The two sheets ship the following packs:
   modes do. Its source in `src/onehalf/_tokens.scss` holds literal declarations and loads no other
   face. The palette is the One Half table and the Vim schemes; see the
   [One Half repository](https://github.com/sonph/onehalf).
+- The High contrast pack (`./highcontrast`) answers `data-vn-theme="highcontrast"`. It follows the
+  nearest `data-bs-theme` attribute as One Half does, and its light and dark maps declare the names
+  One Half's maps declare and no other. Its source in `src/highcontrast/_tokens.scss` holds literal
+  declarations and loads no other face.
 
 The `ships the shared order with only pack scopes, token declarations, and no fabricated defaults`
 case pins the default scope, and the
@@ -12641,11 +12650,76 @@ case pins the carousel opacity; the
 `reads the navbar link and text at 4.5:1 on the body, tertiary, and secondary surfaces in light and in nested opposite-mode islands, where Bootstrap's 0.65 falls under it on each light surface`
 case reads the navbar in the pack; see the [One Half proofs](../tests/src/onehalf/index.test.ts).
 
+High contrast keeps Bootstrap's role hues: a blue primary, a green success, a cyan info, a yellow
+warning, a red danger, and a gray secondary. Indigo, purple, and pink share one purple, orange
+shares yellow, and teal shares cyan. The body is `#ffffff` under `#1a1a1a` text in light and
+`#1e1e1e` under `#ffffff` text in dark, and the page color is `#f5f5f5` in light and `#1a1a1a` in
+dark.
+
+The literal token maps in `src/highcontrast/_tokens.scss` hold the following bars, in light and in
+dark unless a bar names one mode, and the
+[High contrast proofs](../tests/src/highcontrast/index.test.ts) check every bar on the built sheet.
+The four surfaces are the body, tertiary, secondary, and page colors.
+
+- Text reads at 7:1. The body and emphasis colors read it on the four surfaces and on the
+  secondary, light, and dark subtle surfaces. The secondary color, `--bs-gray-600`, and the link
+  read it on the four surfaces. Each `--bs-KEY-text-emphasis` token reads it there and on its own
+  subtle surface, and the code color reads it there and on every subtle surface.
+- The navbar ink and the floating label ink read at 7:1 on the four surfaces at the pack's
+  opacities: `--vn-navbar-opacity` and `--vn-form-floating-label-opacity` are `0.8` in light and
+  `0.75` in dark.
+- A label reads at 7:1 on its fill and on the fill's hover and press values in light, and at 4.5:1
+  in dark. In dark, put words that must read at 7:1 on a surface, not on a fill.
+- A white-label fill also reads at 7:1 as text on the body in light.
+- The tertiary color reads at 4.5:1, on the body in light and on the body and the page in dark.
+- A border reads at 3:1 on the four surfaces. `--bs-border-color` is `#666666` in light and
+  `#999999` in dark, and `--bs-border-color-translucent` holds the same bar.
+- The primary fill reads at 3:1 on the body and the page. The carousel ink reads at 3:1 on the
+  body, tertiary, and page colors, at a `--vn-carousel-opacity` of `0.6` in light and `0.5` in
+  dark.
+- The valid and invalid colors read at 7:1 on the body, and on the page in dark. Their border
+  colors read at 3:1 on the body.
+- A table ink reads at 7:1 on its table's surface, stripe, press, and hover values. Button hover
+  and press values and table stripe, press, hover, and border values follow Bootstrap's own amounts
+  from the pack's fills.
+- The focus ring is one opaque ring of `0.125rem`, `#2266dd` in light and `#88aaff` in dark. It
+  reads at 3:1 on the four surfaces and against black, `--vn-btn-focus-opacity` is `1`, and the
+  field's focus border and the navbar toggler's ring take the same color. A focused field under
+  validation draws the same width in its opaque state color.
+- A toast paints the pack's body color with no transparency.
+
+The `ships the shared order with only the High contrast scope, literal token declarations, and the exact One Half key set`
+case pins the scope, the single layer, and the names, and the
+`applies High contrast's light and dark maps from the derived fixture, beside an element outside the pack`
+case reads every declaration against the derived fixture. The
+`holds every High contrast bar at or above its ratio in light and dark, beside focus-ring black and buildContrast controls`
+case renders every bar pair inside the pack and reads its ratio. The
+`refuses a planted light secondary ink that drops below 7:1, where the committed sheet clears the bar`,
+`refuses a planted dark border color that drops below 3:1 on the secondary surface, where the committed sheet clears the bar`,
+and
+`refuses a planted focus ring color that drops below 3:1 against black, where the committed sheet clears the bar`
+cases are the controls of the text, border, and ring bars. The
+`draws the High contrast ring 0.125rem wide and opaque in the pack's focus blue on a field, every button variant, and the navbar toggler`
+and
+`draws the ring of a focused field under validation at High contrast's ring width, opaque, in its state color, and at 3:1 or more on the body in %s`
+cases read the ring, and the
+`draws the High contrast valid and invalid icons in the pack's feedback colors in %s`
+case reads the icons. The
+`derives every button and table hover, active, and stripe value in light and dark by Bootstrap's own amounts over High contrast's fills, beside a planted value`
+case reads the state values, the
+`reads the navbar link and text at 7:1 on the body, tertiary, and secondary surfaces in light, dark, and nested opposite-mode islands`
+case reads the navbar, the
+`paints a toast with High contrast's opaque body color, beside Bootstrap's translucent toast in the Default pack`
+case reads the toast, and the
+`lets an unlayered consumer token beat the High contrast value (consumer first: %s)`
+case reads your override.
+
 Import the built sheets from CSS:
 
 ```css
 @import '@orkestrel/veneer/styles/themes';
 @import '@orkestrel/veneer/onehalf';
+@import '@orkestrel/veneer/highcontrast';
 ```
 
 Compile them from Sass:
@@ -12653,6 +12727,7 @@ Compile them from Sass:
 ```scss
 @use '@orkestrel/veneer/styles/themes/scss';
 @use '@orkestrel/veneer/onehalf/scss';
+@use '@orkestrel/veneer/highcontrast/scss';
 ```
 
 Each sheet opens with the shared order statement:
@@ -12663,12 +12738,14 @@ Each sheet opens with the shared order statement:
 
 Each sheet writes the `theme` layer alone. The `theme` layer follows the `bootstrap` layer, so a
 pack's `--bs-*` value wins over Bootstrap's declaration on the same element by layer alone. The
-`ships the shared order with only pack scopes, token declarations, and no fabricated defaults` and
-`ships the shared order with only the One Half scope, literal token declarations, and no fabricated defaults` cases
+`ships the shared order with only pack scopes, token declarations, and no fabricated defaults`,
+`ships the shared order with only the One Half scope, literal token declarations, and no fabricated defaults`, and
+`ships the shared order with only the High contrast scope, literal token declarations, and the exact One Half key set` cases
 pin the order, the single layer, and each pack scope. The styles sheet declares its paint
 tokens on `:where(:root)`, whose specificity is zero, so a pack's value wins over them in the same
 `theme` layer whichever sheet loads first, as the
-`wins over the styles roots on the document root in both sheet orders (onehalf first: %s)` case pins.
+`wins over the styles roots on the document root in both sheet orders (onehalf first: %s)` and
+`wins over the styles roots on the document root in both sheet orders (highcontrast first: %s)` cases pin.
 The
 `beats Bootstrap on a dark pack root by layer (pack first: %s)` case pins the layer win, and the
 `loses to Bootstrap when the pack uses reset (pack first: %s)` case is its control; see the
@@ -12698,6 +12775,10 @@ states:
   default pack declares Bootstrap's value for every Bootstrap and paint token One Half declares, and
   the styles sheet's own value for the purple, page, and syntax tokens;
   like any pack root, it carries `data-bs-theme="dark"` inside a dark ancestor to read the dark map.
+  The
+  `resolves nested default and onehalf subtrees inside a highcontrast %s subtree to their own built values`
+  case reads every name on Default and One Half subtrees inside a High contrast root beside the
+  same subtrees outside it; see the [composition proofs](../tests/integration.test.ts).
 - A pack root inside a dark ancestor carries its own `data-bs-theme="dark"` attribute, or it
   renders light, because the pack's light values sit on the pack root itself. The
   `requires dark on the pack root inside a dark ancestor (pack first: %s)` case pins the rule.
@@ -12721,8 +12802,8 @@ the consumer case pins against the `bootstrap` layer; see the
 Every Veneer sheet opens with the same order statement. The first statement a page reads fixes the
 order, and a later statement cannot move an existing layer, so whichever Veneer sheet loads first
 fixes the order and the others add nothing. The
-`resolves the same cascade in all 6 sheet permutations` case loads the fixture of every published
-sheet in every order and reads one layer order and one resolved style; see the
+`resolves the same cascade in all 6 sheet permutations` case loads the fixtures of the Bootstrap,
+styles, and default pack sheets in every order and reads one layer order and one resolved style; see the
 [composition proofs](../tests/integration.test.ts).
 
 The order places each layer for a reason, as the following list states:

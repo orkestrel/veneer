@@ -178,7 +178,6 @@ import {
 	waitForAnimations,
 	waitForFrame,
 	waitForStability,
-	waitForState,
 	walkFocus,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
@@ -360,6 +359,7 @@ export const CAPTURE_SHARED: readonly string[] = Object.freeze([
 	'dist/src/styles/index.css',
 	'dist/src/styles/themes/index.css',
 	'dist/src/onehalf/index.css',
+	'dist/src/highcontrast/index.css',
 	'app/core/**',
 	'app/browser/constants.ts',
 	'app/browser/errors.ts',
@@ -2122,12 +2122,12 @@ export async function enterShowcaseRegion(name: string): Promise<void> {
  * @returns The id of every `style` element and stylesheet `link` in the head that carries an id.
  * @remarks
  * The test runner's own head elements carry no id, so a mounted showcase reads exactly its
- * `veneer-bootstrap`, `veneer-styles`, `veneer-themes`, and `veneer-onehalf` sheets, and any other named sheet, an app
+ * `veneer-bootstrap`, `veneer-styles`, `veneer-themes`, `veneer-onehalf`, and `veneer-highcontrast` sheets, and any other named sheet, an app
  * sheet among them, joins the reading where the head holds it.
  * @example
  * ```ts
  * await buildShowcase()
- * readShellSheets() // ['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf']
+ * readShellSheets() // ['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf', 'veneer-highcontrast']
  * ```
  */
 export function readShellSheets(): readonly string[] {
@@ -2481,7 +2481,13 @@ export async function readReferenceIsolation(element: Element): Promise<readonly
 		// Published contrast scopes travel with the specimen; application selectors do not.
 		for (const name of Object.values(CLASS_NAMES.veneer.modifiers.contrast))
 			if (element.closest(`.${name}`) !== null) isolated.body.classList.add(name)
-		for (const id of ['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf']) {
+		for (const id of [
+			'veneer-bootstrap',
+			'veneer-styles',
+			'veneer-themes',
+			'veneer-onehalf',
+			'veneer-highcontrast',
+		]) {
 			const sheet = document.getElementById(id)
 			if (sheet !== null) isolated.head.append(sheet.cloneNode(true))
 		}
@@ -3187,10 +3193,10 @@ export async function collectTipDepartures(
 }
 
 /** Collects every element under a root in document order, with the content of each `template` element after it. */
-export function collectMarkup(root: ParentNode): readonly Element[] {
+export function collectElements(root: ParentNode): readonly Element[] {
 	return [...root.querySelectorAll('*')].flatMap((element) =>
 		element instanceof HTMLTemplateElement
-			? [element, ...collectMarkup(element.content)]
+			? [element, ...collectElements(element.content)]
 			: [element],
 	)
 }
@@ -3209,7 +3215,7 @@ export function collectMarkup(root: ParentNode): readonly Element[] {
  */
 export function collectShownClasses(root: ParentNode): ReadonlySet<string> {
 	return new Set(
-		collectMarkup(root).flatMap((element) => [
+		collectElements(root).flatMap((element) => [
 			...element.classList,
 			...(element.getAttribute('data-bs-custom-class') ?? '').split(/\s+/u).filter(Boolean),
 		]),
@@ -3346,12 +3352,22 @@ export function fillStorage(storage: Storage): readonly string[] {
 	return Object.freeze(keys)
 }
 
+// Resolves the banner's Theme menu toggle button.
+function resolveThemeToggle(): HTMLElement {
+	const toggle = document.querySelector<HTMLElement>(
+		'[data-workbench-banner] button.dropdown-toggle',
+	)
+	if (toggle === null || !isRendered(toggle))
+		throw new Error('No interactive element opens the Theme menu')
+	return toggle
+}
+
 /**
- * Reads the theme pack the Theme button announces as applied.
+ * Reads the theme pack the Theme menu announces as applied.
  *
- * @returns `onehalf` when the One Half button announces itself pressed, and `undefined` when it
- * does not, which is Bootstrap's own look.
- * @throws Thrown when no reachable button, or more than one, carries `PACK_LABEL`.
+ * @returns `'onehalf'` or `'highcontrast'` when that menu item announces itself pressed, and
+ * `undefined` when `Default` does, which is Bootstrap's own look.
+ * @throws Thrown when no Theme menu renders, or its items do not announce one valid choice.
  *
  * @example
  * ```ts
@@ -3359,26 +3375,55 @@ export function fillStorage(storage: Storage): readonly string[] {
  * ```
  */
 export function readPack(): Pack | undefined {
-	return readPressed(PACK_LABEL) ? 'onehalf' : undefined
+	const toggle = resolveThemeToggle()
+	const menu = toggle.parentElement?.querySelector('.dropdown-menu')
+	const pressed = menu?.querySelectorAll<HTMLButtonElement>(
+		'button.dropdown-item[aria-pressed="true"]',
+	)
+	if (pressed === undefined || pressed.length !== 1)
+		throw new Error(`The Theme menu announces ${pressed?.length ?? 0} items as pressed`)
+	const value = pressed[0]?.value
+	if (value === '') return undefined
+	if (value === 'onehalf' || value === 'highcontrast') return value
+	throw new Error(`The Theme menu announces an unknown pack "${String(value)}"`)
 }
 
 /**
- * Applies or removes the One Half pack through its Theme button and waits for the settled paint.
+ * Applies a theme pack, or restores Bootstrap's own look, through the Theme menu and waits for the
+ * settled paint.
  *
- * @param selected - If `true`, leaves One Half applied; if `false`, leaves Bootstrap's own look.
- * @returns A promise resolving after the button announces the requested pressed state and the paint
- * settles. The button is pressed only when its state differs from the request.
- * @throws Thrown when the button is unreachable or never announces the requested state.
+ * @param selected - A pack name (`'onehalf'` or `'highcontrast'`), `undefined` for Default, or a
+ * boolean (`true` for `'onehalf'`, `false` for Default).
+ * @returns A promise resolving after the menu closes with the requested theme applied and the paint
+ * settles. The menu opens only when the applied theme differs from the request.
+ * @throws Thrown when no Theme menu renders or the requested item never applies.
  *
  * @example
  * ```ts
- * await applyPack(true)
- * readPack() // 'onehalf'
+ * await applyPack('highcontrast')
+ * readPack() // 'highcontrast'
  * ```
  */
-export async function applyPack(selected: boolean): Promise<void> {
-	if (readPressed(PACK_LABEL) !== selected) await clickAccessible('button', PACK_LABEL)
-	await waitForState('button', PACK_LABEL, `pressed=${selected}`)
+export async function applyPack(selected: boolean | Pack | undefined): Promise<void> {
+	const target: Pack | undefined =
+		selected === true ? 'onehalf' : selected === false ? undefined : selected
+	if (readPack() !== target) {
+		const toggle = resolveThemeToggle()
+		await page.elementLocator(toggle).click()
+		await waitForCondition(
+			'the Theme menu opens',
+			() => toggle.getAttribute('aria-expanded') === 'true',
+			COMPONENT_WAIT,
+		)
+		const label =
+			target === 'onehalf' ? PACK_LABEL : target === 'highcontrast' ? 'High contrast' : 'Default'
+		await page.getByRole('banner').getByRole('button', { name: label, exact: true }).click()
+		await waitForCondition(
+			`the Theme menu applies ${label} and closes`,
+			() => toggle.getAttribute('aria-expanded') === 'false' && readPack() === target,
+			COMPONENT_WAIT,
+		)
+	}
 	await waitForPaint()
 }
 
@@ -9017,6 +9062,7 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 	'Add 10',
 	'Full screen',
 	'Go to',
+	'High contrast',
 	'Mark read',
 	'One Half',
 	'Sign in',
@@ -9059,6 +9105,7 @@ export const LABEL_GLYPHS: readonly string[] = Object.freeze([
 	'sun',
 	'moon-stars',
 	'circle-half',
+	'palette',
 ])
 
 /**
@@ -9153,14 +9200,18 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 		.replaceAll(/\s+/gu, ' ')
 		.trim()
 	const words = label === '' ? 0 : label.split(' ').length
+	const choice =
+		control.classList.contains('dropdown-toggle') &&
+		control.parentElement?.querySelector('.dropdown-menu .dropdown-item[aria-pressed]') !== null
 	if (words > 0) {
 		const item = control.classList.contains('dropdown-item')
 		// A question the name writes in full ends both, so the words before the mark are compared.
 		const stem = name.endsWith('?') ? label.replace(/\?$/u, '') : label
-		return words > 2 ||
-			(words === 2 && !item && !TWO_WORD_LABELS.includes(label)) ||
-			(name !== '' && !name.startsWith(stem)) ||
-			/^[\p{L}\p{N}]/u.test(name.slice(stem.length))
+		const named =
+			name === '' ||
+			(name.startsWith(stem) && !/^[\p{L}\p{N}]/u.test(name.slice(stem.length))) ||
+			(choice && name.endsWith(`: ${stem}`))
+		return words > 2 || (words === 2 && !item && !TWO_WORD_LABELS.includes(label)) || !named
 			? label
 			: undefined
 	}
@@ -9178,13 +9229,21 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 			.flatMap((node) => (node.textContent ?? '').split(/\s+/u)),
 	)
 	const own = name.split(' ').filter((word) => !object.has(word.replace(/,$/u, '')))
+	const [setting, chosen, ...extra] = choice ? name.split(': ') : []
+	const chosenWords = chosen === undefined || chosen === '' ? 0 : chosen.split(' ').length
+	const concise = choice
+		? extra.length === 0 &&
+			setting !== undefined &&
+			setting.split(' ').length === 1 &&
+			(chosenWords === 1 || (chosenWords === 2 && TWO_WORD_LABELS.includes(chosen ?? '')))
+		: own.length <= 2
 	const admitted =
 		glyph === null ||
 		// A link is draggable by default, so the attribute is read, never the property.
 		(control.getAttribute('draggable') === 'true' &&
 			glyph.classList.contains('bi-grip-vertical')) ||
 		LABEL_GLYPHS.some((icon) => glyph.classList.contains(`bi-${icon}`))
-	return titled && own.length <= 2 && admitted ? undefined : name
+	return titled && concise && admitted ? undefined : name
 }
 
 /**
@@ -13113,7 +13172,7 @@ export function scanCaptions({ section, root }: SectionResult): readonly string[
 						...scanCaptionBadge(caption, section.kind),
 						...scanCaptionList(
 							caption,
-							collectMarkup(figure).filter((element) => !caption.contains(element)),
+							collectElements(figure).filter((element) => !caption.contains(element)),
 						),
 						...scanCaptionDescription(caption),
 					]
@@ -13226,7 +13285,7 @@ export function matchesStructuralLabel(element: Element): boolean {
 
 /** Scans rule 11 of the section standard: the element of each structural label, the order of its classes, and its one margin class, or none on a `th` or a `dt`. A label under a drop, a `data-vn-over` host, takes `text-body`, because its ground lowers the contrast of the secondary ink. Text inside a `time` element is no label. */
 export function scanStructuralLabels({ root }: SectionResult): readonly string[] {
-	return collectMarkup(root)
+	return collectElements(root)
 		.filter((element) => matchesStructuralLabel(element) && element.closest('time') === null)
 		.flatMap((label) => {
 			const names = [...label.classList]
@@ -13259,7 +13318,7 @@ export function scanStructuralLabels({ root }: SectionResult): readonly string[]
 
 /** Scans rule 14 of the section standard for a `style` attribute, inside `template` elements too. */
 export function scanStyleAttributes({ root }: SectionResult): readonly string[] {
-	return collectMarkup(root)
+	return collectElements(root)
 		.filter((element) => element.hasAttribute('style'))
 		.map(
 			(element) =>
@@ -13272,7 +13331,7 @@ export function scanStyleAttributes({ root }: SectionResult): readonly string[] 
  * @remarks A date whose words stand in separate elements is named on the nearest element that holds them all. A month name beside no day and no year is no date. A `time` element whose `datetime` opens with the date in numerals can show a month name.
  */
 export function scanMonthDates({ root }: SectionResult): readonly string[] {
-	return collectMarkup(root)
+	return collectElements(root)
 		.filter(
 			(element) =>
 				!NUMERAL_DATE.test(element.closest('time[datetime]')?.getAttribute('datetime') ?? ''),

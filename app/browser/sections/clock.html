@@ -203,6 +203,7 @@
 						Lap
 					</button>
 					<button
+						id="clock-stopwatch-reset"
 						type="button"
 						class="btn btn-body lh-lg py-2 py-md-1"
 						aria-disabled="true"
@@ -216,7 +217,12 @@
 					data-vn-tone="secondary"
 				>
 					<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
-					<span class="d-block flex-grow-1 min-w-0 min-lh-1" role="status">Ready to start.</span>
+					<output
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						for="clock-stopwatch-reset"
+						role="status"
+						>Ready to start.</output
+					>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">

@@ -1,6 +1,6 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import { readPerception, readStyle, readText } from '@orkestrel/test/browser'
-import { createVeneerToaster } from '@src/browser'
+import { VeneerRegistry, createBootstrapModalPlugin, createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -126,6 +126,35 @@ describe('Accounts', () => {
 		expect(readPerception('Accounts status')).not.toContain('Amber Coast Freight')
 	})
 
+	it('arms Cancel on Close of a dirty account and restores the editor line on reopen', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-accounts-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		const cancel = requireValue(dialog.querySelector<HTMLButtonElement>('[data-accounts-cancel]'))
+		const warning = requireValue(dialog.querySelector<HTMLElement>('[data-accounts-warning]'))
+		await waitForCondition('the editor opens', () => modal.phase === 'shown', COMPONENT_WAIT)
+		await page
+			.getByRole('textbox', { name: 'Name (required)', exact: true })
+			.fill('Amber Coast Freight')
+		await page.getByRole('button', { name: 'Close editor', exact: true }).click()
+		expect(modal.phase).toBe('shown')
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(warning.getAttribute('data-vn-tone')).toBe('warning')
+		expect(readPerception('Editor status')).toBe('Press Cancel again to drop your changes.')
+		await userEvent.click(cancel)
+		await waitForCondition('the editor closes', () => modal.phase === 'hidden', COMPONENT_WAIT)
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await waitForCondition('the editor reopens', () => modal.phase === 'shown', COMPONENT_WAIT)
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-body'])
+		expect(warning.getAttribute('data-vn-tone')).toBe('secondary')
+		expect(readPerception('Editor status')).toBe('Changes last for this page session.')
+	})
+
 	it('moves a selected proposal to Contract while an unselected account stays in Proposal', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
@@ -243,11 +272,15 @@ describe('Accounts', () => {
 		const sort = page.getByRole('button', { name: 'Value', exact: true })
 		await sort.click()
 		expect(
-			[...table.querySelectorAll('tbody [data-accounts-cell="value"]')].map(readText),
+			[...table.querySelectorAll('tbody [data-accounts-cell="value"]')].map((element) =>
+				readText(element),
+			),
 		).toStrictEqual(['$24,000', '$31,500', '$39,000', '$46,500', '$54,000'])
 		await sort.click()
 		expect(
-			[...table.querySelectorAll('tbody [data-accounts-cell="value"]')].map(readText),
+			[...table.querySelectorAll('tbody [data-accounts-cell="value"]')].map((element) =>
+				readText(element),
+			),
 		).toStrictEqual(['$106,500', '$99,000', '$91,500', '$84,000', '$76,500'])
 		expect(
 			[...table.querySelectorAll('tbody [data-accounts-bar]')].map((bar) =>

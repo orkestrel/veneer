@@ -394,30 +394,16 @@ export class Options implements VeneerComponentInterface {
 	#recipients(): void {
 		for (const reset of this.#element.querySelectorAll<HTMLButtonElement>('[data-tags-reset]')) {
 			const select = reset.form?.querySelector('select')
-			const line = reset.form?.querySelector<HTMLElement>('[data-vn-tone]')
-			if (!select || !line) continue
+			if (!select) continue
 			// The engine removes the options it created and restores the authored selection on reset, so
 			// Reset loses work only while the options differ from the ones the markup authored.
 			const authored = new Set(select.options)
-			const rest = line.children[1]?.textContent ?? ''
 			const confirm = createVeneerConfirm(reset, {
-				kept: true,
 				when: () =>
 					[...select.options].some(
 						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
 					),
-				on: {
-					arm: () => {
-						writeState(
-							line,
-							'Press Reset again to return the recipients to Harbor desk.',
-							'warning',
-						)
-					},
-					disarm: () => {
-						writeState(line, rest, 'secondary')
-					},
-				},
+				describe: () => 'Press Reset again to return the recipients to Harbor desk.',
 			})
 			this.#lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
 		}

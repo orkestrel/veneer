@@ -3,8 +3,9 @@ import type { FormControl } from '@orkestrel/form/browser'
 import type { GridInterface, GridRow } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
-	VeneerResizerInterface,
 	VeneerFormInterface,
+	VeneerIntervalInterface,
+	VeneerResizerInterface,
 	VeneerTableInterface,
 } from '@src/browser'
 import type { PriceNotice } from './types.js'
@@ -12,8 +13,9 @@ import { extractChanges, Form } from '@orkestrel/form'
 import { createGrid, isGridError } from '@orkestrel/table'
 import {
 	createVeneerConfirm,
-	createVeneerResizer,
 	createVeneerForm,
+	createVeneerInterval,
+	createVeneerResizer,
 	createVeneerTable,
 } from '@src/browser'
 import { PRICE_MESSAGES, PRICE_ROWS, PRICE_SCHEMA } from './constants.js'
@@ -34,16 +36,16 @@ import { PRICES_TEMPLATE } from './templates.js'
  * until Save writes them into the table.
  *
  * @remarks
- * The Table document holds the saved prices, and sort, search, and paging read them; the Form
- * document holds every pending cell, so a row that leaves the view keeps its edits. The form adapter
- * marks each edited cell, and the status counts the changes across every page in a tint, a glyph, and
- * words. Save refuses an invalid cell or a product name another row holds, and shows the first
- * refused cell, clearing the search and turning the page where it must. A change to any name judges
- * the refused names again, because the row that held a name can give it up. Save otherwise writes one
- * partial row per changed product and acknowledges the receipt. Discard confirms with a second press
- * and returns every cell to the saved list. Reset confirms with a second press while anything differs
- * from the sample, and otherwise clears the search at once. Each keeps its content and takes the danger
- * fill while armed.
+ * The Table document holds the saved prices, and sort, search, the price filter, and paging read
+ * them; the Form document holds every unsaved cell, so a row that leaves the view keeps its edits.
+ * The form adapter marks each edited cell, and the status counts the changes across every page in a
+ * tint, a glyph, and words. Save refuses an invalid cell or a product name another row holds, and
+ * shows the first refused cell, clearing the filters and turning the page where it must. A change to
+ * any name judges the refused names again, because the row that held a name can give it up. Save
+ * otherwise writes one partial row per changed product and acknowledges the receipt. Discard confirms
+ * with a second press and returns every cell to the saved list. Reset confirms with a second press
+ * while anything differs from the sample, and otherwise clears the filters at once. Each keeps its
+ * content and takes the danger fill while armed.
  */
 export class Prices {
 	readonly #host: HTMLElement
@@ -52,12 +54,16 @@ export class Prices {
 	readonly #region: HTMLElement
 	readonly #search: HTMLInputElement
 	readonly #wipe: HTMLElement
+	readonly #low: HTMLInputElement
+	readonly #high: HTMLInputElement
+	readonly #readout: HTMLOutputElement
 	readonly #strip: HTMLElement
 	readonly #save: HTMLButtonElement
 	readonly #discard: HTMLButtonElement
 	readonly #table: GridInterface
 	readonly #document: FormInterface
 	readonly #feedback: ReadonlyMap<string, HTMLElement>
+	readonly #interval: VeneerIntervalInterface
 	readonly #discardConfirm: VeneerConfirmInterface
 	readonly #resetConfirm: VeneerConfirmInterface
 	readonly #binding: VeneerTableInterface
@@ -83,6 +89,10 @@ export class Prices {
 		const region = host.querySelector<HTMLElement>('[role="region"]')
 		const search = host.querySelector<HTMLInputElement>('#prices-search')
 		const wipe = host.querySelector<HTMLElement>('[data-price-wipe]')
+		const track = host.querySelector<HTMLElement>('[data-vn-interval]')
+		const low = host.querySelector<HTMLInputElement>('#prices-low')
+		const high = host.querySelector<HTMLInputElement>('#prices-high')
+		const readout = host.querySelector<HTMLOutputElement>('output[aria-label="Price filter"]')
 		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Prices status"]')
 		const strip = host.querySelector<HTMLElement>('[data-price-strip]')
 		const save = host.querySelector<HTMLButtonElement>('button[data-price-save]')
@@ -94,6 +104,10 @@ export class Prices {
 			region === null ||
 			search === null ||
 			wipe === null ||
+			track === null ||
+			low === null ||
+			high === null ||
+			readout === null ||
 			status === null ||
 			strip === null ||
 			save === null ||
@@ -106,9 +120,13 @@ export class Prices {
 		this.#region = region
 		this.#search = search
 		this.#wipe = wipe
+		this.#low = low
+		this.#high = high
+		this.#readout = readout
 		this.#strip = strip
 		this.#save = save
 		this.#discard = discard
+		this.#interval = createVeneerInterval(track)
 		this.#table = createGrid(PRICE_SCHEMA, {
 			rows: PRICE_ROWS,
 			limit: 5,
@@ -134,13 +152,14 @@ export class Prices {
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
 		this.#discardConfirm = createVeneerConfirm(discard, {
-			kept: true,
-			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
+			describe: () => {
+				const count = extractChanges(this.#document.values, this.#document.baseline).size
+				return `Press Discard again to drop ${count} unsaved ${count === 1 ? 'change' : 'changes'}.`
+			},
 		})
 		this.#resetConfirm = createVeneerConfirm(reset, {
-			kept: true,
 			when: () => this.#changed(),
-			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
+			describe: () => 'Press Reset again to restore the sample prices and drop every change.',
 		})
 		this.#binding = createVeneerTable(table, this.#table, {
 			binding: {
@@ -186,6 +205,7 @@ export class Prices {
 			(event) => {
 				if (event.target === search && (!(event instanceof InputEvent) || !event.isComposing))
 					this.#filter()
+				else if (event.target === low || event.target === high) this.#span()
 			},
 			{ signal },
 		)
@@ -206,10 +226,11 @@ export class Prices {
 		this.#hint()
 	}
 
-	/** Releases the confirmations, the form and table adapters, and the resizer before destroying the owned Form and Table documents. */
+	/** Releases the interval, the confirmations, the form and table adapters, and the resizer before destroying the owned Form and Table documents. */
 	destroy(): void {
 		this.#lifetime.abort()
 		this.#observer.disconnect()
+		this.#interval.destroy()
 		this.#discardConfirm.destroy()
 		this.#resetConfirm.destroy()
 		this.#adapter.destroy()
@@ -348,22 +369,19 @@ export class Prices {
 		this.#paint()
 	}
 
-	// Brings a field's row into view for the focus that follows, clearing the search where it hides the
-	// row and turning to the page the table locates, and holds what the status adds about the view.
+	// Brings a field's row into view for the focus that follows, clearing the filters where they hide
+	// the row and turning to the page the table locates, and holds what the status adds about the view.
 	#reveal(name: string): void {
 		const key = extractPriceCell(this.#document.field(name))?.row
 		if (key === undefined) return
-		const { filter, pagination } = this.#table
+		const { pagination } = this.#table
 		const cleared = pagination.locate(key) === undefined
-		if (cleared) {
-			this.#search.value = ''
-			filter.remove()
-		}
+		if (cleared) this.#clear()
 		const page = pagination.locate(key)
 		const turned = page !== undefined && page !== pagination.page
 		if (turned) pagination.move(page)
 		this.#binding.binding.refresh()
-		this.#moved = `${cleared ? ' Search cleared.' : ''}${turned ? ` Showing page ${page}.` : ''}`
+		this.#moved = `${cleared ? ' Filters cleared.' : ''}${turned ? ` Showing page ${page}.` : ''}`
 	}
 
 	#discarded(): void {
@@ -387,23 +405,48 @@ export class Prices {
 		if (button === null || button.disabled) return
 		if (button.hasAttribute('data-price-reset')) this.#reset()
 		else if (button.hasAttribute('data-price-clear')) {
-			this.#search.value = ''
-			this.#filter()
+			this.#clear()
+			this.#table.pagination.move(1)
 			this.#search.focus()
 		}
 	}
 
 	#filter(): void {
 		const text = this.#search.value.trim()
-		this.#table.filter.remove()
-		if (text !== '') this.#table.filter.set({ column: 'name', operator: 'contains', text })
+		if (text === '') this.#table.filter.remove('name')
+		else this.#table.filter.set({ column: 'name', operator: 'contains', text })
 		this.#table.pagination.move(1)
+	}
+
+	#span(): void {
+		const { low, high } = this.#interval
+		const whole = low === Number(this.#low.min) && high === Number(this.#high.max)
+		this.#readout.value = whole ? 'Any price' : `${low.toFixed(2)} to ${high.toFixed(2)}`
+		if (whole) this.#table.filter.remove('price')
+		else
+			this.#table.filter.set({
+				column: 'price',
+				operator: 'between',
+				minimum: low,
+				maximum: high,
+			})
+		this.#table.pagination.move(1)
+	}
+
+	#clear(): void {
+		this.#search.value = ''
+		// `refresh()` holds the higher knob, so the higher knob writes first.
+		this.#high.value = this.#high.max
+		this.#low.value = this.#low.min
+		this.#interval.refresh()
+		this.#readout.value = 'Any price'
+		this.#table.filter.remove()
 	}
 
 	// Writes the sample into both documents: the table takes the sample rows, and the form takes the
 	// sample values as its saved baseline, because writing the sample is a save.
 	#reset(): void {
-		this.#search.value = ''
+		this.#clear()
 		this.#table.clear()
 		this.#table.rows.add(PRICE_ROWS)
 		this.#table.pagination.resize(5)
@@ -465,17 +508,7 @@ export class Prices {
 				.filter((error) => document.touched.has(error.field))
 				.map((error) => error.field),
 		).size
-		if (this.#discardConfirm.armed)
-			this.#announce({
-				text: `Press Discard again to drop ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}.`,
-				tone: 'danger',
-			})
-		else if (this.#resetConfirm.armed)
-			this.#announce({
-				text: 'Press Reset again to restore the sample prices and drop every change.',
-				tone: 'danger',
-			})
-		else if (this.#result !== undefined) this.#announce(this.#result)
+		if (this.#result !== undefined) this.#announce(this.#result)
 		else {
 			const text = describePriceChanges(cells, view, invalid)
 			if (invalid > 0) this.#announce({ text, tone: 'danger' })

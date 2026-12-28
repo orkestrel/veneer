@@ -27,6 +27,7 @@ import {
 	FRAGMENTS,
 	GROUPS,
 	NAMED_TEMPLATES,
+	PACK_DEFAULT,
 	PACKS,
 	SEARCH_ATTRIBUTES,
 	SECTIONS,
@@ -2081,18 +2082,17 @@ export function createFooter(document: Document): HTMLElement {
  *
  * @param document - The document that owns the page.
  * @param theme - The selected color mode, pressed in the Color mode group.
- * @param pack - The selected theme pack, pressed in the Theme group. Omit it when Bootstrap's own
+ * @param pack - The selected theme pack, pressed in the Theme menu. Omit it when Bootstrap's own
  * look applies.
  * @returns A detached `div` holding the page.
  *
  * @remarks
  * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
- * Primary navigation, which takes a second row below `md`, the Color mode group and the Theme group
- * from `createChoices`, the Go to button from `md`, the Contents button below `xl`, and the status
+ * Primary navigation, which takes a second row below `md`, the Color mode group from `createChoices`,
+ * the Theme dropdown menu, the Go to button from `md`, the Contents button below `xl`, and the status
  * line that reads `describeState(theme, pack)`. Its only `.btn` elements are the Light, Dark, and
- * System buttons, the One Half button, Go to, and Contents. A pack with a description points its
- * button at a visually hidden `span` that follows the status line, and carries the sentence as the
- * button's `title`. The first contents group is Getting started. The contents region
+ * System buttons, the Theme menu toggle, Go to, and Contents. Each theme menu item points at a
+ * visually hidden `span` that follows the status line, and carries that sentence as its `title`. The first contents group is Getting started. The contents region
  * `section#contents` renders search, a `type="search"` field with every `SEARCH_ATTRIBUTES` entry,
  * its search glyph, and its Clear button in one box, and one navigation inside
  * `div#contents-panel`, an
@@ -2212,16 +2212,43 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const status = buildElement(document, 'p', 'visually-hidden', describeState(theme, pack))
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-label', 'Showcase state')
-	// A pack's name says little to a reader who does not know it, so each pack with a description
-	// points its button at a hidden sentence that a screen reader announces after the name, and
-	// carries the sentence as the title a pointer shows. The sentence sits beside the group because a
-	// sibling inside a button group would change which button Bootstrap rounds.
-	const themes = createChoices(document, 'Theme', PACKS, pack, theme)
-	for (const button of themes.querySelectorAll('button')) {
-		const icon = createIcon(document, 'palette')
-		icon.classList.add('me-1')
-		button.prepend(icon)
+	// Each theme item points at a hidden sentence that a screen reader announces after its name, and
+	// carries that sentence as the title a pointer shows. Below sm the toggle shows its palette glyph
+	// and caret alone and keeps an accessible name that opens with Theme.
+	const applied = PACKS.find((choice) => choice.value === pack) ?? PACK_DEFAULT
+	const themes = buildElement(document, 'div', 'dropdown')
+	const toggle = buildElement(document, 'button', 'btn btn-sm btn-body dropdown-toggle')
+	toggle.type = 'button'
+	toggle.setAttribute('data-bs-toggle', 'dropdown')
+	toggle.setAttribute('aria-expanded', 'false')
+	toggle.setAttribute('aria-label', `Theme: ${applied.label}`)
+	toggle.title = `Theme: ${applied.label}`
+	const paletteIcon = createIcon(document, 'palette')
+	paletteIcon.classList.add('me-sm-1')
+	toggle.append(paletteIcon, buildElement(document, 'span', 'd-none d-sm-inline', applied.label))
+	const menu = buildElement(document, 'div', 'dropdown-menu dropdown-menu-end')
+	const notes: HTMLElement[] = []
+	for (const choice of [PACK_DEFAULT, ...PACKS]) {
+		const selected = choice.value === (pack ?? '')
+		const item = buildElement(
+			document,
+			'button',
+			selected ? 'dropdown-item active' : 'dropdown-item',
+			choice.label,
+		)
+		item.type = 'button'
+		item.value = choice.value
+		item.setAttribute('aria-pressed', String(selected))
+		if (choice.description !== undefined) {
+			const note = buildElement(document, 'span', 'visually-hidden', choice.description)
+			note.id = `theme-${choice.value || 'default'}-description`
+			item.setAttribute('aria-describedby', note.id)
+			item.title = choice.description
+			notes.push(note)
+		}
+		menu.append(item)
 	}
+	themes.append(toggle, menu)
 	const modes = createChoices(document, 'Color mode', THEMES, theme, theme)
 	const rootId = document.documentElement.id || 'veneer-root'
 	for (const button of modes.querySelectorAll('button')) {
@@ -2237,15 +2264,6 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		button.title = label
 		button.replaceChildren(icon, buildElement(document, 'span', 'd-none d-sm-inline', label))
 	}
-	const notes = PACKS.flatMap((choice) => {
-		const button = themes.querySelector(`button[value="${choice.value}"]`)
-		if (button === null || choice.description === undefined) return []
-		const note = buildElement(document, 'span', 'visually-hidden', choice.description)
-		note.id = `theme-${choice.value}-description`
-		button.setAttribute('aria-describedby', note.id)
-		button.setAttribute('title', choice.description)
-		return [note]
-	})
 	controls.append(modes, themes, jump, disclosure, status, ...notes)
 	const primary = buildElement(
 		document,

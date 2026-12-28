@@ -19,6 +19,7 @@ import {
 	environmentBoundary,
 	hashShowcasePolicy,
 	outputBoundary,
+	renderHold,
 	resolveApplication,
 	resolveExternal,
 	stampPage,
@@ -876,6 +877,7 @@ export function appBrowser(override?: UserConfig): UserConfig {
 			outputBoundary(output),
 			environmentBoundary('app/browser'),
 			createSpecimenPlugin(),
+			renderHold(),
 			vue(),
 		],
 		root: resolveWorkspacePath('app/browser'),
@@ -1011,7 +1013,7 @@ export function appVue(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		...browser,
 		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
-		plugins: [outputBoundary(output), environmentBoundary('app/vue'), vue()],
+		plugins: [outputBoundary(output), environmentBoundary('app/vue'), renderHold(), vue()],
 		root: resolveWorkspacePath('app/vue'),
 		build: {
 			...browser.build,

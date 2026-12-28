@@ -75,10 +75,10 @@ const SURFACES = ['bg-body', 'bg-body-tertiary', 'bg-body-secondary']
 	.join('')
 const NAVBAR_LOOKS = `<div data-vn-theme="highcontrast" data-bs-theme="light" data-look="light">${SURFACES}<div data-bs-theme="dark" data-look="dark island">${SURFACES}</div></div><div data-vn-theme="highcontrast" data-bs-theme="dark" data-look="dark">${SURFACES}<div data-bs-theme="light" data-look="light island">${SURFACES}</div></div>`
 
-describe('High Contrast pack', () => {
+describe('High contrast pack', () => {
 	afterEach(() => teardown.destroy())
 
-	it('ships the shared order with only the High Contrast scope, literal token declarations, and the exact One Half key set', () => {
+	it('ships the shared order with only the High contrast scope, literal token declarations, and the exact One Half key set', () => {
 		expect(sheet.trimStart().startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(sheet).not.toContain(':root')
 		expect(sheet).not.toContain('default')
@@ -143,7 +143,7 @@ describe('High Contrast pack', () => {
 		])
 	})
 
-	it("applies High Contrast's light and dark maps from the derived fixture, beside an element outside the pack", () => {
+	it("applies High contrast's light and dark maps from the derived fixture, beside an element outside the pack", () => {
 		const adopted = adoptSheet(sheet)
 		teardown.add(() => adopted.release())
 		const pair = readScopes(adopted.sheet).find(
@@ -176,7 +176,7 @@ describe('High Contrast pack', () => {
 		expect(collectTokenMisses(requireValue(outside), FIXTURE.light).length).toBeGreaterThan(150)
 	})
 
-	it('holds every High Contrast bar at or above its ratio in light and dark, beside focus-ring black and buildContrast controls', () => {
+	it('holds every High contrast bar at or above its ratio in light and dark, beside focus-ring black and buildContrast controls', () => {
 		for (const text of [stock, styles, sheet]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -311,7 +311,7 @@ describe('High Contrast pack', () => {
 	})
 
 	it.each(['light', 'dark'] as const)(
-		"draws the High Contrast valid and invalid icons in the pack's feedback colors in %s",
+		"draws the High contrast valid and invalid icons in the pack's feedback colors in %s",
 		(mode) => {
 			for (const text of [stock, styles, sheet]) {
 				const adopted = adoptSheet(text)
@@ -344,7 +344,7 @@ describe('High Contrast pack', () => {
 		},
 	)
 
-	it("draws the High Contrast ring 0.125rem wide and opaque in the pack's focus blue on a field, every button variant, and the navbar toggler", async () => {
+	it("draws the High contrast ring 0.125rem wide and opaque in the pack's focus blue on a field, every button variant, and the navbar toggler", async () => {
 		const markup = `<input class="form-control" aria-label="Berth" data-kind="field">${THEME_KEYS.map(
 			(key) =>
 				`<button type="button" class="btn btn-${key}" data-kind="btn-${key}">Go</button><button type="button" class="btn btn-outline-${key}" data-kind="btn-outline-${key}">Go</button>`,
@@ -415,7 +415,7 @@ describe('High Contrast pack', () => {
 	})
 
 	it.each(['light', 'dark'] as const)(
-		"draws the ring of a focused field under validation at High Contrast's ring width, opaque, in its state color, and at 3:1 or more on the body in %s",
+		"draws the ring of a focused field under validation at High contrast's ring width, opaque, in its state color, and at 3:1 or more on the body in %s",
 		async (mode) => {
 			teardown.add(() => releaseMedia())
 			await stageMedia({ motion: false })
@@ -498,7 +498,7 @@ describe('High Contrast pack', () => {
 	)
 
 	it.each([false, true])(
-		'lets an unlayered consumer token beat the High Contrast value (consumer first: %s)',
+		'lets an unlayered consumer token beat the High contrast value (consumer first: %s)',
 		(first) => {
 			const consumer = "[data-vn-theme='highcontrast'] { --bs-primary: #123456; }"
 			const reset =
@@ -521,7 +521,7 @@ describe('High Contrast pack', () => {
 		},
 	)
 
-	it("paints a toast with High Contrast's opaque body color, beside Bootstrap's translucent toast in the Default pack", () => {
+	it("paints a toast with High contrast's opaque body color, beside Bootstrap's translucent toast in the Default pack", () => {
 		for (const text of [stock, styles, themes, sheet]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -548,7 +548,7 @@ describe('High Contrast pack', () => {
 		])
 	})
 
-	it("derives every button and table hover, active, and stripe value in light and dark by Bootstrap's own amounts over High Contrast's fills, beside a planted value", () => {
+	it("derives every button and table hover, active, and stripe value in light and dark by Bootstrap's own amounts over High contrast's fills, beside a planted value", () => {
 		const shades = BUTTON.map(([state]) =>
 			Number(
 				requireValue(

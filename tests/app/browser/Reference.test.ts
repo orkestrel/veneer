@@ -1,5 +1,6 @@
 import type { MatrixCase } from '@orkestrel/test'
 import derived from '../../fixtures/styles/onehalf.json'
+import highcontrastDerived from '../../fixtures/styles/highcontrast.json'
 import mountMatrix from '../../fixtures/matrices/mount.md?raw'
 import * as browser from '@src/browser'
 import {
@@ -155,7 +156,7 @@ describe('Customize', () => {
 		)
 	})
 
-	it.each([false, true])(
+	it.each([undefined, 'onehalf', 'highcontrast'] as const)(
 		'frames each Themes specimen in both packs and both modes on a page with the pack %s',
 		async (packed) => {
 			await buildShowcase()
@@ -174,38 +175,61 @@ describe('Customize', () => {
 				'themes-status',
 			])
 			for (const figure of figures) {
+				const grid = requireValue(figure.querySelector('.card-body > .row'))
+				expect(grid.classList.contains('row-cols-1')).toBe(true)
+				expect(grid.classList.contains('row-cols-md-2')).toBe(true)
 				const frames = [...figure.querySelectorAll<HTMLElement>('[data-vn-theme][data-bs-theme]')]
 				expect(
 					frames.map((frame) => `${frame.dataset.vnTheme ?? ''} ${frame.dataset.bsTheme ?? ''}`),
-				).toStrictEqual(['default light', 'default dark', 'onehalf light', 'onehalf dark'])
+				).toStrictEqual([
+					'default light',
+					'default dark',
+					'onehalf light',
+					'onehalf dark',
+					'highcontrast light',
+					'highcontrast dark',
+				])
 				const backgrounds = [
 					BODY_BACKGROUNDS.light,
 					BODY_BACKGROUNDS.dark,
 					PACK_BACKGROUNDS.light,
 					PACK_BACKGROUNDS.dark,
+					highcontrastDerived.light['--bs-body-bg'],
+					highcontrastDerived.dark['--bs-body-bg'],
 				]
 				expect(
 					frames.map((frame, index) =>
 						matchesColor(readStyle(frame, 'background-color'), requireValue(backgrounds[index])),
 					),
-				).toStrictEqual([true, true, true, true])
+				).toStrictEqual([true, true, true, true, true, true])
 			}
-			// The Default pack declares Bootstrap's paint tokens, so both Default frames read Bootstrap's
-			// hover on either page, where the One Half dark frame reads One Half Dark's.
+			// Each pack's frames resolve their own hover token whatever pack stands on the page root.
 			const hovers = [
-				'[data-vn-theme="default"][data-bs-theme="light"]',
-				'[data-vn-theme="default"][data-bs-theme="dark"]',
-				'[data-vn-theme="onehalf"][data-bs-theme="dark"]',
-			].map((selector) =>
-				getComputedStyle(requireValue(document.querySelector(`#themes-buttons ${selector}`)))
-					.getPropertyValue('--vn-btn-primary-hover-bg')
-					.trim(),
-			)
+				['[data-vn-theme="default"][data-bs-theme="light"]', '#0b5ed7'],
+				['[data-vn-theme="default"][data-bs-theme="dark"]', '#0b5ed7'],
+				[
+					'[data-vn-theme="onehalf"][data-bs-theme="dark"]',
+					derived.dark['--vn-btn-primary-hover-bg'],
+				],
+				[
+					'[data-vn-theme="highcontrast"][data-bs-theme="light"]',
+					highcontrastDerived.light['--vn-btn-primary-hover-bg'],
+				],
+				[
+					'[data-vn-theme="highcontrast"][data-bs-theme="dark"]',
+					highcontrastDerived.dark['--vn-btn-primary-hover-bg'],
+				],
+			] as const
 			expect(
-				hovers.map((hover, index) =>
-					matchesColor(hover, index === 2 ? derived.dark['--vn-btn-primary-hover-bg'] : '#0b5ed7'),
+				hovers.map(([selector, expected]) =>
+					matchesColor(
+						getComputedStyle(requireValue(document.querySelector(`#themes-buttons ${selector}`)))
+							.getPropertyValue('--vn-btn-primary-hover-bg')
+							.trim(),
+						expected,
+					),
 				),
-			).toStrictEqual([true, true, true])
+			).toStrictEqual([true, true, true, true, true])
 		},
 	)
 
@@ -1031,18 +1055,44 @@ describe('getting started sections', () => {
 			'modifiers',
 			'utilities',
 		])
+		const rows = [...section.querySelectorAll('#stylesheets-sheets tbody th code')].map(
+			(code) => code.textContent,
+		)
+		expect(rows).toStrictEqual([
+			'@orkestrel/veneer/bootstrap',
+			'@orkestrel/veneer/styles',
+			'@orkestrel/veneer/styles/themes',
+			'@orkestrel/veneer/onehalf',
+			'@orkestrel/veneer/highcontrast',
+		])
+		const imports = [...section.querySelectorAll('#stylesheets-sheets .bg-body-tertiary code')].map(
+			(code) => code.textContent,
+		)
+		expect(imports).toStrictEqual([
+			"@import '@orkestrel/veneer/bootstrap';",
+			"@import '@orkestrel/veneer/styles';",
+			"@import '@orkestrel/veneer/styles/themes';",
+			"@import '@orkestrel/veneer/onehalf';",
+			"@import '@orkestrel/veneer/highcontrast';",
+		])
 		const statements = [...document.styleSheets]
 			.filter(
 				(sheet) =>
 					sheet.ownerNode instanceof HTMLStyleElement &&
-					['veneer-bootstrap', 'veneer-styles', 'veneer-themes'].includes(sheet.ownerNode.id),
+					[
+						'veneer-bootstrap',
+						'veneer-styles',
+						'veneer-themes',
+						'veneer-onehalf',
+						'veneer-highcontrast',
+					].includes(sheet.ownerNode.id),
 			)
 			.map((sheet) =>
 				[...sheet.cssRules].flatMap((rule) =>
 					rule instanceof CSSLayerStatementRule ? [[...rule.nameList]] : [],
 				),
 			)
-		expect(statements).toStrictEqual([[listed], [listed], [listed]])
+		expect(statements).toStrictEqual([[listed], [listed], [listed], [listed], [listed]])
 		const bare = requireValue(document.getElementById('stylesheets-bare'))
 		expect(readStyle(bare, 'border-top-left-radius')).toBe('6px')
 		// An id rule in the earlier bootstrap layer loses to the element default's selector of no

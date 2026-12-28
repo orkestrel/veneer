@@ -6,7 +6,7 @@ import { createApp } from 'vue'
 import App from '../../../app/vue/App.vue'
 import '../../../app/vue/index.css'
 
-const NAMES = 'tbody tr [data-table-column="name"]'
+const NAMES = 'tbody tr:not([hidden]) [data-table-column="name"]'
 const WAIT = Object.freeze({ budget: 5000 })
 const container = document.createElement('div')
 

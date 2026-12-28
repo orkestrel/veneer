@@ -62,19 +62,9 @@ export class FormState implements VeneerComponentInterface {
 			)
 			for (const action of actions) holdButton(action, true)
 			const model = createForm(DISPATCH_SCHEMA)
-			const warning =
-				'Press Reset again to return the dispatch preferences to their last saved values.'
 			const confirm = createVeneerConfirm(reset, {
-				kept: true,
-				on: {
-					arm: () => {
-						writeState(line, warning, 'warning')
-					},
-					disarm: () => {
-						if (line.children[1]?.textContent === warning)
-							writeState(line, 'Unsaved changes', 'warning')
-					},
-				},
+				describe: () =>
+					'Press Reset again to return the dispatch preferences to their last saved values.',
 			})
 			const form = createVeneerForm(host, {
 				document: model,

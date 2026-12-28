@@ -10,9 +10,7 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 
 ## Open
 
-| Package  | Owes | Waits for |
-| -------- | ---- | --------- |
-
-| scaffold | 0.0.179: admits the member names of a replaced third-party class; keeps the render blocking of an entry script; refuses an upload that lacks its built files; names capture 0.0.36. Veneer reads 25 lint errors without it. | The user's code. Its release checks passed on 2026-12-28. Approved by the user on 2026-12-27, for npm and `main` |
-| form     | 0.0.33: moves the focus to the refused field when a refusal arrives after the submission. Two example pages move it by hand without it. | Its release checks, then the user's approval and code |
-| veneer   | 0.0.1, the first publish, and the `main` branch, which trails the working branch | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |
+| Package | Owes                     | Waits for                                                                                    |
+| ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
+| form    | 0.0.34, `message` on a field (gap 102) | The build and its review, then the user's approval in the window of the first veneer publish |
+| veneer  | 0.0.1, the first publish | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |

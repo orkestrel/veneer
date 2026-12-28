@@ -1892,7 +1892,13 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				name: 'createGrid',
 				label: 'Table rows',
 				source: 'table',
-				role: 'The saved prices, with search, sort, and paging.',
+				role: 'The saved prices, with search, a price filter, sort, and paging.',
+			}),
+			Object.freeze({
+				name: 'createVeneerInterval',
+				label: 'Price filter',
+				source: 'veneer',
+				role: 'Keeps the lowest price of the filter from passing the highest.',
 			}),
 			Object.freeze({
 				name: 'createVeneerConfirm',
@@ -2442,12 +2448,26 @@ export const THEMES: ReadonlyArray<Choice<VeneerModeChoice>> = Object.freeze([
 ])
 
 /**
- * Lists the theme packs in button order, each with the label of the button that toggles it and a
+ * Holds the label and description of Bootstrap's own look in the Theme menu.
+ *
+ * @example
+ * ```ts
+ * PACK_DEFAULT.label // 'Default'
+ * ```
+ */
+export const PACK_DEFAULT: Choice<''> = Object.freeze({
+	value: '',
+	label: 'Default',
+	description: 'The colors of Bootstrap.',
+})
+
+/**
+ * Lists the theme packs in menu order, each with the label of the item that applies it and a
  * sentence that explains the pack to a reader who does not know its name.
  *
  * @example
  * ```ts
- * PACKS.map((pack) => pack.label) // ['One Half']
+ * PACKS.map((pack) => pack.label) // ['One Half', 'High contrast']
  * ```
  */
 export const PACKS: ReadonlyArray<Choice<Pack>> = Object.freeze([
@@ -2455,6 +2475,11 @@ export const PACKS: ReadonlyArray<Choice<Pack>> = Object.freeze([
 		value: 'onehalf',
 		label: 'One Half',
 		description: 'A second color palette that works with Light or Dark.',
+	}),
+	Object.freeze({
+		value: 'highcontrast',
+		label: 'High contrast',
+		description: 'Text on every surface at 7:1, with visible borders.',
 	}),
 ])
 
@@ -2524,7 +2549,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'stylesheets',
 				title: 'Stylesheets',
 				group: 'getting-started',
-				lead: 'The three published sheets and the cascade layer order they load into.',
+				lead: 'The published sheets and the cascade layer order they load into.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({
@@ -2602,7 +2627,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'themes',
 				title: 'Themes',
 				group: 'customize',
-				lead: 'Theme packs that repaint every Bootstrap component, from the Default pack to One Half.',
+				lead: 'Theme packs that repaint every Bootstrap component, across Default, One Half, and High contrast.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({

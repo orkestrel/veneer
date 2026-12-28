@@ -96,9 +96,7 @@ export class Mail implements PageInterface {
 	readonly #replyLabel: HTMLLabelElement
 	readonly #replyInput: HTMLTextAreaElement
 	readonly #form: HTMLFormElement
-	readonly #cancel: HTMLButtonElement
 	readonly #clearButton: HTMLButtonElement
-	readonly #warning: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #folders: BootstrapOffcanvasInterface
 	readonly #drawer: BootstrapOffcanvasInterface
@@ -212,17 +210,15 @@ export class Mail implements PageInterface {
 		const recipient = this.#part('[data-mail-recipient]')
 		const contacts = this.#part('[data-mail-contacts]')
 		const notifications = this.#part('[data-mail-notifications]')
-		this.#cancel = this.#part<HTMLButtonElement>('button[data-mail-cancel]')
+		const cancel = this.#part<HTMLButtonElement>('button[data-mail-cancel]')
 		this.#clearButton = this.#part<HTMLButtonElement>(
 			'[data-mail-searchbar] button[data-mail-clear]',
 		)
-		this.#warning = this.#part('[data-mail-warning]')
 		flagButton.replaceChildren(this.#glyph(), 'Flag')
 		this.#flagControl = createBootstrapButton(flagButton)
-		this.#confirm = createVeneerConfirm(this.#cancel, {
-			kept: true,
+		this.#confirm = createVeneerConfirm(cancel, {
 			when: () => this.#draft?.dirty === true,
-			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
+			describe: () => 'Press Cancel again to drop this message.',
 		})
 		const now = Date.now()
 		for (const message of MAIL_MESSAGES) {
@@ -336,11 +332,6 @@ export class Mail implements PageInterface {
 			() => this.#return(),
 			listenerOptions,
 		)
-		dialog.addEventListener(
-			BOOTSTRAP_MODAL_EVENTS.hide,
-			(event) => this.#guard(event),
-			listenerOptions,
-		)
 		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), listenerOptions)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
@@ -370,7 +361,6 @@ export class Mail implements PageInterface {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
 		this.#confirm.destroy()
-		this.#warn()
 		this.#forget()
 		for (const clock of this.#clocks.values()) clock.destroy()
 		this.#clocks.clear()
@@ -821,9 +811,6 @@ export class Mail implements PageInterface {
 		const message = button.dataset.mailMessage
 		if (message !== undefined) this.#choose(message)
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
-		// The confirmation lets a press of Cancel reach this listener only while the draft is clean or
-		// on its second press.
-		if (button.hasAttribute('data-mail-cancel')) this.#discard()
 		if (button.hasAttribute('data-mail-archive')) this.#move('archive')
 		if (button.hasAttribute('data-mail-bulk-archive')) this.#archive()
 		if (button.hasAttribute('data-mail-bulk-read')) this.#mark()
@@ -1184,35 +1171,6 @@ export class Mail implements PageInterface {
 		this.#modal.hide()
 		this.#undo = undefined
 		this.#notify('Saved to Sent. Nothing left this page.', false)
-	}
-
-	// A clean or confirmed Cancel drops the draft before the dialog hides, so the hide guard lets it
-	// close; the fields keep their text until the dialog has closed.
-	#discard(): void {
-		if (this.#modal.phase !== 'shown') return
-		this.#forget()
-		this.#modal.hide()
-	}
-
-	// A draft that differs from what the dialog opened with turns Close, Escape, and the backdrop into
-	// an arming press of Cancel, so every exit that would lose it passes through Cancel's second press.
-	#guard(event: Event): void {
-		if (this.#draft?.dirty !== true) return
-		event.preventDefault()
-		if (!this.#confirm.armed) this.#cancel.click()
-	}
-
-	// The footer strip holds one line in both states, and the armed Cancel keeps its word, so arming
-	// moves neither button.
-	#warn(): void {
-		const armed = this.#confirm.armed
-		writeState(
-			this.#warning,
-			armed
-				? 'Press Cancel again to drop this message.'
-				: 'Send files this message in Sent on this page.',
-			armed ? 'warning' : 'secondary',
-		)
 	}
 
 	#forget(): void {

@@ -109,18 +109,9 @@ export class Clock implements VeneerComponentInterface {
 			createVeneerConfirm(reset, {
 				kept: true,
 				when: () => timer.laps.length > 0,
-				on: {
-					arm: () => {
-						const count = timer.laps.length
-						writeState(
-							line,
-							`Press Reset again to drop ${count} ${count === 1 ? 'lap' : 'laps'}.`,
-							'warning',
-						)
-					},
-					disarm: () => {
-						this.#say(line, timer, true)
-					},
+				describe: () => {
+					const count = timer.laps.length
+					return `Press Reset again to drop ${count} ${count === 1 ? 'lap' : 'laps'}.`
 				},
 			}),
 		)

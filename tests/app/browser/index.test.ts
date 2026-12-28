@@ -100,6 +100,7 @@ describe('app browser entry', () => {
 			'Offers',
 			'Options',
 			'PACKS',
+			'PACK_DEFAULT',
 			'PACK_STORAGE',
 			'PAGE_FRAGMENTS',
 			'PAGE_SECTIONS',

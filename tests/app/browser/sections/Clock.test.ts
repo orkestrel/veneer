@@ -9,6 +9,7 @@ import {
 	sendProtocol,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
+import { VeneerRegistry, createVeneerTimerPlugin } from '@src/browser'
 import { Clock, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -417,6 +418,39 @@ describe('Clock', () => {
 			for (const button of buttons) button.click()
 			await waitForDelay(1100)
 			expect(root.innerHTML).toBe(ended)
+		} finally {
+			section.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps a later lap status on Escape as a lap records while Reset is armed', async () => {
+		const root = render(clock)
+		const figure = requireValue(root.querySelector('[aria-labelledby="clock-stopwatch-title"]'))
+		const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-timer]'))
+		const section = new Clock(root)
+		try {
+			const timer = requireValue(
+				new VeneerRegistry(document).component(createVeneerTimerPlugin(), host),
+			)
+			const [toggle, lap, reset] = [...figure.querySelectorAll('button')]
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
+			const status = requireValue(figure.querySelector('[role="status"]'))
+			requireValue(toggle).click()
+			requireValue(lap).click()
+			requireValue(reset).click()
+			expect(requireValue(reset).classList.contains('btn-danger')).toBe(true)
+			expect(status.textContent).toBe('Press Reset again to drop 1 lap.')
+			expect(line.dataset.vnTone).toBe('warning')
+			timer.lap()
+			const later = status.textContent
+			expect(requireValue(reset).classList.contains('btn-danger')).toBe(true)
+			expect(later).toMatch(/^Lap 2: 00:00:0\d\.\d\.$/u)
+			expect(line.dataset.vnTone).toBe('secondary')
+			await pressKeys('{Escape}')
+			expect(requireValue(reset).classList.contains('btn-danger')).toBe(false)
+			expect(status.textContent).toBe(later)
+			expect(line.dataset.vnTone).toBe('secondary')
 		} finally {
 			section.destroy()
 			root.remove()

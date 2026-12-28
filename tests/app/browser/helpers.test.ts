@@ -479,9 +479,19 @@ describe('parseUtility', () => {
 })
 
 describe('resolvePack', () => {
-	it('names One Half for its value alone and no pack for every other stored value', () => {
+	it('names One Half and High contrast for their values alone and no pack for every other stored value', () => {
 		expect(resolvePack('onehalf')).toBe('onehalf')
-		for (const value of [null, '', 'One Half', 'onehalf-light', 'onehalf-dark', 'bootstrap'])
+		expect(resolvePack('highcontrast')).toBe('highcontrast')
+		for (const value of [
+			null,
+			'',
+			'One Half',
+			'High contrast',
+			'onehalf-light',
+			'onehalf-dark',
+			'highcontrast-light',
+			'bootstrap',
+		])
 			expect(resolvePack(value)).toBeUndefined()
 	})
 })
@@ -492,6 +502,12 @@ describe('describeState', () => {
 		expect(describeState('dark')).toBe('Dark color mode')
 		expect(describeState('light', 'onehalf')).toBe('Light color mode with the One Half theme')
 		expect(describeState('dark', 'onehalf')).toBe('Dark color mode with the One Half theme')
+		expect(describeState('light', 'highcontrast')).toBe(
+			'Light color mode with the High contrast theme',
+		)
+		expect(describeState('dark', 'highcontrast')).toBe(
+			'Dark color mode with the High contrast theme',
+		)
 		expect(describeState('dark', undefined)).toBe('Dark color mode')
 	})
 })

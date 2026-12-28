@@ -7,7 +7,7 @@
 - Refuse a sheet route in a TypeScript import, as in `import '@orkestrel/veneer/styles'`: the compiler fails with TS2882.
 - Refuse Bootstrap's own sheet beside these routes.
 - On a page with no bundler, map these names in one `<script type="importmap">` before the first module: `@orkestrel/veneer`, `@orkestrel/form`, and `@orkestrel/table`, each with its `/browser` route, and `@orkestrel/contract` and `@orkestrel/emitter`. Map a name to `dist/src/core/index.js` of its package under `node_modules/`, and its `/browser` route to `dist/src/browser/index.js` there.
-- In a Sass file under Vite, write `@use '@orkestrel/veneer/styles/scss'`. Each of the three routes takes `/scss`.
+- In a Sass file under Vite, write `@use '@orkestrel/veneer/styles/scss'`. Each sheet route takes `/scss`.
 
 ## Boot a scope
 

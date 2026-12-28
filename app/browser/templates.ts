@@ -290,7 +290,7 @@ export const BOARD_TEMPLATE = `
     <fieldset aria-describedby="board-needs-help"><legend class="fs-6 mb-1">Needs</legend><p id="board-needs-help" class="form-text mt-0 mb-1">The card stays out of Complete until each card you check is there.</p><div class="vstack" data-board-needs></div></fieldset>
    </form>
   </div>
-  <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100" data-vn-tone="secondary" data-board-warning><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button type="button" class="btn btn-body" data-vn-confirm data-board-cancel form="board-editor-form">Cancel</button><button type="submit" class="btn btn-primary" form="board-editor-form">Save</button></div>
+  <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100" data-vn-tone="secondary" data-board-warning><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output for="board-cancel" class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button id="board-cancel" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm data-vn-confirm-kept data-vn-confirm-guarded data-board-cancel form="board-editor-form">Cancel</button><button type="submit" class="btn btn-primary" form="board-editor-form">Save</button></div>
  </div></div>
 </div>`
 /**
@@ -312,7 +312,7 @@ export const RECORDS_TEMPLATE = `
 <div class="row g-2 mb-3">
  <div class="col-12 col-md"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="tags-input min-h-0" aria-label="Find by title" placeholder="Find by title" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button type="button" class="btn-close invisible" command="--clear" commandfor="records-search" aria-label="Clear search" title="Clear search" data-record-wipe></button></div></div>
  <div class="col col-md-auto"><select id="records-status" class="form-select" aria-label="Status" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
- <div class="col-auto"><button type="button" class="btn btn-body" data-vn-confirm data-record-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button></div>
+ <div class="col-auto"><button id="records-reset" type="button" class="btn btn-body" data-vn-confirm data-vn-confirm-kept data-record-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button></div>
 </div>
 <div class="border rounded-3 bg-body overflow-hidden mb-3">
  <div class="d-flex align-items-center gap-2 p-2">
@@ -320,7 +320,7 @@ export const RECORDS_TEMPLATE = `
   <button type="button" class="btn btn-sm btn-primary" data-record-review disabled>Review</button>
   <button type="button" class="btn btn-sm btn-body" data-record-undo disabled>Undo</button>
  </div>
- <div class="d-flex gap-2 small border-top px-3 py-1" data-vn-tone="secondary" data-record-state><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Records status" class="min-lh-1 min-w-0" aria-live="polite">Ready. Check records to review them.</output></div>
+ <div class="d-flex gap-2 small border-top px-3 py-1" data-vn-tone="secondary" data-record-state><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output for="records-reset" aria-label="Records status" class="min-lh-1 min-w-0" aria-live="polite">Ready. Check records to review them.</output></div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
 <div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
@@ -350,13 +350,15 @@ export const RECORDS_TEMPLATE = `
 </nav>`
 
 /**
- * Holds the prices example's one card: the search toolbar, then the price form with its editable
- * table, its pager, and its save footer.
+ * Holds the prices example's one card: the search toolbar, the price filter, then the price form
+ * with its editable table, its pager, and its save footer.
  *
  * @remarks
- * The search and Reset sit in the card's body outside the form, so a search never reads as a form
- * field and Enter in it saves nothing. The search field holds its icon and a Clear search button that
- * shows while the field has text. The form wraps the table region, the pager, and the
+ * The search, the price filter, and Reset sit in the card's body outside the form, so neither
+ * search nor the price filter reads as a form field and Enter in either saves nothing. The search
+ * field holds its icon and a Clear search button that shows while the field has text. The price
+ * filter is one fieldset with its legend and output in one row over its two-knob interval track,
+ * half the card wide from `sm` and a quarter from `lg`. The form wraps the table region, the pager, and the
  * `card-footer`. The region holds `svh-lg-50` from lg and its rows' height below lg. Each column label
  * is an uppercase structural label whose sentence-case name is an `aria-label` on the sort button or
  * the header cell, so a control's `aria-labelledby` reads words and not the uppercase letters. Pack
@@ -375,8 +377,16 @@ export const PRICES_TEMPLATE = `
  <p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">Price list</p>
  <div class="d-flex gap-2 mb-2">
   <div class="flex-grow-1 min-w-0"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="tags-input min-h-0" aria-label="Find a product" placeholder="Find a product" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button type="button" class="btn-close invisible" command="--clear" commandfor="prices-search" aria-label="Clear search" title="Clear search" data-price-wipe></button></div></div>
-  <button type="button" class="btn btn-body" data-vn-confirm data-price-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button>
+  <button id="prices-reset" type="button" class="btn btn-body" data-vn-confirm data-vn-confirm-kept data-price-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button>
  </div>
+ <fieldset class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-2 row-gap-1 col-sm-6 col-lg-3 my-3">
+  <legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 w-auto">Price</legend>
+  <output for="prices-low prices-high" class="small text-body-secondary font-tabular text-nowrap" aria-label="Price filter">Any price</output>
+  <div class="w-100" data-vn-interval>
+   <input id="prices-low" type="range" class="form-range" min="0" max="25" step="0.5" value="0" aria-label="Lowest price" autocomplete="off">
+   <input id="prices-high" type="range" class="form-range" min="0" max="25" step="0.5" value="25" aria-label="Highest price" autocomplete="off">
+  </div>
+ </fieldset>
  <p id="prices-help" class="small text-body-secondary mb-2">Edit any underlined cell. A dashed line marks an unsaved change.</p>
  <p id="prices-table-help" class="form-text mt-0 mb-0">Scroll sideways to compare all columns.</p>
 </div>
@@ -394,8 +404,8 @@ export const PRICES_TEMPLATE = `
   <tfoot data-price-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
   <div class="d-flex flex-column align-items-center text-center py-5">
    <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
-   <h2 class="h6 mb-1">No products match this search</h2>
-   <p class="small text-body-secondary mb-3">Clear the search to see every product. Unsaved changes stay.</p>
+   <h2 class="h6 mb-1">No products match</h2>
+   <p class="small text-body-secondary mb-3">Clear the search and the price filter to see every product. Unsaved changes stay.</p>
    <button type="button" class="btn btn-sm btn-body" data-price-clear>Clear</button>
   </div>
   </td></tr></tfoot></table>
@@ -411,11 +421,11 @@ export const PRICES_TEMPLATE = `
 <div class="card-footer d-flex flex-column flex-sm-row-reverse align-items-sm-start justify-content-between gap-2 gap-sm-3 p-3">
  <div class="d-grid gap-2 d-sm-flex flex-shrink-0">
   <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
-  <button type="reset" class="btn btn-body" data-vn-confirm data-price-discard disabled>Discard</button>
+  <button id="prices-discard" type="reset" class="btn btn-body" data-vn-confirm data-vn-confirm-kept data-price-discard disabled>Discard</button>
  </div>
  <div class="d-flex align-items-center gap-2 small rounded px-2 py-1 py-sm-2 min-w-0" data-vn-tone="secondary" data-price-strip>
   <span class="status-dot" aria-hidden="true"></span>
-  <output aria-label="Prices status" class="min-lh-1 min-w-0" aria-live="polite">No unsaved changes.</output>
+  <output for="prices-discard prices-reset" aria-label="Prices status" class="min-lh-1 min-w-0" aria-live="polite">No unsaved changes.</output>
  </div>
 </div>
 </form>

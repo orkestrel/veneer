@@ -600,30 +600,34 @@ describe('Settings', () => {
 			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
 			const dot = requireValue(strip.querySelector('.status-dot'))
 			expect(dot.getAttribute('aria-hidden')).toBe('true')
-			for (const { text, presses, tone, sentence } of [
+			for (const { text, presses, tone, sentence, armed } of [
 				{
 					text: '',
 					presses: [],
 					tone: 'secondary',
 					sentence: 'No saved preferences on this device yet.',
+					armed: false,
 				},
 				{
 					text: 'team@example.com',
 					presses: [name],
 					tone: 'warning',
 					sentence: 'Unsaved changes',
+					armed: false,
 				},
 				{
 					text: 'team@example.com',
 					presses: [discard],
-					tone: 'danger',
+					tone: 'warning',
 					sentence: 'Press Discard again to drop your changes.',
+					armed: true,
 				},
 				{
 					text: 'team@example.com',
 					presses: [save],
 					tone: 'success',
 					sentence: 'Saved on this device',
+					armed: false,
 				},
 			]) {
 				await userEvent.fill(email, text)
@@ -637,8 +641,43 @@ describe('Settings', () => {
 				expect([
 					discard.classList.contains('btn-danger'),
 					discard.classList.contains('btn-body'),
-				]).toStrictEqual([tone === 'danger', tone !== 'danger'])
+				]).toStrictEqual([armed, !armed])
 			}
+		} finally {
+			settings.destroy()
+			host.remove()
+			await removeDatabase(database)
+		}
+	})
+
+	it('keeps the saved status when a save runs and finishes while Discard is armed', async () => {
+		const database = `settings-${crypto.randomUUID()}`
+		await buildShowcase()
+		const host = document.createElement('section')
+		document.body.append(host)
+		const settings = new Settings(host, { database })
+		try {
+			await settings.ready
+			const strip = requireValue(host.querySelector<HTMLElement>('[data-settings-strip]'))
+			const status = requireValue(host.querySelector('[data-settings-status]'))
+			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
+			const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			await userEvent.fill(email, 'team@example.com')
+			await userEvent.click(discard)
+			expect(status.textContent).toBe('Press Discard again to drop your changes.')
+			expect(discard.hasAttribute('data-vn-armed')).toBe(true)
+			save.click()
+			await waitForCondition(
+				'the save settles',
+				() => status.textContent === 'Saved on this device',
+			)
+			await pressKeys('{Escape}')
+			expect([
+				discard.hasAttribute('data-vn-armed'),
+				status.textContent,
+				strip.dataset.vnTone,
+			]).toStrictEqual([false, 'Saved on this device', 'success'])
 		} finally {
 			settings.destroy()
 			host.remove()

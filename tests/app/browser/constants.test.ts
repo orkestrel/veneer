@@ -34,6 +34,7 @@ import {
 	FRAGMENTS,
 	GROUPS,
 	OWNERSHIP,
+	PACK_DEFAULT,
 	PACKS,
 	PACK_STORAGE,
 	PRICE_CATEGORIES,
@@ -947,13 +948,26 @@ describe('choices', () => {
 		expect(FILE_PANES).toEqual({ size: 45, min: 25, max: 55, step: 5 })
 	})
 	it('declares the Prices destination over a sample the price table admits', () => {
-		expect(EXAMPLE_SECTIONS.find(({ id }) => id === 'prices')).toMatchObject({
+		const pricesEntry = requireValue(EXAMPLE_SECTIONS.find(({ id }) => id === 'prices'))
+		expect(pricesEntry).toMatchObject({
 			title: 'Prices',
 			group: 'examples',
 			heading: 'Update the price list',
 			icon: 'tags',
 			scope: 'session',
 			links: ['flush-controls', 'tables', 'validation', 'data-tables'],
+		})
+		expect(pricesEntry.runs).toContainEqual({
+			name: 'createVeneerInterval',
+			label: 'Price filter',
+			source: 'veneer',
+			role: 'Keeps the lowest price of the filter from passing the highest.',
+		})
+		expect(pricesEntry.runs).toContainEqual({
+			name: 'createGrid',
+			label: 'Table rows',
+			source: 'table',
+			role: 'The saved prices, with search, a price filter, sort, and paging.',
 		})
 		expect(PRICE_ROWS.map((row) => row.sku)).toStrictEqual([
 			'PL-101',
@@ -996,15 +1010,27 @@ describe('choices', () => {
 			{ value: 'dark', label: 'Dark' },
 			{ value: 'system', label: 'System' },
 		])
+		expect(PACK_DEFAULT).toStrictEqual({
+			value: '',
+			label: 'Default',
+			description: 'The colors of Bootstrap.',
+		})
+		expect(Object.isFrozen(PACK_DEFAULT)).toBe(true)
 		expect(PACKS).toStrictEqual([
 			{
 				value: 'onehalf',
 				label: 'One Half',
 				description: 'A second color palette that works with Light or Dark.',
 			},
+			{
+				value: 'highcontrast',
+				label: 'High contrast',
+				description: 'Text on every surface at 7:1, with visible borders.',
+			},
 		])
 		expect(Object.isFrozen(PACKS)).toBe(true)
 		expect(Object.isFrozen(PACKS[0])).toBe(true)
+		expect(Object.isFrozen(PACKS[1])).toBe(true)
 		expect(THEME_STORAGE).toBe('veneer.workbench.theme')
 		expect(PACK_STORAGE).toBe('veneer.workbench.pack')
 		expect(TITLE).toBe('Veneer showcase')

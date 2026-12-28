@@ -1,6 +1,6 @@
 import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
-import { ICONS } from '../../../app/browser/templates.js'
+import { ICONS, PRICES_TEMPLATE } from '../../../app/browser/templates.js'
 
 const PACKAGE = '../../../node_modules/bootstrap-icons/icons/'
 const SOURCES = import.meta.glob<string>('../../../node_modules/bootstrap-icons/icons/*.svg', {
@@ -155,4 +155,46 @@ describe('ICONS', () => {
 			expect(icon.innerHTML).toBe(original.innerHTML)
 		},
 	)
+})
+
+describe('PRICES_TEMPLATE', () => {
+	it('places the price filter fieldset between the search row and the help line with two range inputs and updated empty copy', () => {
+		const host = document.createElement('div')
+		host.innerHTML = PRICES_TEMPLATE
+		const body = requireValue(host.querySelector('.card-body'))
+		const searchRow = requireValue(body.querySelector('#prices-search')?.closest('.card-body > *'))
+		const fieldset = requireValue(body.querySelector('fieldset'))
+		const help = requireValue(body.querySelector('#prices-help'))
+		expect(searchRow.nextElementSibling).toBe(fieldset)
+		expect(fieldset.nextElementSibling).toBe(help)
+		expect(fieldset.querySelector('legend')?.textContent).toBe('Price')
+		const output = requireValue(fieldset.querySelector('output'))
+		expect(output.getAttribute('aria-label')).toBe('Price filter')
+		expect(output.getAttribute('for')).toBe('prices-low prices-high')
+		expect(output.textContent).toBe('Any price')
+		const track = requireValue(fieldset.querySelector('[data-vn-interval]'))
+		expect(track.hasAttribute('data-vn-gap')).toBe(false)
+		const ranges = Array.from(track.querySelectorAll<HTMLInputElement>('input[type="range"]'))
+		expect(ranges).toHaveLength(2)
+		expect(
+			ranges.map((input) => [
+				input.id,
+				input.className,
+				input.min,
+				input.max,
+				input.step,
+				input.value,
+				input.getAttribute('aria-label'),
+			]),
+		).toStrictEqual([
+			['prices-low', 'form-range', '0', '25', '0.5', '0', 'Lowest price'],
+			['prices-high', 'form-range', '0', '25', '0.5', '25', 'Highest price'],
+		])
+		const empty = requireValue(host.querySelector('[data-price-empty]'))
+		expect(empty.querySelector('h2')?.textContent).toBe('No products match')
+		expect(empty.querySelector('p')?.textContent).toBe(
+			'Clear the search and the price filter to see every product. Unsaved changes stay.',
+		)
+		expect(empty.querySelector('button[data-price-clear]')?.textContent).toBe('Clear')
+	})
 })

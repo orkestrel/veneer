@@ -53,8 +53,6 @@ export class Board {
 	readonly #lists = new Map<string, HTMLElement>()
 	readonly #dialog: BootstrapModalInterface
 	readonly #form: HTMLFormElement
-	readonly #cancel: HTMLButtonElement
-	readonly #warning: HTMLElement
 	readonly #state: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #commit: VeneerDragCommitHandler = this.#move.bind(this)
@@ -104,7 +102,6 @@ export class Board {
 		const selection = host.querySelector('[data-board-selection]')
 		const clear = host.querySelector('[data-board-clear]')
 		const cancel = host.querySelector<HTMLButtonElement>('button[data-board-cancel]')
-		const warning = host.querySelector<HTMLElement>('[data-board-warning]')
 		const state = host.querySelector<HTMLElement>('[data-board-state]')
 		const filter = host.querySelector<HTMLSelectElement>('[data-board-filter]')
 		if (
@@ -114,7 +111,6 @@ export class Board {
 			selection === null ||
 			clear === null ||
 			cancel === null ||
-			warning === null ||
 			state === null ||
 			filter === null
 		)
@@ -129,13 +125,10 @@ export class Board {
 				(option) => option.value,
 			),
 		)
-		this.#cancel = cancel
-		this.#warning = warning
 		this.#state = state
 		this.#confirm = createVeneerConfirm(cancel, {
-			kept: true,
 			when: () => this.#document?.dirty === true,
-			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
+			describe: () => 'Press Cancel again to drop your changes.',
 		})
 
 		for (const column of this.#columns) {
@@ -272,17 +265,9 @@ export class Board {
 		filter.addEventListener('change', () => this.#narrow(filter.value), {
 			signal: this.#lifetime.signal,
 		})
-		host.addEventListener(
-			'click',
-			(event) => {
-				// The confirmation lets a press of Cancel reach this listener only while the fields are
-				// unchanged or on its second press.
-				if (event.target instanceof Element && event.target.closest('[data-board-cancel]') !== null)
-					this.#discard()
-				else this.#open(event)
-			},
-			{ signal: this.#lifetime.signal },
-		)
+		host.addEventListener('click', (event) => this.#open(event), {
+			signal: this.#lifetime.signal,
+		})
 		host.addEventListener('change', (event) => this.#select(event), {
 			signal: this.#lifetime.signal,
 		})
@@ -300,9 +285,6 @@ export class Board {
 			},
 			{ signal: this.#lifetime.signal },
 		)
-		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), {
-			signal: this.#lifetime.signal,
-		})
 		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), {
 			signal: this.#lifetime.signal,
 		})
@@ -312,7 +294,6 @@ export class Board {
 	destroy(): void {
 		this.#lifetime.abort()
 		this.#confirm.destroy()
-		this.#warn()
 		this.#release()
 		for (const controller of this.#controllers) controller.destroy()
 		for (const menu of this.#menus) menu.dispose()
@@ -871,33 +852,6 @@ export class Board {
 				},
 			],
 		}
-	}
-
-	// A clean or confirmed Cancel drops the draft before the editor hides, so the hide guard lets it
-	// close.
-	#discard(): void {
-		if (this.#dialog.phase !== 'shown') return
-		this.#release()
-		this.#dialog.hide()
-	}
-
-	// Changed fields turn Close, Escape, and the backdrop into an arming press of Cancel, so every exit
-	// that would lose them passes through Cancel's second press.
-	#guard(event: Event): void {
-		if (this.#document?.dirty !== true) return
-		event.preventDefault()
-		if (!this.#confirm.armed) this.#cancel.click()
-	}
-
-	// One state line holds the note and the discard warning, and the armed Cancel keeps its word, so
-	// arming moves neither button.
-	#warn(): void {
-		const armed = this.#confirm.armed
-		writeState(
-			this.#warning,
-			armed ? 'Press Cancel again to drop your changes.' : 'Changes last for this page session.',
-			armed ? 'warning' : 'secondary',
-		)
 	}
 
 	#save(receipt: FormSubmission): void {

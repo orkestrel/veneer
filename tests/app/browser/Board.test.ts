@@ -12,6 +12,7 @@ import {
 	readToken,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
+import { VeneerRegistry, createBootstrapModalPlugin } from '@src/browser'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { BOARD_COLUMNS, PACK_STORAGE } from '../../../app/browser/constants.js'
@@ -756,5 +757,32 @@ describe('Board', () => {
 		await clickAccessibleWithin('Plan a release', 'button', 'Next stage Review navigation labels')
 		expect(document.activeElement).not.toBe(document.body)
 		expect(document.getElementById('board-progress')?.contains(document.activeElement)).toBe(true)
+	})
+
+	it('arms Cancel on Close of a dirty card and restores the editor line on reopen', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await page.getByRole('button', { name: 'Edit Review navigation labels', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Edit card', exact: true })
+		const element = requireValue(document.querySelector<HTMLElement>('#board-editor'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), element),
+		)
+		const cancel = requireValue(element.querySelector<HTMLButtonElement>('[data-board-cancel]'))
+		const warning = requireValue(element.querySelector<HTMLElement>('[data-board-warning]'))
+		await waitForCondition('the editor opens', () => modal.phase === 'shown')
+		await dialog.getByRole('combobox', { name: 'Label', exact: true }).selectOptions('Quality')
+		await dialog.getByRole('button', { name: 'Close editor', exact: true }).click()
+		expect(modal.phase).toBe('shown')
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(warning.getAttribute('data-vn-tone')).toBe('warning')
+		expect(readPerception('Card editor status')).toBe('Press Cancel again to drop your changes.')
+		await userEvent.click(cancel)
+		await waitForCondition('the editor closes', () => modal.phase === 'hidden')
+		await page.getByRole('button', { name: 'Edit Review navigation labels', exact: true }).click()
+		await waitForCondition('the editor reopens', () => modal.phase === 'shown')
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-body'])
+		expect(warning.getAttribute('data-vn-tone')).toBe('secondary')
+		expect(readPerception('Card editor status')).toBe('Changes last for this page session.')
 	})
 })

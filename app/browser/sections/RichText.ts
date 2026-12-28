@@ -54,7 +54,6 @@ export class RichText implements VeneerComponentInterface {
 		const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!control || !reset || !line) return
 		const { signal } = this.#lifetime
-		const warning = 'Press Reset again to return the note to its last saved words.'
 		this.#element.addEventListener(
 			VENEER_EDITOR_EVENTS.change,
 			() => this.#compare(control, line),
@@ -71,16 +70,8 @@ export class RichText implements VeneerComponentInterface {
 			{ signal },
 		)
 		const confirm = createVeneerConfirm(reset, {
-			kept: true,
 			when: () => control.value !== control.defaultValue,
-			on: {
-				arm: () => {
-					writeState(line, warning, 'warning')
-				},
-				disarm: () => {
-					if (line.children[1]?.textContent === warning) this.#compare(control, line)
-				},
-			},
+			describe: () => 'Press Reset again to return the note to its last saved words.',
 		})
 		signal.addEventListener('abort', () => confirm.destroy(), { once: true })
 	}

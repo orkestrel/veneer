@@ -1,4 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
+import { createVeneerInterval } from '@src/browser'
 import type { FieldTone } from '../types.js'
 
 /** Runs the field and range specimens from their own controls; nothing starts on load. */
@@ -444,45 +445,37 @@ export class Fields implements VeneerComponentInterface {
 	#spans(): void {
 		for (const host of this.#hosts('span')) {
 			const rates = (host.dataset.fieldsSpan ?? '').split(' ').map(Number)
+			const track = host.querySelector<HTMLElement>('[data-vn-interval]')
+			const [low, high] = host.querySelectorAll<HTMLInputElement>('[type="range"]')
+			const [least, most] = host.querySelectorAll<HTMLInputElement>('[type="number"]')
 			const quote = host.parentElement
-			if (!quote) continue
-			this.#listen(host, 'input', (event) => {
-				if (event.target instanceof HTMLInputElement && event.target.type === 'range')
-					this.#bound(host, event.target)
+			if (!track || !low || !high || !least || !most || !quote) continue
+			const interval = createVeneerInterval(track)
+			const gap = Number(track.dataset.vnGap ?? 0)
+			this.#listen(track, 'input', () => {
+				least.value = String(interval.low)
+				most.value = String(interval.high)
 			})
 			this.#listen(host, 'change', (event) => {
-				if (!(event.target instanceof HTMLInputElement)) return
-				this.#bound(host, event.target)
-				const [low, high] = ['low', 'high'].map((name) => this.#read(host, name))
-				if (low === undefined || high === undefined) return
-				const count = rates.filter((rate) => rate >= low && rate <= high).length
+				const field = event.target === least ? least : event.target === most ? most : undefined
+				if (field !== undefined) {
+					const value = field.valueAsNumber
+					// `refresh()` keeps `high`, so a written `high` must clear `low + gap`.
+					if (!Number.isNaN(value))
+						if (field === least) low.value = String(value)
+						else high.value = String(Math.max(value, interval.low + gap))
+					interval.refresh()
+					least.value = String(interval.low)
+					most.value = String(interval.high)
+				}
+				const count = rates.filter((rate) => rate >= interval.low && rate <= interval.high).length
 				this.#say(
 					quote,
-					`${count === 0 ? 'No' : count} ${count === 1 ? 'carrier asks' : 'carriers ask'} ${low} to ${high} EUR.`,
+					`${count === 0 ? 'No' : count} ${count === 1 ? 'carrier asks' : 'carriers ask'} ${interval.low} to ${interval.high} EUR.`,
 					count === 0 ? 'warning' : 'secondary',
 				)
 			})
 		}
-	}
-
-	#read(host: HTMLElement, name: string): number | undefined {
-		return host.querySelector<HTMLInputElement>(`[type="range"][data-fields-bound="${name}"]`)
-			?.valueAsNumber
-	}
-
-	// Stops a bound at the other one, and writes the range and the number field of a bound together.
-	#bound(host: HTMLElement, input: HTMLInputElement): void {
-		const name = input.dataset.fieldsBound ?? ''
-		const other = this.#read(host, name === 'low' ? 'high' : 'low')
-		const held = this.#read(host, name)
-		if (other === undefined || held === undefined) return
-		const asked = Number.isNaN(input.valueAsNumber) ? held : Math.round(input.valueAsNumber)
-		const value =
-			name === 'low'
-				? Math.min(Math.max(asked, Number(input.min)), other)
-				: Math.max(Math.min(asked, Number(input.max)), other)
-		for (const field of host.querySelectorAll<HTMLInputElement>(`[data-fields-bound="${name}"]`))
-			field.value = String(value)
 	}
 
 	#loads(): void {

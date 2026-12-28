@@ -523,12 +523,19 @@ describe('Fields', () => {
 			await pressKeys('{Home}')
 			expect(total.textContent).toBe('64.00')
 
+			expect(figure.querySelectorAll('[data-fields-bound]')).toHaveLength(0)
+			const span = requireValue(figure.querySelector<HTMLElement>('[data-vn-interval]'))
+			expect(span.dataset.vnGap).toBe('5')
+			expect(low.getBoundingClientRect().top).toBe(high.getBoundingClientRect().top)
 			low.focus()
 			await pressKeys('{End}')
-			expect([low.value, high.value]).toStrictEqual(['80', '80'])
-			const [least, most] = [...figure.querySelectorAll<HTMLInputElement>('[type="number"]')]
-			if (!least || !most) throw new Error('Missing number field')
-			expect(least.value).toBe('80')
+			expect([low.value, high.value]).toStrictEqual(['75', '80'])
+			const numbers = [...figure.querySelectorAll<HTMLInputElement>('[type="number"]')]
+			const least = requireValue(numbers[0])
+			const most = requireValue(numbers[1])
+			expect(least.getBoundingClientRect().top).toBe(most.getBoundingClientRect().top)
+			expect(least.getBoundingClientRect().left).toBeLessThan(most.getBoundingClientRect().left)
+			expect(least.value).toBe('75')
 			least.focus()
 			least.select()
 			await pressKeys('56{Tab}')
@@ -536,12 +543,17 @@ describe('Fields', () => {
 			most.focus()
 			most.select()
 			await pressKeys('20{Tab}')
-			expect([most.value, high.value]).toStrictEqual(['56', '56'])
+			expect([most.value, high.value, least.value, low.value]).toStrictEqual([
+				'61',
+				'61',
+				'56',
+				'56',
+			])
 			await waitForPaint()
 			expect(words.get(figure.id)?.slice(-3)).toStrictEqual([
-				'No carriers ask 80 to 80 EUR.',
+				'No carriers ask 75 to 80 EUR.',
 				'3 carriers ask 56 to 80 EUR.',
-				'No carriers ask 56 to 56 EUR.',
+				'1 carrier asks 56 to 61 EUR.',
 			])
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
@@ -648,6 +660,188 @@ describe('Fields', () => {
 		} finally {
 			fields.destroy()
 			host.remove()
+		}
+	})
+
+	it('stops the lower number field at the five-euro gap past the upper bound', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Range')
+		await waitForPaint()
+		try {
+			const figure = resolveSpecimen('Ticks, price, and span')
+			const knobs = [
+				...figure.querySelectorAll<HTMLInputElement>('[data-vn-interval] [type="range"]'),
+			]
+			const fields = [...figure.querySelectorAll<HTMLInputElement>('[type="number"]')]
+			const low = requireValue(knobs[0])
+			const high = requireValue(knobs[1])
+			const least = requireValue(fields[0])
+			const most = requireValue(fields[1])
+			const status = requireValue(figure.querySelector('[role="status"]'))
+			expect(least.getBoundingClientRect().top).toBe(most.getBoundingClientRect().top)
+			expect(least.getBoundingClientRect().left).toBeLessThan(most.getBoundingClientRect().left)
+			least.focus()
+			least.select()
+			await pressKeys('90{Tab}')
+			expect([least.value, most.value, low.value, high.value]).toStrictEqual([
+				'75',
+				'80',
+				'75',
+				'80',
+			])
+			expect(status.textContent).toBe('No carriers ask 75 to 80 EUR.')
+			least.focus()
+			least.select()
+			await pressKeys('50{Tab}')
+			expect([least.value, most.value, low.value, high.value]).toStrictEqual([
+				'50',
+				'80',
+				'50',
+				'80',
+			])
+			expect(status.textContent).toBe('4 carriers ask 50 to 80 EUR.')
+		} finally {
+			await resetShowcase(VIEWPORT)
+		}
+	})
+
+	it('stops the upper number field at the five-euro gap under the lower bound', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Range')
+		await waitForPaint()
+		try {
+			const figure = resolveSpecimen('Ticks, price, and span')
+			const knobs = [
+				...figure.querySelectorAll<HTMLInputElement>('[data-vn-interval] [type="range"]'),
+			]
+			const fields = [...figure.querySelectorAll<HTMLInputElement>('[type="number"]')]
+			const low = requireValue(knobs[0])
+			const high = requireValue(knobs[1])
+			const least = requireValue(fields[0])
+			const most = requireValue(fields[1])
+			const status = requireValue(figure.querySelector('[role="status"]'))
+			least.focus()
+			least.select()
+			await pressKeys('62{Tab}')
+			most.focus()
+			most.select()
+			await pressKeys('40{Tab}')
+			expect([least.value, most.value, low.value, high.value]).toStrictEqual([
+				'62',
+				'67',
+				'62',
+				'67',
+			])
+			expect(status.textContent).toBe('1 carrier asks 62 to 67 EUR.')
+			most.focus()
+			most.select()
+			await pressKeys('85{Tab}')
+			least.focus()
+			least.select()
+			await pressKeys('75{Tab}')
+			expect([least.value, most.value, low.value, high.value]).toStrictEqual([
+				'75',
+				'85',
+				'75',
+				'85',
+			])
+			expect(status.textContent).toBe('No carriers ask 75 to 85 EUR.')
+		} finally {
+			await resetShowcase(VIEWPORT)
+		}
+	})
+
+	it('moves each interval knob by arrow keys, Home, and End and stops both at the five-euro gap', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Range')
+		await waitForPaint()
+		try {
+			const figure = resolveSpecimen('Ticks, price, and span')
+			const knobs = [
+				...figure.querySelectorAll<HTMLInputElement>('[data-vn-interval] [type="range"]'),
+			]
+			const fields = [...figure.querySelectorAll<HTMLInputElement>('[type="number"]')]
+			const low = requireValue(knobs[0])
+			const high = requireValue(knobs[1])
+			const least = requireValue(fields[0])
+			const most = requireValue(fields[1])
+			low.focus()
+			await pressKeys('{ArrowRight}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'51',
+				'80',
+				'51',
+				'80',
+			])
+			await pressKeys('{ArrowLeft}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'50',
+				'80',
+				'50',
+				'80',
+			])
+			await pressKeys('{Home}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'40',
+				'80',
+				'40',
+				'80',
+			])
+			await pressKeys('{End}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'80',
+				'75',
+				'80',
+			])
+			await pressKeys('{ArrowRight}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'80',
+				'75',
+				'80',
+			])
+			high.focus()
+			await pressKeys('{ArrowRight}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'81',
+				'75',
+				'81',
+			])
+			await pressKeys('{End}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'100',
+				'75',
+				'100',
+			])
+			await pressKeys('{ArrowLeft}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'99',
+				'75',
+				'99',
+			])
+			await pressKeys('{Home}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'80',
+				'75',
+				'80',
+			])
+			await pressKeys('{ArrowLeft}')
+			expect([low.value, high.value, least.value, most.value]).toStrictEqual([
+				'75',
+				'80',
+				'75',
+				'80',
+			])
+		} finally {
+			await resetShowcase(VIEWPORT)
 		}
 	})
 })

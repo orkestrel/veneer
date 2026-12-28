@@ -106,7 +106,6 @@ import {
 	LEAKED_VALUES,
 	PACK_BACKGROUNDS,
 	PAGE_BACKGROUNDS,
-	PACK_LABEL,
 	REFUSED_CONTROLS,
 	THEME_LABELS,
 	LIVE_EXAMPLES,
@@ -1118,7 +1117,13 @@ describe('showcase matrix', () => {
 
 			await clickContents('Reference')
 			const sticky = requireValue(document.getElementById('contents-panel'))
-			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			expect(readShellSheets()).toEqual([
+				'veneer-bootstrap',
+				'veneer-styles',
+				'veneer-themes',
+				'veneer-onehalf',
+				'veneer-highcontrast',
+			])
 			expect([...sticky.style]).toEqual([])
 			expect(readRootToken('--workbench-header')).toBe('')
 			// From xl the rail sticks under the banner and stops at the viewport's bottom, so its height is
@@ -2783,7 +2788,8 @@ describe('showcase journeys', () => {
 			expect(
 				readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
 			).toContain('pressed=false')
-			expect(readStates(resolveRendered('button', PACK_LABEL))).toContain('pressed=false')
+			expect(readPack()).toBeUndefined()
+			expect(readStates(resolveRendered('button', 'Theme: Default'))).toContain('expanded=false')
 			await openContents()
 			await enterShowcaseRegion('Placeholders')
 			const banner = page.getByRole('banner').element()
@@ -3171,7 +3177,7 @@ describe('showcase journeys', () => {
 			// A Tab past the last stop leaves the page, and the next one enters it at the skip link.
 			await walkFocus()
 			await traverseAccessible('Skip to content')
-			for (const name of [THEME_LABELS.light, THEME_LABELS.dark, PACK_LABEL]) {
+			for (const name of [THEME_LABELS.light, THEME_LABELS.dark, 'Theme: Default']) {
 				await traverseFocus('button', name)
 				JOURNAL.record('tab', name, readFocus() ?? '')
 			}

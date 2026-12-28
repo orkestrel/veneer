@@ -786,6 +786,35 @@ describe('Mail compose recipient', () => {
 		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-body'])
 	})
 
+	it('arms Cancel on Close of a dirty draft and restores the compose line on reopen', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		const cancel = requireValue(document.querySelector<HTMLButtonElement>('[data-mail-cancel]'))
+		const warning = requireValue(document.querySelector<HTMLElement>('[data-mail-warning]'))
+		await waitForCondition('compose shows', () => modal.phase === 'shown', COMPONENT_WAIT)
+		await page
+			.getByRole('textbox', { name: 'Subject (required)', exact: true })
+			.fill('Unsent draft')
+		await page.getByRole('button', { name: 'Close compose', exact: true }).click()
+		expect(modal.phase).toBe('shown')
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-danger'])
+		expect(warning.getAttribute('data-vn-tone')).toBe('warning')
+		expect(readPerception('Compose status')).toBe('Press Cancel again to drop this message.')
+		await userEvent.click(cancel)
+		await waitForCondition('compose closes', () => modal.phase === 'hidden', COMPONENT_WAIT)
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		await waitForCondition('compose reopens', () => modal.phase === 'shown', COMPONENT_WAIT)
+		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-body'])
+		expect(warning.getAttribute('data-vn-tone')).toBe('secondary')
+		expect(readPerception('Compose status')).toBe('Send files this message in Sent on this page.')
+	})
+
 	it('sends a free-text address that matches no contact', async () => {
 		await page.viewport(1280, 844)
 		await buildShowcase()

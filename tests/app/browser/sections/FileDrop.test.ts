@@ -440,8 +440,8 @@ describe('FileDrop', () => {
 				'route.pdf is not a picture.',
 				'torn.png could not be shown.',
 				'Press Remove again to remove parcel photo.',
-				// The second press puts the button to rest, then removes, in one task.
-				'Parcel photo shows dock-seal.png.',
+				// The second press restores the line that stood before arming, then removes, in one task.
+				'torn.png could not be shown.',
 				'Parcel photo removed.',
 			])
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
@@ -611,6 +611,88 @@ describe('FileDrop', () => {
 			expect(line.textContent).toBe('Added seal.txt. 1 held on this page.')
 		} finally {
 			papers.destroy()
+			host.remove()
+		}
+	})
+
+	it('keeps a later upload count on Escape as another file finishes while Remove is armed', async () => {
+		const host = document.createElement('div')
+		host.innerHTML = markup
+		document.body.append(host)
+		const files = new FileDrop(host)
+		try {
+			const queue = requireValue(host.querySelector('[data-file-drop-queue]'))
+			const samples = requireValue(queue.querySelector<HTMLElement>('[data-file-drop-samples]'))
+			const list = requireValue(queue.querySelector('ul'))
+			const line = requireValue(queue.querySelector<HTMLElement>('[data-vn-tone]'))
+			const status = requireValue(queue.querySelector('[role="status"]'))
+			samples.click()
+			const sheet = requireValue(list.children[0]?.querySelector('button'))
+			const photo = requireValue(list.children[2]?.querySelector('button'))
+			await waitForCondition(
+				'the first upload finishes',
+				() => sheet.title === 'Remove rate-sheet.txt',
+				{ budget: 5000 },
+			)
+			sheet.click()
+			expect(sheet.classList.contains('btn-danger')).toBe(true)
+			expect(status.textContent).toBe('Press Remove again to remove rate-sheet.txt.')
+			expect(line.dataset.vnTone).toBe('warning')
+			await waitForCondition(
+				'the remaining upload finishes',
+				() => photo.title === 'Remove dock-photo.png',
+				{ budget: 5000 },
+			)
+			expect(sheet.classList.contains('btn-danger')).toBe(true)
+			expect(status.textContent).toBe('2 of 3 files uploaded, 1 failed.')
+			expect(line.dataset.vnTone).toBe('danger')
+			await pressKeys('{Escape}')
+			expect(sheet.classList.contains('btn-danger')).toBe(false)
+			expect(status.textContent).toBe('2 of 3 files uploaded, 1 failed.')
+			expect(line.dataset.vnTone).toBe('danger')
+		} finally {
+			files.destroy()
+			host.remove()
+		}
+	})
+
+	it('keeps a later picture status on Escape as the other frame decodes while Remove is armed', async () => {
+		const host = document.createElement('div')
+		host.innerHTML = markup
+		document.body.append(host)
+		const files = new FileDrop(host)
+		try {
+			const card = requireValue(host.querySelector('[data-file-drop-pictures]'))
+			const line = requireValue(card.querySelector<HTMLElement>('[data-vn-tone]'))
+			const status = requireValue(card.querySelector('[role="status"]'))
+			const [photo, portrait] = [...card.querySelectorAll<HTMLElement>('[data-file-drop-picture]')]
+			const photoHost = requireValue(photo)
+			const portraitHost = requireValue(portrait)
+			const photoImage = requireValue(photoHost.querySelector('img'))
+			const portraitImage = requireValue(portraitHost.querySelector('img'))
+			const remove = requireValue(
+				photoHost.querySelector<HTMLButtonElement>('[data-file-drop-remove]'),
+			)
+			const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'
+			dispatchFilesDrop(photoHost, [new File([drawing], 'seal.svg', { type: 'image/svg+xml' })])
+			await waitForCondition('the photo shows', () => photoImage.alt === 'seal.svg')
+			remove.click()
+			expect(remove.classList.contains('btn-danger')).toBe(true)
+			expect(status.textContent).toBe('Press Remove again to remove parcel photo.')
+			expect(line.dataset.vnTone).toBe('warning')
+			dispatchFilesDrop(portraitHost, [
+				new File([drawing], 'driver.svg', { type: 'image/svg+xml' }),
+			])
+			await waitForCondition('the portrait shows', () => portraitImage.alt === 'driver.svg')
+			expect(remove.classList.contains('btn-danger')).toBe(true)
+			expect(status.textContent).toBe('Driver portrait shows driver.svg.')
+			expect(line.dataset.vnTone).toBe('success')
+			await pressKeys('{Escape}')
+			expect(remove.classList.contains('btn-danger')).toBe(false)
+			expect(status.textContent).toBe('Driver portrait shows driver.svg.')
+			expect(line.dataset.vnTone).toBe('success')
+		} finally {
+			files.destroy()
 			host.remove()
 		}
 	})

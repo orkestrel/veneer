@@ -212,60 +212,54 @@
 					<legend class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
 						Rate per pallet in EUR
 					</legend>
-					<div class="vstack gap-2">
-						<div class="row g-2 align-items-center">
-							<span class="col-2" id="range-quote-low">From</span>
-							<div class="col">
-								<input
-									type="range"
-									class="form-range d-block"
-									min="40"
-									max="100"
-									value="50"
-									aria-labelledby="range-quote-low"
-									data-fields-bound="low"
-									autocomplete="off"
-								/>
-							</div>
-							<div class="col-4">
-								<input
-									type="number"
-									class="form-control font-monospace"
-									min="40"
-									max="100"
-									value="50"
-									aria-labelledby="range-quote-low"
-									data-fields-bound="low"
-									autocomplete="off"
-								/>
-							</div>
+					<div class="mb-2" data-vn-interval data-vn-gap="5">
+						<input
+							type="range"
+							class="form-range"
+							min="40"
+							max="100"
+							value="50"
+							aria-labelledby="range-quote-low"
+							autocomplete="off"
+						/>
+						<input
+							type="range"
+							class="form-range"
+							min="40"
+							max="100"
+							value="80"
+							aria-labelledby="range-quote-high"
+							autocomplete="off"
+						/>
+					</div>
+					<div class="row row-cols-2 g-2">
+						<div class="col">
+							<label for="range-quote-low-value" id="range-quote-low" class="form-label mb-1"
+								>From</label
+							>
+							<input
+								type="number"
+								id="range-quote-low-value"
+								class="form-control font-monospace"
+								min="40"
+								max="100"
+								value="50"
+								autocomplete="off"
+							/>
 						</div>
-						<div class="row g-2 align-items-center">
-							<span class="col-2" id="range-quote-high">To</span>
-							<div class="col">
-								<input
-									type="range"
-									class="form-range d-block"
-									min="40"
-									max="100"
-									value="80"
-									aria-labelledby="range-quote-high"
-									data-fields-bound="high"
-									autocomplete="off"
-								/>
-							</div>
-							<div class="col-4">
-								<input
-									type="number"
-									class="form-control font-monospace"
-									min="40"
-									max="100"
-									value="80"
-									aria-labelledby="range-quote-high"
-									data-fields-bound="high"
-									autocomplete="off"
-								/>
-							</div>
+						<div class="col">
+							<label for="range-quote-high-value" id="range-quote-high" class="form-label mb-1"
+								>To</label
+							>
+							<input
+								type="number"
+								id="range-quote-high-value"
+								class="form-control font-monospace"
+								min="40"
+								max="100"
+								value="80"
+								autocomplete="off"
+							/>
 						</div>
 					</div>
 				</fieldset>
@@ -291,10 +285,12 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="range-quote-title" class="d-block fw-semibold">Ticks, price, and span</span>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">form-range form-control table table-active min-lh-1</code>
+				<code class="text-body-secondary"
+					>data-vn-interval data-vn-gap form-range form-control table table-active min-lh-1</code
+				>
 				<span class="d-block text-body-secondary"
-					>A row of labels under the track names its stops. A price follows the pallets, and two
-					ranges hold one span.</span
+					>A row of labels under the track names its stops, a price follows the pallets, and two
+					knobs on one track stay at least 5 EUR apart.</span
 				>
 			</figcaption>
 		</figure>

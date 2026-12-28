@@ -237,7 +237,7 @@ Rules:
 - For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`, after the import map: the first frame shows the mode. Take the plugin for a part alone: it starts after `load`.
 - Store `event.detail.choice` on `change.vn.mode`, and pass it as `choice` at the next load: the engine stores nothing.
 - Read a stored value or a button's `value` by `VENEER_MODE_CHOICES.find((choice) => choice === value) ?? 'system'`, with the list from `@orkestrel/veneer/browser`.
-- Call `select()` in the `click` of each button. Write `aria-pressed` and `active` on the buttons from `choice`, at the start and on `change.vn.mode`.
+- Call `select()` in the `click` of each button. Call `createBootstrapButton(button).toggle(button.value === choice)` for each button, at the start and on `change.vn.mode`.
 
 ## VeneerSticky
 

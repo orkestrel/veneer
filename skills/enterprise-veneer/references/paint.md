@@ -15,13 +15,17 @@
 </html>
 ```
 
-| `data-vn-theme` | Look                                                  | Sheet                             |
-| --------------- | ----------------------------------------------------- | --------------------------------- |
-| none            | Bootstrap's look                                      | None                              |
-| `onehalf`       | The One Half palette, light and dark                  | `@orkestrel/veneer/onehalf`       |
-| `default`       | Bootstrap's look again, on a part of a `onehalf` page | `@orkestrel/veneer/styles/themes` |
+| `data-vn-theme` | Look                                                                    | Sheet                             |
+| --------------- | ----------------------------------------------------------------------- | --------------------------------- |
+| none            | Bootstrap's look                                                        | None                              |
+| `onehalf`       | The One Half palette, light and dark                                    | `@orkestrel/veneer/onehalf`       |
+| `highcontrast`  | Words at 7:1 and edges at 3:1 on a plain surface, light and dark        | `@orkestrel/veneer/highcontrast`  |
+| `default`       | Bootstrap's look again, on a part of a `onehalf` or `highcontrast` page | `@orkestrel/veneer/styles/themes` |
 
 - Import the sheet of each value that the page uses, after the sheets of `scope.md` § Load the sheets, and no other.
+- Take `highcontrast` where the task asks for words at 7:1, or for an edge of `border` at 3:1, on `bg-body`, `bg-body-tertiary`, `bg-body-secondary`, and `bg-page`. Take `onehalf` where the task names that palette. Where the task asks for neither, take no pack.
+- Under `highcontrast`, refuse `text-body-tertiary` for words that must read 7:1, and in `dark` refuse a label on `btn-KEY` or `text-bg-KEY` for them: the pack holds each at 4.5:1.
+- Refuse two names in one `data-vn-theme`: each sheet matches the whole value.
 - Pick the pack and the mode apart: `data-vn-theme` holds the pack, and `data-bs-theme` holds `light` or `dark`.
 - Write the pack on `html`. To change it at a press, set or remove `data-vn-theme` there, and leave the mode as it stands.
 - On a part, write `data-bs-theme` beside `data-vn-theme`: without it, the part shows the light map on a dark page.

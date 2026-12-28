@@ -298,7 +298,7 @@ describe('Prices', () => {
 		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
 		await waitForCondition('the refused cell takes focus', () => document.activeElement === price)
 		expect(arrival.calls).toStrictEqual([['true']])
-		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Search cleared.')
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Filters cleared.')
 		expect(resolveRendered('Find a product')).toHaveProperty('value', '')
 		expect(readRowKeys(stage)).toHaveLength(5)
 		expect(readPriceFeedback('Price (required) PL-102')).toBe('Use 0.01 or more.')
@@ -417,7 +417,7 @@ describe('Prices', () => {
 		expect(STATUS.element().textContent).toBe('Press Discard again to drop 1 unsaved change.')
 		expect([...discard.element().classList]).toContain('btn-danger')
 		expect([...discard.element().classList]).not.toContain('btn-body')
-		expect(strip.dataset.vnTone).toBe('danger')
+		expect(strip.dataset.vnTone).toBe('warning')
 		await pressKeys('{Escape}')
 		await waitForCondition('Escape disarms Discard', () =>
 			discard.element().classList.contains('btn-body'),
@@ -436,6 +436,41 @@ describe('Prices', () => {
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect(strip.dataset.vnTone).toBe('success')
 		expect(dot.classList.contains('status-dot')).toBe(true)
+	}, 90_000)
+
+	it('hands the status line from Discard to Reset when Reset arms while Discard is armed, and restores the resting line on Escape', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const strip = requireValue(STATUS.element().parentElement)
+		const discard = requireValue(
+			document.querySelector<HTMLButtonElement>('#prices [data-price-discard]'),
+		)
+		const reset = requireValue(
+			document.querySelector<HTMLButtonElement>('#prices [data-price-reset]'),
+		)
+		await typeAccessible('Price (required) PL-101', '0.00')
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'the refusal lands',
+			() => STATUS.element().textContent === 'Fix 1 cell before saving.',
+		)
+		expect(strip.dataset.vnTone).toBe('danger')
+		await userEvent.click(discard)
+		expect(STATUS.element().textContent).toBe('Press Discard again to drop 1 unsaved change.')
+		expect(strip.dataset.vnTone).toBe('warning')
+		reset.click()
+		expect([
+			discard.hasAttribute('data-vn-armed'),
+			reset.hasAttribute('data-vn-armed'),
+		]).toStrictEqual([false, true])
+		expect(STATUS.element().textContent).toBe(
+			'Press Reset again to restore the sample prices and drop every change.',
+		)
+		expect(strip.dataset.vnTone).toBe('warning')
+		await pressKeys('{Escape}')
+		expect(reset.hasAttribute('data-vn-armed')).toBe(false)
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving.')
+		expect(strip.dataset.vnTone).toBe('danger')
 	}, 90_000)
 
 	it('keeps Save in place while Discard is armed, so a press on Save saves', async () => {
@@ -601,4 +636,259 @@ describe('Prices', () => {
 			region.classList.remove('svh-25')
 		}
 	})
+
+	it('filters saved prices by lowest and highest price, composes with search, and leaves prices over the maximum on the whole track', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const fieldset = TASK.getByRole('group', { name: 'Price', exact: true }).element()
+		const track = requireValue(fieldset.querySelector<HTMLElement>('[data-vn-interval]'))
+		const low = requireValue(stage.querySelector<HTMLInputElement>('#prices-low'))
+		const high = requireValue(stage.querySelector<HTMLInputElement>('#prices-high'))
+		const output = TASK.getByRole('status', { name: 'Price filter', exact: true }).element()
+		const search = TASK.getByRole('searchbox', { name: 'Find a product', exact: true })
+		const searchInput = requireValue(stage.querySelector<HTMLInputElement>('#prices-search'))
+		const wipe = requireValue(stage.querySelector<HTMLButtonElement>('[data-price-wipe]'))
+		const save = TASK.getByRole('button', { name: 'Save', exact: true })
+		const reset = TASK.getByRole('button', { name: 'Reset', exact: true })
+		expect(track.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.gap)).toBe(false)
+		expect([low.min, low.max, low.step, low.value]).toStrictEqual(['0', '25', '0.5', '0'])
+		expect([high.min, high.max, high.step, high.value]).toStrictEqual(['0', '25', '0.5', '25'])
+		expect(output.getAttribute('for')).toBe('prices-low prices-high')
+		expect(output.textContent).toBe('Any price')
+		// Narrow to 2.50..10.00 on input.
+		low.value = '2.5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		high.value = '10'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(output.textContent).toBe('2.50 to 10.00')
+		await waitForCondition(
+			'the price filter narrows the rows',
+			() => readRowKeys(stage).join() === 'PL-105,PL-106,PL-108',
+		)
+		// The interval engine keeps the lowest knob from passing the highest.
+		low.value = '15'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		expect([low.value, high.value, output.textContent]).toStrictEqual([
+			'10',
+			'10',
+			'10.00 to 10.00',
+		])
+		low.value = '2.5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(output.textContent).toBe('2.50 to 10.00')
+		// Search composes with the price filter, and Clear search clears the search alone.
+		await search.fill('label')
+		await waitForCondition('both filters compose', () => readRowKeys(stage).join() === 'PL-105')
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search keeps the price filter',
+			() => readRowKeys(stage).join() === 'PL-105,PL-106,PL-108',
+		)
+		expect([searchInput.value, output.textContent]).toStrictEqual(['', '2.50 to 10.00'])
+		// An empty range shows the shared empty state and Clear resets both filters and knobs.
+		await search.fill('label')
+		high.value = '15'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		low.value = '11'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition('the empty state shows', () => readRowKeys(stage).length === 0)
+		const empty = requireValue(stage.querySelector<HTMLElement>('[data-price-empty]'))
+		expect(empty.querySelector('h2')?.textContent).toBe('No products match')
+		expect(empty.querySelector('p')?.textContent).toBe(
+			'Clear the search and the price filter to see every product. Unsaved changes stay.',
+		)
+		await TASK.getByRole('button', { name: 'Clear', exact: true }).click()
+		await waitForCondition('all page 1 rows return', () => readRowKeys(stage).length === 5)
+		expect([
+			searchInput.value,
+			low.value,
+			high.value,
+			output.textContent,
+			track.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start),
+			track.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end),
+		]).toStrictEqual(['', '0', '25', 'Any price', '0', '100'])
+		// A saved price over 25 stays visible on the whole track, hides when narrowed, and returns on the whole track.
+		await typeAccessible('Price (required) PL-101', '30.00')
+		await save.click()
+		await waitForCondition(
+			'the 30.00 price saves',
+			() => STATUS.element().textContent === 'Saved 1 change in 1 product.',
+		)
+		expect(readRowKeys(stage)).toContain('PL-101')
+		low.value = '0.5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition(
+			'narrowing hides the 30.00 row',
+			() => !readRowKeys(stage).includes('PL-101'),
+		)
+		low.value = '0'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition('the whole track shows the 30.00 row again', () =>
+			readRowKeys(stage).includes('PL-101'),
+		)
+		expect(output.textContent).toBe('Any price')
+		// Reset clears both search and price filter and puts both knobs back to the ends.
+		await search.fill('label')
+		low.value = '2.5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		high.value = '10'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		await reset.click()
+		await reset.click()
+		await waitForCondition(
+			'reset restores the sample',
+			() => STATUS.element().textContent === 'Sample prices restored.',
+		)
+		expect([
+			searchInput.value,
+			low.value,
+			high.value,
+			output.textContent,
+			track.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start),
+			track.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end),
+		]).toStrictEqual(['', '0', '25', 'Any price', '0', '100'])
+		// Reset without unsaved or saved changes clears both filters at once.
+		await search.fill('label')
+		low.value = '2.5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		await reset.click()
+		await waitForCondition(
+			'reset clears both filters at once',
+			() => readRowKeys(stage).length === 5,
+		)
+		expect([searchInput.value, low.value, high.value, output.textContent]).toStrictEqual([
+			'',
+			'0',
+			'25',
+			'Any price',
+		])
+	}, 90_000)
+
+	it('clears a price filter that hides a refused cell, focuses the cell, and says Filters cleared', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const track = requireValue(stage.querySelector<HTMLElement>('[data-vn-interval]'))
+		const low = requireValue(stage.querySelector<HTMLInputElement>('#prices-low'))
+		const high = requireValue(stage.querySelector<HTMLInputElement>('#prices-high'))
+		const output = TASK.getByRole('status', { name: 'Price filter', exact: true }).element()
+		const price = resolveRendered('Price (required) PL-102')
+		await typeAccessible('Price (required) PL-102', '0.00')
+		low.value = '5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition('the price filter hides PL-102', () => !price.isConnected)
+		const arrival = createRecorder<[string | null]>()
+		price.addEventListener('focus', () => arrival.handler(price.getAttribute('aria-invalid')))
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the refused cell takes focus', () => document.activeElement === price)
+		expect(arrival.calls).toStrictEqual([['true']])
+		expect(STATUS.element().textContent).toBe('Fix 1 cell before saving. Filters cleared.')
+		expect([
+			low.value,
+			high.value,
+			output.textContent,
+			track.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start),
+			track.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end),
+		]).toStrictEqual(['0', '25', 'Any price', '0', '100'])
+		expect(readRowKeys(stage)).toHaveLength(5)
+		expect(readPriceFeedback('Price (required) PL-102')).toBe('Use 0.01 or more.')
+	}, 90_000)
+
+	it('keeps an edited price outside the price filter until Save, matching an edited name under search', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const high = requireValue(stage.querySelector<HTMLInputElement>('#prices-high'))
+		const search = TASK.getByRole('searchbox', { name: 'Find a product', exact: true })
+		const save = TASK.getByRole('button', { name: 'Save', exact: true })
+		// Under the price filter, editing PL-101 to 15.00 keeps the row until Save.
+		high.value = '10'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition(
+			'the price filter narrows to 10.00 and under',
+			() => !readRowKeys(stage).includes('PL-104'),
+		)
+		const price = resolveRendered('Price (required) PL-101')
+		await typeAccessible('Price (required) PL-101', '15.00')
+		expect(price.isConnected).toBe(true)
+		expect(readRowKeys(stage, CHANGED)).toStrictEqual(['PL-101'])
+		await save.click()
+		await waitForCondition(
+			'Save hides PL-101 under the price filter',
+			() => !price.isConnected && STATUS.element().textContent === 'Saved 1 change in 1 product.',
+		)
+		high.value = '25'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition('widening brings PL-101 back', () =>
+			readRowKeys(stage).includes('PL-101'),
+		)
+		expect(resolveRendered('Price (required) PL-101')).toHaveProperty('value', '15.00')
+		// Under search, editing PL-101 name outside the query keeps the row until Save too.
+		await search.fill('Small')
+		await waitForCondition(
+			'search shows PL-101 alone',
+			() => readRowKeys(stage).join() === 'PL-101',
+		)
+		const name = resolveRendered('Product (required) PL-101')
+		await typeAccessible('Product (required) PL-101', 'Tiny kraft mailer')
+		expect(name.isConnected).toBe(true)
+		expect(readRowKeys(stage, CHANGED)).toStrictEqual(['PL-101'])
+		await save.click()
+		await waitForCondition(
+			'Save hides PL-101 under search',
+			() => !name.isConnected && STATUS.element().textContent === 'Saved 1 change in 1 product.',
+		)
+	}, 90_000)
+
+	it('keeps the table stationary at 320 px when the price filter readout changes and gives the filter half the card from sm and a quarter from lg', async () => {
+		await page.viewport(320, 640)
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const fieldset = TASK.getByRole('group', { name: 'Price', exact: true }).element()
+		const legend = requireValue(fieldset.querySelector('legend'))
+		const output = TASK.getByRole('status', { name: 'Price filter', exact: true }).element()
+		const track = requireValue(fieldset.querySelector<HTMLElement>('[data-vn-interval]'))
+		const low = requireValue(stage.querySelector<HTMLInputElement>('#prices-low'))
+		const high = requireValue(stage.querySelector<HTMLInputElement>('#prices-high'))
+		const table = requireValue(stage.querySelector('table'))
+		expect(stage.querySelectorAll('[data-vn-interval]')).toHaveLength(1)
+		const legendBox = legend.getBoundingClientRect()
+		const outputBox = output.getBoundingClientRect()
+		const trackBox = track.getBoundingClientRect()
+		// Legend and output stand in one row, and the track stands under them.
+		expect(outputBox.left).toBeGreaterThanOrEqual(legendBox.right)
+		expect(outputBox.top).toBeLessThan(legendBox.bottom)
+		expect(legendBox.top).toBeLessThan(outputBox.bottom)
+		expect(trackBox.top).toBeGreaterThanOrEqual(legendBox.bottom)
+		expect(trackBox.top).toBeGreaterThanOrEqual(outputBox.bottom)
+		const top = table.getBoundingClientRect().top
+		for (const [lowValue, highValue, text] of [
+			['2.5', '10', '2.50 to 10.00'],
+			['10.5', '25', '10.50 to 25.00'],
+			['0', '25', 'Any price'],
+		] as const) {
+			high.value = highValue
+			high.dispatchEvent(new Event('input', { bubbles: true }))
+			low.value = lowValue
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			expect(output.textContent).toBe(text)
+			expect(table.getBoundingClientRect().top).toBe(top)
+		}
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
+		const row = requireValue(requireValue(stage.querySelector('#prices-search')).closest('.gap-2'))
+		for (const [width, share] of [
+			[576, 0.5],
+			[991, 0.5],
+			[992, 0.25],
+			[1440, 0.25],
+		] as const) {
+			await page.viewport(width, 844)
+			expect(
+				fieldset.getBoundingClientRect().width / row.getBoundingClientRect().width,
+				`width ${width}`,
+			).toBeCloseTo(share, 2)
+		}
+	}, 90_000)
 })
