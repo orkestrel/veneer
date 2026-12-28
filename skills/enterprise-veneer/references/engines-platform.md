@@ -75,7 +75,7 @@ Rules:
 
 - Refuse a script that trades the icon or the class of the button.
 - Give the button `btn-body` or a `btn-KEY` or `btn-outline-KEY` class. Refuse `btn-link`: it takes no result color.
-- Give a button of another `role`, such as a palette `option`, an `output`: its label and its paint tell no result.
+- Give a button of another `role`, such as a palette `option`, an `id` and a visible `output` outside the modal, or show the result from a `result.vn.copier` listener: its label and its paint tell no result.
 - Keep the button and the `output` out of the host. Put the `output` after an `input-group`, not in it.
 - Write `data-vn-copier-format="text/html"` on a `table`, `image/png` on an `img` with an `alt`, and `image/svg+xml` on the parent of an `svg` with an `aria-label`: the `alt` or the `aria-label` is the plain text.
 - Give an `img` of another origin `crossorigin="anonymous"`.

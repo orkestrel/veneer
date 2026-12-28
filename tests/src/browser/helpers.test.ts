@@ -11,6 +11,7 @@ import type {
 	VeneerTreeOptions,
 } from '@src/browser'
 import type { MatrixCase } from '@orkestrel/test'
+import type { TranscriptCheckpoint } from '../../setupBrowser.js'
 import statusMatrix from '../../fixtures/matrices/status.md?raw'
 import { TREE_MOVE_CASES, TREE_OUTLINE, TREE_STEP_CASES, readDepartures } from '../../setup.js'
 import {
@@ -4631,6 +4632,73 @@ describe('F1 helper oracle', () => {
 		} finally {
 			stopBootstrap()
 			stopEngine()
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+		}
+	})
+	it('records the dismiss departures: a control that names a part that is no panel, and one with no target in a responsive offcanvas', async () => {
+		const label = 'helpers:dismiss-panel'
+		const markup =
+			'<button data-bs-toggle="modal" data-bs-target="#modal">Open</button><button data-bs-toggle="offcanvas" data-bs-target="#offcanvas">Open</button><button data-bs-toggle="offcanvas" data-bs-target="#responsive">Open</button><div id="part">Orders</div><div class="toast show" id="toast"><button data-bs-dismiss="toast" data-bs-target="#part">Close</button></div><div class="modal" id="modal" tabindex="-1" data-bs-backdrop="false" data-bs-focus="false"><div class="modal-dialog"><div class="modal-content"><button data-bs-dismiss="modal" data-bs-target="#part">Close</button></div></div></div><div class="offcanvas offcanvas-start" id="offcanvas" tabindex="-1" data-bs-backdrop="false" data-bs-scroll="true"><button data-bs-dismiss="offcanvas" data-bs-target="#part">Close</button></div><div class="offcanvas-lg offcanvas-end" id="responsive" tabindex="-1" data-bs-backdrop="false" data-bs-scroll="true"><button data-bs-dismiss="offcanvas">Close</button></div><div class="alert" id="alert"><button data-bs-dismiss="alert" data-bs-target="#part">Close</button></div>'
+		const oracle = await createOracle({ plugin: 'Offcanvas', markup })
+		const root = render(markup)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts: TranscriptCheckpoint[][] = []
+			for (const [container, realm] of [
+				[oracle.root, oracle.window],
+				[root, window],
+			] as const) {
+				const errors = createRecorder<readonly [string]>()
+				const stop = recordWindowErrors(realm, (event) => errors.handler(event.message))
+				const readings: Array<{ path: string; property: string; value: string }> = []
+				try {
+					// The alert comes last, because Bootstrap removes the part that its control names.
+					for (const [panel, family, closing] of [
+						['toast', 'toast', 'hide'],
+						['modal', 'modal', 'hide'],
+						['offcanvas', 'offcanvas', 'hide'],
+						['responsive', 'offcanvas', 'hide'],
+						['alert', 'alert', 'close'],
+					] as const) {
+						const host = requireValue(container.querySelector<HTMLElement>(`#${panel}`))
+						const openers = container.querySelectorAll<HTMLElement>(`[data-bs-target="#${panel}"]`)
+						const shown = createRecorder<readonly [Event]>()
+						const closes = createRecorder<readonly [Event]>()
+						host.addEventListener(`shown.bs.${family}`, shown.handler)
+						host.addEventListener(`${closing}.bs.${family}`, closes.handler)
+						// The toast and the alert stand open in the markup.
+						for (const opener of openers) {
+							opener.click()
+							await waitForCondition(`the ${panel} is shown`, () => shown.count === 1)
+						}
+						const failed = errors.count
+						requireValue(host.querySelector<HTMLElement>('[data-bs-dismiss]')).click()
+						readings.push(
+							{ path: '$', property: `${panel} closes`, value: String(closes.count === 1) },
+							{
+								path: '$',
+								property: `${panel} errors`,
+								value: String(errors.count - failed),
+							},
+						)
+					}
+					const part = container.querySelector('#part') !== null
+					readings.push({ path: '$', property: 'part stays', value: String(part) })
+				} finally {
+					stop()
+				}
+				transcripts.push([{ label, results: readings }])
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === label)
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(rows).toHaveLength(7)
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(7)
+			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(7)
+		} finally {
 			scope.destroy()
 			root.remove()
 			oracle.destroy()
