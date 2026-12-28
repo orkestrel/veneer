@@ -1170,6 +1170,8 @@ describe('browser setup', () => {
 				['app/browser/Board.ts'],
 				[
 					'app/browser/Settings.ts',
+					'app/browser/Portrait.ts',
+					'app/browser/Keychain.ts',
 					'app/browser/Preferences.ts',
 					'app/browser/sections/settings.html',
 				],
@@ -1184,6 +1186,8 @@ describe('browser setup', () => {
 				),
 			).toEqual([
 				['app/browser/pages/dispatch.html', 'app/browser/Dispatch.ts'],
+				['app/browser/pages/yard.html', 'app/browser/Yard.ts'],
+				['app/browser/pages/shipment.html', 'app/browser/Shipment.ts'],
 				['app/browser/pages/mail.html', 'app/browser/Mail.ts'],
 				['app/browser/pages/accounts.html', 'app/browser/Accounts.ts'],
 				['app/browser/pages/launch.html', 'app/browser/Launch.ts'],

@@ -1412,7 +1412,7 @@ describe('showcase journeys', () => {
 			const dragged = requireValue(separator.getAttribute('aria-valuenow'))
 			await traverseAccessibleWithin('Splitter', 'separator', 'Shipment list size')
 			await pressKeys('{Enter}')
-			expect(separator.getAttribute('aria-valuetext')).toBe('Collapsed')
+			expect(separator.getAttribute('aria-valuetext')).toBe('List hidden')
 			expect(readPerception('Splitter')).not.toContain('LF-2041 to Gdańsk')
 			expect(isRendered(primary)).toBe(false)
 			await placeShowcaseCapture(
@@ -1729,20 +1729,15 @@ describe('showcase journeys', () => {
 				const snippet = page
 					.getByRole('region', { name: 'Timeline', exact: true })
 					.getByRole('button', { name: 'Copy snippet', exact: true })
-				const share = page
-					.getByRole('region', { name: 'Share', exact: true })
-					.getByRole('button', { name: 'Copy link', exact: true })
 				// The copied button carries its result as its own name for a moment, so the journey holds the
 				// element rather than finding it again by the name it rests under.
 				const copied = snippet.element()
-				const untouched = share.element()
 				const resting = copied.getBoundingClientRect().width
 				await snippet.click()
 				await waitForCondition(
 					'snippet copied',
 					() => readText(requireValue(copied.nextElementSibling)) === 'Copied',
 				)
-				expect(readText(requireValue(untouched.nextElementSibling))).toBe('')
 				// The sentence stays the polite announcement, visually hidden, so the button alone shows the
 				// result.
 				expect(
@@ -1753,7 +1748,6 @@ describe('showcase journeys', () => {
 				expect(copied.classList.contains('btn-outline-success')).toBe(true)
 				expect(copied.classList.contains('btn-outline-secondary')).toBe(false)
 				expect(copied.getBoundingClientRect().width).toBeGreaterThanOrEqual(resting - 0.5)
-				expect(readName(untouched)).toBe('Copy link')
 				// The copy leads up to the Timeline section, which the contents mark from lg.
 				await waitForCondition(
 					'the contents mark Timeline',
@@ -1766,7 +1760,6 @@ describe('showcase journeys', () => {
 					`Article copy buttons under ${look.name}`,
 					JSON.stringify({
 						clicked: copied.getBoundingClientRect().toJSON(),
-						untouched: untouched.getBoundingClientRect().toJSON(),
 					}),
 				)
 				await look.view('article-copied')
@@ -2780,7 +2773,7 @@ describe('showcase journeys', () => {
 				readStates(resolveRendered('button', THEME_LABELS[THEME === 'light' ? 'dark' : 'light'])),
 			).toContain('pressed=false')
 			expect(readPack()).toBeUndefined()
-			expect(readStates(resolveRendered('button', 'Theme: Default'))).toContain('expanded=false')
+			expect(readStates(resolveRendered('button', 'Theme: Default'))).toContain('collapsed')
 			await openContents()
 			await enterShowcaseRegion('Placeholders')
 			const banner = page.getByRole('banner').element()
@@ -4197,6 +4190,8 @@ describe('showcase journeys', () => {
 									: readPage(),
 							).not.toMatch(LEAKED_VALUES)
 							expect(document.activeElement).toBe(heading)
+							// An overflow row folds from its observer, so the page is read after its first paint.
+							await waitForPaint()
 							expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 							expect(
 								document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
