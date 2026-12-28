@@ -3344,8 +3344,10 @@ alone. A removal is never refused by either, so a list that exceeds them, after 
 removed at runtime or after adoption above the limit, shrinks one file at a time and is displayed
 and submitted as it stands until then. Intake clears the input before every picker admission, so
 the selection rewrites the retained list after every picker change: a refused batch, a vetoed
-`intake` event, and a dialog cancellation leave the submitted files as they were. A drop never
-touches the input, and its accepted batch appends the same way. A form reset clears the retained
+`intake` event, and a dialog cancellation leave the submitted files as they were. A drop never touches the input, and its accepted batch appends the same way.
+Each change of the files that the input holds dispatches one bubbling `input` event on the input, so a
+`VeneerForm` around the host reads the same files. A clear of an empty list and a refused batch
+dispatch none. A form reset clears the retained
 files and the input together; a prevented reset keeps both. A form binding prevents the reset and
 writes the input itself while it handles the event, and the list takes the files that the input holds
 after that event. A pick that lands after a reset in the same task survives it, because the reset's clear applies before that pick commits. The
@@ -7664,8 +7666,9 @@ value into it at each letter, paste, command, undo, and redo, with an `input` ev
 `refresh()` after your script writes the control. A reset of the form needs no call: the browser resets
 the control after the `reset` event, and the engine writes the region one task after that event. A script
 that calls `form.reset()` therefore reads the reset text in the control and in a `FormData` directly, and
-in the region, in `value`, and in `change.vn.editor` one task later. A `reset` listener that prevents the
-event keeps the region and the control.
+in the region, in `value`, and in `change.vn.editor` one task later. A `reset` listener that prevents the event and writes no
+value keeps the region and the control. A form binding prevents the event and writes the saved value
+into the control, and the region then takes that value.
 
 The region follows the state of its control, and a disabled `fieldset` around the control counts as
 `disabled`:

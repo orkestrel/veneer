@@ -52,10 +52,10 @@
 | `remove(file)`, `clear()` | `boolean`               | Removes the first entry that is this `File`; removes every file; `false`, with the list kept, while the input is `disabled` or refuses the write |
 | `intake`                  | `VeneerIntakeInterface` | The intake of the host                                                                                                                           |
 
-| Event              | Cancelable | Detail                     | Fires                                                                                                                |
-| ------------------ | ---------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `change.vn.attach` | No         | `{ files }`                | After the list changed                                                                                               |
-| `refuse.vn.attach` | No         | `{ reason, files, error }` | After a refusal that kept the list; `reason` is `limit`, `multiple`, or `write`, and `files` holds the refused files |
+| Event              | Cancelable | Detail                     | Fires                                                                                                                                   |
+| ------------------ | ---------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `change.vn.attach` | No         | `{ files }`                | After the list changed, and after one `input` event of the input, which a `VeneerForm` around the host reads: dispatch none of your own |
+| `refuse.vn.attach` | No         | `{ reason, files, error }` | After a refusal that kept the list; `reason` is `limit`, `multiple`, or `write`, and `files` holds the refused files                    |
 
 | Code             | Thrown when                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
