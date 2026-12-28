@@ -4437,13 +4437,16 @@ describe('showcase journeys', () => {
 				),
 			)
 			// A scoped run reads only the sections it passed, so the whole registry is owed by a complete one.
+			// The body carries `form-touch` for every section, and no section carries it.
 			assert.deepEqual(
 				REGISTRY.filter(
 					(token) =>
 						referenceComplete &&
-						![...collectNames(CLASS_NAMES.veneer.modifiers), ...SUMMONED_CLASS_NAMES].includes(
-							token,
-						) &&
+						![
+							...collectNames(CLASS_NAMES.veneer.modifiers),
+							...SUMMONED_CLASS_NAMES,
+							CLASS_NAMES.veneer.components.form.touch,
+						].includes(token) &&
 						!census.has(token),
 				),
 				[],
