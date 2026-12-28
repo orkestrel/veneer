@@ -1244,4 +1244,23 @@ describe('Attach', () => {
 			form.remove()
 		}
 	})
+
+	it('reports the last list alone where an input listener removes a file while the list changes', () => {
+		const { form, host, input } = renderAttachFixture()
+		const changes: Array<readonly string[]> = []
+		const attach = createVeneerAttach(host, {
+			on: { change: ({ detail }) => changes.push(detail.files.map(({ name }) => name)) },
+		})
+		const alpha = new File(['alpha'], 'alpha.txt', { type: 'text/plain' })
+		const beta = new File(['beta'], 'beta.txt', { type: 'text/plain' })
+		try {
+			input.addEventListener('input', () => attach.remove(alpha), { once: true })
+			dispatchFilesDrop(host, [alpha, beta])
+			expect(changes).toStrictEqual([['beta.txt']])
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual(['beta.txt'])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
 })

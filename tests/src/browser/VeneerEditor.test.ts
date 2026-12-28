@@ -1843,6 +1843,30 @@ describe('VeneerEditor', () => {
 		}
 	})
 
+	it('keeps the invalid mark of a failed check where a listener prevents the reset, and drops it after a reset', async () => {
+		const { root, editor, region, form, control } = renderEditor('')
+		control.required = true
+		try {
+			expect(form.checkValidity()).toBe(false)
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			await waitForDelay(0)
+			expect([region.ariaInvalid, region.classList.contains('is-invalid')]).toStrictEqual([
+				'true',
+				true,
+			])
+			form.reset()
+			await waitForDelay(0)
+			expect([region.ariaInvalid, region.classList.contains('is-invalid')]).toStrictEqual([
+				null,
+				false,
+			])
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
 	it('returns the saved words at a press of the Reset button of its form, whose reset follows the event', async () => {
 		const { root, editor, region, form, control } = renderEditor('<p>One</p>')
 		const reset = document.createElement('button')
