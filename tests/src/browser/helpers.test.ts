@@ -5183,6 +5183,33 @@ describe('helpers', () => {
 		expect(computeDragStep({ boxes: above, anchor: 2, forward: false, sources: [2] })).toBe(0)
 	})
 
+	// Proves drag-72.
+	it('skips zero-sized hidden tiles when grouping grid rows, resolving grid slots, and stepping between rows', () => {
+		const boxes = Object.freeze([
+			{ top: 100, left: 0, width: 80, height: 40 },
+			{ top: 0, left: 0, width: 0, height: 0 },
+			{ top: 100, left: 90, width: 80, height: 40 },
+			{ top: 100, left: 180, width: 80, height: 40 },
+			{ top: 150, left: 0, width: 80, height: 40 },
+			{ top: 150, left: 90, width: 80, height: 40 },
+		])
+		expect(collectDragGridRows(boxes)).toEqual([
+			[0, 2, 3],
+			[4, 5],
+		])
+		// Dragging A past C resolves the end of the first row rather than index 0.
+		expect(
+			computeDragGridSlot({ boxes, point: { x: 250, y: 120 }, reversed: false, sources: [0] }),
+		).toEqual({ index: 3, edge: 'right' })
+		// Dropping D between B and C lands before C rather than right after A.
+		expect(
+			computeDragGridSlot({ boxes, point: { x: 175, y: 120 }, reversed: false, sources: [4] }),
+		).toEqual({ index: 3, edge: 'left' })
+		// Stepping down from A lands on D in the next rendered row rather than hidden H.
+		expect(computeDragStep({ boxes, anchor: 0, forward: true, sources: [0] })).toBe(4)
+		expect(computeDragStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBeUndefined()
+	})
+
 	it('reads only the declared sortable-list markup leaves', () => {
 		const host = document.createElement('ul')
 		expect(readDragMarkup(host)).toStrictEqual({})
@@ -5653,6 +5680,28 @@ describe('file and pane engine leaves', () => {
 		}
 	})
 
+	// Proves resizer-49.
+	it('refuses an earlier header row cell that spans into the last row while keeping a colspan group row', () => {
+		const { host, table, cells } = renderResizerFixture()
+		try {
+			const grouped = requireValue(table.tHead).insertRow(0)
+			const groupCell = grouped.insertCell()
+			groupCell.colSpan = 4
+			expect(readResizerAnatomy(table).cells).toEqual(cells)
+			groupCell.colSpan = 1
+			groupCell.rowSpan = 2
+			expect(() => readResizerAnatomy(table)).toThrow(
+				expect.objectContaining({ code: 'RESIZER_ANATOMY' }),
+			)
+			groupCell.rowSpan = 0
+			expect(() => readResizerAnatomy(table)).toThrow(
+				expect.objectContaining({ code: 'RESIZER_ANATOMY' }),
+			)
+		} finally {
+			host.remove()
+		}
+	})
+
 	it('measures column percentages, content floors, and physical order without leaving a width behind', () => {
 		const { host, table, cells } = renderResizerFixture()
 		table.style.setProperty('width', '90%', 'important')
@@ -5692,6 +5741,47 @@ describe('file and pane engine leaves', () => {
 		}
 	})
 
+	// Proves resizer-44 and resizer-45.
+	it('reads positive LTR sign when the last header cell is hidden and zero width without throwing when every header cell is hidden', () => {
+		const { host, table, cells } = renderResizerFixture()
+		host.style.paddingLeft = '16px'
+		try {
+			const anatomy = readResizerAnatomy(table)
+			requireValue(cells.at(-1)).classList.add('d-none')
+			const partial = readResizerGeometry(table, anatomy, 0)
+			expect(partial.sign).toBe(1)
+			expect(partial.width).toBeGreaterThan(0)
+			for (const cell of cells) cell.classList.add('d-none')
+			const hidden = readResizerGeometry(table, anatomy, 0)
+			expect(hidden.width).toBe(0)
+			expect(hidden.sign).toBe(1)
+			expect(hidden.sizes).toEqual([0, 0, 0, 0])
+		} finally {
+			host.remove()
+		}
+	})
+
+	// Proves resizer-48.
+	it('clears an authored table min-width during floor measurement and restores its value and priority', () => {
+		const { host, table } = renderResizerFixture()
+		host.style.width = '360px'
+		table.style.setProperty('min-width', '56rem', 'important')
+		try {
+			const anatomy = readResizerAnatomy(table)
+			const geometry = readResizerGeometry(table, anatomy, 0)
+			for (const [index, floor] of geometry.floors.entries())
+				expect(floor).toBeLessThan(requireValue(geometry.sizes[index]))
+			expect(table.style.getPropertyValue('min-width')).toBe('56rem')
+			expect(table.style.getPropertyPriority('min-width')).toBe('important')
+			table.style.removeProperty('min-width')
+			readResizerGeometry(table, anatomy, 0)
+			expect(table.style.getPropertyValue('min-width')).toBe('')
+			expect(table.style.getPropertyPriority('min-width')).toBe('')
+		} finally {
+			host.remove()
+		}
+	})
+
 	it('trades a column with the next one inside both floors and keeps every other column', () => {
 		expect(computeResizerRange([30, 50, 20], [10, 10, 10], 0)).toEqual([10, 70])
 		expect(computeResizerRange([30, 50, 20], [40, 60, 10], 0)).toEqual([30, 30])
@@ -5702,6 +5792,16 @@ describe('file and pane engine leaves', () => {
 		const sizes = computeResizerSizes([30, 50, 20], [10, 10, 10], 1, 40)
 		expect(Object.isFrozen(sizes)).toBe(true)
 		expect(sizes.reduce((total, size) => total + size, 0)).toBe(100)
+	})
+
+	// Proves resizer-46 and resizer-47.
+	it('trades width with the next rendered column past hidden cells and leaves a column with no rendered partner unchanged', () => {
+		expect(computeResizerRange([50, 0, 50], [10, 0, 10], 0)).toEqual([10, 90])
+		expect(computeResizerSizes([50, 0, 50], [10, 0, 10], 0, 70)).toEqual([70, 0, 30])
+		expect(computeResizerSizes([50, 0, 50], [10, 0, 10], 0, 30)).toEqual([30, 0, 70])
+		expect(computeResizerRange([50, 50, 0], [10, 10, 0], 1)).toEqual([50, 50])
+		expect(computeResizerSizes([50, 50, 0], [10, 10, 0], 1, 70)).toEqual([50, 50, 0])
+		expect(computeResizerSizes([50, 50, 0], [10, 10, 0], 1, 30)).toEqual([50, 50, 0])
 	})
 
 	it('reads direct named anatomy and actual axis placement for RTL and reversed order', () => {
@@ -7307,6 +7407,37 @@ describe('interval helpers', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	// Proves interval-16 and interval-17.
+	it('preserves thirteen-digit step values and zero-crossing decimal steps without rounding drift', () => {
+		expect(
+			computeIntervalValues(
+				1735689612345,
+				1735689622345,
+				{ min: 1735689612345, max: 1735689622345, step: 1000 },
+				0,
+			),
+		).toStrictEqual([1735689612345, 1735689622345])
+		expect(
+			computeIntervalValues(
+				1735689612346,
+				1735689612355,
+				{ min: 1735689612345, max: 1735689622345, step: 1 },
+				0,
+			),
+		).toStrictEqual([1735689612346, 1735689612355])
+		expect(computeIntervalValues(0.1, 10, { min: -100, max: 100, step: 0.1 }, 0)).toStrictEqual([
+			0.1, 10,
+		])
+		expect(computeIntervalValues(0.6, 0.7, { min: 0, max: 1, step: 0.1 }, 0.2)).toStrictEqual([
+			0.5, 0.7,
+		])
+		// Confirms both app/browser interval scales (Prices: 0..25 by 0.5; Fields: 40..100 by 1) hold exact values.
+		expect(computeIntervalValues(3.5, 18.5, { min: 0, max: 25, step: 0.5 }, 0)).toStrictEqual([
+			3.5, 18.5,
+		])
+		expect(computeIntervalValues(55, 85, { min: 40, max: 100, step: 1 }, 5)).toStrictEqual([55, 85])
 	})
 })
 

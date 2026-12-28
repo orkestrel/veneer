@@ -5711,4 +5711,94 @@ describe('VeneerDrag', () => {
 			root.remove()
 		}
 	})
+
+	// Proves drag-72.
+	it('keeps a grid row unbroken around a hidden middle tile for pointer drops and Alt+ArrowDown', async () => {
+		const markup = `<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:270px;display:flex;flex-wrap:wrap;gap:10px"><div draggable="true" tabindex="0" style="width:80px;height:60px">A</div><div draggable="true" hidden style="width:80px;height:60px">H</div><div draggable="true" tabindex="0" style="width:80px;height:60px">B</div><div draggable="true" tabindex="0" style="width:80px;height:60px">C</div><div draggable="true" tabindex="0" style="width:80px;height:60px">D</div><div draggable="true" tabindex="0" style="width:80px;height:60px">E</div></div>`
+		const dropRoot = render(markup)
+		const dropHost = requireValue(dropRoot.querySelector<HTMLElement>('[data-vn-drag]'))
+		const dropScope = createVeneer(dropRoot, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await startNativeDrag(requireValue(dropHost.firstElementChild))
+			await moveNativeDrag(dropHost, { x: 250, y: 30 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readProtocolPoint(dropHost, { x: 250, y: 30 }),
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(Array.from(dropHost.children, (child) => child.textContent)).toEqual([
+				'H',
+				'B',
+				'C',
+				'A',
+				'D',
+				'E',
+			])
+		} finally {
+			await releaseNativeDrag()
+			dropScope.destroy()
+			dropRoot.remove()
+		}
+		const keyRoot = render(markup)
+		const keyHost = requireValue(keyRoot.querySelector<HTMLElement>('[data-vn-drag]'))
+		const keyScope = createVeneer(keyRoot, { plugins: [createVeneerDragPlugin()] })
+		try {
+			requireValue(keyHost.querySelector<HTMLElement>(':scope > div')).focus()
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(Array.from(keyHost.children, (child) => child.textContent)).toEqual([
+				'H',
+				'B',
+				'C',
+				'D',
+				'A',
+				'E',
+			])
+		} finally {
+			keyScope.destroy()
+			keyRoot.remove()
+		}
+	})
+
+	// Proves drag-73 and drag-74.
+	it('marks the trailing edge of the last shown item past hidden trailing items and clears the line when every other item is hidden', async () => {
+		const trailingRoot = render(
+			'<div data-vn-drag style="position:fixed;top:20px;left:20px;width:240px"><div draggable="true" style="height:40px">Alpha</div><div draggable="true" style="height:40px">Beta</div><div draggable="true" hidden style="height:40px">Gamma</div><div draggable="true" hidden style="height:40px">Delta</div></div>',
+		)
+		const trailingHost = requireValue(trailingRoot.querySelector<HTMLElement>('[data-vn-drag]'))
+		const trailingScope = createVeneer(trailingRoot, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await startNativeDrag(requireValue(trailingHost.firstElementChild))
+			await moveNativeDrag(trailingHost, { x: 120, y: 75 })
+			await waitForCondition(
+				'the hover writes an insertion edge',
+				() => trailingHost.querySelector('[data-vn-insert]') !== null,
+			).catch(() => undefined)
+			const marked = trailingHost.querySelector('[data-vn-insert]')
+			expect([marked?.textContent, marked?.getAttribute('data-vn-insert')]).toEqual([
+				'Beta',
+				'bottom',
+			])
+		} finally {
+			await releaseNativeDrag()
+			trailingScope.destroy()
+			trailingRoot.remove()
+		}
+		const soleRoot = render(
+			'<div data-vn-drag style="position:fixed;top:20px;left:20px;width:240px"><div draggable="true" style="height:40px">Alpha</div><div draggable="true" hidden style="height:40px">Beta</div><div draggable="true" hidden style="height:40px">Gamma</div></div>',
+		)
+		const soleHost = requireValue(soleRoot.querySelector<HTMLElement>('[data-vn-drag]'))
+		const soleScope = createVeneer(soleRoot, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await startNativeDrag(requireValue(soleHost.firstElementChild))
+			await moveNativeDrag(soleHost, { x: 120, y: 75 })
+			await waitForDelay(50)
+			expect(soleHost.querySelector('[data-vn-insert]')).toBeNull()
+		} finally {
+			await releaseNativeDrag()
+			soleScope.destroy()
+			soleRoot.remove()
+		}
+	})
 })

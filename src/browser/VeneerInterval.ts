@@ -138,11 +138,15 @@ export class VeneerInterval implements VeneerIntervalInterface {
 	}
 
 	/**
-	 * Reads both range inputs after the application wrote one, settles them so high holds and low yields, and repaints the host percents without dispatching an event.
+	 * Reads both range inputs after the application wrote one, settles them so high holds and low yields, preserves any uncommitted prior value from an in-flight input gesture, and repaints the host percents without dispatching an event.
 	 */
 	refresh(): void {
 		if (this.destroyed) return
+		const committedLow = this.#low !== this.#committedLow ? this.#committedLow : undefined
+		const committedHigh = this.#high !== this.#committedHigh ? this.#committedHigh : undefined
 		this.#settle()
+		if (committedLow !== undefined) this.#committedLow = committedLow
+		if (committedHigh !== undefined) this.#committedHigh = committedHigh
 	}
 
 	/** Stops holding values, cancels pending reset rereads, restores authored attributes, and releases registry ownership. */

@@ -580,6 +580,89 @@ describe('VeneerInterval', () => {
 		expect(second.low).toBe(6.25)
 	})
 
+	// Proves interval-14 and interval-15.
+	it('preserves the prior committed value across refresh inside an input listener so change passes only when the snapped value differs', () => {
+		const { root, host, low, high } = renderIntervalFixture({
+			min: 0,
+			max: 100,
+			step: '1',
+			low: 50,
+			high: 90,
+			gap: 0,
+		})
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const lowChanges = createRecorder<readonly [string]>()
+		const highChanges = createRecorder<readonly [string]>()
+		const hostChanges = createRecorder<readonly [string]>()
+		low.addEventListener('input', () => {
+			low.value = String(Math.round(Number(low.value) / 10) * 10)
+			interval.refresh()
+		})
+		high.addEventListener('input', () => {
+			high.value = String(Math.round(Number(high.value) / 10) * 10)
+			interval.refresh()
+		})
+		low.addEventListener('change', () => lowChanges.handler(low.value))
+		high.addEventListener('change', () => highChanges.handler(high.value))
+		host.addEventListener('change', () => hostChanges.handler(`${low.value}:${high.value}`))
+		// Snapped low moves from 50 to 60: the closing change passes.
+		low.value = '64'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(interval.low).toBe(60)
+		expect(lowChanges.calls).toStrictEqual([['60']])
+		expect(hostChanges.calls).toStrictEqual([['60:90']])
+		// Snapped low returns to committed 60: the closing change stays stopped.
+		low.value = '63'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(lowChanges.calls).toStrictEqual([['60']])
+		expect(hostChanges.calls).toStrictEqual([['60:90']])
+		// Snapped high moves from 90 to 80: the closing change passes.
+		high.value = '84'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		high.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(interval.high).toBe(80)
+		expect(highChanges.calls).toStrictEqual([['80']])
+		expect(hostChanges.calls).toStrictEqual([['60:90'], ['60:80']])
+	})
+
+	// Proves interval-16 and interval-17.
+	it('keeps thirteen-digit epoch values and zero-crossing decimal steps on the step grid', () => {
+		const epoch = renderIntervalFixture({
+			min: 1735689612345,
+			max: 1735689622345,
+			step: '1000',
+			low: 1735689612345,
+			high: 1735689622345,
+		})
+		const crossZero = renderIntervalFixture({
+			min: -100,
+			max: 100,
+			step: '0.1',
+			low: -10,
+			high: 10,
+		})
+		teardown.add(() => epoch.root.remove())
+		teardown.add(() => crossZero.root.remove())
+		const first = createVeneerInterval(epoch.host)
+		const second = createVeneerInterval(crossZero.host)
+		teardown.add(() => first.destroy())
+		teardown.add(() => second.destroy())
+		expect([first.low, first.high]).toStrictEqual([1735689612345, 1735689622345])
+		expect([epoch.low.value, epoch.high.value]).toStrictEqual(['1735689612345', '1735689622345'])
+		epoch.low.value = '1735689613345'
+		epoch.low.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(first.low).toBe(1735689613345)
+		expect(epoch.low.value).toBe('1735689613345')
+		crossZero.low.value = '0.1'
+		crossZero.low.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(second.low).toBe(0.1)
+		expect(crossZero.low.value).toBe('0.1')
+	})
+
 	it.each(CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back ownership and projections when construction fails with throwing release %s',
 		(throwing) => {

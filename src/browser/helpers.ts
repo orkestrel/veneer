@@ -2513,7 +2513,7 @@ export function computeDragSlot(input: VeneerDragSlotInput): VeneerDragSlotResul
 /**
  * Groups item rectangles into rendered rows by vertical overlap, walking them in DOM order.
  * @param boxes - Item rectangles in DOM order.
- * @returns The frozen rows, each a frozen list of rectangle indexes in DOM order. A rectangle joins the row before it when its vertical extent overlaps the union of that row's extents, and starts a row otherwise; touching edges do not overlap.
+ * @returns The frozen rows, each a frozen list of rectangle indexes in DOM order. Rectangles whose width and height are both 0 are skipped so they join no row and do not split one. Each remaining rectangle joins the row before it when its vertical extent overlaps the union of that row's extents, and starts a row otherwise; touching edges do not overlap.
  * @example
  * collectDragGridRows([
  *   { top: 0, left: 0, width: 80, height: 40 },
@@ -2531,6 +2531,7 @@ export function collectDragGridRows(
 		readonly bottom: number
 	}> = []
 	for (const [index, box] of boxes.entries()) {
+		if (box.width === 0 && box.height === 0) continue
 		const previous = records.at(-1)
 		const bottom = box.top + box.height
 		records.push(
@@ -2618,6 +2619,7 @@ export function computeDragStep(input: VeneerDragStepInput): number | undefined 
 	if (!origin || !matchesDragSources(sources, boxes.length)) return undefined
 	const rows = collectDragGridRows(boxes)
 	const current = rows.findIndex((row) => row.includes(anchor))
+	if (current === -1) return undefined
 	const candidates = (forward ? rows.slice(current + 1) : rows.slice(0, current).toReversed())
 		.map((row) => row.filter((index) => !sources.includes(index)))
 		.find((row) => row.length > 0)
@@ -3684,33 +3686,37 @@ export function computeIntervalValues(
 	anchor: 'low' | 'high' = 'high',
 ): readonly [number, number] {
 	const { min, max, step } = scale
+	const digits = Math.max(
+		0,
+		Math.min(100, 15 - Math.ceil(Math.log10(Math.max(Math.abs(min), Math.abs(max))))),
+	)
 	const safeLow = Number.isFinite(low) ? low : min
 	const safeHigh = Number.isFinite(high) ? high : max
 	const [primaryCandidate, secondaryOffset] =
 		anchor === 'low'
-			? [Math.min(safeLow, Number((max - gap).toPrecision(12))), gap]
-			: [Math.max(Number((min + gap).toPrecision(12)), safeHigh), -gap]
+			? [Math.min(safeLow, Number((max - gap).toFixed(digits))), gap]
+			: [Math.max(Number((min + gap).toFixed(digits)), safeHigh), -gap]
 	const primaryBounded = Math.max(min, Math.min(max, primaryCandidate))
 	const primarySteps = step === 'any' ? 0 : Math.round((primaryBounded - min) / step)
 	const primaryRaw =
-		step === 'any' ? primaryBounded : Number((min + primarySteps * step).toPrecision(12))
+		step === 'any' ? primaryBounded : Number((min + primarySteps * step).toFixed(digits))
 	const primary =
 		step === 'any'
 			? primaryRaw
 			: primaryRaw > max
-				? Number((min + (primarySteps - 1) * step).toPrecision(12))
+				? Number((min + (primarySteps - 1) * step).toFixed(digits))
 				: Math.max(min, primaryRaw)
-	const limit = Number((primary + secondaryOffset).toPrecision(12))
+	const limit = Number((primary + secondaryOffset).toFixed(digits))
 	const secondaryCandidate = anchor === 'low' ? Math.max(limit, safeHigh) : Math.min(safeLow, limit)
 	const secondaryBounded = Math.max(min, Math.min(max, secondaryCandidate))
 	const secondarySteps = step === 'any' ? 0 : Math.round((secondaryBounded - min) / step)
 	const secondaryRaw =
-		step === 'any' ? secondaryBounded : Number((min + secondarySteps * step).toPrecision(12))
+		step === 'any' ? secondaryBounded : Number((min + secondarySteps * step).toFixed(digits))
 	const secondary =
 		step === 'any'
 			? secondaryRaw
 			: secondaryRaw > max
-				? Number((min + (secondarySteps - 1) * step).toPrecision(12))
+				? Number((min + (secondarySteps - 1) * step).toFixed(digits))
 				: Math.max(min, secondaryRaw)
 	return Object.freeze(anchor === 'low' ? [primary, secondary] : [secondary, primary])
 }
@@ -4245,16 +4251,25 @@ export function readPaletteMarkup(element: HTMLElement): VeneerPaletteOptions {
  * code RESIZER_ANATOMY; when a separator has no authored accessible name: code RESIZER_NAME.
  * @remarks
  * A separator is a direct child of a header cell, and it resizes that cell's column against the
- * next cell's column, so the cell has a next sibling and neither cell spans columns.
+ * next rendered cell's column, so the cell has a next sibling, neither cell spans columns, and no
+ * cell of an earlier header row spans into the last header row.
  * @example
  * readResizerAnatomy(document.querySelector(`table[${ATTRIBUTE_NAMES.veneer.resizer.host}]`))
  */
 export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnatomy {
-	const row = element.tHead?.rows[element.tHead.rows.length - 1]
-	if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.host) || row === undefined)
+	const head = element.tHead
+	const last = head ? head.rows.length - 1 : -1
+	const row = head?.rows[last]
+	if (!element.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.host) || !head || row === undefined)
 		throw new VeneerError('The table requires its marker and a header row', {
 			code: 'RESIZER_ANATOMY',
 		})
+	for (const [rowIndex, upper] of Array.from(head.rows).slice(0, last).entries())
+		for (const cell of upper.cells)
+			if (cell.rowSpan === 0 || rowIndex + cell.rowSpan > last)
+				throw new VeneerError('An earlier header cell cannot span into the last header row', {
+					code: 'RESIZER_ANATOMY',
+				})
 	const cells = Array.from(row.cells)
 	const separators = new Map<number, HTMLElement>()
 	for (const [index, cell] of cells.entries())
@@ -4295,8 +4310,8 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
  * @remarks
  * A column's minimum is the larger of `min` and the width the table's automatic layout gives it at
  * zero table width, which is its content minimum. The measurement writes an important zero width
- * on the table, and restores the authored value and priority and the sideways scroll of each
- * ancestor before it returns. A hidden table measures a zero width.
+ * and zero min-width on the table, and restores the authored value and priority of each and the
+ * sideways scroll of each ancestor before it returns. A hidden table measures a zero width.
  * @example
  * readResizerGeometry(table, readResizerAnatomy(table), 48).width
  */
@@ -4309,18 +4324,24 @@ export function readResizerGeometry(
 	const width = widths.reduce((total, value) => total + value, 0)
 	const value = element.style.getPropertyValue('width')
 	const priority = element.style.getPropertyPriority('width')
+	const minWidth = element.style.getPropertyValue('min-width')
+	const minWidthPriority = element.style.getPropertyPriority('min-width')
 	// The narrow layout holds less to scroll, so the browser moves each scroller of a wide table.
 	const places = collectAncestors(element.parentElement)
 		.filter(({ scrollLeft }) => scrollLeft !== 0)
 		.map((scroller) => ({ scroller, left: scroller.scrollLeft }))
 	element.style.setProperty('width', '0px', 'important')
+	element.style.setProperty('min-width', '0px', 'important')
 	const contents = anatomy.cells.map((cell) => cell.getBoundingClientRect().width)
 	if (value) element.style.setProperty('width', value, priority)
 	else element.style.removeProperty('width')
+	if (minWidth) element.style.setProperty('min-width', minWidth, minWidthPriority)
+	else element.style.removeProperty('min-width')
 	for (const { scroller, left } of places)
 		if (scroller.scrollLeft !== left) scroller.scrollTo({ left, behavior: 'instant' })
-	const first = anatomy.cells[0]?.getBoundingClientRect().left ?? 0
-	const last = anatomy.cells.at(-1)?.getBoundingClientRect().left ?? 0
+	const shown = anatomy.cells.filter((_, index) => (widths[index] ?? 0) > 0)
+	const first = shown[0]?.getBoundingClientRect().left ?? 0
+	const last = shown.at(-1)?.getBoundingClientRect().left ?? 0
 	return Object.freeze({
 		sizes: Object.freeze(widths.map((entry) => (width > 0 ? (entry * 100) / width : 0))),
 		floors: Object.freeze(
@@ -4332,12 +4353,13 @@ export function readResizerGeometry(
 }
 
 /**
- * Computes the percentages a column can take while the next column keeps its minimum.
+ * Computes the percentages a column can take while the next rendered column keeps its minimum.
  * @param sizes - Column percentages.
  * @param floors - Column minimum percentages.
- * @param column - Index of the resized column; the next index is its partner.
+ * @param column - Index of the resized column; the next rendered index is its partner.
  * @returns The lowest and highest percentage; a column already under its minimum keeps its size as
- * the lowest, and a partner under its minimum gives up nothing.
+ * the lowest, a partner under its minimum gives up nothing, and a column with no rendered partner
+ * returns `[current, current]`.
  * @example
  * computeResizerRange([30, 50, 20], [10, 10, 10], 0) // [10, 70]
  */
@@ -4347,20 +4369,23 @@ export function computeResizerRange(
 	column: number,
 ): readonly [number, number] {
 	const current = sizes[column] ?? 0
-	const next = sizes[column + 1] ?? 0
-	return Object.freeze([
+	const partner = sizes.findIndex((entry, index) => index > column && entry > 0)
+	if (partner === -1) return Object.freeze<readonly [number, number]>([current, current])
+	const next = sizes[partner] ?? 0
+	return Object.freeze<readonly [number, number]>([
 		Math.min(floors[column] ?? 0, current),
-		current + next - Math.min(floors[column + 1] ?? 0, next),
-	] as const)
+		current + next - Math.min(floors[partner] ?? 0, next),
+	])
 }
 
 /**
- * Computes the percentages after one column takes a size and its next column gives the difference.
+ * Computes the percentages after one column takes a size and its next rendered column gives the difference.
  * @param sizes - Column percentages.
  * @param floors - Column minimum percentages.
  * @param column - Index of the resized column.
  * @param size - Requested percentage, clamped to `computeResizerRange`.
- * @returns A frozen copy whose other columns keep their percentages.
+ * @returns A frozen copy whose other columns keep their percentages, or an unchanged copy when no
+ * rendered column follows.
  * @example
  * computeResizerSizes([30, 50, 20], [10, 10, 10], 0, 75) // [70, 10, 20]
  */
@@ -4370,11 +4395,13 @@ export function computeResizerSizes(
 	column: number,
 	size: number,
 ): readonly number[] {
+	const partner = sizes.findIndex((entry, index) => index > column && entry > 0)
+	if (partner === -1) return Object.freeze([...sizes])
 	const [low, high] = computeResizerRange(sizes, floors, column)
 	const to = Math.max(low, Math.min(high, size))
-	const pair = (sizes[column] ?? 0) + (sizes[column + 1] ?? 0)
+	const pair = (sizes[column] ?? 0) + (sizes[partner] ?? 0)
 	return Object.freeze(
-		sizes.map((entry, index) => (index === column ? to : index === column + 1 ? pair - to : entry)),
+		sizes.map((entry, index) => (index === column ? to : index === partner ? pair - to : entry)),
 	)
 }
 

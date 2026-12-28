@@ -24,6 +24,9 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | held     | outcome   | asked, limit, kept, restored, high-holds, or thrown                                                                         |
 | event    | outcome   | passes, stopped, or nothing                                                                                                 |
 | reaches  | outcome   | low, high, side, or nothing                                                                                                 |
+| gesture  | condition | input-refresh, a refresh call inside an input listener before the closing change                                            |
+| scale    | condition | large for 13-digit bounds or cross-zero for a decimal scale that crosses zero                                               |
+| snapped  | outcome   | exact, matching the step grid without precision loss                                                                        |
 
 ## Limits
 
@@ -57,3 +60,17 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | interval-11 | track   | end          | false    | high    | A press on the end side moves the nearer thumb.   | holds |       |
 | interval-12 | overlap | start \| end | false    | side    | Neither overlapping thumb covers the other.       | holds |       |
 | interval-13 |         |              | true     | nothing | A disabled range input takes no pointer.          | holds |       |
+
+## Refresh during input
+
+| id          | gesture       | moved | event   | why                                                                                                         | state | today |
+| ----------- | ------------- | ----- | ------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| interval-14 | input-refresh | true  | passes  | A refresh inside an input listener preserves the earlier committed value so a changed closing event passes. | holds |       |
+| interval-15 | input-refresh | false | stopped | A refresh inside an input listener keeps a closing event stopped when the snapped value matches the prior.  | holds |       |
+
+## Scale rounding
+
+| id          | scale      | snapped | why                                                                                    | state | today |
+| ----------- | ---------- | ------- | -------------------------------------------------------------------------------------- | ----- | ----- |
+| interval-16 | large      | exact   | Rounding tied to the scale magnitude preserves thirteen-digit values on the step grid. | holds |       |
+| interval-17 | cross-zero | exact   | Rounding tied to the scale magnitude avoids decimal drift near zero across zero.       | holds |       |
