@@ -3473,7 +3473,7 @@ export const SKILL_SECTIONS: Readonly<Record<string, string>> = Object.freeze({
 	'input-group': 'Join a unit or a button to a field',
 	'floating-labels': 'Put the label inside the field',
 	'form-layout': 'Lay out a form',
-	validation: "Check the fields by the browser's rules",
+	validation: 'Check the fields of a form that the browser sends',
 	'password-fields': 'Take a password at a sign-in',
 	'form-state': 'Keep unsaved changes safe',
 	questionnaire: 'Ask a long set of questions',

@@ -1,5 +1,5 @@
-// Traces: src/browser/bootstrap/BootstrapAlert.ts:105-155
-// Contract boundary: src/browser/bootstrap/BootstrapAlert.ts:138
+// Traces: src/browser/bootstrap/BootstrapAlert.ts:107-149
+// Contract boundary: src/browser/bootstrap/BootstrapAlert.ts:133
 interface AlertState {
 	shown: boolean
 	pending: Record<1 | 2, boolean>
