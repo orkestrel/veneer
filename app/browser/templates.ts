@@ -316,7 +316,7 @@ export const BOARD_TEMPLATE = `
  */
 export const RECORDS_TEMPLATE = `
 <div class="row g-2 mb-3">
- <div class="col-12 col-md"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="tags-input min-h-0" aria-label="Find by title" placeholder="Find by title" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button type="button" class="btn-close" command="--clear" commandfor="records-search" aria-label="Clear search" title="Clear search"></button></div></div>
+ <div class="col-12 col-md"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="records-search" type="search" class="tags-input min-h-0" aria-label="Find by title" placeholder="Find by title" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" data-table-filter="title"><button type="button" class="btn-close" command="--clear" commandfor="records-search" aria-label="Clear search" title="Clear search"></button></div></div>
  <div class="col col-md-auto"><select id="records-status" class="form-select" aria-label="Status" autocomplete="off"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Reviewed</option></select></div>
  <div class="col-auto"><button id="records-reset" type="button" class="btn btn-body" data-vn-confirm data-vn-confirm-kept data-record-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button></div>
 </div>
@@ -382,7 +382,7 @@ export const PRICES_TEMPLATE = `
 <div class="card-body">
  <p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">Price list</p>
  <div class="d-flex gap-2 mb-2">
-  <div class="flex-grow-1 min-w-0"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="tags-input min-h-0" aria-label="Find a product" placeholder="Find a product" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button type="button" class="btn-close" command="--clear" commandfor="prices-search" aria-label="Clear search" title="Clear search"></button></div></div>
+  <div class="flex-grow-1 min-w-0"><div class="form-control tags flex-nowrap"><span class="d-inline-flex text-body-secondary" aria-hidden="true">${ICONS.search ?? ''}</span><input id="prices-search" type="search" class="tags-input min-h-0" aria-label="Find a product" placeholder="Find a product" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" data-table-filter="name"><button type="button" class="btn-close" command="--clear" commandfor="prices-search" aria-label="Clear search" title="Clear search"></button></div></div>
   <button id="prices-reset" type="button" class="btn btn-body" data-vn-confirm data-vn-confirm-kept data-price-reset aria-label="Reset" title="Reset">${ICONS['arrow-clockwise'] ?? ''}</button>
  </div>
  <fieldset class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-2 row-gap-1 col-sm-6 col-lg-3 my-3">

@@ -570,6 +570,7 @@ Rules:
 			aria-label="Search loads"
 			placeholder="Search loads"
 			autocomplete="off"
+			data-table-filter="load"
 		/>
 	</div>
 	<div class="table-responsive position-relative">
@@ -672,17 +673,11 @@ Rules:
 ```ts
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import {
-	createVeneerTable,
-	isHTMLElement,
-	isHTMLInputElement,
-	isHTMLTableElement,
-} from '@orkestrel/veneer/browser'
+import { createVeneerTable, isHTMLElement, isHTMLTableElement } from '@orkestrel/veneer/browser'
 
 const scope = document.querySelector('#loads')
 const table = scope?.querySelector('table')
-const search = scope?.querySelector('input[type="search"]')
-if (!isHTMLElement(scope) || !isHTMLTableElement(table) || !isHTMLInputElement(search))
+if (!isHTMLElement(scope) || !isHTMLTableElement(table))
 	throw new Error('The page lacks a part of #loads')
 const { schema, rows } = readTable(table)
 const model = createGrid(schema, {
@@ -695,10 +690,6 @@ const model = createGrid(schema, {
 	},
 })
 createVeneerTable(table, model, { binding: { scope } })
-search.addEventListener('input', () => {
-	if (search.value === '') model.filter.remove('load')
-	else model.filter.set({ column: 'load', operator: 'contains', text: search.value })
-})
 ```
 
 For rows from a source, leave the `tbody` empty, write the cells of one row in a `template` after the `table-responsive` part, and fill each `tr` in `binding.row`:
@@ -790,23 +781,24 @@ createVeneerTable(table, model, {
 })
 ```
 
-| Part                                          | On                                                                          | Written by | Meaning                                                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                      |
-| `data-table-column`                           | A header cell; each cell of an authored row under it                        | You        | The key of the column; leave it out on an empty body cell                                            |
-| `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
-| `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                     |
-| `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
-| `data-table-select`, `data-table-page`        | A checkbox in a row; one in the header or the scope                         | You        | Selects the row; selects each row of the page                                                        |
-| `data-table-expand`                           | A `button` in a row; one in the scope                                       | You        | Opens the row's detail; with the value `page`, the details of the page                               |
-| `data-table-move`                             | A `button` in the scope                                                     | You        | `previous` or `next` page; disabled at the ends                                                      |
-| `data-table-limit`                            | A `select` in the scope                                                     | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row                  |
-| `data-table-range`                            | An `output` in the scope                                                    | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches |
-| `data-vn-empty`                               | An element with `hidden`, in the table or in the element of `binding.scope` | You        | The empty state: shows while no row matches                                                          |
-| `table-active`, `form-check-input`            | A selected row; each selection checkbox                                     | Engine     | The paint of the selection                                                                           |
-| `aria-sort`, `aria-expanded`, `aria-controls` | A sorted header cell; a `data-table-expand` button                          | Engine     | The order; the open detail                                                                           |
-| `hidden`                                      | Each authored row outside the view                                          | Engine     | The filter or the page leaves the row out; it stays in the `tbody`, after the rows in view           |
-| `hidden`                                      | Each `data-vn-empty` part                                                   | Engine     | Removed while `model.count` reads `0`                                                                |
+| Part                                          | On                                                                          | Written by | Meaning                                                                                                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                                                         |
+| `data-table-column`                           | A header cell; each cell of an authored row under it                        | You        | The key of the column; leave it out on an empty body cell                                                                               |
+| `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                                                             |
+| `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                                                        |
+| `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                                                          |
+| `data-table-select`, `data-table-page`        | A checkbox in a row; one in the header or the scope                         | You        | Selects the row; selects each row of the page                                                                                           |
+| `data-table-expand`                           | A `button` in a row; one in the scope                                       | You        | Opens the row's detail; with the value `page`, the details of the page                                                                  |
+| `data-table-move`                             | A `button` in the scope                                                     | You        | `previous` or `next` page; disabled at the ends                                                                                         |
+| `data-table-filter`                           | An `input` in the scope                                                     | You        | Filters the column that it names by the typed text, from page 1. Write no listener on it, and clear it by `model.filter.remove(COLUMN)` |
+| `data-table-limit`                            | A `select` in the scope                                                     | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row                                                     |
+| `data-table-range`                            | An `output` in the scope                                                    | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches                                    |
+| `data-vn-empty`                               | An element with `hidden`, in the table or in the element of `binding.scope` | You        | The empty state: shows while no row matches                                                                                             |
+| `table-active`, `form-check-input`            | A selected row; each selection checkbox                                     | Engine     | The paint of the selection                                                                                                              |
+| `aria-sort`, `aria-expanded`, `aria-controls` | A sorted header cell; a `data-table-expand` button                          | Engine     | The order; the open detail                                                                                                              |
+| `hidden`                                      | Each authored row outside the view                                          | Engine     | The filter or the page leaves the row out; it stays in the `tbody`, after the rows in view                                              |
+| `hidden`                                      | Each `data-vn-empty` part                                                   | Engine     | Removed while `model.count` reads `0`                                                                                                   |
 
 | Option    | Attribute | Default | Effect                                                                                           |
 | --------- | --------- | ------- | ------------------------------------------------------------------------------------------------ |

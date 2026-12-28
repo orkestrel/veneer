@@ -177,4 +177,50 @@ describe('MembersScreen', () => {
 			app.unmount()
 		}
 	})
+
+	it('filters members through data-table-filter and clears the search field on the binding paint', async () => {
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS,
+			save: ignore.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: ignore.handler,
+		})
+		app.mount(container)
+		try {
+			const searchInput = requireValue(container.querySelector<HTMLInputElement>('#members-search'))
+			const clearButton = requireValue(
+				container.querySelector<HTMLButtonElement>(
+					'button[command="--clear"][commandfor="members-search"]',
+				),
+			)
+			expect(searchInput.getAttribute('data-table-filter')).toBe('name')
+			await expect
+				.poll(() => readRows(container, NAMES))
+				.toStrictEqual(MEMBERS.map(({ name }) => name))
+			await page.getByRole('searchbox', { name: 'Find a member' }).fill('moyo')
+			await waitForCondition(
+				'search narrows members to Grace Moyo',
+				() => readRows(container, NAMES).join() === 'Grace Moyo',
+				WAIT,
+			)
+			expect([searchInput.value, readPerception('Members in view')]).toStrictEqual([
+				'moyo',
+				'1 member',
+			])
+			clearButton.click()
+			expect(searchInput.value).toBe('moyo')
+			await waitForCondition(
+				'binding clears search field and restores every member',
+				() => searchInput.value === '' && readRows(container, NAMES).length === MEMBERS.length,
+				WAIT,
+			)
+			expect(readRows(container, NAMES)).toStrictEqual(MEMBERS.map(({ name }) => name))
+			expect(readPerception('Members in view')).toBe('7 members')
+			expect(document.activeElement).toBe(searchInput)
+		} finally {
+			app.unmount()
+		}
+	})
 })

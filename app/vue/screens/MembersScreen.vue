@@ -3,7 +3,7 @@ import type { Draft, Member, MemberHandler, ReceiptHandler } from '../types.js'
 import { createGrid } from '@orkestrel/table'
 import { createVeneerTable, VENEER_TABLE_EVENTS } from '@src/browser'
 import { useEngine, useEngineValue } from '@src/vue'
-import { nextTick, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { nextTick, onScopeDispose, shallowRef, useTemplateRef } from 'vue'
 import DeskIcon from '../components/DeskIcon.vue'
 import MemberDialog from '../components/MemberDialog.vue'
 import MemberRow from '../components/MemberRow.vue'
@@ -18,10 +18,10 @@ const props = defineProps<{
 	readonly report: ReceiptHandler
 }>()
 
+const card = useTemplateRef<HTMLDivElement>('card')
 const host = useTemplateRef<HTMLTableElement>('host')
 const adder = useTemplateRef<HTMLButtonElement>('adder')
 const search = useTemplateRef<HTMLInputElement>('search')
-const query = shallowRef('')
 const draft = shallowRef<Draft>()
 const grid = createGrid(MEMBER_GRID, { matchers: { name: matchesName } })
 grid.sort.set({ column: 'name', direction: 'ascending' })
@@ -31,20 +31,21 @@ const table = useEngine(host, (element) => {
 	grid.rows.remove()
 	grid.rows.add(props.members.map(memberToRow))
 	return createVeneerTable(element, grid, {
+		...(card.value === null ? {} : { binding: { scope: card.value } }),
 		on: { error: (event) => reportError(event.detail.error) },
 	})
 })
 const count = useEngineValue(table, [VENEER_TABLE_EVENTS.render], (engine) => engine.document.count)
-
-watch(query, (text) => {
-	if (text.trim() === '') grid.filter.remove('name')
-	else grid.filter.set({ column: 'name', operator: 'contains', text })
-})
+const filtered = useEngineValue(
+	table,
+	[VENEER_TABLE_EVENTS.render],
+	(engine) => engine.document.filter.filter('name') !== undefined,
+)
 
 onScopeDispose(() => grid.destroy())
 
 function clear(): void {
-	query.value = ''
+	grid.filter.remove('name')
 	search.value?.focus()
 }
 
@@ -95,24 +96,24 @@ function drop(member: Member, opener: HTMLElement): void {
 				<DeskIcon name="plus-lg" />Invite
 			</button>
 		</div>
-		<div class="card shadow-sm">
+		<div ref="card" class="card shadow-sm">
 			<div class="card-header">
 				<div class="form-control tags flex-nowrap">
 					<span class="d-inline-flex text-body-secondary"><DeskIcon name="search" /></span>
 					<input
 						id="members-search"
 						ref="search"
-						v-model="query"
 						class="tags-input min-h-0"
 						type="search"
 						aria-label="Find a member"
 						placeholder="Find a member"
 						autocomplete="off"
+						data-table-filter="name"
 						@command="clear"
 					/>
 					<button
 						class="btn-close"
-						:class="{ invisible: query === '' }"
+						:class="{ invisible: !filtered }"
 						type="button"
 						aria-label="Clear"
 						title="Clear"

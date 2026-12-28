@@ -62,7 +62,10 @@ export class Records {
 			on: {
 				write: () => this.#refresh(),
 				select: () => this.#refresh(),
-				filter: () => this.#refresh(),
+				filter: () => {
+					this.#refresh()
+					this.#count()
+				},
 				paginate: () => this.#refresh(),
 				sort: (orders) => {
 					this.#refresh()
@@ -94,19 +97,10 @@ export class Records {
 			describe: () => 'Press Reset again to drop your reviews.',
 		})
 		host.addEventListener(
-			'input',
-			(event) => {
-				if (event.target === this.#search && (!(event instanceof InputEvent) || !event.isComposing))
-					this.#filter()
-			},
-			{ signal: this.#lifetime.signal },
-		)
-		host.addEventListener('compositionend', () => this.#filter(), { signal: this.#lifetime.signal })
-		host.addEventListener(
 			'change',
 			(event) => {
 				if (!(event.target instanceof HTMLSelectElement)) return
-				if (event.target.id === 'records-status') this.#filter()
+				if (event.target.id === 'records-status') this.#status(event.target.value)
 			},
 			{ signal: this.#lifetime.signal },
 		)
@@ -123,16 +117,13 @@ export class Records {
 		this.#document.destroy()
 	}
 
-	#filter(): void {
-		const status = this.#host.querySelector<HTMLSelectElement>('#records-status')
-		if (status === null) return
-		const text = this.#search.value.trim()
-		this.#document.filter.remove()
-		if (text !== '') this.#document.filter.set({ column: 'title', operator: 'contains', text })
-		if (status.value !== '')
-			this.#document.filter.set({ column: 'status', operator: 'equals', value: status.value })
+	#status(value: string): void {
+		if (value === '') this.#document.filter.remove('status')
+		else this.#document.filter.set({ column: 'status', operator: 'equals', value })
 		this.#document.pagination.move(1)
-		this.#refresh()
+	}
+
+	#count(): void {
 		const { count } = this.#document
 		this.#announce(`${count} matching ${count === 1 ? 'record' : 'records'}.`)
 	}
@@ -164,18 +155,20 @@ export class Records {
 		if (button === null || button.disabled) return
 		if (button.hasAttribute('data-record-clear') || button.hasAttribute('data-record-reset')) {
 			const status = this.#host.querySelector<HTMLSelectElement>('#records-status')
-			this.#search.value = ''
 			if (status !== null) status.value = ''
 			if (button.hasAttribute('data-record-reset')) {
 				this.#document.clear()
 				this.#document.rows.add(RECORD_ROWS)
 				this.#document.pagination.resize(5)
 				this.#undo = undefined
-			}
-			this.#filter()
-			if (button.hasAttribute('data-record-clear'))
+				this.#refresh()
+				this.#count()
+				this.#search.focus()
+			} else {
+				this.#document.filter.remove()
+				this.#document.pagination.move(1)
 				returnFocus(button, undefined, { fallback: [this.#search] })
-			else this.#search.focus()
+			}
 		} else if (button.hasAttribute('data-record-review')) {
 			const unreviewed = this.#unreviewed()
 			if (unreviewed.length === 0) return

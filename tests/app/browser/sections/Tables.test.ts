@@ -766,4 +766,65 @@ describe('Tables', () => {
 			await resetShowcase(VIEWPORT)
 		}
 	}, 60_000)
+
+	it('filters consignments through data-table-filter, resets to page 1, waits for composition to end, and restores page 1 when cleared', async () => {
+		const host = render(data)
+		const root = requireValue(host.querySelector<HTMLElement>('[data-tables]'))
+		const tables = new Tables(root)
+		try {
+			const scope = requireValue(root.querySelector<HTMLElement>('[data-table-scope]'))
+			const find = requireValue(scope.querySelector<HTMLInputElement>('#data-tables-find'))
+			const range = requireValue(scope.querySelector<HTMLOutputElement>('[data-table-range]'))
+			const next = requireValue(
+				scope.querySelector<HTMLButtonElement>('button[data-table-move="next"]'),
+			)
+			const table = requireValue(scope.querySelector<HTMLTableElement>('table'))
+			expect(find.getAttribute('data-table-filter')).toBe('reference')
+			await waitForCondition(
+				'page 1 range paints',
+				() => range.value === '1–3 of 5 · Page 1',
+				COMPONENT_WAIT,
+			)
+			await userEvent.click(next)
+			await waitForCondition(
+				'page 2 draws',
+				() =>
+					range.value === '4–5 of 5 · Page 2' &&
+					[...table.querySelectorAll('tbody tr:not([hidden])')]
+						.map((row) => row.getAttribute('data-table-key'))
+						.join() === 'Skagerrak,Fjord',
+				COMPONENT_WAIT,
+			)
+			find.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+			find.value = 'Fjord'
+			find.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
+			await waitForPaint()
+			expect(range.value).toBe('4–5 of 5 · Page 2')
+			find.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+			await waitForCondition(
+				'composition end filters to Fjord on page 1',
+				() =>
+					range.value === '1–1 of 1 · Page 1' &&
+					[...table.querySelectorAll('tbody tr:not([hidden])')]
+						.map((row) => row.getAttribute('data-table-key'))
+						.join() === 'Fjord',
+				COMPONENT_WAIT,
+			)
+			expect([find.value, range.value]).toStrictEqual(['Fjord', '1–1 of 1 · Page 1'])
+			await userEvent.clear(find)
+			await waitForCondition(
+				'clearing restores page 1 rows',
+				() =>
+					range.value === '1–3 of 5 · Page 1' &&
+					[...table.querySelectorAll('tbody tr:not([hidden])')]
+						.map((row) => row.getAttribute('data-table-key'))
+						.join() === 'Harbour,Coastal,Northbound',
+				COMPONENT_WAIT,
+			)
+			expect([find.value, range.value]).toStrictEqual(['', '1–3 of 5 · Page 1'])
+		} finally {
+			tables.destroy()
+			host.remove()
+		}
+	})
 })

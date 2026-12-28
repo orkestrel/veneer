@@ -8,6 +8,7 @@ import {
 	applyTheme,
 	buildShowcase,
 	enterExample,
+	readRowKeys,
 	resetShowcase,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
@@ -346,5 +347,100 @@ describe('Records', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('filters records through data-table-filter, resets to page 1, keeps status in force, and clears the field after paint', async () => {
+		await buildShowcase()
+		await enterExample('Records')
+		const region = page.getByRole('region', { name: 'Review the work', exact: true })
+		const stage = requireValue(document.querySelector<HTMLElement>('#records'))
+		const search = region.getByRole('searchbox', { name: 'Find by title', exact: true })
+		const searchInput = requireValue(stage.querySelector<HTMLInputElement>('#records-search'))
+		const status = region.getByRole('combobox', { name: 'Status', exact: true })
+		const statusSelect = requireValue(stage.querySelector<HTMLSelectElement>('#records-status'))
+		const summary = requireValue(stage.querySelector<HTMLOutputElement>('[data-table-range]'))
+		const wipe = requireValue(
+			stage.querySelector<HTMLButtonElement>(
+				'button[command="--clear"][commandfor="records-search"]',
+			),
+		)
+		expect(searchInput.getAttribute('data-table-filter')).toBe('title')
+		await region.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition(
+			'page 2 draws',
+			() => readRowKeys(stage)[0] === 'WK-106' && summary.textContent === '6–8 of 8 records',
+		)
+		await search.fill('labels')
+		await waitForCondition(
+			'search resets to page 1',
+			() => readRowKeys(stage).join() === 'WK-101' && summary.textContent === '1–1 of 1 records',
+		)
+		expect([
+			searchInput.value,
+			readPerception('Records status'),
+			summary.textContent,
+		]).toStrictEqual(['labels', '1 matching record.', '1–1 of 1 records'])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search restores page 1',
+			() => readRowKeys(stage).length === 5 && summary.textContent === '1–5 of 8 records',
+		)
+		expect([
+			searchInput.value,
+			readPerception('Records status'),
+			summary.textContent,
+		]).toStrictEqual(['', '8 matching records.', '1–5 of 8 records'])
+		await status.selectOptions('Open')
+		await waitForCondition(
+			'status filter narrows to Open records',
+			() =>
+				readRowKeys(stage).join() === 'WK-101,WK-103,WK-105,WK-107' &&
+				summary.textContent === '1–4 of 4 records',
+		)
+		expect(readPerception('Records status')).toBe('4 matching records.')
+		await search.fill('labels')
+		await waitForCondition(
+			'search composes with status filter',
+			() => readRowKeys(stage).join() === 'WK-101' && summary.textContent === '1–1 of 1 records',
+		)
+		expect([
+			searchInput.value,
+			statusSelect.value,
+			readPerception('Records status'),
+			summary.textContent,
+		]).toStrictEqual(['labels', 'Open', '1 matching record.', '1–1 of 1 records'])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search keeps status filter in force',
+			() =>
+				readRowKeys(stage).join() === 'WK-101,WK-103,WK-105,WK-107' &&
+				summary.textContent === '1–4 of 4 records',
+		)
+		expect([
+			searchInput.value,
+			statusSelect.value,
+			readPerception('Records status'),
+			summary.textContent,
+		]).toStrictEqual(['', 'Open', '4 matching records.', '1–4 of 4 records'])
+		await search.fill('no such record')
+		await waitForCondition('empty state shows', () => readRowKeys(stage).length === 0)
+		const clearButton = requireValue(
+			stage.querySelector<HTMLButtonElement>('button[data-record-clear]'),
+		)
+		clearButton.click()
+		expect(searchInput.value).toBe('no such record')
+		await waitForCondition(
+			'binding clears search field and restores records',
+			() =>
+				searchInput.value === '' &&
+				readRowKeys(stage).length === 5 &&
+				summary.textContent === '1–5 of 8 records',
+		)
+		expect([
+			searchInput.value,
+			statusSelect.value,
+			readPerception('Records status'),
+			summary.textContent,
+		]).toStrictEqual(['', '', '8 matching records.', '1–5 of 8 records'])
 	})
 })

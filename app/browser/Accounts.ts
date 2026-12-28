@@ -1,12 +1,5 @@
 import type { FormInterface, FormSchema, FormSubmission } from '@orkestrel/form'
-import type {
-	CellMatcher,
-	GridCell,
-	GridFilter,
-	GridInterface,
-	GridKey,
-	GridRow,
-} from '@orkestrel/table'
+import type { CellMatcher, GridCell, GridInterface, GridKey, GridRow } from '@orkestrel/table'
 import type {
 	VeneerConfirmInterface,
 	BootstrapModalInterface,
@@ -238,6 +231,7 @@ export class Accounts {
 				filter: () => {
 					this.#render()
 					this.#rewind()
+					this.#announce(this.#describe(), this.#table.count === 0 ? 'warning' : 'secondary')
 				},
 				paginate: () => {
 					this.#render()
@@ -314,16 +308,20 @@ export class Accounts {
 		})
 		const signal = this.#lifetime.signal
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
-		stage.addEventListener(
-			'input',
-			(event) => {
-				if (event.target === search && (!(event instanceof InputEvent) || !event.isComposing))
-					this.#filter()
+		owner.addEventListener(
+			'change',
+			() => {
+				if (this.#owner.value === '') this.#table.filter.remove('owner')
+				else
+					this.#table.filter.set({
+						column: 'owner',
+						operator: 'equals',
+						value: this.#owner.value,
+					})
+				this.#table.pagination.move(1)
 			},
 			{ signal },
 		)
-		search.addEventListener('compositionend', () => this.#filter(), { signal })
-		owner.addEventListener('change', () => this.#filter(), { signal })
 		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#close(), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), { signal })
 		this.#render()
@@ -371,12 +369,14 @@ export class Accounts {
 		if (button === null || button.disabled || !this.#host.contains(button)) return
 		if (button.hasAttribute('data-accounts-filter')) {
 			this.#segment = button.getAttribute('data-accounts-filter') ?? ''
-			this.#filter()
+			if (this.#segment === '') this.#table.filter.remove('stage')
+			else this.#table.filter.set({ column: 'stage', operator: 'equals', value: this.#segment })
+			this.#table.pagination.move(1)
 		} else if (button.hasAttribute('data-accounts-clear')) {
-			this.#search.value = ''
 			this.#owner.value = ''
 			this.#segment = ''
-			this.#filter()
+			this.#table.filter.remove()
+			this.#table.pagination.move(1)
 			if (this.#filters.isShown()) {
 				this.#cleared = true
 				this.#filters.hide()
@@ -396,21 +396,6 @@ export class Accounts {
 			this.#handoff = true
 			this.#drawer.hide()
 		} else if (button.hasAttribute('data-accounts-new')) this.#compose(undefined, button)
-	}
-
-	#filter(): void {
-		const filters: GridFilter[] = []
-		const text = this.#search.value.trim()
-		if (text !== '') filters.push({ column: 'name', operator: 'contains', text })
-		if (this.#segment !== '')
-			filters.push({ column: 'stage', operator: 'equals', value: this.#segment })
-		if (this.#owner.value !== '')
-			filters.push({ column: 'owner', operator: 'equals', value: this.#owner.value })
-		this.#table.filter.remove()
-		if (filters.length > 0) this.#table.filter.set(filters)
-		this.#table.pagination.move(1)
-		this.#render()
-		this.#announce(this.#describe(), this.#table.count === 0 ? 'warning' : 'secondary')
 	}
 
 	// Writes one value into every selected row, reports which rows the filters drop, and offers Undo

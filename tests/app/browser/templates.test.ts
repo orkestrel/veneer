@@ -1,6 +1,6 @@
 import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
-import { ICONS, PRICES_TEMPLATE } from '../../../app/browser/templates.js'
+import { ICONS, PRICES_TEMPLATE, RECORDS_TEMPLATE } from '../../../app/browser/templates.js'
 
 const PACKAGE = '../../../node_modules/bootstrap-icons/icons/'
 const SOURCES = import.meta.glob<string>('../../../node_modules/bootstrap-icons/icons/*.svg', {
@@ -165,7 +165,9 @@ describe('PRICES_TEMPLATE', () => {
 		const host = document.createElement('div')
 		host.innerHTML = PRICES_TEMPLATE
 		const body = requireValue(host.querySelector('.card-body'))
-		const searchRow = requireValue(body.querySelector('#prices-search')?.closest('.card-body > *'))
+		const searchField = requireValue(body.querySelector<HTMLInputElement>('#prices-search'))
+		expect(searchField.getAttribute('data-table-filter')).toBe('name')
+		const searchRow = requireValue(searchField.closest('.card-body > *'))
 		const fieldset = requireValue(body.querySelector('fieldset'))
 		const help = requireValue(body.querySelector('#prices-help'))
 		expect(searchRow.nextElementSibling).toBe(fieldset)
@@ -199,5 +201,13 @@ describe('PRICES_TEMPLATE', () => {
 			'Clear the search and the price filter to see every product. Unsaved changes stay.',
 		)
 		expect(empty.querySelector('button[data-price-clear]')?.textContent).toBe('Clear')
+	})
+})
+
+describe('RECORDS_TEMPLATE', () => {
+	it('marks the search field with data-table-filter for title', () => {
+		const host = document.createElement('div')
+		host.innerHTML = RECORDS_TEMPLATE
+		expect(host.querySelector('#records-search')?.getAttribute('data-table-filter')).toBe('title')
 	})
 })

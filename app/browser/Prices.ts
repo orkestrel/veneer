@@ -192,16 +192,7 @@ export class Prices {
 		host.addEventListener(
 			'input',
 			(event) => {
-				if (event.target === search && (!(event instanceof InputEvent) || !event.isComposing))
-					this.#filter()
-				else if (event.target === low || event.target === high) this.#span()
-			},
-			{ signal },
-		)
-		host.addEventListener(
-			'compositionend',
-			(event) => {
-				if (event.target === search) this.#filter()
+				if (event.target === low || event.target === high) this.#span()
 			},
 			{ signal },
 		)
@@ -399,13 +390,6 @@ export class Prices {
 		}
 	}
 
-	#filter(): void {
-		const text = this.#search.value.trim()
-		if (text === '') this.#table.filter.remove('name')
-		else this.#table.filter.set({ column: 'name', operator: 'contains', text })
-		this.#table.pagination.move(1)
-	}
-
 	#span(): void {
 		const { low, high } = this.#interval
 		const whole = low === Number(this.#low.min) && high === Number(this.#high.max)
@@ -422,7 +406,6 @@ export class Prices {
 	}
 
 	#clear(): void {
-		this.#search.value = ''
 		// `refresh()` holds the higher knob, so the higher knob writes first.
 		this.#high.value = this.#high.max
 		this.#low.value = this.#low.min

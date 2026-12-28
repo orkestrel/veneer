@@ -10,6 +10,7 @@ import {
 	collectShownToasts,
 	enterPage,
 	readPageFit,
+	readRowKeys,
 	readToastFit,
 	resetShowcase,
 	waitForPaint,
@@ -636,5 +637,121 @@ describe('Accounts', () => {
 			COMPONENT_WAIT,
 		)
 		expect(readPerception('Accounts status')).toBe('Account created. It is on page 3.')
+	})
+
+	it('filters accounts through data-table-filter, resets to page 1, keeps stage in force, and clears the field after paint', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const stage = requireValue(document.querySelector<HTMLElement>('#accounts'))
+		const search = page.getByRole('searchbox', { name: 'Find account', exact: true })
+		const searchInput = requireValue(stage.querySelector<HTMLInputElement>('#accounts-search'))
+		const summary = requireValue(stage.querySelector<HTMLOutputElement>('[data-table-range]'))
+		const strip = requireValue(stage.querySelector<HTMLElement>('[data-accounts-strip]'))
+		const wipe = requireValue(
+			stage.querySelector<HTMLButtonElement>(
+				'button[command="--clear"][commandfor="accounts-search"]',
+			),
+		)
+		const allPill = requireValue(
+			stage.querySelector<HTMLButtonElement>('button[data-accounts-filter=""]'),
+		)
+		const leadPill = requireValue(
+			stage.querySelector<HTMLButtonElement>('button[data-accounts-filter="Lead"]'),
+		)
+		expect(searchInput.getAttribute('data-table-filter')).toBe('name')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition(
+			'page 2 draws',
+			() => readRowKeys(stage)[0] === 'AC-1006' && summary.textContent === '6–10 of 12 accounts',
+		)
+		await search.fill('Northline')
+		await waitForCondition(
+			'search resets to page 1',
+			() => readRowKeys(stage).join() === 'AC-1001' && summary.textContent === '1–1 of 1 accounts',
+		)
+		expect([
+			searchInput.value,
+			readPerception('Accounts status'),
+			summary.textContent,
+		]).toStrictEqual(['Northline', '1 of 12 accounts match these filters.', '1–1 of 1 accounts'])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search restores page 1',
+			() => readRowKeys(stage).length === 5 && summary.textContent === '1–5 of 12 accounts',
+		)
+		expect([
+			searchInput.value,
+			readPerception('Accounts status'),
+			summary.textContent,
+		]).toStrictEqual(['', '12 accounts, no filters set.', '1–5 of 12 accounts'])
+		await userEvent.click(leadPill)
+		await waitForCondition(
+			'stage filter narrows to Lead accounts',
+			() =>
+				readRowKeys(stage).join() === 'AC-1001,AC-1005,AC-1009' &&
+				summary.textContent === '1–3 of 3 accounts',
+		)
+		expect([
+			leadPill.getAttribute('aria-pressed'),
+			readPerception('Accounts status'),
+		]).toStrictEqual(['true', '3 of 12 accounts match these filters.'])
+		await search.fill('Nordic')
+		await waitForCondition(
+			'search composes with stage filter',
+			() => readRowKeys(stage).join() === 'AC-1005' && summary.textContent === '1–1 of 1 accounts',
+		)
+		expect([
+			searchInput.value,
+			leadPill.getAttribute('aria-pressed'),
+			readPerception('Accounts status'),
+			summary.textContent,
+		]).toStrictEqual([
+			'Nordic',
+			'true',
+			'1 of 12 accounts match these filters.',
+			'1–1 of 1 accounts',
+		])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search keeps stage filter in force',
+			() =>
+				readRowKeys(stage).join() === 'AC-1001,AC-1005,AC-1009' &&
+				summary.textContent === '1–3 of 3 accounts',
+		)
+		expect([
+			searchInput.value,
+			leadPill.getAttribute('aria-pressed'),
+			readPerception('Accounts status'),
+			summary.textContent,
+		]).toStrictEqual(['', 'true', '3 of 12 accounts match these filters.', '1–3 of 3 accounts'])
+		await search.fill('no such account')
+		await waitForCondition(
+			'empty state shows',
+			() =>
+				readRowKeys(stage).length === 0 &&
+				readPerception('Accounts status') === 'No accounts match these filters.',
+		)
+		expect(strip.getAttribute('data-vn-tone')).toBe('warning')
+		const clearButton = requireValue(
+			stage.querySelector<HTMLButtonElement>('[data-accounts-empty] button[data-accounts-clear]'),
+		)
+		clearButton.click()
+		expect(searchInput.value).toBe('no such account')
+		await waitForCondition(
+			'binding clears search field and restores accounts',
+			() =>
+				searchInput.value === '' &&
+				readRowKeys(stage).length === 5 &&
+				summary.textContent === '1–5 of 12 accounts',
+		)
+		expect([
+			searchInput.value,
+			allPill.getAttribute('aria-pressed'),
+			leadPill.getAttribute('aria-pressed'),
+			strip.getAttribute('data-vn-tone'),
+			readPerception('Accounts status'),
+			document.activeElement === searchInput,
+		]).toStrictEqual(['', 'true', 'false', 'secondary', '12 accounts, no filters set.', true])
 	})
 })

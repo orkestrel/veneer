@@ -120,7 +120,16 @@ export class Dispatch {
 			on: {
 				write: () => this.#refresh(),
 				select: () => this.#refresh(),
-				filter: () => this.#refresh(),
+				filter: () => {
+					this.#refresh()
+					const { count } = this.#document
+					this.#announce(
+						count === 0
+							? 'No shipments match these filters.'
+							: `${count} ${count === 1 ? 'shipment matches' : 'shipments match'}.`,
+						count === 0 ? 'warning' : 'secondary',
+					)
+				},
 				paginate: () => this.#refresh(),
 				sort: (orders) => {
 					this.#refresh()
@@ -187,26 +196,6 @@ export class Dispatch {
 		this.#measure()
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		stage.addEventListener(
-			'input',
-			(event) => {
-				if (
-					event.target instanceof HTMLInputElement &&
-					event.target.hasAttribute('data-dispatch-search') &&
-					(!(event instanceof InputEvent) || !event.isComposing)
-				)
-					this.#filter()
-			},
-			{ signal },
-		)
-		stage.addEventListener(
-			'compositionend',
-			(event) => {
-				if (event.target instanceof Element && event.target.hasAttribute('data-dispatch-search'))
-					this.#filter()
-			},
-			{ signal },
-		)
-		stage.addEventListener(
 			'change',
 			(event) => {
 				if (!(event.target instanceof HTMLSelectElement)) return
@@ -214,7 +203,14 @@ export class Dispatch {
 				if (event.target.hasAttribute('data-dispatch-status')) {
 					if (this.#view !== 'due')
 						this.#view = event.target.value === 'Delayed' ? 'delayed' : 'all'
-					this.#filter()
+					if (event.target.value === '') this.#document.filter.remove('status')
+					else
+						this.#document.filter.set({
+							column: 'status',
+							operator: 'equals',
+							value: event.target.value,
+						})
+					this.#document.pagination.move(1)
 				}
 			},
 			{ signal },
@@ -313,12 +309,24 @@ export class Dispatch {
 	}
 
 	#choose(view: string): void {
-		const search = this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')
 		const status = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-status]')
-		if (search !== null) search.value = ''
 		if (status !== null) status.value = view === 'delayed' ? 'Delayed' : ''
 		this.#view = view === 'delayed' || view === 'due' ? view : 'all'
-		this.#filter(false)
+		if (this.#view === 'all') this.#document.filter.remove()
+		else if (this.#view === 'delayed') {
+			this.#document.filter.remove(['id', 'eta'])
+			this.#document.filter.set({ column: 'status', operator: 'equals', value: 'Delayed' })
+		} else {
+			this.#document.filter.remove(['id', 'status'])
+			this.#document.filter.set({
+				column: 'eta',
+				operator: 'between',
+				minimum: `${this.#day}T00:00:00Z`,
+				maximum: `${this.#day}T23:59:59Z`,
+			})
+		}
+		this.#document.pagination.move(1)
+		this.#refresh()
 		const trigger = this.#stage.querySelector<HTMLElement>('#dispatch-shipments-tab')
 		if (trigger !== null) {
 			const incumbent = new VeneerRegistry(this.#owner).component(
@@ -345,41 +353,13 @@ export class Dispatch {
 	#clear(): void {
 		const search = this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')
 		const status = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-status]')
-		if (search !== null) search.value = ''
 		if (status !== null) status.value = ''
 		this.#view = 'all'
-		this.#filter(false)
-		this.#announce(`Filters cleared. ${this.#document.count} shipments.`)
-		search?.focus()
-	}
-
-	#filter(announce = true): void {
-		const search = this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')
-		const status = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-status]')
-		const text = search?.value.trim() ?? ''
-		const filters: GridFilter[] = []
-		if (text !== '') filters.push({ column: 'id', operator: 'contains', text })
-		if (status !== null && status.value !== '')
-			filters.push({ column: 'status', operator: 'equals', value: status.value })
-		if (this.#view === 'due')
-			filters.push({
-				column: 'eta',
-				operator: 'between',
-				minimum: `${this.#day}T00:00:00Z`,
-				maximum: `${this.#day}T23:59:59Z`,
-			})
 		this.#document.filter.remove()
-		if (filters.length > 0) this.#document.filter.set(filters)
 		this.#document.pagination.move(1)
 		this.#refresh()
-		if (!announce) return
-		const count = this.#document.count
-		this.#announce(
-			count === 0
-				? 'No shipments match these filters.'
-				: `${count} ${count === 1 ? 'shipment matches' : 'shipments match'}.`,
-			count === 0 ? 'warning' : 'secondary',
-		)
+		this.#announce(`Filters cleared. ${this.#document.count} shipments.`)
+		search?.focus()
 	}
 
 	// Search reads the tracking number and the destination of the row the key names, ignoring case.

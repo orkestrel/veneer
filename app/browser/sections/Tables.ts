@@ -455,13 +455,5 @@ export class Tables implements VeneerComponentInterface {
 			? { binding: { scope, describe: { range: describeConsignments } } }
 			: undefined
 		this.#bind(host, model, options, () => resizer?.destroy())
-		const find = scope?.querySelector<HTMLInputElement>('input[type="search"]')
-		if (find)
-			this.#listen(find, 'input', () => {
-				const text = find.value.trim()
-				model.filter.remove()
-				if (text !== '') model.filter.set({ column: 'reference', operator: 'contains', text })
-				model.pagination.move(1)
-			})
 	}
 }

@@ -10,6 +10,7 @@ import {
 	collectShownToasts,
 	enterPage,
 	readPageFit,
+	readRowKeys,
 	readToastFit,
 	resetShowcase,
 	waitForPaint,
@@ -443,4 +444,128 @@ describe('Dispatch', () => {
 			])
 		},
 	)
+
+	it('filters shipments through data-table-filter, resets to page 1, keeps status across search and row updates, and clears the field after paint', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		const stage = requireValue(document.querySelector<HTMLElement>('#dispatch'))
+		const search = page.getByRole('searchbox', { name: 'Find shipment', exact: true })
+		const searchInput = requireValue(stage.querySelector<HTMLInputElement>('#dispatch-search'))
+		const status = page.getByRole('combobox', { name: 'Status', exact: true })
+		const statusSelect = requireValue(stage.querySelector<HTMLSelectElement>('#dispatch-status'))
+		const summary = requireValue(stage.querySelector<HTMLOutputElement>('[data-table-range]'))
+		const wipe = requireValue(
+			stage.querySelector<HTMLButtonElement>(
+				'button[command="--clear"][commandfor="dispatch-search"]',
+			),
+		)
+		expect(searchInput.getAttribute('data-table-filter')).toBe('id')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition(
+			'page 2 draws',
+			() => readRowKeys(stage)[0] === 'HL-24076' && summary.textContent === '6–10 of 12 shipments',
+		)
+		await search.fill('HL-24071')
+		await waitForCondition(
+			'search resets to page 1',
+			() =>
+				readRowKeys(stage).join() === 'HL-24071' && summary.textContent === '1–1 of 1 shipments',
+		)
+		expect([
+			searchInput.value,
+			readPerception('Dispatch status'),
+			summary.textContent,
+		]).toStrictEqual(['HL-24071', '1 shipment matches.', '1–1 of 1 shipments'])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search restores page 1',
+			() => readRowKeys(stage).length === 5 && summary.textContent === '1–5 of 12 shipments',
+		)
+		expect([
+			searchInput.value,
+			readPerception('Dispatch status'),
+			summary.textContent,
+		]).toStrictEqual(['', '12 shipments match.', '1–5 of 12 shipments'])
+		await status.selectOptions('In transit')
+		await waitForCondition(
+			'status filter narrows shipments',
+			() =>
+				readRowKeys(stage).join() === 'HL-24071,HL-24075,HL-24079' &&
+				summary.textContent === '1–3 of 3 shipments',
+		)
+		expect(readPerception('Dispatch status')).toBe('3 shipments match.')
+		await search.fill('Gothenburg')
+		await waitForCondition(
+			'search composes with status filter',
+			() =>
+				readRowKeys(stage).join() === 'HL-24075' && summary.textContent === '1–1 of 1 shipments',
+		)
+		expect([
+			searchInput.value,
+			statusSelect.value,
+			readPerception('Dispatch status'),
+			summary.textContent,
+		]).toStrictEqual(['Gothenburg', 'In transit', '1 shipment matches.', '1–1 of 1 shipments'])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search keeps status filter in force',
+			() =>
+				readRowKeys(stage).join() === 'HL-24071,HL-24075,HL-24079' &&
+				summary.textContent === '1–3 of 3 shipments',
+		)
+		expect([
+			searchInput.value,
+			statusSelect.value,
+			readPerception('Dispatch status'),
+			summary.textContent,
+		]).toStrictEqual(['', 'In transit', '3 shipments match.', '1–3 of 3 shipments'])
+		await status.selectOptions('')
+		await search.fill('HL-24071')
+		await waitForCondition(
+			'search narrows to HL-24071',
+			() => readRowKeys(stage).join() === 'HL-24071',
+		)
+		await page.getByRole('button', { name: 'Deliver for HL-24071', exact: true }).click()
+		await waitForCondition(
+			'deliver updates row without dropping search filter',
+			() =>
+				readRowKeys(stage).join() === 'HL-24071' &&
+				stage.querySelector('[data-dispatch-cell="status"]')?.textContent === 'Delivered',
+		)
+		expect(searchInput.value).toBe('HL-24071')
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await waitForCondition(
+			'undo replaces row without dropping search filter',
+			() =>
+				readRowKeys(stage).join() === 'HL-24071' &&
+				stage.querySelector('[data-dispatch-cell="status"]')?.textContent === 'In transit',
+		)
+		expect(searchInput.value).toBe('HL-24071')
+		const clearButton = requireValue(
+			stage.querySelector<HTMLButtonElement>('[data-dispatch-toolbar] button[data-dispatch-clear]'),
+		)
+		clearButton.click()
+		expect(searchInput.value).toBe('HL-24071')
+		await waitForCondition(
+			'binding clears search field and restores page 1',
+			() =>
+				searchInput.value === '' &&
+				readRowKeys(stage).length === 5 &&
+				summary.textContent === '1–5 of 12 shipments',
+		)
+		expect(readPerception('Dispatch status')).toBe('Filters cleared. 12 shipments.')
+		await search.fill('HL-24071')
+		await waitForCondition(
+			'search narrows before saved view choice',
+			() => readRowKeys(stage).join() === 'HL-24071',
+		)
+		await page.getByRole('button', { name: 'Due today', exact: true }).click()
+		await waitForCondition(
+			'saved view clears search field through binding',
+			() => searchInput.value === '' && readRowKeys(stage).join() === 'HL-24071,HL-24076,HL-24081',
+		)
+		expect(readPerception('Dispatch status')).toContain('Due today: 3 shipments')
+	})
 })

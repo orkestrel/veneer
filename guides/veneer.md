@@ -3907,7 +3907,8 @@ and supply its schema and rows to `createGrid`. Declare the identity column thro
 `data-table-cell` on headers. Cells carry `data-table-column`; omitting a cell's metadata means
 the optional value is absent. The identity column needs a header declaration even when hidden.
 Native buttons use `data-table-sort="COLUMN"`, row checkboxes use `data-table-select`, and
-page selection uses `data-table-page`. Row expansion uses `data-table-expand`.
+page selection uses `data-table-page`. Row expansion uses `data-table-expand`. A search field in the
+scope uses `data-table-filter="COLUMN"`, and needs no listener of the page.
 
 Pass native options through `binding`, including a row renderer for model-owned rows, a detail
 renderer, an optional control scope, native hooks, and listener error handling. Authored rows

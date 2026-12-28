@@ -748,7 +748,7 @@ describe('Prices', () => {
 		await reset.click()
 		await waitForCondition(
 			'reset restores the sample',
-			() => STATUS.element().textContent === 'Sample prices restored.',
+			() => STATUS.element().textContent === 'Sample prices restored.' && searchInput.value === '',
 		)
 		expect([
 			searchInput.value,
@@ -1016,4 +1016,79 @@ describe('Prices', () => {
 		)
 		expect(document.activeElement).toBe(search)
 	})
+
+	it('filters products through data-table-filter, resets to page 1, keeps the price filter in force, and clears the field after paint', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const search = TASK.getByRole('searchbox', { name: 'Find a product', exact: true })
+		const searchInput = requireValue(stage.querySelector<HTMLInputElement>('#prices-search'))
+		const low = requireValue(stage.querySelector<HTMLInputElement>('#prices-low'))
+		const high = requireValue(stage.querySelector<HTMLInputElement>('#prices-high'))
+		const readout = TASK.getByRole('status', { name: 'Price filter', exact: true }).element()
+		const summary = requireValue(stage.querySelector<HTMLOutputElement>('[data-table-range]'))
+		const wipe = requireValue(
+			stage.querySelector<HTMLButtonElement>(
+				'button[command="--clear"][commandfor="prices-search"]',
+			),
+		)
+		expect(searchInput.getAttribute('data-table-filter')).toBe('name')
+		await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition(
+			'page 2 draws',
+			() => readRowKeys(stage)[0] === 'PL-106' && summary.textContent === '6–8 of 8 products',
+		)
+		low.value = '2.5'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		high.value = '10'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition(
+			'price filter narrows rows',
+			() =>
+				readRowKeys(stage).join() === 'PL-105,PL-106,PL-108' &&
+				summary.textContent === '1–3 of 3 products',
+		)
+		await search.fill('label')
+		await waitForCondition(
+			'search narrows rows to page 1',
+			() => readRowKeys(stage).join() === 'PL-105' && summary.textContent === '1–1 of 1 products',
+		)
+		expect([searchInput.value, readout.textContent, summary.textContent]).toStrictEqual([
+			'label',
+			'2.50 to 10.00',
+			'1–1 of 1 products',
+		])
+		await userEvent.click(wipe)
+		await waitForCondition(
+			'clearing search restores price-filtered rows',
+			() =>
+				readRowKeys(stage).join() === 'PL-105,PL-106,PL-108' &&
+				summary.textContent === '1–3 of 3 products',
+		)
+		expect([searchInput.value, readout.textContent, summary.textContent]).toStrictEqual([
+			'',
+			'2.50 to 10.00',
+			'1–3 of 3 products',
+		])
+		await search.fill('no such product')
+		await waitForCondition('empty state shows', () => readRowKeys(stage).length === 0)
+		const clearButton = requireValue(
+			stage.querySelector<HTMLButtonElement>('button[data-price-clear]'),
+		)
+		clearButton.click()
+		// The binding writes the cleared search field on its queued render task, never in the click turn.
+		expect(searchInput.value).toBe('no such product')
+		await waitForCondition(
+			'binding clears search field and restores page 1',
+			() =>
+				searchInput.value === '' &&
+				readRowKeys(stage).length === 5 &&
+				summary.textContent === '1–5 of 8 products',
+		)
+		expect([searchInput.value, readout.textContent, summary.textContent]).toStrictEqual([
+			'',
+			'Any price',
+			'1–5 of 8 products',
+		])
+	}, 90_000)
 })
