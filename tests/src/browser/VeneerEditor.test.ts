@@ -2100,6 +2100,25 @@ describe('VeneerEditor', () => {
 		}
 	})
 
+	it('writes the lawful form of the default into the control after a reset of a form with no binding', async () => {
+		const { root, editor, region, form, control } = renderEditor('<p><b>One</b></p>')
+		try {
+			region.focus()
+			selectText(region, 3, 3)
+			await userEvent.keyboard('s')
+			expect(control.value).toBe('<p><strong>Ones</strong></p>')
+			form.reset()
+			expect(control.value).toBe('<p><b>One</b></p>')
+			await waitForDelay(0)
+			expect([region.innerHTML, editor.value, control.value]).toStrictEqual(
+				Array(3).fill('<p><strong>One</strong></p>'),
+			)
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
 	it('leaves the form document clean after a reset and a letter in another field where the saved value stands outside the markup law', async () => {
 		for (const [presented, canceled, keys] of [
 			[true, true, ''],

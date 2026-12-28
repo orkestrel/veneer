@@ -200,7 +200,7 @@
 	},
 	"dependencies": {
 		"@orkestrel/contract": "^0.0.33",
-		"@orkestrel/form": "^0.0.34",
+		"@orkestrel/form": "^0.0.35",
 		"@orkestrel/table": "^0.0.28"
 	},
 	"devDependencies": {

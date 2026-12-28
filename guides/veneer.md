@@ -3342,7 +3342,7 @@ Each accepted intake batch appends to the retained files and rewrites the native
 a `DataTransfer` file list. An input without `multiple` holds one file: an accepted file
 replaces the retained files. An input that carries `webkitdirectory` holds every file of one
 folder without `multiple`, and the next folder replaces them. A form document holds at most 1024 files
-in one field, and a bound form empties the input over a larger folder, so write `data-vn-limit` at 1024
+in one field. Over a larger folder the input keeps its files, `error.vn.form` tells the failure, and a submit refuses, so write `data-vn-limit` at 1024
 or less on a folder input in a `VeneerForm`. The `multiple` and `limit` refusals apply to an accepted batch
 alone. A removal is never refused by either, so a list that exceeds them, after `multiple` is
 removed at runtime or after adoption above the limit, shrinks one file at a time and is displayed
@@ -6673,9 +6673,7 @@ case reads the scroll. The
 pointer.
 
 The engine filters typed text from an `input` listener on the window that reads only its own input,
-so a form binding's document listener reads the keystroke before the filter writes `hidden`. The
-`@orkestrel/form` binding repaints its stored values when an attribute it observes changes, so a
-filter that ran first would erase the character the person typed last; the
+so a form binding's document listener reads the keystroke before the filter writes `hidden`, and the
 `writes the value through insertReplacementText input and change events the form binding reads`
 case pins the order. With `automatic`, a typed filter or an explicit `filter` or `show` request
 activates the best enabled match; otherwise typing clears the active option. A mutation
@@ -7685,8 +7683,8 @@ the control after the `reset` event, and the engine writes the region one task a
 that calls `form.reset()` therefore reads the reset text in the control and in a `FormData` directly, and
 in the region, in `value`, and in `change.vn.editor` one task later. A `reset` listener that prevents the event and writes no
 value keeps the region and the control. A form binding prevents the event and writes the saved value
-into the control, and the region then takes that value. Where the region already shows the lawful form of that
-value, the control keeps the text that the binding wrote, so the form document stays clean. Your `refresh()`
+into the control, and the region then takes that value. The control keeps the text that the binding wrote, also
+where the region shows another lawful form of it, so the form document stays clean. Your `refresh()`
 writes the lawful form into the control with no `input` event, so call the `refresh()` of the binding after it.
 A bare binding tells the engine of no reset that leaves the control as it was, so the mark of a refused empty
 field stays until the field holds a value.
