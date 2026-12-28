@@ -140,9 +140,9 @@ export function useEngineValue<TEngine extends ComponentContract, TValue>(
 					{ signal: lifetime.signal },
 				)
 			}
-			const reading = read(current)
-			// A reading that ends its engine leaves no value behind.
-			if (!lifetime.signal.aborted) value.value = reading
+			const answer = read(current)
+			// A `read` that ends its engine leaves no value behind.
+			if (!lifetime.signal.aborted) value.value = answer
 		},
 		// The value and the engine change together, so no render sees one without the other.
 		{ immediate: true, flush: 'sync' },
