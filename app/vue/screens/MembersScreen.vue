@@ -8,10 +8,11 @@ import DeskIcon from '../components/DeskIcon.vue'
 import MemberDialog from '../components/MemberDialog.vue'
 import MemberRow from '../components/MemberRow.vue'
 import { MEMBER_GRID, PLANS } from '../constants.js'
-import { computeCard, describeMembers, matchesName, memberToRow } from '../helpers.js'
+import { describeMembers, matchesName, memberToRow } from '../helpers.js'
 
 const props = defineProps<{
 	readonly members: readonly Member[]
+	readonly next: string
 	readonly save: MemberHandler
 	readonly remove: MemberHandler
 	readonly write: MemberHandler
@@ -205,7 +206,7 @@ function drop(member: Member, opener: HTMLElement): void {
 		</div>
 		<MemberDialog
 			v-if="draft !== undefined"
-			:card="draft.member?.card ?? computeCard(members)"
+			:card="draft.member?.card ?? next"
 			:member="draft.member"
 			:opener="draft.opener"
 			:save="accept"

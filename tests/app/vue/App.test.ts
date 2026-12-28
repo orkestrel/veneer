@@ -120,6 +120,45 @@ describe('App', () => {
 		await expect.poll(() => readRows(container, NAMES)).toStrictEqual(['Amara Okafor'])
 	})
 
+	it('keeps both members with distinct cards after invite, remove, invite, and Undo', async () => {
+		await page.getByRole('button', { name: 'Invite', exact: true }).click()
+		const first = page.getByRole('dialog', { name: 'Invite a member' })
+		await expect.element(first).toHaveClass('show')
+		await first.getByLabelText('Name (required)').fill('Hana Mori')
+		await first.getByLabelText('Email (required)').fill('hana@fernhall.example')
+		await first.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the first invite leaves', () => first.query() === null, WAIT)
+		await expect.poll(() => readRows(container, NAMES)).toContain('Hana Mori')
+
+		await page.getByRole('button', { name: 'Actions for Hana Mori' }).click()
+		await page.getByRole('button', { name: 'Remove', exact: true }).click()
+		await expect.poll(() => readRows(container, NAMES)).not.toContain('Hana Mori')
+
+		await page.getByRole('button', { name: 'Invite', exact: true }).click()
+		const second = page.getByRole('dialog', { name: 'Invite a member' })
+		await expect.element(second).toHaveClass('show')
+		await second.getByLabelText('Name (required)').fill('Ivo Novak')
+		await second.getByLabelText('Email (required)').fill('ivo@fernhall.example')
+		await second.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the second invite leaves', () => second.query() === null, WAIT)
+		await expect.poll(() => readRows(container, NAMES)).toContain('Ivo Novak')
+
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await expect.poll(() => readRows(container, NAMES)).toContain('Hana Mori')
+		expect(readRows(container, NAMES)).toContain('Ivo Novak')
+		expect(
+			[...container.querySelectorAll('tbody tr:not([hidden])')]
+				.map((row) => [
+					row.querySelector('[data-table-column="name"]')?.textContent?.trim(),
+					row.querySelector('[data-table-column="card"]')?.textContent?.trim(),
+				])
+				.filter(([name]) => name === 'Hana Mori' || name === 'Ivo Novak'),
+		).toStrictEqual([
+			['Hana Mori', '1061'],
+			['Ivo Novak', '1062'],
+		])
+	})
+
 	it('takes a member from the row to Compose', async () => {
 		await page.getByRole('button', { name: 'Actions for Chiara Conti' }).click()
 		await page.getByRole('button', { name: 'Write', exact: true }).click()

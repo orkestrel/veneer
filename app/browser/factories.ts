@@ -495,7 +495,7 @@ export function createMatrix(
 			buildElement(
 				document,
 				'th',
-				`text-start ${matrix.columns.length === 6 ? 'col-2 ' : ''}${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' || template === 'scroll' ? 'px-5' : ''}`,
+				`text-start ${matrix.columns.length === 6 ? 'col-2 ' : ''}${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' || template === 'scroll' || template === 'container' || template === 'item' ? 'px-5' : ''}`,
 				column ?? 'Base',
 			),
 		)

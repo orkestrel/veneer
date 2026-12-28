@@ -28,6 +28,7 @@ describe('MembersScreen', () => {
 		const ignore = createRecorder()
 		const app = createApp(MembersScreen, {
 			members: MEMBERS.toReversed(),
+			next: '1061',
 			save: ignore.handler,
 			remove: ignore.handler,
 			write: ignore.handler,
@@ -52,6 +53,7 @@ describe('MembersScreen', () => {
 		const ignore = createRecorder()
 		const app = createApp(MembersScreen, {
 			members: MEMBERS,
+			next: '1061',
 			save: ignore.handler,
 			remove: ignore.handler,
 			write: ignore.handler,
@@ -83,6 +85,7 @@ describe('MembersScreen', () => {
 		const ignore = createRecorder()
 		const app = createApp(MembersScreen, {
 			members: MEMBERS,
+			next: '1061',
 			save: save.handler,
 			remove: ignore.handler,
 			write: ignore.handler,
@@ -118,6 +121,7 @@ describe('MembersScreen', () => {
 		const ignore = createRecorder()
 		const app = createApp(MembersScreen, {
 			members: MEMBERS,
+			next: '1061',
 			save: ignore.handler,
 			remove: ignore.handler,
 			write: ignore.handler,
@@ -147,6 +151,7 @@ describe('MembersScreen', () => {
 		const ignore = createRecorder()
 		const app = createApp(MembersScreen, {
 			members: MEMBERS,
+			next: '1061',
 			save: save.handler,
 			remove: ignore.handler,
 			write: ignore.handler,
@@ -182,6 +187,7 @@ describe('MembersScreen', () => {
 		const ignore = createRecorder()
 		const app = createApp(MembersScreen, {
 			members: MEMBERS,
+			next: '1061',
 			save: ignore.handler,
 			remove: ignore.handler,
 			write: ignore.handler,

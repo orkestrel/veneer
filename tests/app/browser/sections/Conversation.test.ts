@@ -39,19 +39,19 @@ const LOOKS = [
 const HELD = new Map([
 	[
 		'Question thread',
-		'.card, .card-header, [data-conversation-log], .card-footer, .card-footer .form-control, [role="status"], [data-conversation-state], [data-conversation-clock], [data-conversation-stop], [type="submit"], figcaption',
+		'.card, .card-header, [data-conversation-log], .card-footer, .card-footer .form-control, [role="status"], [data-vn-tone], [data-conversation-clock], [data-conversation-stop], [type="submit"], figcaption',
 	],
 	[
 		'Proposed change',
-		'.card, .card-body, dd, [data-conversation-state], [role="status"], .level, button, figcaption',
+		'.card, .card-body, dd, [data-vn-tone], [role="status"], .level, button, figcaption',
 	],
 	[
 		'Work steps',
-		'.card, .card-body, [data-conversation-state]:not(.badge), [role="status"], [data-conversation-count], time, [data-conversation-run], [data-conversation-mark], dd, figcaption',
+		'.card, .card-body, [data-vn-tone], [role="status"], [data-conversation-count], time, [data-conversation-run], [data-conversation-mark], dd, figcaption',
 	],
 	[
 		'Chat',
-		'.card-header, [data-conversation-log], .card-footer [data-conversation-state], .card-footer [role="status"], .card-footer .form-control',
+		'.card-header, [data-conversation-log], .card-footer [data-vn-tone], .card-footer [role="status"], .card-footer .form-control',
 	],
 	['Comments', '[data-conversation-vote], [data-conversation-answer-to]'],
 	['Pinned note', '.card, .card-body, button, figcaption'],
@@ -123,7 +123,7 @@ describe('Conversation', () => {
 				const ask = requireValue(figure.querySelector<HTMLElement>('[type="submit"]'))
 				const stop = requireValue(figure.querySelector<HTMLElement>('[data-conversation-stop]'))
 				const latest = requireValue(figure.querySelector<HTMLElement>('[data-conversation-latest]'))
-				const line = requireValue(figure.querySelector<HTMLElement>('[data-conversation-state]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 				const earlier = requireValue(figure.querySelector('[data-conversation-earlier]'))
 				expect(readStyle(stop, 'visibility')).toBe('hidden')
 				expect(log.scrollHeight - log.clientHeight - log.scrollTop).toBeLessThanOrEqual(1)
@@ -149,7 +149,8 @@ describe('Conversation', () => {
 				expect(document.activeElement).toBe(field)
 				expect(field.value).toBe('')
 				expect(readStyle(stop, 'visibility')).toBe('hidden')
-				expect(line.querySelectorAll('.status-dot-success')).toHaveLength(1)
+				expect(line.dataset.vnTone).toBe('success')
+				expect(line.querySelectorAll('.status-dot')).toHaveLength(1)
 				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 				expect(latest.querySelector('h2')?.textContent).toBe('Does fuel raise the rate?')
 				expect(latest.querySelector('[data-conversation-answer]')?.textContent.trim()).toBe(
@@ -258,7 +259,7 @@ describe('Conversation', () => {
 			it('strikes each held value beside its replacement, answers with Accept or Decline, and hands the focus to Undo and back', async () => {
 				const figure = resolveSpecimen('Proposed change')
 				const spoken = requireValue(words.get('Proposed change'))
-				const line = requireValue(figure.querySelector<HTMLElement>('[data-conversation-state]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 				const undo = requireValue(figure.querySelector<HTMLElement>('[data-conversation-undo]'))
 				const [accept, decline] = figure.querySelectorAll<HTMLElement>(
 					'[data-conversation-answers]',
@@ -296,7 +297,8 @@ describe('Conversation', () => {
 					])
 					expect(document.activeElement).toBe(undo)
 					expect(readStyle(button, 'visibility')).toBe('hidden')
-					expect(line.querySelectorAll(`.status-dot-${tone}`)).toHaveLength(1)
+					expect(line.dataset.vnTone).toBe(tone)
+					expect(line.querySelectorAll('.status-dot')).toHaveLength(1)
 					await waitForPaint()
 					expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 					await pressKeys('{Enter}')
@@ -465,6 +467,9 @@ describe('Conversation', () => {
 					() => spoken.at(-1) === 'Not sent. The connection is offline.',
 					COMPONENT_WAIT,
 				)
+				expect(
+					requireValue(card.querySelector<HTMLElement>('form [data-vn-tone]')).dataset.vnTone,
+				).toBe('danger')
 				const lost = requireValue(list.lastElementChild)
 				const badge = requireValue(lost.querySelector('.badge'))
 				expect(badge.textContent).toBe('Not sent')
@@ -600,7 +605,7 @@ describe('Conversation', () => {
 				)
 				const approve = requireValue(form.querySelector<HTMLElement>('[type="submit"]'))
 				const decline = requireValue(form.querySelector<HTMLElement>('[data-conversation-decline]'))
-				const line = requireValue(figure.querySelector<HTMLElement>('[data-conversation-state]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 				const undo = requireValue(figure.querySelector<HTMLElement>('[data-conversation-undo]'))
 				const confirmBox = [confirm.offsetWidth, confirm.offsetHeight]
 				const initial = [...turns.querySelectorAll<HTMLElement>(':scope > .accordion-item')]
@@ -663,7 +668,8 @@ describe('Conversation', () => {
 				)
 				expect(approved[4]?.querySelector('button')?.getAttribute('aria-expanded')).toBe('true')
 				expect(line.querySelector('[role="status"]')?.textContent).toBe('Approved.')
-				expect(line.querySelectorAll('.status-dot-success')).toHaveLength(1)
+				expect(line.dataset.vnTone).toBe('success')
+				expect(line.querySelectorAll('.status-dot')).toHaveLength(1)
 				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 				expect(document.activeElement).toBe(undo)
 				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
@@ -698,7 +704,8 @@ describe('Conversation', () => {
 				)
 				expect(declined[3]?.querySelector('button')?.getAttribute('aria-expanded')).toBe('true')
 				expect(line.querySelector('[role="status"]')?.textContent).toBe('Declined.')
-				expect(line.querySelectorAll('.status-dot-secondary')).toHaveLength(1)
+				expect(line.dataset.vnTone).toBe('secondary')
+				expect(line.querySelectorAll('.status-dot')).toHaveLength(1)
 				expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 				expect(document.activeElement).toBe(undo)
 				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)

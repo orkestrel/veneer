@@ -8,6 +8,7 @@ import {
 	createVeneerTime,
 	returnFocus,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { describeFileRefusal } from '../helpers.js'
 
@@ -84,31 +85,22 @@ export class Conversation implements VeneerComponentInterface {
 		)
 	}
 
-	// Writes a state three ways: the tint of its surface, its glyph, and its word. Equal words stay
-	// unwritten, so the live region speaks each state one time.
-	#state(surface: Element, text: string, tone: SpecimenTone, busy = false): void {
+	// Paints a message badge with its dot and word.
+	#badge(surface: HTMLElement, text: string, tone: SpecimenTone): void {
 		const [glyph, words] = surface.children
-		if (!glyph || !words || !(surface instanceof HTMLElement) || words.textContent === text) return
-		this.#paint(surface, glyph, tone, busy)
+		if (!glyph || !words || words.textContent === text) return
+		this.#paint(surface, glyph, tone)
 		words.textContent = text
 	}
 
-	// Gives a line no fill in the neutral tone, and a badge one in every tone, because an open row
-	// tints the surface behind its badge.
-	#paint(surface: HTMLElement, glyph: Element, tone: SpecimenTone, busy = false): void {
+	// Gives a badge a fill in every tone, because an open row tints the surface behind it.
+	#paint(surface: HTMLElement, glyph: Element, tone: SpecimenTone): void {
 		const held = surface.dataset.conversationState
 		surface.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
 		glyph.classList.remove(`status-dot-${held}`)
 		surface.dataset.conversationState = tone
-		surface.classList.toggle(
-			`bg-${tone}-subtle`,
-			tone !== 'secondary' || surface.classList.contains('badge'),
-		)
-		surface.classList.add(`text-${tone}-emphasis`)
-		glyph.classList.toggle('status-dot', !busy)
-		glyph.classList.toggle(`status-dot-${tone}`, !busy)
-		glyph.classList.toggle('spinner-border', busy)
-		glyph.classList.toggle('spinner-border-sm', busy)
+		surface.classList.add(`bg-${tone}-subtle`, `text-${tone}-emphasis`)
+		glyph.classList.add(`status-dot-${tone}`)
 	}
 
 	// Names the current local time as the 24-hour clock reads it.
@@ -122,8 +114,8 @@ export class Conversation implements VeneerComponentInterface {
 		time.textContent = this.#clock()
 	}
 
-	// Draws the time a run has taken. VeneerTime writes the distance from an instant in whole minutes,
-	// so a clock that counts seconds stays with the page.
+	// Draws the time a run has taken. The page writes this clock because one interval drives the
+	// steps, the text, and the datetime value together; use VeneerTimer for a standalone stopwatch.
 	#elapse(card: HTMLElement, spent: number): void {
 		const time = this.#part<HTMLTimeElement>(card, '[data-conversation-clock]')
 		const seconds = Math.floor(spent / 1000)
@@ -152,7 +144,7 @@ export class Conversation implements VeneerComponentInterface {
 		const card = this.#part(this.#element, '[data-conversation-thread]')
 		const form = this.#part<HTMLFormElement>(card, 'form')
 		const field = this.#part<HTMLTextAreaElement>(form, 'textarea')
-		const line = this.#part(form, '[data-conversation-state]')
+		const line = this.#part(form, '[data-vn-tone]')
 		const refresh = this.#part(card, '[data-conversation-refresh]')
 		this.#enter(field, form)
 		this.#listen(form, 'submit', (event) => {
@@ -160,7 +152,7 @@ export class Conversation implements VeneerComponentInterface {
 			if (this.#timers.has(card)) return
 			const question = field.value.trim()
 			if (question === '') {
-				this.#state(line, 'Enter a question', 'warning')
+				writeStatus(line, 'Enter a question', 'warning')
 				field.focus()
 				return
 			}
@@ -188,11 +180,11 @@ export class Conversation implements VeneerComponentInterface {
 		this.#listen(refresh, 'click', () => {
 			if (this.#timers.has(card)) return
 			refresh.setAttribute('aria-disabled', 'true')
-			this.#state(line, 'Refreshing', 'primary', true)
+			writeStatus(line, 'Refreshing', 'primary', true)
 			this.#delay(card, () => {
 				refresh.setAttribute('aria-disabled', 'false')
 				this.#date(card)
-				this.#state(line, 'Refreshed', 'success')
+				writeStatus(line, 'Refreshed', 'success')
 			})
 		})
 	}
@@ -228,8 +220,8 @@ export class Conversation implements VeneerComponentInterface {
 		this.#elapse(card, spent)
 		if (answer.children.length === phrases.length) this.#settle(card, true)
 		else
-			this.#state(
-				this.#part(card, '[data-conversation-state]'),
+			writeStatus(
+				this.#part(card, '[data-vn-tone]'),
 				answer.children.length === 0 ? 'Reading' : 'Writing',
 				'primary',
 				true,
@@ -249,8 +241,8 @@ export class Conversation implements VeneerComponentInterface {
 		returnFocus(stop, undefined, { fallback: [ask] })
 		stop.classList.add('invisible')
 		if (whole) this.#date(card)
-		this.#state(
-			this.#part(card, '[data-conversation-state]'),
+		writeStatus(
+			this.#part(card, '[data-vn-tone]'),
 			whole ? 'Answered' : 'Stopped',
 			whole ? 'success' : 'secondary',
 		)
@@ -265,7 +257,7 @@ export class Conversation implements VeneerComponentInterface {
 
 	#change(): void {
 		const card = this.#part(this.#element, '[data-conversation-change]')
-		const line = this.#part(card, '[data-conversation-state]')
+		const line = this.#part(card, '[data-vn-tone]')
 		const level = this.#part(card, '.level')
 		const undo = this.#part(level, '[data-conversation-undo]')
 		const answers = level.querySelectorAll<HTMLElement>('[data-conversation-answers]')
@@ -273,14 +265,14 @@ export class Conversation implements VeneerComponentInterface {
 			this.#listen(button, 'click', () => {
 				if (this.#timers.has(card)) return
 				for (const other of answers) other.setAttribute('aria-disabled', 'true')
-				this.#state(line, 'Saving', 'primary')
+				writeStatus(line, 'Saving', 'primary')
 				this.#delay(card, () => {
 					// The answers leave with their pane, so the focus of either one moves to Undo.
 					for (const other of answers) other.setAttribute('aria-disabled', 'false')
 					showPane(level, 1)
 					returnFocus(button, undefined, { fallback: [undo] })
 					const word = button.dataset.conversationAnswers
-					this.#state(
+					writeStatus(
 						line,
 						`${word} at ${this.#clock()}`,
 						word === 'Accepted' ? 'success' : 'secondary',
@@ -290,7 +282,7 @@ export class Conversation implements VeneerComponentInterface {
 		this.#listen(undo, 'click', () => {
 			showPane(level, 0)
 			if (answers[0]) returnFocus(undo, undefined, { fallback: [answers[0]] })
-			this.#state(line, 'Undone. Waiting again', 'secondary')
+			writeStatus(line, 'Undone. Waiting again', 'secondary')
 		})
 	}
 
@@ -326,7 +318,7 @@ export class Conversation implements VeneerComponentInterface {
 		this.#gather(card)
 		const phase = steps[done]?.dataset.conversationStep
 		if (phase === undefined) this.#finish(card, true)
-		else this.#state(this.#part(card, '[data-conversation-state]'), phase, 'primary', true)
+		else writeStatus(this.#part(card, '[data-vn-tone]'), phase, 'primary', true)
 	}
 
 	// Ends the check: the step in progress reads Stopped, and each step after it reads Skipped.
@@ -339,8 +331,8 @@ export class Conversation implements VeneerComponentInterface {
 			this.#step(step, 'secondary', index === 0 ? 'Stopped' : 'Skipped')
 		this.#gather(card)
 		showPane(this.#part(card, '[data-conversation-run] .level'), 0)
-		this.#state(
-			this.#part(card, '[data-conversation-state]'),
+		writeStatus(
+			this.#part(card, '[data-vn-tone]'),
 			whole
 				? `Done. ${steps.length} steps passed.`
 				: `Stopped. ${open.length} ${open.length === 1 ? 'step' : 'steps'} not finished.`,
@@ -390,14 +382,14 @@ export class Conversation implements VeneerComponentInterface {
 		const card = this.#part(this.#element, '[data-conversation-chat]')
 		const form = this.#part<HTMLFormElement>(card, 'form')
 		const field = this.#part<HTMLTextAreaElement>(form, 'textarea')
-		const line = this.#part(form, '[data-conversation-state]')
+		const line = this.#part(form, '[data-vn-tone]')
 		const host = this.#part(form, '[data-conversation-attach]')
 		const intake = createVeneerIntake(host, {
 			on: {
 				refuse: (event) => {
 					const [issue] = event.detail.issues
 					if (issue)
-						this.#state(line, `Not attached. ${describeFileRefusal(issue, 'Attach')}`, 'danger')
+						writeStatus(line, `Not attached. ${describeFileRefusal(issue, 'Attach')}`, 'danger')
 				},
 			},
 		})
@@ -405,7 +397,7 @@ export class Conversation implements VeneerComponentInterface {
 			on: {
 				change: (event) => {
 					const count = event.detail.files.length
-					this.#state(
+					writeStatus(
 						line,
 						count === 0
 							? 'No files attached.'
@@ -414,7 +406,7 @@ export class Conversation implements VeneerComponentInterface {
 					)
 				},
 				refuse: () =>
-					this.#state(
+					writeStatus(
 						line,
 						`Not attached. A message holds up to ${host.dataset.vnLimit} files.`,
 						'danger',
@@ -436,7 +428,7 @@ export class Conversation implements VeneerComponentInterface {
 			const text = field.value.trim()
 			const names = attach.files.map((file) => file.name)
 			if (text === '' && names.length === 0) {
-				this.#state(line, 'Write a message or attach a file.', 'warning')
+				writeStatus(line, 'Write a message or attach a file.', 'warning')
 				field.focus()
 				return
 			}
@@ -472,25 +464,25 @@ export class Conversation implements VeneerComponentInterface {
 	}
 
 	#deliver(card: HTMLElement, message: Element): void {
-		const line = this.#part(card, 'form [data-conversation-state]')
+		const line = this.#part(card, 'form [data-vn-tone]')
 		const badge = this.#part(message, '.badge')
 		const retry = this.#part(message, '[data-conversation-retry]')
 		const send = this.#part(card, '[type="submit"]')
 		const list = this.#part(card, '[data-conversation-messages]')
 		retry.classList.add('d-none')
 		send.setAttribute('aria-disabled', 'true')
-		this.#state(badge, 'Sending', 'primary')
-		this.#state(line, 'Sending', 'primary')
+		this.#badge(badge, 'Sending', 'primary')
+		writeStatus(line, 'Sending', 'primary')
 		this.#delay(card, () => {
 			send.setAttribute('aria-disabled', 'false')
 			if (this.#part<HTMLInputElement>(card, '[data-conversation-offline]').checked) {
 				retry.classList.remove('d-none')
-				this.#state(badge, 'Not sent', 'danger')
-				this.#state(line, 'Not sent. The connection is offline.', 'danger')
+				this.#badge(badge, 'Not sent', 'danger')
+				writeStatus(line, 'Not sent. The connection is offline.', 'danger')
 				return
 			}
-			this.#state(badge, 'Sent', 'success')
-			this.#state(line, `Sent at ${this.#clock()}. Marta Lindqvist is writing.`, 'success')
+			this.#badge(badge, 'Sent', 'success')
+			writeStatus(line, `Sent at ${this.#clock()}. Marta Lindqvist is writing.`, 'success')
 			// One reply answers every message that arrives before it.
 			if (this.#timers.has(list)) return
 			this.#delay(list, () => {
@@ -498,7 +490,7 @@ export class Conversation implements VeneerComponentInterface {
 				this.#stamp(reply)
 				list.append(reply)
 				if (this.#timers.has(card)) return
-				this.#state(line, `Marta Lindqvist replied at ${this.#clock()}.`, 'success')
+				writeStatus(line, `Marta Lindqvist replied at ${this.#clock()}.`, 'success')
 			})
 		})
 	}
@@ -507,7 +499,7 @@ export class Conversation implements VeneerComponentInterface {
 		const card = this.#part(this.#element, '[data-conversation-comments]')
 		const form = this.#part<HTMLFormElement>(card, 'form')
 		const field = this.#part<HTMLTextAreaElement>(form, 'textarea')
-		const line = this.#part(form, '[data-conversation-state]')
+		const line = this.#part(form, '[data-vn-tone]')
 		const clear = this.#part(form, '[data-conversation-clear]')
 		const list = this.#part(card, '[data-conversation-list]')
 		for (const vote of list.querySelectorAll<HTMLElement>('[data-conversation-vote]'))
@@ -525,7 +517,7 @@ export class Conversation implements VeneerComponentInterface {
 			event.preventDefault()
 			const text = field.value.trim()
 			if (text === '') {
-				this.#state(line, 'Write a comment first.', 'warning')
+				writeStatus(line, 'Write a comment first.', 'warning')
 				field.focus()
 				return
 			}
@@ -542,7 +534,7 @@ export class Conversation implements VeneerComponentInterface {
 			this.#address(form, null)
 			// The count changes with each post, so two posts in one minute both change the line.
 			const count = list.querySelectorAll('.avatar').length
-			this.#state(line, `Posted at ${this.#clock()}. ${count} comments.`, 'success')
+			writeStatus(line, `Posted at ${this.#clock()}. ${count} comments.`, 'success')
 		})
 	}
 
@@ -574,7 +566,7 @@ export class Conversation implements VeneerComponentInterface {
 		badge.classList.toggle('bg-success-subtle', voted)
 		badge.classList.toggle('text-success-emphasis', voted)
 		badge.textContent = String(count)
-		this.#state(
+		writeStatus(
 			line,
 			`${voted ? 'Vote added' : 'Vote removed'}. ${count} ${count === 1 ? 'vote' : 'votes'}.`,
 			voted ? 'success' : 'secondary',
@@ -588,7 +580,7 @@ export class Conversation implements VeneerComponentInterface {
 		const level = this.#part(host, '[data-conversation-confirm]')
 		const form = this.#part<HTMLFormElement>(level, '[data-conversation-approve]')
 		const departure = this.#part<HTMLSelectElement>(form, '[data-conversation-departure]')
-		const line = this.#part(level, '[data-conversation-state]')
+		const line = this.#part(level, '[data-vn-tone]')
 		this.#listen(departure, 'change', () => {
 			const [date = '2027-01-22', port = 'Antwerp'] = departure.value.split('|')
 			this.#part(form, '[data-conversation-proposal]').textContent =
@@ -615,7 +607,7 @@ export class Conversation implements VeneerComponentInterface {
 				`${summary} The customer message from ${port} is queued.`
 			list.append(tool, reply)
 			showPane(level, 1)
-			this.#state(line, 'Approved.', 'success')
+			writeStatus(line, 'Approved.', 'success')
 			returnFocus(form, undefined, { fallback: [this.#part(level, '[data-conversation-undo]')] })
 		})
 		this.#listen(this.#part(form, '[data-conversation-decline]'), 'click', () => {
@@ -628,7 +620,7 @@ export class Conversation implements VeneerComponentInterface {
 				'No change made. HL-24072 stays on its current schedule.'
 			list.append(reply)
 			showPane(level, 1)
-			this.#state(line, 'Declined.', 'secondary')
+			writeStatus(line, 'Declined.', 'secondary')
 			returnFocus(form, undefined, { fallback: [this.#part(level, '[data-conversation-undo]')] })
 		})
 		const undo = this.#part(level, '[data-conversation-undo]')
@@ -636,7 +628,7 @@ export class Conversation implements VeneerComponentInterface {
 			for (const added of list.querySelectorAll('[data-conversation-added]')) added.remove()
 			this.#toggle(anchor, true)
 			showPane(level, 0)
-			this.#state(line, 'Waiting for approval.', 'secondary')
+			writeStatus(line, 'Waiting for approval.', 'secondary')
 			returnFocus(undo, undefined, { fallback: [this.#part(form, '[type="submit"]')] })
 		})
 	}

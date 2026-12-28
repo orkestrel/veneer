@@ -753,6 +753,93 @@ describe('section standard', () => {
 		const departures = collectDepartures(readings, scan)
 		expect(departures, `departures:\n${departures.join('\n')}`).toStrictEqual([])
 	})
+
+	it('sets autofill tokens on own-detail fields and autocomplete off on record fields across reference sections', () => {
+		const emails = Object.entries(FRAGMENTS)
+			.flatMap(([section, markup]) => {
+				const template = document.createElement('template')
+				template.innerHTML = markup
+				return [...template.content.querySelectorAll('input[type="email"]')].map((field) => [
+					section,
+					field.id,
+					field.getAttribute('autocomplete'),
+				])
+			})
+			.toSorted(([leftSection, leftId], [rightSection, rightId]) =>
+				`${leftSection}:${leftId}`.localeCompare(`${rightSection}:${rightId}`),
+			)
+		expect(emails).toStrictEqual([
+			['cart', 'cart-email', 'email'],
+			['floating-labels', 'floating-labels-email', 'email'],
+			['form-controls', 'form-controls-email', 'email'],
+			['form-layout', 'form-layout-email', 'email'],
+			['form-layout', 'form-layout-letter', 'email'],
+			['form-layout', 'form-layout-work', 'email'],
+			['form-state', 'form-state-email', 'email'],
+			['form-wizard', 'form-wizard-checkout-email', 'email'],
+			['heroes', 'heroes-sign-up-email', 'email'],
+			['input-group', '', 'off'],
+			['newsletter', 'newsletter-bar-email', 'email'],
+			['newsletter', 'newsletter-card-email', 'email'],
+			['newsletter', 'newsletter-prompt-email', 'email'],
+			['newsletter', 'newsletter-topics-email', 'email'],
+			['prelaunch', 'prelaunch-launch-email', 'email'],
+			['questionnaire', 'questionnaire-office-mail', 'off'],
+			['reboot', 'reboot-disabled-email', 'off'],
+			['reboot', 'reboot-email', 'off'],
+			['reboot', 'reboot-readonly-email', 'off'],
+		])
+		const checked = [
+			['form-layout', 'form-layout-person', 'name'],
+			['form-layout', 'form-layout-company', 'organization'],
+			['search-bar', 'search-bar-facts-from', 'off'],
+			['search-bar', 'search-bar-facts-to', 'off'],
+			['search-bar', 'search-bar-facts-date', 'off'],
+			['buttons', 'buttons-inputs-count', 'off'],
+			['progress', 'progress-label-stops', 'off'],
+			['progress', 'progress-range-pallets', 'off'],
+			['floater', 'floater-note-input', 'off'],
+		] as const
+		expect(
+			checked.map(([section, id]) => {
+				const template = document.createElement('template')
+				template.innerHTML = requireValue(FRAGMENTS[section])
+				return [section, id, template.content.querySelector(`#${id}`)?.getAttribute('autocomplete')]
+			}),
+		).toStrictEqual(checked.map(([section, id, token]) => [section, id, token]))
+		const ownNamedOff = Object.entries(FRAGMENTS)
+			.flatMap(([section, markup]) => {
+				const template = document.createElement('template')
+				template.innerHTML = markup
+				return [
+					...template.content.querySelectorAll(
+						'input[autocomplete="off"]:not([type="radio"], [type="checkbox"])',
+					),
+				].flatMap((field) => {
+					const label =
+						(field.id === ''
+							? null
+							: template.content.querySelector(`label[for="${field.id}"]`)?.textContent) ??
+						field.getAttribute('aria-label') ??
+						''
+					return /\b(?:your|full|first|last|work)\s+name\b|^name\b|\bemail\b/iu.test(label.trim())
+						? [[section, field.id, label.trim()]]
+						: []
+				})
+			})
+			.toSorted(([leftSection, leftId], [rightSection, rightId]) =>
+				`${leftSection}:${leftId}`.localeCompare(`${rightSection}:${rightId}`),
+			)
+		expect(ownNamedOff).toStrictEqual([
+			['input-group', '', 'Recipient email'],
+			['questionnaire', 'questionnaire-driver-1-name', 'Name'],
+			['questionnaire', 'questionnaire-driver-2-name', 'Name'],
+			['questionnaire', 'questionnaire-office-mail', 'Invoice email'],
+			['reboot', 'reboot-disabled-email', 'Contact email (disabled)'],
+			['reboot', 'reboot-email', 'Contact email (required)'],
+			['reboot', 'reboot-readonly-email', 'Contact email (read only)'],
+		])
+	})
 })
 
 describe('showcase field matrix audit', () => {

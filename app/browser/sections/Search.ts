@@ -10,6 +10,7 @@ import {
 	createVeneerAutocomplete,
 	createVeneerForm,
 	createVeneerPalette,
+	showPane,
 	writeStatus,
 } from '@src/browser'
 import { describeFound } from '../helpers.js'
@@ -74,18 +75,12 @@ export class Search implements VeneerComponentInterface {
 		if (line) writeStatus(line, text, tone)
 	}
 
-	// Shows one pane of a level swap, whose cell keeps the size of its largest pane.
-	#swap(level: Element | null | undefined, index: number): void {
-		for (const [position, pane] of [...(level?.children ?? [])].entries())
-			pane.classList.toggle('active', position === index)
-	}
-
 	// Shows the page of a record, or the shared page under a title and a sentence of its own.
 	#show(card: Element, title: string, text = ''): void {
 		const pages = [...card.querySelectorAll<HTMLElement>('[data-search-page]')]
 		const own = pages.findIndex((page) => page.dataset.searchPage === title)
 		const shared = pages.findIndex((page) => page.dataset.searchPage === '')
-		this.#swap(pages[0]?.parentElement, own === -1 ? shared : own)
+		showPane(pages[0]?.parentElement, own === -1 ? shared : own)
 		if (own !== -1) return
 		const [heading, sentence] = pages[shared]?.children ?? []
 		if (heading) heading.textContent = title
@@ -264,7 +259,7 @@ export class Search implements VeneerComponentInterface {
 		}
 		const total = card.querySelectorAll('li:not(.d-none)').length
 		if (heading) heading.textContent = query === '' ? 'All results' : `Results for “${query}”`
-		this.#swap(level, total === 0 ? 1 : 0)
+		showPane(level, total === 0 ? 1 : 0)
 		level?.parentElement?.scrollTo({ top: 0 })
 		if (total === 0) this.#say(card, 'No results', 'warning')
 		else this.#say(card, total === 1 ? '1 result' : `${total} results`)
@@ -279,17 +274,17 @@ export class Search implements VeneerComponentInterface {
 			const open = level?.querySelector('button')
 			if (!level || !form || !input || !close || !open) continue
 			this.#listen(open, 'click', () => {
-				this.#swap(level, 1)
+				showPane(level, 1)
 				input.focus()
 			})
 			this.#listen(close, 'click', () => {
-				this.#swap(level, 0)
+				showPane(level, 0)
 				open.focus()
 			})
 			this.#listen(form, 'keydown', (event) => {
 				if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return
 				event.preventDefault()
-				this.#swap(level, 0)
+				showPane(level, 0)
 				open.focus()
 			})
 		}

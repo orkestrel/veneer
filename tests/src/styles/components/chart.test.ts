@@ -32,8 +32,10 @@ describe('chart components', () => {
 	it('names the chart and its bar and writes the chart partial in one components block, beside a planted bootstrap control', () => {
 		expect(CLASS_NAMES.veneer.components.chart).toStrictEqual({
 			base: 'chart',
-			bar: 'chart-bar',
-			sm: 'chart-bar-sm',
+			bar: {
+				base: 'chart-bar',
+				sm: 'chart-bar-sm',
+			},
 		})
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)
