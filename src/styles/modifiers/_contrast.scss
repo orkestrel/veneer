@@ -211,6 +211,47 @@
 		}
 	}
 
+	// Neighbors of a group share one edge, and the later of the two covers it. The outline scope and the
+	// field scope lift the edge of an enabled control, and a disabled button drops its own, so the layers
+	// rise from a disabled button to a held one that is disabled, an enabled control, and a held, hovered,
+	// or focused button. Bootstrap's own focus of a field stays on top. A group holds its layers inside
+	// itself, so no button covers a stuck header that passes over it. A group with a menu does not,
+	// because its menu opens over the page. The attribute form names Bootstrap's groups and adds no
+	// class to the sheet's own.
+	@each $scope in outline, field, disabled {
+		@include lift($scope) {
+			$group: ":is([class~='btn-group'], [class~='btn-group-vertical'])";
+			$field: "[class~='input-group']";
+			$off: ':disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]';
+			$next: ':has(+ .btn:is(#{$off}), + .btn-check:disabled)';
+
+			#{$group}:where(:not(:has(.dropdown-menu))) {
+				isolation: isolate;
+			}
+
+			#{$group} > .btn:where(#{$next}) {
+				z-index: 2;
+			}
+
+			#{$group}
+				> .btn:where(:hover, :focus, :active, .active, .btn-check:is(:checked, :focus) + *) {
+				z-index: 3;
+			}
+
+			:is(#{$group}, #{$field}) > .btn:where(:is(#{$off}), .btn-check:disabled + *) {
+				z-index: auto;
+			}
+
+			#{$group} > .btn:where(.active:is(#{$off}), .btn-check:checked:disabled + *):where(#{$next}) {
+				z-index: 1;
+			}
+
+			#{$field} > :is(.form-control, .form-select):where(#{$next}):not(:focus) {
+				z-index: 1;
+			}
+		}
+	}
+
 	// The progress scope lifts a bar on its dark track. Bootstrap fills a `progress-bar` and a native
 	// `progress` with the primary, which reads under 3:1 on the dark track, so in dark the fill takes
 	// the primary text emphasis and a bar's label the body background. Light keeps Bootstrap's paint,

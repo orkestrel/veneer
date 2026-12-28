@@ -247,12 +247,12 @@ describe('contrast modifiers', () => {
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
 		// Each scope stands beside the same rules on the root, for a page whose reader asks for contrast.
 		expect(requireValue(owned).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].flatMap((name) =>
+			[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS].flatMap((name) =>
 				[`.${name}`, ':root'].map((start) => `${start}:not(.${NONE}) to .${NONE} in modifiers`),
 			),
 		)
 		expect(requireValue(planted).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].flatMap((name) =>
+			[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS].flatMap((name) =>
 				[`.${name}`, ':root'].map((start) => `${start}:not(.${NONE}) to .${NONE} in bootstrap`),
 			),
 		)
@@ -262,7 +262,9 @@ describe('contrast modifiers', () => {
 		// No scope draws a focus ring, so the partial holds no forced-colors repair; the progress scope
 		// paints only where colors are not forced.
 		expect(requireValue(owned).conditions).toEqual([
-			...[OUTLINE, CHECK, FIELD, DISABLED].map(() => 'modifiers (prefers-contrast: more)'),
+			...[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED].map(
+				() => 'modifiers (prefers-contrast: more)',
+			),
 			'modifiers (forced-colors: none)',
 			'modifiers (prefers-contrast: more)',
 			'modifiers (prefers-contrast: more) and (forced-colors: none)',
@@ -581,6 +583,109 @@ describe('contrast modifiers', () => {
 				await readShotPixel(requireValue(bootstrapPaint), 0.25, 0.5),
 			)
 		}
+	})
+
+	it.each(['light', 'dark'])(
+		'keeps the edge that an enabled control shares with a disabled button, in a row, in a column, and beside a field, in %s',
+		async (mode) => {
+			await page.viewport(1280, 900)
+			teardown.add(() => page.viewport(1280, 720))
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const states = {
+				enabled: '<button type="button" class="btn btn-body">Aa</button>',
+				pressed:
+					'<button type="button" class="btn btn-body active" aria-pressed="true">Aa</button>',
+				disabled: '<button type="button" class="btn btn-body" disabled>Aa</button>',
+				held: '<button type="button" class="btn btn-body active" aria-disabled="true">Aa</button>',
+				busy: '<button type="button" class="btn btn-body" aria-busy="true">Aa</button>',
+				toggle:
+					'<input type="checkbox" class="btn-check" id="edge-toggle" disabled><label class="btn btn-body" for="edge-toggle">Aa</label>',
+				chosen:
+					'<input type="checkbox" class="btn-check" id="edge-chosen" checked disabled><label class="btn btn-body" for="edge-chosen">Aa</label>',
+				field: '<input class="form-control" aria-label="Count" value="4">',
+			}
+			const rows = [
+				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) =>
+					(['enabled', 'pressed'] as const).flatMap((shown) =>
+						(['disabled', 'held', 'busy', 'toggle'] as const).flatMap((faded) => [
+							{ group, first: shown, second: faded },
+							{ group, first: faded, second: shown },
+						]),
+					),
+				),
+				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) => [
+					{ group, first: 'chosen' as const, second: 'toggle' as const },
+					{ group, first: 'toggle' as const, second: 'chosen' as const },
+				]),
+				...(['disabled', 'held', 'busy'] as const).flatMap((faded) => [
+					{ group: 'input-group', first: 'field' as const, second: faded },
+					{ group: 'input-group', first: faded, second: 'field' as const },
+				]),
+			]
+			const fixture = render(
+				`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-3 d-flex flex-wrap gap-3" data-bs-theme="${mode}">${rows
+					.map(
+						({ group, first, second }) =>
+							`<div class="${group}" style="width: 8rem">${states[first]}${states[second]}</div>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			await waitForAnimations(fixture)
+			const host = requireValue(fixture.firstElementChild)
+			const shot = requireValue(
+				await paintImage(await page.screenshot({ element: host, save: false })),
+			)
+			const origin = host.getBoundingClientRect()
+			const scale = shot.canvas.width / origin.width
+			const surface = requireValue(parseColor(readStyle(host, 'background-color')))
+			const lost = rows.flatMap(({ group, first, second }, index) => {
+				const parts = requireValue(host.children[index]).querySelectorAll('.btn, .form-control')
+				const [start, end] = [0, 1].map((place) =>
+					requireValue(parts[place]).getBoundingClientRect(),
+				)
+				if (!start || !end) throw new Error('Missing part')
+				const [x, y] =
+					group === 'btn-group-vertical'
+						? [start.left + 12 - origin.left, end.top - origin.top]
+						: [end.left - origin.left, start.top + 12 - origin.top]
+				const [red, green, blue] = shot.getImageData(
+					Math.round((x + 0.5) * scale - 0.5),
+					Math.round((y + 0.5) * scale - 0.5),
+					1,
+					1,
+				).data
+				const edge = requireValue(parseColor(`rgb(${red}, ${green}, ${blue})`))
+				const contrast = measureContrast(edge, surface)
+				return contrast >= 3 ? [] : [`${group}: ${first}, ${second} at ${contrast.toFixed(2)}`]
+			})
+			expect(rows).toHaveLength(42)
+			expect(lost).toEqual([])
+		},
+	)
+
+	it('keeps a raised button of a group under a stuck part, and lets the menu of a group open over it', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div class="${FIELD} d-grid"><div class="position-relative z-1 bg-body" style="grid-area: 1 / 1" data-stuck>Name</div><div class="btn-group" style="grid-area: 1 / 1"><button type="button" class="btn btn-body active">One</button><button type="button" class="btn btn-body">Two</button><button type="button" class="btn btn-body" disabled>Three</button></div></div><div class="${FIELD}"><div class="btn-group" data-menu><button type="button" class="btn btn-body">Four</button><ul class="dropdown-menu"></ul></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const buttons = [...fixture.querySelectorAll('[class="btn-group"][style] > .btn')]
+		expect(buttons.map((button) => readStyle(button, 'z-index'))).toEqual(['3', '2', 'auto'])
+		const hits = buttons.map((button) => {
+			const box = button.getBoundingClientRect()
+			return document
+				.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+				?.hasAttribute('data-stuck')
+		})
+		expect(hits).toEqual([true, true, true])
+		expect(readStyle(requireValue(fixture.querySelector('[data-menu]')), 'isolation')).toBe('auto')
 	})
 
 	it('paints the rest boundary of check boxes, radios, and switches at 3:1 in four looks and keeps every other state', async () => {

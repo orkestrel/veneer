@@ -9073,7 +9073,7 @@ CSS when loaded, even when the consumer only reads its variables.
 
 | Module                                              | CSS on load         | Variables                                                                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@orkestrel/veneer/styles/scss/mixins`              | None                | `$icons`, `$meter-states`, `$caret-gap-default`, `$caret-gap`                                                                                                                                                                                                                                                        |
+| `@orkestrel/veneer/styles/scss/mixins`              | None                | `$current`, `$icons`, `$meter-states`, `$caret-gap-default`, `$caret-gap`                                                                                                                                                                                                                                            |
 | `@orkestrel/veneer/styles/scss/variants`            | None                | `$black`, `$white`, `$shade`, `$tint`, `$variants`, `$table-inks`, `$purple`, `$page-shade`, `$orange`, `$mode-tokens`, `$form-floating-label-opacity`, `$navbar-opacity`, `$carousel-opacity`, `$btn-focus-opacity`, `$roles`                                                                                       |
 | `@orkestrel/veneer/styles/scss/elements/controls`   | Element controls    | `$components`, `$exclusions`, `$button`, `$fields`, `$field`, `$padding`                                                                                                                                                                                                                                             |
 | `@orkestrel/veneer/styles/scss/composables/drag`    | Drag states         | `$color`, `$edges`                                                                                                                                                                                                                                                                                                   |
@@ -9957,7 +9957,14 @@ case reads each form beside its stock twin. An outline button keeps a transparen
 transparent fill and border, a checked toggle inverts to the page color on the secondary color, and
 the check input keeps Bootstrap's own dimming. A disabled text control, select, nav link, page link,
 list item, and navbar link keep Bootstrap's paint, which already reads 4.5:1 or more or, for a navbar
-link, shows on no page. The ink differs from rest by hue alone for a disabled `btn-link` and for a
+link, shows on no page. In a `btn-group`, a `btn-group-vertical`, and an `input-group`, neighbors share
+one edge, so inside `contrast-outline`, `contrast-field`, and `contrast-disabled` an enabled control
+paints over a disabled button and keeps its whole edge. A `btn-group` without a `dropdown-menu` holds
+these layers inside itself through `isolation`, so no button covers a stuck header. The
+`keeps the edge that an enabled control shares with a disabled button, in a row, in a column, and beside a field, in %s`
+case reads each pair by pixel, and the
+`keeps a raised button of a group under a stuck part, and lets the menu of a group open over it` case
+reads the layers. The ink differs from rest by hue alone for a disabled `btn-link` and for a
 disabled warning or info outline button under One Half light, and a stock disabled `nav-link`
 differs from rest the same way. WCAG exempts an inactive control, so the page sweeps leave a
 disabled subject out, and the Showcase reads the scope's own subjects instead. The
