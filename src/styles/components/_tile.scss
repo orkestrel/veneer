@@ -8,12 +8,16 @@
 	}
 
 	// Bootstrap marks the label of a refused check and never the button of a hidden one, so the tile
-	// carries the refusal on its edge.
+	// carries the refusal on its edge. Forced colors drop the color of the edge, so its style tells there.
 	.btn-check.is-invalid + .tile,
 	.was-validated .btn-check:invalid + .tile,
 	.tile:has(input.is-invalid),
 	.was-validated .tile:has(input:invalid) {
 		border-color: var(--bs-form-invalid-border-color);
+
+		@media (forced-colors: active) {
+			border-style: dashed;
+		}
 	}
 
 	// The hidden control leaves no visible box, so the tile lays out and reserves a 1em check at its

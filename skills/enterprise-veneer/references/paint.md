@@ -100,7 +100,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 | `contrast-none`     | Nothing: it keeps a part out of every class of this table                                                                       |
 
 - To hold the bars on each control of the page, write every lifting class on the `body`. To hold them on one part alone, write them on that part.
-- Where the reader's device asks for more contrast, expect every lift with no class. Refuse a `prefers-contrast` rule of your own.
+- Where the reader's device asks for more contrast, expect every lift with no class, but for the controls that stand on a fixed fill, such as `bg-primary`. Refuse a `prefers-contrast` rule of your own.
 - Refuse the `--bs-btn-color` repair of `btn-outline-secondary` that `enterprise-bootstrap` gives: take `btn-body`, or `contrast-outline`.
 - Write a word that tells a state in `text-KEY-emphasis`, and a quiet word in `text-body-secondary`. Refuse `text-KEY` for a word.
 - On a link or a `btn-link` that stands on `bg-page` or `bg-body-tertiary`, write `link-body-emphasis`.

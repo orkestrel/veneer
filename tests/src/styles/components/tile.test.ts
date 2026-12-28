@@ -137,6 +137,43 @@ describe('tile component', () => {
 		)
 	})
 
+	it('dashes the edge of a refused tile of both structures under forced colors, by the class and by the browser, in the box of the accepted twin, and leaves it solid without them', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			[
+				['', 'is-invalid'],
+				['was-validated', ''],
+				['', ''],
+			]
+				.map(
+					([form = '', mark = '']) =>
+						`<form class="${form}"><input type="checkbox" class="btn-check ${mark}" required><label class="btn btn-body tile">Baltic</label><label class="card tile px-3 py-2"><input class="form-check-input ${mark}" type="checkbox" required>Baltic</label></form>`,
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const readings = []
+		for (const forced of [false, true]) {
+			await stageMedia({ forced })
+			await waitForPaint()
+			readings.push(
+				Array.from(fixture.querySelectorAll<HTMLElement>('.tile'), (tile) => {
+					const { width, height } = tile.getBoundingClientRect()
+					return { style: readStyle(tile, 'border-style'), width, height }
+				}),
+			)
+		}
+		const [plain, forced] = readings.map((tiles) => tiles.map(({ style }) => style))
+		expect(plain).toEqual(['solid', 'solid', 'solid', 'solid', 'solid', 'solid'])
+		expect(forced).toEqual(['dashed', 'dashed', 'dashed', 'dashed', 'solid', 'solid'])
+		const boxes = readings.map((tiles) => tiles.map(({ width, height }) => [width, height]))
+		expect(boxes[1]).toEqual(boxes[0])
+		expect(boxes[1]?.slice(0, 2)).toEqual(boxes[1]?.slice(4))
+	})
+
 	it.each(CONTRAST_LOOKS)(
 		'paints checked tiles of both structures over hover, keeps words at 4.5:1, and beats the btn-body emphasis edge in $name',
 		async (look) => {
