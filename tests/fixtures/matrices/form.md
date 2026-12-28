@@ -60,6 +60,10 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 | refusal  | outcome   | whether `refuse.vn.form` emits: emits or silent                                                                                                                                                                                                                        |
 | names    | outcome   | what `detail.fields` carries: schema-order or nothing                                                                                                                                                                                                                  |
 | timing   | outcome   | order relative to `render.vn.form` and focus movement: after-render-and-focus or nothing                                                                                                                                                                               |
+| choice   | condition | the control that a person changes while a page listener of `input` writes a line: checkbox, radio, select, or range                                                                                                                                                    |
+| answer   | outcome   | what the control and the document both hold after the change: chosen                                                                                                                                                                                                   |
+| pick     | condition | what the intake of an attach host that holds a file does with a pick, while a page listener of `input` writes a line: accepts or refuses                                                                                                                               |
+| keeps    | outcome   | what the input, the list, and the document hold after the pick: both for the held file and the picked one, or held                                                                                                                                                     |
 
 ## Feedback
 
@@ -180,6 +184,19 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 | form-63 | submit | first-refused | When focus sits on the submit control, the binding moves focus to the first refused field, through reveal if hidden. | holds |       |
 | form-64 | body   | first-refused | When focus sits on the document body, the binding moves focus to the first refused field.                            | holds |       |
 | form-65 | field  | kept          | When focus moved to another field, the binding leaves focus there.                                                   | holds |       |
+
+## Early choice
+
+| id      | choice                               | answer | why                                                                                              | state | today |
+| ------- | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------ | ----- | ----- |
+| form-77 | checkbox \| radio \| select \| range | chosen | A choice stands and reaches the document although the page changes before the document reads it. | holds |       |
+
+## Picked file
+
+| id      | pick    | keeps | why                                                                                      | state | today |
+| ------- | ------- | ----- | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| form-78 | accepts | both  | A picked file joins the held one although the page changes before the document reads it. | holds |       |
+| form-79 | refuses | held  | A pick that the intake refuses leaves the held file alone.                               | holds |       |
 
 ## Refusal event
 

@@ -1354,6 +1354,58 @@ describe('Attach', () => {
 		}
 	})
 
+	// Proves form-78 and form-79.
+	it.each([
+		{ name: 'accepts', file: 'fresh.txt', kept: ['held.txt', 'fresh.txt'], told: [] },
+		{ name: 'refuses', file: 'refused.pdf', kept: ['held.txt'], told: ['format'] },
+	])(
+		'keeps a bound form equal to the list after a pick that the intake $name where a page listener of the input event writes a line',
+		async ({ file, kept, told }) => {
+			await commands.writeFile(`tmp/drag/attach/early/${file}`, 'four')
+			const { form, host, input } = renderAttachFixture()
+			input.accept = '.txt'
+			const line = document.createElement('p')
+			form.append(line)
+			const faults = createRecorder<readonly [Event]>()
+			const changes = createRecorder<readonly [Event]>()
+			const reasons: string[] = []
+			const adapter = createVeneerForm(form, { guarded: false, on: { error: faults.handler } })
+			const intake = createVeneerIntake(host, {
+				on: { refuse: ({ detail }) => reasons.push(...detail.issues.map((issue) => issue.reason)) },
+			})
+			const attach = createVeneerAttach(host)
+			try {
+				dispatchFilesDrop(host, [new File(['held'], 'held.txt', { type: 'text/plain' })])
+				await waitForDelay(0)
+				input.addEventListener('input', () => {
+					line.textContent = 'Unsaved changes'
+				})
+				form.addEventListener('change', changes.handler)
+				await sendProtocol('DOM.setFileInputFiles', {
+					nodeId: await readProtocolNode(input),
+					files: [`${server.config.root}/tmp/drag/attach/early/${file}`],
+				})
+				await waitForCondition('the pick ends', () => changes.count > 0)
+				await waitForDelay(0)
+				expect([line.textContent, reasons, faults.count]).toStrictEqual([
+					'Unsaved changes',
+					told,
+					0,
+				])
+				expect([
+					Array.from(input.files ?? [], ({ name }) => name),
+					attach.files.map(({ name }) => name),
+					adapter.document.values.attachments,
+				]).toStrictEqual([kept, kept, kept])
+			} finally {
+				attach.destroy()
+				intake.destroy()
+				adapter.destroy()
+				form.remove()
+			}
+		},
+	)
+
 	it('dispatches one input event for the files it writes back after a refused pick, and none for a refused drop or paste', () => {
 		const { form, host, input } = renderAttachFixture()
 		const attach = createVeneerAttach(host, { limit: 1 })
@@ -1403,7 +1455,7 @@ describe('Attach', () => {
 	})
 
 	it('holds a folder up to the list limit of a form document in a bound form, and leaves the document an error for one file more', async () => {
-		for (const [size, held, reported] of [
+		for (const [size, answered, reported] of [
 			[LIST_LIMIT, LIST_LIMIT, false],
 			[LIST_LIMIT + 1, 0, true],
 		] as const) {
@@ -1423,7 +1475,7 @@ describe('Attach', () => {
 					input.files?.length,
 					Array.isArray(names) ? names.length : 0,
 					faults.count > 0,
-				]).toStrictEqual([held, held, reported])
+				]).toStrictEqual([size, answered, reported])
 			} finally {
 				attach.destroy()
 				adapter.destroy()

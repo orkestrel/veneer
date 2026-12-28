@@ -2363,7 +2363,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			'invalidate-idle',
 		]
 		const refusalSubjects = buildMatrixSubjects({ trigger: triggers, engine: ['live', 'ended'] })
-		expect(matrix.rows).toHaveLength(76)
+		expect(matrix.rows).toHaveLength(79)
 		expect(scanMatrix(matrix)).toStrictEqual([])
 		expect(scanMatrixUnlisted(focus, 'seat', seats)).toStrictEqual([])
 		expect(scanMatrixSilent(focus, focusSubjects, 'focus')).toStrictEqual([])

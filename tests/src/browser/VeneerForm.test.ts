@@ -3885,4 +3885,60 @@ describe('VeneerForm', () => {
 			root.remove()
 		}
 	})
+	// Proves form-77.
+	it.each([
+		{
+			name: 'a checkbox',
+			markup: '<input type="checkbox" name="terms">',
+			keys: ' ',
+			answer: true,
+		},
+		{
+			name: 'a radio',
+			markup:
+				'<input type="radio" name="terms" value="road" checked><input type="radio" name="terms" value="sea">',
+			keys: '{ArrowDown}',
+			answer: 'sea',
+		},
+		{
+			name: 'a select',
+			markup: '<select name="terms"><option>Road</option><option>Sea</option></select>',
+			keys: '{ArrowDown}',
+			answer: 'Sea',
+		},
+		{
+			name: 'a range input',
+			markup: '<input type="range" name="terms" value="50">',
+			keys: '{ArrowRight}',
+			answer: 51,
+		},
+	])(
+		'keeps the choice that a person makes in $name where a page listener of the input event writes a line',
+		async ({ markup, keys, answer }) => {
+			const root = render(`<form><p></p>${markup}</form>`)
+			const host = requireValue(root.querySelector('form'))
+			const line = requireValue(root.querySelector('p'))
+			const control = requireValue(root.querySelector<HTMLElement>('[name="terms"]'))
+			const form = createVeneerForm(host, { guarded: false })
+			const choices: unknown[] = []
+			for (const element of host.elements)
+				element.addEventListener('input', () => {
+					line.textContent = 'Unsaved changes'
+				})
+			host.addEventListener('change', () => choices.push(new FormData(host).get('terms')))
+			try {
+				control.focus()
+				await userEvent.keyboard(keys)
+				await waitForCondition('the choice ends', () => choices.length > 0)
+				await waitForDelay(0)
+				expect(line.textContent).toBe('Unsaved changes')
+				expect(form.document.values.terms).toBe(answer)
+				expect(new FormData(host).get('terms')).toBe(answer === true ? 'on' : String(answer))
+				expect(choices).toStrictEqual([answer === true ? 'on' : String(answer)])
+			} finally {
+				form.destroy()
+				root.remove()
+			}
+		},
+	)
 })

@@ -110,7 +110,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#markup = ''
 	// A refresh waits for the end of a composition, because the page wrote the control during it.
 	#refreshDue = false
-	// The reset of a form writes the control after its event.
+	// The reset of a form writes the control after its event, and the engine writes none until it has loaded that text.
 	#reset = false
 	#composing = false
 	#busy = false
@@ -285,7 +285,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (control !== undefined) {
 			const markup = this.#clean(control.value)
 			if (markup === this.value) {
-				if (control.value !== markup) control.value = markup
+				if (control.value !== markup && !this.#reset) control.value = markup
 				return
 			}
 			this.#write(markup)
@@ -531,7 +531,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#write(value: string): void {
 		const markup = fillEditorMarkup(value)
 		if (this.#region.innerHTML !== markup) this.#region.innerHTML = this.#policy.trust(markup)
-		if (this.#control !== undefined && this.#control.value !== value) this.#control.value = value
+		if (this.#control !== undefined && this.#control.value !== value && !this.#reset)
+			this.#control.value = value
 		// The browser spells the box of a task otherwise than the value does.
 		this.#markup = this.#region.innerHTML
 		this.#steps = []
@@ -610,14 +611,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Loads the control where the reset wrote it, or where it differed from the text of the engine before the reset.
 	#reconcile(event: Event, effective: boolean, differs: boolean): void {
-		this.#reset = false
+		// The lawful form over the text that a binding wrote reads as an edit at the next `input` event of the form.
+		this.#reset = event.defaultPrevented && (effective || differs)
 		if (this.destroyed) return
 		if (effective) this.#refused = false
 		if (effective || differs) {
 			this.#say()
-			// The lawful form over the text that a binding wrote reads as an edit at the next `input` event of the form.
-			const kept = event.defaultPrevented && this.#clean(this.#control?.value ?? '') === this.value
-			if (!kept) this.refresh()
+			this.refresh()
+			this.#reset = false
 		} else {
 			this.#sync()
 		}
