@@ -58,7 +58,13 @@
 
 			// The pending and aria-disabled states paint as disabled too, and this rule follows the hover and
 			// focus rules above it, so it wins by order whatever scope roots the page wears.
-			#{$outline}:is(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']),
+			#{$outline}:is(
+				:disabled,
+				.disabled,
+				[aria-disabled='true'],
+				[aria-busy='true'],
+				:where(fieldset:disabled) *
+			),
 			.btn-check:disabled + .btn-outline-#{$key} {
 				color: var(--bs-secondary-color);
 				background-color: transparent;
@@ -93,23 +99,18 @@
 		}
 	}
 
-	// The rest boundary of a text control, a select, and an input group's addon. A flush field draws its
-	// own underline, a field with the focus takes the edge of the rule after this one, a validated field keeps the validation border, and a
-	// disabled field, or a host that holds a disabled input, select, text area, or button, drops the
-	// boundary so that the boundary is what tells it from a field at rest. A select that holds a disabled
-	// option, Bootstrap's placeholder pattern, is not disabled and keeps the boundary, as does a read-only
-	// field.
+	// A field that draws an edge of its own: a flush field its underline, a field with the focus the edge
+	// of the focus, and a validated field the validation border.
+	$marked: ".form-control-flush, :is(.form-control, .form-select):focus-within, :has(> .tags-input[aria-invalid='true']), .is-valid, .is-invalid, .was-validated :where(:valid, :invalid)";
+	// A select that holds a disabled option, Bootstrap's placeholder pattern, is not disabled.
+	$locked: ':disabled, :has(:is(input, select, textarea, button):disabled)';
+
+	// The rest boundary of a text control, a select, and an input group's addon. A disabled field, or a
+	// host that holds a disabled control, drops the boundary, so the boundary tells it from a field at
+	// rest, but for one in an `input-group`, which the last rule of the three scopes serves. A read-only
+	// field keeps the boundary.
 	@include lift(field) {
-		:is(.form-control, .form-select, .input-group-text):not(
-			.form-control-flush,
-			:focus-within,
-			:disabled,
-			:has(:is(input, select, textarea, button):disabled),
-			:has(> .tags-input[aria-invalid='true']),
-			.is-valid,
-			.is-invalid,
-			.was-validated :where(:valid, :invalid)
-		) {
+		:is(.form-control, .form-select, .input-group-text):not(#{$marked}, #{$locked}) {
 			border-color: var(--bs-secondary-color);
 		}
 
@@ -224,65 +225,28 @@
 		}
 	}
 
-	// Neighbors of a group share one edge, and the later of the two covers it. The outline scope and the
-	// field scope lift the edge of an enabled control, and a disabled button drops its own, so the layers
-	// rise from a disabled button to a held one that is disabled, an enabled control, and a held, hovered,
-	// or focused button. Bootstrap's own focus of a field stays on top. A group holds its layers inside
-	// itself, so no button covers a stuck header that passes over it. A group with a menu does not,
-	// because its menu opens over the page. The attribute form names Bootstrap's groups and adds no
-	// class to the sheet's own.
+	// Neighbors of a group share one edge, and the later one, or the one that Bootstrap raises, paints
+	// it. A disabled control of a group therefore keeps an edge as strong as a lifted one, and its fill
+	// or its ink tells that it is disabled. Bootstrap dims some of these controls, so the fill stops at
+	// the edge and does not lighten the neighbor's edge under it. `:is()` lets a group wear the scope
+	// itself, and the attribute form names Bootstrap's groups and adds no class to the sheet's own.
+	$dimmed: ".btn:is([class~='btn-group'] > *, [class~='btn-group-vertical'] > *, [class~='input-group'] > *):is(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true'], .btn-check:disabled + *, :where(fieldset:disabled) *):not(.btn-link)";
+
 	@each $scope in outline, field, disabled {
 		@include lift($scope) {
-			$group: ":is([class~='btn-group'], [class~='btn-group-vertical'])";
-			$field: "[class~='input-group']";
-			$off: ':disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]';
-			$next: ':has(+ .btn:is(#{$off}), + .btn-check:disabled, + #{$group} > .btn:first-child:is(#{$off}))';
-			$field-next: ':has(+ .btn:is(#{$off}), + .btn-check:disabled, + :is(.form-control, .form-select):disabled)';
-
-			#{$group}:where(:not(:has(.dropdown-menu))) {
-				isolation: isolate;
+			#{$dimmed},
+			:is(.form-control, .form-select, .input-group-text):is(
+					[class~='input-group'] > *,
+					[class~='input-group'] > .form-floating > *
+				):is(#{$locked}):not(#{$marked}) {
+				border-color: var(--bs-secondary-color);
+				background-clip: padding-box;
 			}
 
-			#{$group} > .btn:where(#{$next}) {
-				z-index: 2;
-			}
-
-			#{$group}
-				> .btn:where(:hover, :focus, :active, .active, .btn-check:is(:checked, :focus) + *) {
-				z-index: 3;
-			}
-
-			:is(#{$group}, #{$field})
-				> .btn:where(:not(:focus)):where(:is(#{$off}), .btn-check:disabled + *) {
-				z-index: auto;
-			}
-
-			#{$group}
-				> .btn:where(:not(:focus)):where(
-					.active:is(#{$off}),
-					.btn-check:checked:disabled + *
-				):where(#{$next}) {
-				z-index: 1;
-			}
-
-			#{$field}
-				> :is(.form-control, .form-select, .form-floating, .input-group-text):where(
-					#{$field-next}
-				):not(
-					:disabled,
-					:focus-within,
-					.is-valid,
-					.is-invalid,
-					.was-validated :where(:valid, :invalid)
-				),
-			#{$field}
-				> :is(
-					.btn:is(#{$off}),
-					.btn-check:disabled + .btn,
-					:is(.form-control, .form-select):disabled
-				)
-				+ .input-group-text {
-				z-index: 1;
+			// A disabled `active` button takes the ink and the fill of one at rest, so a held neutral toggle
+			// keeps the emphasis edge that tells it.
+			#{$dimmed}:where(.btn-body:is(.active, .btn-check:checked + *)) {
+				border-color: var(--bs-emphasis-color);
 			}
 		}
 	}

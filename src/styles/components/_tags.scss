@@ -13,6 +13,11 @@
 			@include ring;
 		}
 
+		// Bootstrap raises a field with the focus to this layer, and a Tagger host never takes `:focus`.
+		[class~='input-group'] > &:focus-within {
+			z-index: 5;
+		}
+
 		&:is(.is-invalid, :has(> .tags-input[aria-invalid='true'])) {
 			border-color: var(--bs-form-invalid-border-color);
 

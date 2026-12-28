@@ -4,6 +4,7 @@ import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
+	paintImage,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -14,6 +15,7 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { readMarkContrast } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
@@ -211,6 +213,56 @@ describe('input tags paint', () => {
 				).toBe(false)
 				fixture.remove()
 			}
+		},
+	)
+
+	it.each(['light', 'dark'])(
+		'shows the whole ring of a focused tags host over the buttons on both sides of it in an input-group, with and without a contrast scope, in %s',
+		async (mode) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles]) {
+				const sheet = adoptSheet(text)
+				teardown.add(() => sheet.release())
+			}
+			const results = []
+			for (const scope of ['', CLASS_NAMES.veneer.modifiers.contrast.field]) {
+				const fixture = render(
+					`<div data-bs-theme="${mode}" class="bg-body p-4 ${scope}"><div class="input-group" style="width: 16rem"><button type="button" class="btn btn-body">-</button><div class="form-control tags"><input class="tags-input" aria-label="Recipients"></div><button type="button" class="btn btn-body">+</button></div></div>`,
+				)
+				teardown.add(() => fixture.remove())
+				const surface = requireValue(fixture.firstElementChild)
+				const host = requireValue(surface.querySelector('.tags'))
+				const origin = surface.getBoundingClientRect()
+				const box = host.getBoundingClientRect()
+				const before = requireValue(
+					await paintImage(await page.screenshot({ element: surface, save: false })),
+				)
+				requireValue(host.querySelector('input')).focus()
+				const after = requireValue(
+					await paintImage(await page.screenshot({ element: surface, save: false })),
+				)
+				const scale = after.canvas.width / origin.width
+				const changed = [box.left - 2, box.right + 2].map((x) => {
+					const [resting, focused] = [before, after].map((shot) =>
+						shot
+							.getImageData(
+								Math.round((x - origin.left + 0.5) * scale - 0.5),
+								Math.round((box.top + 12 - origin.top + 0.5) * scale - 0.5),
+								1,
+								1,
+							)
+							.data.join(','),
+					)
+					return resting !== focused
+				})
+				results.push({ layer: readStyle(host, 'z-index'), changed })
+				fixture.remove()
+			}
+			expect(results).toStrictEqual([
+				{ layer: '5', changed: [true, true] },
+				{ layer: '5', changed: [true, true] },
+			])
 		},
 	)
 })

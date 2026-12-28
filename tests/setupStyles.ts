@@ -2234,3 +2234,84 @@ export function measureCaretOffset(control: Element, caret: '::before' | '::afte
 	].map(([x = 0, y = 0]) => turn.a * x + turn.c * y + turn.e)
 	return Math.abs(Math.min(...reach) + Math.max(...reach)) / 2
 }
+
+/** Maps each state of a control in a group to its markup, for the pixel proofs of a shared edge. */
+export const CONTRAST_EDGE_STATES = Object.freeze({
+	enabled: '<button type="button" class="btn btn-body">Aa</button>',
+	pressed: '<button type="button" class="btn btn-body active" aria-pressed="true">Aa</button>',
+	disabled: '<button type="button" class="btn btn-body" disabled>Aa</button>',
+	locked: '<a class="btn btn-body disabled" role="button">Aa</a>',
+	held: '<button type="button" class="btn btn-body active" aria-disabled="true">Aa</button>',
+	busy: '<button type="button" class="btn btn-body" aria-busy="true">Aa</button>',
+	toggle:
+		'<input type="checkbox" class="btn-check" id="edge-toggle" disabled><label class="btn btn-body" for="edge-toggle">Aa</label>',
+	chosen:
+		'<input type="checkbox" class="btn-check" id="edge-chosen" checked disabled><label class="btn btn-body" for="edge-chosen">Aa</label>',
+	nested:
+		'<div class="btn-group"><button type="button" class="btn btn-body" disabled>Aa</button></div>',
+	nestedEnabled:
+		'<div class="btn-group"><button type="button" class="btn btn-body">Aa</button></div>',
+	field: '<input class="form-control" aria-label="Count" value="4">',
+	fieldOff: '<input class="form-control" aria-label="Count" value="4" disabled>',
+	select: '<select class="form-select" aria-label="Unit"><option>EUR</option></select>',
+	selectOff: '<select class="form-select" aria-label="Unit" disabled><option>EUR</option></select>',
+	tags: '<div class="form-control tags"><input class="tags-input" aria-label="Names"></div>',
+	tagsOff:
+		'<div class="form-control tags"><input class="tags-input" aria-label="Names" disabled></div>',
+	float:
+		'<div class="form-floating"><input class="form-control" placeholder="Count" value="4"><label>Count</label></div>',
+	floatOff:
+		'<div class="form-floating"><input class="form-control" placeholder="Count" value="4" disabled><label>Count</label></div>',
+	addon:
+		'<div class="input-group-text"><input class="form-check-input mt-0" type="checkbox" aria-label="Lock"></div>',
+	addonOff:
+		'<div class="input-group-text"><input class="form-check-input mt-0" type="checkbox" aria-label="Lock" disabled></div>',
+})
+
+/** Names a state of `CONTRAST_EDGE_STATES`. */
+export type ContrastEdgeState = keyof typeof CONTRAST_EDGE_STATES
+
+/** Carries two controls that share an edge in a group, and the place of the enabled one. */
+export interface ContrastEdgeRow {
+	readonly group: 'btn-group' | 'btn-group-vertical' | 'input-group'
+	readonly controls: readonly [ContrastEdgeState, ContrastEdgeState]
+	readonly enabled: 0 | 1
+}
+
+/** Lists each pair of a group that a selector or a paint order of its own serves, on both sides. */
+export const CONTRAST_EDGE_ROWS: readonly ContrastEdgeRow[] = Object.freeze(
+	[
+		...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) => [
+			...(['enabled', 'pressed'] as const).flatMap((enabled) =>
+				(['disabled', 'locked', 'held', 'busy', 'toggle', 'chosen', 'nested'] as const).map(
+					(disabled) => ({ group, enabled, disabled }),
+				),
+			),
+			{ group, enabled: 'nestedEnabled' as const, disabled: 'disabled' as const },
+		]),
+		...(['enabled', 'field', 'addon', 'float'] as const).flatMap((enabled) =>
+			(['disabled', 'held', 'nested', 'fieldOff', 'tagsOff', 'floatOff', 'addonOff'] as const).map(
+				(disabled) => ({ group: 'input-group' as const, enabled, disabled }),
+			),
+		),
+		{ group: 'input-group' as const, enabled: 'addon' as const, disabled: 'selectOff' as const },
+	].flatMap(({ group, enabled, disabled }): ContrastEdgeRow[] => [
+		{ group, controls: [enabled, disabled], enabled: 0 },
+		{ group, controls: [disabled, enabled], enabled: 1 },
+	]),
+)
+
+/** Pairs each disabled state of `CONTRAST_EDGE_STATES` with the same control enabled. */
+export const CONTRAST_EDGE_TWINS = Object.freeze([
+	['disabled', 'enabled'],
+	['locked', 'enabled'],
+	['held', 'pressed'],
+	['busy', 'enabled'],
+	['toggle', 'enabled'],
+	['chosen', 'pressed'],
+	['fieldOff', 'field'],
+	['selectOff', 'select'],
+	['tagsOff', 'tags'],
+	['floatOff', 'float'],
+	['addonOff', 'addon'],
+] as const)
