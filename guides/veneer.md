@@ -9922,7 +9922,7 @@ primary, success, and danger mix their text-emphasis color equally with that emp
 toggle of an open menu pair the body background as ink with the resting ink as their fill. Keyboard focus keeps Bootstrap's own button shadow. Disabled
 buttons, whether disabled by attribute or class, `aria-disabled`, `aria-busy`, or a disabled `fieldset`, use secondary ink
 and Bootstrap's disabled opacity, which a container that also carries
-`contrast-disabled` raises to full opacity; a checked toggle that is disabled keeps the inverted
+`contrast-disabled` raises to full opacity, but for forced colors; a checked toggle that is disabled keeps the inverted
 pair, with secondary ink as its fill. Under forced colors, a held button and a checked toggle draw `HighlightText`
 on `Highlight`, and a disabled one draws them at Bootstrap's disabled opacity inside every contrast scope. A refused outline tile keeps its invalid border. Tokens resolve on each button,
 including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
@@ -9988,7 +9988,11 @@ that Bootstrap dims under 4.5:1. Inside the scope a disabled solid or outline
 button, a link button, a toggle button behind a disabled input, a disabled check label, a disabled
 floating label, and a disabled item or option of a light dropdown menu take `--bs-secondary-color` as ink at
 full opacity, and a solid button and a toggle button take `--bs-secondary-bg` as fill, which with
-that ink is Bootstrap's own pair for a disabled page link. The class adds
+that ink is Bootstrap's own pair for a disabled page link. Under forced colors, which replace that ink
+and that fill, each disabled button, toggle, and check label keeps Bootstrap's disabled opacity, the
+one mark that tells it from an enabled twin, as the
+`tells a disabled button, toggle, and check label from the enabled twin under forced colors, held or not, alone and in a group, in $mode under $scope with prefers-contrast: $contrast`
+case reads. The class adds
 no token, because a token on the scope would carry its color mode into a nested `data-bs-theme`
 scope; each rule reads the mode-aware root token on the element that wears it. The scope writes
 `color`, `background-color`, `border-color`, and `opacity` on a `.btn` that is `:disabled`,
@@ -10078,10 +10082,45 @@ The Contrast reference sets a `contrast-none` group beside each scoped specimen 
 resolved value beside the Bootstrap token the scope replaces.
 
 A reader whose device asks for more contrast takes the paint of every scope with no class on the
-page. Under `prefers-contrast: more`, the partial writes the rules of the five scopes a second time
-at `@scope (:root:not(.contrast-none)) to (.contrast-none)`, so `contrast-none` on the root keeps
-Bootstrap's paint on the whole page, and `contrast-none` on an element keeps it there. The rules add
+page, apart from the controls on a fixed fill. Under `prefers-contrast: more`, the partial writes the
+rules of the five scopes a second time, from the root and from each element with `data-bs-theme`, so
+`contrast-none` on the root keeps Bootstrap's paint on the whole page, and `contrast-none` on an
+element keeps it there. This second copy also stops at a surface that Bootstrap fills alike in both
+modes, where that fill does not suit the ink of the page, because that ink can read under Bootstrap's
+own there. In both modes it stops at `bg-KEY` and `text-bg-KEY` for each theme color but light and
+dark. In light it stops at `bg-dark`, `bg-black`, `text-bg-dark`, `table-dark`, `navbar-dark`, and
+`dropdown-menu-dark`. In dark it stops at `bg-light`, `bg-white`, `text-bg-light`, and `table-KEY` for
+each theme color but dark. A `bg-KEY` or `text-bg-KEY` surface that also carries `bg-opacity-10` or
+`bg-opacity-25` takes the lift, because the page shows through its fill. A table row marked `table-KEY`
+keeps the paint of its pack in dark, also where One Half or High contrast fills it dark.
+
+Inside a surface that ends the lift, the second copy starts again at one that paints the body fill: a
+`card`, `modal-content`, `dropdown-menu`, `offcanvas`, `popover`, or `toast`, and `bg-body`,
+`bg-body-secondary`, or `bg-body-tertiary`. A field on a `card` in a `bg-dark` section therefore takes
+the lift. Where a class gives one of these surfaces another fill, the preceding lists decide: in a
+`bg-primary` section, a `card bg-white` takes the lift in light and keeps Bootstrap's paint in dark, a
+`card bg-primary-subtle` takes the lift in both modes, and a `card bg-success` takes it in neither. A
+surface with `bg-transparent` or a `bg-opacity-*` class, a `dropdown-menu-dark`, and an
+`offcanvas-KEY` start no lift. A `navbar-expand` or `navbar-expand-KEY` navbar clears
+the fill of its `offcanvas` from that width up, so a closed one starts none, also with a `bg-*` class of
+its own, and an open one does. A surface that starts the lift reads its mode from the elements around it. Where one of them is light and another dark, the
+lift there stops at each fixed fill that does not suit one of the two. Every other
+control inside a surface that ends the lift keeps Bootstrap's paint, on a `table`, a `list-group`, or
+an `accordion` there too. Write `data-bs-theme` on such a surface, or on an element inside it, to lift
+the controls there from the tokens of that mode: a `list-group` on a `bg-primary` section takes the
+lift after you add `data-bs-theme="light"` to the `list-group`. A `contrast-KEY` class that you write
+reaches its controls on every surface. The rules add
 no token, and a page keeps its paint where the device states no preference. The
+`keeps the lift with no class off exactly the surfaces that Bootstrap fills alike in both modes, each hue in both and each light or dark fill in the mode opposite to it`
+case compares the surfaces with Bootstrap's own sheet, the
+`keeps Bootstrap's paint of every control on a fixed fill that does not suit the mode when the reader asks for more contrast, and lifts it on one that does, on a faint tint, under a class of the author, or on a surface that sets its mode, in $name`
+case reads each lifted control on a fixed fill, the
+`lifts every control with no class on a surface that paints the body fill inside a fixed one, and keeps Bootstrap's paint on one that is itself fixed, sees the fixed fill through, or stands inside contrast-none, in $name`
+case reads them on each surface that starts the lift again, the
+`draws no outline button, field, or check box under its stock contrast where it lifts one with no class on a fixed fill, a tint of any opacity, or a surface that paints the body fill, with a fixed fill around it and in it and under one color mode or nested ones, in $name`
+case measures the lift against Bootstrap's paint, and the
+`reads a page that sets no mode as light, with a fixed fill on its root or on a part of it, and a light island in a dark one as light`
+case reads the mode. The
 `repeats every rule of each scope under prefers-contrast: more, beside a planted rule of a scope alone`
 case compares the two copies, and the
 `takes the paint of every scope with no class on the page when the reader asks for more contrast, and stops at contrast-none, in $name`
@@ -11120,7 +11159,9 @@ reserved `1em` check mask in `::before` that turns visible when checked without 
 doubling an authored `gap-*` utility, and mirrors automatically in right-to-left text. A tile around
 a visible control keeps its control's own check and draws no `::before` mark. Under forced colors,
 checked button tiles keep `Highlight` and `HighlightText` with an unadjusted check, bare checked
-tiles draw their check in `CanvasText`, and checked card tiles draw a `Highlight` border. Under
+tiles draw their check in `CanvasText`, and checked card tiles draw a `Highlight` border. A refused
+tile, which `is-invalid` or `was-validated` marks with the invalid border color, dashes that border under
+forced colors, which drop the color, and keeps its size. Under
 contrast scopes, `contrast-field` lifts unchecked `btn-body` borders while leaving enabled checked tiles
 primary, `contrast-outline` inverts checked outline toggles, a disabled one at Bootstrap's disabled
 opacity, and leaves a refused tile its invalid border, and `contrast-disabled` inverts checked
@@ -11129,7 +11170,8 @@ disabled toggles at full opacity, but for forced colors, where they keep `Highli
 The `CLASS_NAMES.veneer.modifiers.tile` leaf names the class beside `level`. The
 `paints checked tiles of both structures over hover, keeps words at 4.5:1, and beats the btn-body emphasis edge in $name`,
 `keeps words still when the drawn check appears, never doubles an authored flex gap, and mirrors in right-to-left text`,
-`resolves contrast scopes and prefers-contrast: more against tile surfaces and borders`, and
+`resolves contrast scopes and prefers-contrast: more against tile surfaces and borders`,
+`dashes the edge of a refused tile of both structures under forced colors, by the class and by the browser, in the box of the accepted twin, and leaves it solid without them`, and
 `paints checked button tiles in Highlight with an unadjusted check and outlines checked card tiles in Highlight under forced colors`
 cases read the default pack and One Half, light and dark; see the
 [tile proofs](../tests/src/styles/components/tile.test.ts).

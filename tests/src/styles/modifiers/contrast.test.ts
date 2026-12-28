@@ -198,11 +198,63 @@ const REFUSED_TILES = [
 	),
 	'<div class="was-validated"><div class="%group%"><input type="checkbox" class="btn-check" required><label class="btn btn-body tile" aria-busy="true">Aa</label><input type="checkbox" class="btn-check"><label class="btn btn-body tile" aria-busy="true">Aa</label></div></div>',
 ]
+// Each form that disables a button, a toggle, or the label of a check, held. A test strips the held
+// marks for the form at rest, and the disabling ones for the enabled twin.
+const DISABLED_FORMS = [
+	...['btn-body', 'btn-primary', 'btn-outline-primary', 'btn-link'].flatMap((look) => [
+		`<div class="%group%"><button type="button" class="btn ${look} active" aria-disabled="true">Aa</button></div>`,
+		`<div class="%group%"><button type="button" class="btn ${look} active" aria-busy="true">Aa</button></div>`,
+		`<div class="%group%"><a class="btn ${look} active disabled" role="button">Aa</a></div>`,
+		`<fieldset disabled><div class="%group%"><a class="btn ${look} active" role="button">Aa</a></div></fieldset>`,
+		`<div class="%group%"><input type="checkbox" class="btn-check" checked disabled><label class="btn ${look}">Aa</label></div>`,
+		`<div class="%group%"><input type="checkbox" class="btn-check" checked><label class="btn ${look}" aria-disabled="true">Aa</label></div>`,
+	]),
+	'<div class="form-check"><input type="checkbox" class="form-check-input" checked disabled><label class="form-check-label">Aa</label></div>',
+]
 const EDGE_PARTS =
 	':scope > .btn, :scope > .form-control, :scope > .form-select, :scope > .form-floating, :scope > .input-group-text, :scope > .btn-group > .btn'
 // The group each reading draws from: the scoped fixture's four, then the unscoped control's first.
 const ISOLATION_GROUPS = ['scoped', 'subtree', 'own', 'nested', 'scoped', 'rooted']
 const PROPERTIES = ['color', 'background-color', 'border-top-color', 'opacity']
+// Surfaces that Bootstrap fills alike in both modes, with the modes whose page ink suits the fill, and
+// faint tints of three of them, whose fill follows the page.
+const FIXED_SURFACES = [
+	{ surface: 'navbar-dark bg-dark', lifts: ['dark'] },
+	{ surface: 'navbar-dark', lifts: ['dark'] },
+	{ surface: 'text-bg-dark', lifts: ['dark'] },
+	{ surface: 'bg-light', lifts: ['light'] },
+	{ surface: 'bg-white', lifts: ['light'] },
+	{ surface: 'bg-primary', lifts: [] },
+	{ surface: 'bg-primary bg-opacity-10', lifts: ['light', 'dark'] },
+	{ surface: 'bg-white bg-opacity-25', lifts: ['light', 'dark'] },
+	{ surface: 'bg-dark bg-opacity-25', lifts: ['light', 'dark'] },
+]
+// Bootstrap's surfaces that paint the body fill, a step from it, or a subtle fill, in the mode of the page.
+const BODY_SURFACES = [
+	'<div class="modal"><div class="modal-content">%controls%</div></div>',
+	'<nav class="navbar navbar-expand-xxl"><div class="offcanvas show">%controls%</div></nav>',
+	...[
+		'card',
+		'dropdown-menu',
+		'offcanvas',
+		'popover',
+		'toast',
+		'bg-body',
+		'bg-body-secondary',
+		'bg-body-tertiary',
+		'card bg-primary-subtle',
+	].map((name) => `<div class="${name}">%controls%</div>`),
+]
+// The same surfaces where a second class, or an expanded navbar, takes the body fill from them.
+const FILLED_SURFACES = [
+	'<div class="card bg-primary">%controls%</div>',
+	'<div class="card bg-transparent">%controls%</div>',
+	'<div class="card bg-white bg-opacity-50">%controls%</div>',
+	'<div class="bg-body bg-opacity-10">%controls%</div>',
+	...['offcanvas', 'offcanvas bg-body-tertiary', 'offcanvas bg-white'].map(
+		(name) => `<nav class="navbar navbar-expand"><div class="${name}">%controls%</div></nav>`,
+	),
+]
 // Each state of an outline family button, with the scope's own `%own%` slot for a class on the element.
 const OUTLINE_STATES = [
 	...KEYS.map(
@@ -294,32 +346,37 @@ describe('contrast modifiers', () => {
 		})
 		expect(requireValue(owned).layers).toEqual(['modifiers'])
 		expect(requireValue(planted).layers).toEqual(['bootstrap'])
-		// Each scope stands beside the same rules on the root, for a page whose reader asks for contrast.
-		expect(requireValue(owned).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS].flatMap((name) =>
-				[`.${name}`, ':root'].map((start) => `${start}:not(.${NONE}) to .${NONE} in modifiers`),
-			),
-		)
-		expect(requireValue(planted).scopes).toEqual(
-			[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS].flatMap((name) =>
-				[`.${name}`, ':root'].map((start) => `${start}:not(.${NONE}) to .${NONE} in bootstrap`),
-			),
-		)
+		// Each scope stands beside the same rules on the root and on each element that sets a mode, for a
+		// page whose reader asks for contrast. Those copies share one limit, which the surface cases read.
+		for (const [reading, layer] of [
+			[requireValue(owned), 'modifiers'],
+			[requireValue(planted), 'bootstrap'],
+		] as const) {
+			const unasked = requireValue(reading.scopes[1])
+			expect(unasked).toContain(':is(:root, [data-bs-theme], ')
+			expect(unasked).toContain(
+				`:not(.${NONE}, .${NONE} *) to .${NONE}, :scope [data-bs-theme], :is(`,
+			)
+			expect(reading.scopes).toEqual(
+				[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS].flatMap((name) => [
+					`.${name}:not(.${NONE}) to .${NONE} in ${layer}`,
+					unasked,
+				]),
+			)
+		}
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
 		])
-		// The rules of a group return a held button to the system selection under forced colors, and the
-		// progress scope paints only where colors are not forced.
+		// The rules of a group return a held button to the system selection under forced colors. The
+		// disabled scope restores the opacity, and the progress scope paints, only where colors are not
+		// forced.
 		expect(requireValue(owned).conditions).toEqual([
-			...[OUTLINE, CHECK, FIELD, DISABLED].map(() => 'modifiers (prefers-contrast: more)'),
-			...[OUTLINE, FIELD, DISABLED].flatMap(() => [
-				'modifiers (forced-colors: active)',
+			...[OUTLINE, CHECK, FIELD].map(() => 'modifiers (prefers-contrast: more)'),
+			...['none', 'active', 'active', 'active', 'none'].flatMap((forced) => [
+				`modifiers (forced-colors: ${forced})`,
 				'modifiers (prefers-contrast: more)',
-				'modifiers (prefers-contrast: more) and (forced-colors: active)',
+				`modifiers (prefers-contrast: more) and (forced-colors: ${forced})`,
 			]),
-			'modifiers (forced-colors: none)',
-			'modifiers (prefers-contrast: more)',
-			'modifiers (prefers-contrast: more) and (forced-colors: none)',
 		])
 	})
 
@@ -397,6 +454,324 @@ describe('contrast modifiers', () => {
 			expect(more?.outside).toStrictEqual(rest?.outside)
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		"keeps Bootstrap's paint of every control on a fixed fill that does not suit the mode when the reader asks for more contrast, and lifts it on one that does, on a faint tint, under a class of the author, or on a surface that sets its mode, in $name",
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			const controls = `${ISOLATIONS.slice(0, 4)
+				.map((isolation) => isolation.markup.replaceAll('%own%', ''))
+				.join('')}${PROGRESS_FORMS}<button type="button" class="btn btn-body">Aa</button>`
+			const scopes = [OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].join(' ')
+			const mode = `data-bs-theme="${look.mode}"`
+			for (const { surface, lifts } of FIXED_SURFACES) {
+				const [stock, plain, bounded, asked, moded, nested] = [
+					`<div class="${surface}"><div class="${NONE}">${controls}</div></div>`,
+					`<div class="${surface}"><div>${controls}</div></div>`,
+					`<div class="${NONE}"><div class="${surface}"><div ${mode}>${controls}</div></div></div>`,
+					`<div class="${surface}"><div class="${scopes}">${controls}</div></div>`,
+					`<div class="${surface}" ${mode}>${controls}</div>`,
+					`<div class="${surface}"><div ${mode}>${controls}</div></div>`,
+				].map((markup) => {
+					const root = renderContrastLook(look, '', markup)
+					teardown.add(() => root.remove())
+					return Array.from(
+						root.querySelectorAll(
+							'.btn, .form-check-input, .form-control, .form-select, .input-group-text, .form-check-label, .progress-bar, progress',
+						),
+						(part) => PROPERTIES.map((property) => readStyle(part, property)).join(' '),
+					)
+				})
+				expect(plain, `${surface} plain`).toStrictEqual(lifts.includes(look.mode) ? asked : stock)
+				expect(bounded, `${surface} bounded`).toStrictEqual(stock)
+				expect(asked, `${surface} asked`).not.toStrictEqual(stock)
+				expect(moded, `${surface} moded`).toStrictEqual(asked)
+				expect(nested, `${surface} nested`).toStrictEqual(asked)
+			}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		"lifts every control with no class on a surface that paints the body fill inside a fixed one, and keeps Bootstrap's paint on one that is itself fixed, sees the fixed fill through, or stands inside contrast-none, in $name",
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			const controls = `${ISOLATIONS.slice(0, 4)
+				.map((isolation) => isolation.markup.replaceAll('%own%', ''))
+				.join('')}${PROGRESS_FORMS}<button type="button" class="btn btn-body">Aa</button>`
+			const scopes = [OUTLINE, CHECK, FIELD, DISABLED, PROGRESS].join(' ')
+			const fills = FIXED_SURFACES.filter(({ lifts }) => !lifts.includes(look.mode)).map(
+				({ surface }) => surface,
+			)
+			const filled = [
+				...FILLED_SURFACES,
+				...fills.map((surface) => `<div class="card ${surface}">%controls%</div>`),
+			]
+			// A card whose own fixed fill suits the mode takes the lift, as it does on the page.
+			const suited = [
+				...BODY_SURFACES,
+				...FIXED_SURFACES.filter(({ lifts }) => lifts.join() === look.mode).map(
+					({ surface }) => `<div class="card ${surface}">%controls%</div>`,
+				),
+			]
+			const [lifted, bounded, kept] = [suited, BODY_SURFACES, filled].map((markups, index) =>
+				fills.flatMap((surface) =>
+					markups.map((markup) => {
+						const [plain, stock, asked] = [
+							`<div>${controls}</div>`,
+							`<div class="${NONE}">${controls}</div>`,
+							`<div class="${scopes}">${controls}</div>`,
+						].map((content) => {
+							const root = renderContrastLook(
+								look,
+								'',
+								`<div class="${index === 1 ? NONE : ''}"><div class="${surface}">${markup.replace('%controls%', content)}</div></div>`,
+							)
+							const readings = Array.from(
+								root.querySelectorAll(
+									'.btn, .form-check-input, .form-control, .form-select, .input-group-text, .form-check-label, .progress-bar, progress',
+								),
+								(part) => PROPERTIES.map((property) => readStyle(part, property)).join(' '),
+							).join('\n')
+							root.remove()
+							return readings
+						})
+						expect(asked).not.toBe(stock)
+						return {
+							name: `${surface} ${markup}`,
+							lifted: plain === asked,
+							kept: plain === stock,
+						}
+					}),
+				),
+			)
+			expect(fills.length).toBeGreaterThan(2)
+			expect(requireValue(lifted).filter((reading) => !reading.lifted)).toEqual([])
+			expect(requireValue(bounded).filter((reading) => !reading.kept)).toEqual([])
+			expect(requireValue(kept).filter((reading) => !reading.kept)).toEqual([])
+		},
+	)
+
+	it('keeps the lift with no class off exactly the surfaces that Bootstrap fills alike in both modes, each hue in both and each light or dark fill in the mode opposite to it', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		teardown.add(async () => {
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		})
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-contrast', value: 'more' }],
+		})
+		await waitForCondition(
+			'the page reads prefers-contrast: more',
+			() => matchMedia('(prefers-contrast: more)').matches,
+		)
+		// Bootstrap's own sheet names each class that can fill a surface.
+		const names = [
+			...new Set(
+				Array.from(
+					upstream.matchAll(/\.((?:bg|text-bg|table|dropdown-menu)-[\w-]+)/gu),
+					(match) => match[1],
+				),
+			),
+		].sort()
+		const button = '<button type="button" class="btn btn-outline-secondary">Aa</button>'
+		const readings = names.map((name = '') => {
+			const base = /^(?:table|dropdown-menu)(?=-)/u.exec(name)?.[0] ?? ''
+			const content = `${button}<span class="${NONE}">${button}</span>`
+			const [light, dark] = ['light', 'dark'].map((mode) => {
+				const fixture = render(
+					`<div data-bs-theme="${mode}">${
+						base === 'table'
+							? `<table class="table ${name}"><tbody><tr><td data-fill>${content}</td></tr></tbody></table>`
+							: `<div class="${base} ${name} d-block position-static" data-fill>${content}</div>`
+					}</div>`,
+				)
+				const fill = readStyle(
+					requireValue(fixture.querySelector('[data-fill]')),
+					'background-color',
+				)
+				const [plain, stock] = Array.from(fixture.querySelectorAll('button'), (part) =>
+					readStyle(part, 'color'),
+				)
+				fixture.remove()
+				return { fill, kept: plain === stock }
+			})
+			return {
+				name,
+				fixed: light?.fill === dark?.fill && light?.fill !== 'rgba(0, 0, 0, 0)',
+				kept: [light?.kept, dark?.kept],
+			}
+		})
+		const hues = THEME_KEYS.slice(0, 6).flatMap((key) => [`bg-${key}`, `text-bg-${key}`])
+		const pale = [
+			...['bg-white', 'bg-light', 'text-bg-light', 'table-light'],
+			...THEME_KEYS.slice(0, 6).map((key) => `table-${key}`),
+		]
+		const deep = ['bg-black', 'bg-dark', 'text-bg-dark', 'table-dark', 'dropdown-menu-dark']
+		const [fixed, light, dark] = [
+			readings.filter((reading) => reading.fixed),
+			readings.filter((reading) => reading.kept[0]),
+			readings.filter((reading) => reading.kept[1]),
+		].map((group) => group.map(({ name }) => name))
+		expect(fixed).toEqual([...hues, ...pale, ...deep].sort())
+		expect(light).toEqual([...hues, ...deep].sort())
+		expect(dark).toEqual([...hues, ...pale].sort())
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'draws no outline button, field, or check box under its stock contrast where it lifts one with no class on a fixed fill, a tint of any opacity, or a surface that paints the body fill, with a fixed fill around it and in it and under one color mode or nested ones, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			const controls = `${KEYS.map((key) => `<button type="button" class="btn btn-outline-${key}">Aa</button>`).join('')}<input class="form-control"><input type="checkbox" class="form-check-input">`
+			const tints = ['', '10', '25', '50', '75', '100'].flatMap((step) =>
+				[...THEME_KEYS, 'black', 'white'].map((key) =>
+					step === '' ? `bg-${key}` : `bg-${key} bg-opacity-${step}`,
+				),
+			)
+			const fills = ['bg-primary', 'bg-warning', 'bg-light', 'navbar-dark bg-dark']
+			const covers = [
+				...BODY_SURFACES,
+				...FILLED_SURFACES,
+				...THEME_KEYS.map((key) => `<div class="card bg-${key}-subtle">%controls%</div>`),
+			]
+			const nested = [[], ['light'], ['dark'], ['light', 'dark'], ['dark', 'light']].flatMap(
+				(modes) =>
+					fills.flatMap((outer) =>
+						['', ...fills].flatMap((inner) =>
+							[
+								`<div class="card"><div class="${inner}" data-name="${modes.join(' ')} ${outer} card ${inner}">%controls%</div></div>`,
+								`<div class="card ${inner}" data-name="${modes.join(' ')} ${outer} card.${inner}">%controls%</div>`,
+							].map((card) =>
+								modes.reduceRight(
+									(content, mode) => `<div data-bs-theme="${mode}">${content}</div>`,
+									`<div class="${outer}">${card}</div>`,
+								),
+							),
+						),
+					),
+			)
+			const surfaces = [
+				...nested,
+				...fills.flatMap((surface) =>
+					covers.map(
+						(cover, index) =>
+							`<div class="${surface}" data-name="${surface} cover ${index}">${cover}</div>`,
+					),
+				),
+				...[...tints, 'navbar-dark bg-dark'].map(
+					(surface) => `<div class="${surface}" data-name="${surface}">%controls%</div>`,
+				),
+				...THEME_KEYS.map(
+					(key) =>
+						`<table class="table"><tbody><tr class="table-${key}"><td data-name="table-${key}">%controls%</td></tr></tbody></table>`,
+				),
+			]
+			const [plain, stock] = [controls, `<div class="${NONE}">${controls}</div>`].map((markup) => {
+				const root = renderContrastLook(
+					look,
+					'',
+					surfaces.join('').replaceAll('%controls%', markup),
+				)
+				teardown.add(() => root.remove())
+				return Array.from(
+					root.querySelectorAll('[data-name] :is(.btn, .form-control, .form-check-input)'),
+					(part) => ({
+						name: `${requireValue(part.closest('[data-name]')).getAttribute('data-name')} ${part.className}`,
+						ratio: part.matches('.btn') ? readContrast(part) : readMarkContrast(part),
+					}),
+				)
+			})
+			const twins = requireValue(stock)
+			const lifted = requireValue(plain).filter(({ ratio }, index) => ratio !== twins[index]?.ratio)
+			expect(lifted.length).toBeGreaterThan(100)
+			expect(
+				requireValue(plain).filter(({ ratio }, index) => ratio < (twins[index]?.ratio ?? 0) - 0.01),
+			).toEqual([])
+		},
+	)
+
+	it('reads a page that sets no mode as light, with a fixed fill on its root or on a part of it, and a light island in a dark one as light', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const root = document.documentElement
+		const worn = root.className
+		teardown.add(async () => {
+			root.className = worn
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		})
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-contrast', value: 'more' }],
+		})
+		await waitForCondition(
+			'the page reads prefers-contrast: more',
+			() => matchMedia('(prefers-contrast: more)').matches,
+		)
+		const field = '<input class="form-control">'
+		const fixture = render(
+			`${field}<div class="bg-light"><div class="card">${field}</div></div><table class="table"><tbody><tr class="table-primary"><td>${field}</td></tr></tbody></table><div class="bg-dark">${field}</div><div data-bs-theme="dark"><div data-bs-theme="light"><div class="bg-white">${field}</div><div class="bg-dark">${field}</div></div></div><div class="${FIELD}">${field}</div><div class="${NONE}">${field}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const readings = []
+		for (const name of ['', 'bg-light', 'bg-dark']) {
+			root.className = name
+			await waitForAnimations(document.body)
+			const [edges, lifted, stock] = ['input', `.${FIELD} input`, `.${NONE} input`].map(
+				(selector) =>
+					Array.from(fixture.querySelectorAll(selector), (part) =>
+						readStyle(part, 'border-top-color'),
+					),
+			)
+			expect(lifted).not.toEqual(stock)
+			readings.push(edges?.slice(0, 6).map((edge) => edge === lifted?.[0]))
+		}
+		expect(readings).toEqual([
+			[true, true, true, false, true, false],
+			[true, true, true, false, true, false],
+			[false, true, false, false, true, false],
+		])
+	})
 
 	it.each(DARK_LOOKS)(
 		'fills a dark bar, stacked bar, and native progress at 3:1 on the track and labels a bar at 4.5:1, where the stock fill falls under 3:1, leaves a labelled contextual bar as Bootstrap paints it whatever whitespace separates its classes, and lifts a plain bar that carries bg-gradient or bg-opacity-50 alone, in $name',
@@ -954,6 +1329,47 @@ describe('contrast modifiers', () => {
 					(index % 2 === 0),
 			)
 			expect(alike.map((part) => requireValue(part.parentElement).outerHTML)).toEqual([])
+		},
+	)
+
+	it.each(MARK_CASES)(
+		'tells a disabled button, toggle, and check label from the enabled twin under forced colors, held or not, alone and in a group, in $mode under $scope with prefers-contrast: $contrast',
+		async ({ mode, scope, contrast }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [
+					{ name: 'forced-colors', value: 'active' },
+					{ name: 'prefers-contrast', value: contrast },
+				],
+			})
+			const query = `(forced-colors: active) and (prefers-contrast: ${contrast})`
+			await waitForCondition(query, () => matchMedia(query).matches)
+			const forms = MARK_GROUPS.flatMap((group) =>
+				DISABLED_FORMS.flatMap((form) => [form, form.replace(/ (?:active|checked)/u, '')]).map(
+					(form) => form.replace('%group%', group),
+				),
+			)
+			const [disabled, enabled] = [
+				forms,
+				forms.map((form) => form.replace(/ (?:disabled|aria-\w+="true")/u, '')),
+			].map((markups) => {
+				const fixture = render(
+					`<div class="${scope} bg-body" data-bs-theme="${mode}">${markups.join('')}</div>`,
+				)
+				teardown.add(() => fixture.remove())
+				return Array.from(fixture.querySelectorAll('.btn, .form-check-label'), (part) =>
+					PROPERTIES.map((property) => readStyle(part, property)).join(' '),
+				)
+			})
+			await waitForAnimations(document.body)
+			expect(disabled).toHaveLength(forms.length)
+			expect(forms.filter((_, index) => disabled?.[index] === enabled?.[index])).toEqual([])
 		},
 	)
 
