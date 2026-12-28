@@ -51,6 +51,7 @@ import {
 	readEditorWords,
 	renderEditorLines,
 	renderEditorMarkup,
+	scheduleFormReset,
 	wrapEditorRange,
 	writeEditorBox,
 } from './helpers.js'
@@ -589,20 +590,33 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#ask(button.getAttribute('command'), button)
 	}
 
-	// The browser resets the control after the event, unless a later listener prevents it.
+	// The browser resets the control after the event, unless a later listener prevents it without writing defaults.
 	#restore(event: Event): void {
-		if (this.#control === undefined || event.target !== this.#control.form) return
+		const control = this.#control
+		const form = control?.form
+		if (control === undefined || form === null || event.target !== form) return
+		const before = control.value
 		this.#reset = true
 		// A press of a Reset button runs the microtasks before the browser resets the control, and a task after it.
-		this.#realm.setTimeout(() => {
-			this.#reset = false
-			if (!event.defaultPrevented && !this.destroyed) {
-				this.#refused = false
-				this.#say()
-			}
-			if (!event.defaultPrevented) this.refresh()
-			else if (!this.destroyed) this.#sync()
-		})
+		scheduleFormReset(
+			form,
+			event,
+			this.#lifetime.signal,
+			() => this.#reconcile(true),
+			() => this.#reconcile(control.value !== before),
+		)
+	}
+
+	#reconcile(effective: boolean): void {
+		this.#reset = false
+		if (this.destroyed) return
+		if (effective) {
+			this.#refused = false
+			this.#say()
+			this.refresh()
+		} else {
+			this.#sync()
+		}
 	}
 
 	#command(event: Event): void {

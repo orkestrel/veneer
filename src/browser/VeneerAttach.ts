@@ -312,6 +312,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 			this.#refuse(Object.freeze({ reason, files }))
 			return false
 		}
+		const changed = !matchesAttachFiles(input, files)
 		const written = attempt(() => writeAttachFiles(input, files))
 		if (!written.success || !written.value) {
 			this.#refuse(
@@ -332,7 +333,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 			row?.remove()
 			this.#rows = this.#rows.filter(([, held]) => held !== row)
 		}
-		this.#store(files)
+		this.#store(files, changed)
 		return !this.destroyed
 	}
 
@@ -360,13 +361,19 @@ export class VeneerAttach implements VeneerAttachInterface {
 		)
 	}
 
-	#store(files: readonly File[]): void {
+	#store(files: readonly File[], notify = false): void {
+		if (this.destroyed) return
 		const changed =
 			files.length !== this.#files.length ||
 			files.some((file, index) => file !== this.#files[index])
 		this.#files = files
 		this.#render()
-		if (changed && !this.destroyed)
+		if (notify && !this.destroyed) {
+			// A form binding reads file inputs on `input` before its document observer repaints them.
+			const realm = this.#element.ownerDocument.defaultView ?? window
+			this.#intake.input.dispatchEvent(new realm.Event('input', { bubbles: true }))
+		}
+		if (changed && this.#files === files && !this.destroyed)
 			emitVeneerEvent(this.#element, VENEER_ATTACH_EVENTS.change, { files }, false)
 	}
 

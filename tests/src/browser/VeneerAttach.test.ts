@@ -3,9 +3,11 @@ import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
+	VENEER_INTAKE_EVENTS,
 	createVeneer,
 	createVeneerAttach,
 	createVeneerAttachPlugin,
+	createVeneerForm,
 	createVeneerIntake,
 	createVeneerIntakePlugin,
 	VeneerAttach,
@@ -1104,6 +1106,139 @@ describe('Attach', () => {
 			thirdRemove.focus()
 			await userEvent.keyboard('{Enter}')
 			expect(document.activeElement).toBe(document.body)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('keeps the files of the input, the list, and a bound form equal across drops, pastes, picks, removals, and clears', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const adapter = createVeneerForm(form, { guarded: false })
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt', { type: 'text/plain' })
+		const beta = new File(['beta'], 'beta.txt', { type: 'text/plain' })
+		const gamma = new File(['gamma'], 'gamma.txt', { type: 'text/plain' })
+		const clipboard = new DataTransfer()
+		clipboard.items.add(beta)
+		try {
+			dispatchFilesDrop(host, [alpha])
+			await waitForDelay(0)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				attach.files.map(({ name }) => name),
+				adapter.document.values.attachments,
+			]).toStrictEqual([['alpha.txt'], ['alpha.txt'], ['alpha.txt']])
+
+			host.dispatchEvent(
+				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
+			)
+			await waitForDelay(0)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				attach.files.map(({ name }) => name),
+				adapter.document.values.attachments,
+			]).toStrictEqual([
+				['alpha.txt', 'beta.txt'],
+				['alpha.txt', 'beta.txt'],
+				['alpha.txt', 'beta.txt'],
+			])
+
+			dispatchIntakeSelection(input, [gamma])
+			await waitForDelay(0)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				attach.files.map(({ name }) => name),
+				adapter.document.values.attachments,
+			]).toStrictEqual([
+				['alpha.txt', 'beta.txt', 'gamma.txt'],
+				['alpha.txt', 'beta.txt', 'gamma.txt'],
+				['alpha.txt', 'beta.txt', 'gamma.txt'],
+			])
+
+			requireValue(list.querySelectorAll('button')[1]).click()
+			await waitForDelay(0)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				attach.files.map(({ name }) => name),
+				adapter.document.values.attachments,
+			]).toStrictEqual([
+				['alpha.txt', 'gamma.txt'],
+				['alpha.txt', 'gamma.txt'],
+				['alpha.txt', 'gamma.txt'],
+			])
+
+			expect(attach.remove(alpha)).toBe(true)
+			await waitForDelay(0)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				attach.files.map(({ name }) => name),
+				adapter.document.values.attachments,
+			]).toStrictEqual([['gamma.txt'], ['gamma.txt'], ['gamma.txt']])
+
+			expect(attach.clear()).toBe(true)
+			await waitForDelay(0)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				attach.files.map(({ name }) => name),
+				adapter.document.values.attachments,
+			]).toStrictEqual([[], [], []])
+		} finally {
+			attach.destroy()
+			adapter.destroy()
+			form.remove()
+		}
+	})
+
+	it('reports one input event on the native field per file change without starting a second intake batch', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host, { limit: 3 })
+		const seen: Array<readonly [readonly string[], readonly string[]]> = []
+		const intakes = createRecorder<readonly [Event]>()
+		const accepts = createRecorder<readonly [Event]>()
+		const alpha = new File(['alpha'], 'alpha.txt', { type: 'text/plain' })
+		const beta = new File(['beta'], 'beta.txt', { type: 'text/plain' })
+		const gamma = new File(['gamma'], 'gamma.txt', { type: 'text/plain' })
+		const delta = new File(['delta'], 'delta.txt', { type: 'text/plain' })
+		const clipboard = new DataTransfer()
+		clipboard.items.add(beta)
+		try {
+			input.addEventListener('input', () => {
+				seen.push([
+					Array.from(input.files ?? [], ({ name }) => name),
+					attach.files.map(({ name }) => name),
+				])
+			})
+			host.addEventListener(VENEER_INTAKE_EVENTS.intake, intakes.handler)
+			host.addEventListener(VENEER_INTAKE_EVENTS.accept, accepts.handler)
+
+			dispatchFilesDrop(host, [alpha])
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([1, 1, 1])
+
+			host.dispatchEvent(
+				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
+			)
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([2, 2, 2])
+
+			dispatchIntakeSelection(input, [gamma])
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([3, 3, 3])
+
+			dispatchFilesDrop(host, [delta])
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([3, 4, 4])
+
+			requireValue(list.querySelectorAll('button')[1]).click()
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([4, 4, 4])
+
+			expect(attach.remove(alpha)).toBe(true)
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([5, 4, 4])
+
+			expect(attach.clear()).toBe(true)
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([6, 4, 4])
+
+			expect(attach.clear()).toBe(true)
+			expect([seen.length, intakes.count, accepts.count]).toStrictEqual([6, 4, 4])
+
+			for (const [native, retained] of seen) expect(native).toStrictEqual(retained)
 		} finally {
 			attach.destroy()
 			form.remove()

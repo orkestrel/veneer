@@ -1391,6 +1391,7 @@ export function findTabStop(element: HTMLElement): HTMLElement | undefined {
  * @param event - Reset event in dispatch on `form`.
  * @param signal - Lifetime signal whose abort cancels the scheduled callback and removes the temporary render listener.
  * @param callback - Action run on the next task when the reset took effect.
+ * @param prevented - Optional action run on the next task when the reset was prevented without a live `VeneerForm` render.
  * @example
  * const form = document.createElement('form')
  * scheduleFormReset(form, new Event('reset'), new AbortController().signal, () => undefined)
@@ -1400,6 +1401,7 @@ export function scheduleFormReset(
 	event: Event,
 	signal: AbortSignal,
 	callback: () => void,
+	prevented?: () => void,
 ): void {
 	if (signal.aborted) return
 	const bound = new AbortController()
@@ -1416,7 +1418,9 @@ export function scheduleFormReset(
 		wait.abort()
 		const rendered = bound.signal.aborted
 		bound.abort()
-		if (!signal.aborted && (!event.defaultPrevented || rendered)) callback()
+		if (signal.aborted) return
+		if (!event.defaultPrevented || rendered) callback()
+		else prevented?.()
 	}, 0)
 	signal.addEventListener('abort', () => realm.clearTimeout(timer), {
 		once: true,

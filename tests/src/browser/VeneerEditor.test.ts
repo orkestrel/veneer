@@ -8,11 +8,14 @@ import {
 	createVeneer,
 	createVeneerEditor,
 	createVeneerEditorPlugin,
+	createVeneerForm,
 	readEditorSeat,
 	renderEditorMarkup,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
+import { createForm } from '@orkestrel/form'
+import { createFormBinding } from '@orkestrel/form/browser'
 import {
 	buildMatrixSubjects,
 	createRecorder,
@@ -698,6 +701,23 @@ const PATHS: Readonly<
 	},
 	command: (editor) => editor.apply('--list'),
 	reset: (_editor, control) => control.form?.reset(),
+	bound: async (_editor, control) => {
+		const form = requireValue(control.form)
+		const adapter = createVeneerForm(form, { guarded: false })
+		try {
+			await userEvent.keyboard('s')
+			form.reset()
+			await waitForDelay(0)
+		} finally {
+			adapter.destroy()
+		}
+	},
+	prevented: async (_editor, control) => {
+		const form = requireValue(control.form)
+		await userEvent.keyboard('s')
+		form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+		form.reset()
+	},
 	write: (editor, control) => {
 		control.value = '<div>One</div>'
 		editor.refresh()
@@ -1351,10 +1371,15 @@ describe('VeneerEditor', () => {
 				await waitForFrame()
 				await step(editor, control)
 				await waitForDelay(0)
-				const kind = ['reset', 'write'].includes(path) ? 'lawful' : 'region'
+				const kind = ['reset', 'bound', 'write'].includes(path) ? 'lawful' : 'region'
+				const expected =
+					path === 'bound' ? '<p>One</p>' : path === 'prevented' ? '<p>Ones</p>' : editor.value
 				cases.push({
 					subject: { path },
-					observed: { control: control.value === editor.value ? kind : control.value },
+					observed: {
+						control:
+							control.value === editor.value && editor.value === expected ? kind : control.value,
+					},
 				})
 				// A listener of the change reads the same value in the control.
 				expect(heard.at(-1) ?? editor.value).toBe(editor.value)
@@ -1834,6 +1859,131 @@ describe('VeneerEditor', () => {
 			expect([region.innerHTML, control.value]).toStrictEqual(['<p>One</p>', '<p>One</p>'])
 			expect(editor.value).toBe('<p>One</p>')
 		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns the saved words and clears invalid state under a live VeneerForm reset and Reset button press', async () => {
+		const { root, editor, region, form, control } = renderEditor('<p>One</p>')
+		const reset = document.createElement('button')
+		reset.type = 'reset'
+		reset.textContent = 'Reset'
+		form.append(reset)
+		const model = createForm({
+			fields: [{ name: 'note', control: 'editor', default: '<p>One</p>' }],
+		})
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
+		try {
+			region.focus()
+			selectText(region, 3, 3)
+			await userEvent.keyboard('s')
+			expect([region.innerHTML, control.value, model.dirty]).toStrictEqual([
+				'<p>Ones</p>',
+				'<p>Ones</p>',
+				true,
+			])
+			form.reset()
+			await waitForDelay(0)
+			expect([
+				region.innerHTML,
+				editor.value,
+				control.value,
+				model.values.note,
+				model.dirty,
+			]).toStrictEqual(['<p>One</p>', '<p>One</p>', '<p>One</p>', '<p>One</p>', false])
+
+			region.focus()
+			selectText(region, 3, 3)
+			await userEvent.keyboard('s')
+			expect(model.dirty).toBe(true)
+			await userEvent.click(reset)
+			await waitForDelay(0)
+			expect([
+				region.innerHTML,
+				editor.value,
+				control.value,
+				model.values.note,
+				model.dirty,
+			]).toStrictEqual(['<p>One</p>', '<p>One</p>', '<p>One</p>', '<p>One</p>', false])
+
+			control.required = true
+			region.focus()
+			await pressKeys('{Control>}a{/Control}')
+			await pressKeys('{Backspace}')
+			expect(form.checkValidity()).toBe(false)
+			expect([region.ariaInvalid, region.classList.contains('is-invalid')]).toStrictEqual([
+				'true',
+				true,
+			])
+			form.reset()
+			await waitForDelay(0)
+			expect([
+				region.innerHTML,
+				region.ariaInvalid,
+				region.classList.contains('is-invalid'),
+			]).toStrictEqual(['<p>One</p>', null, false])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			editor.destroy()
+			root.remove()
+		}
+
+		// Even where the control already holds its empty default, render.vn.form clears a failed check.
+		const empty = renderEditor('')
+		const emptyModel = createForm({
+			fields: [{ name: 'note', control: 'editor', default: '' }],
+		})
+		const emptyAdapter = createVeneerForm(empty.form, { document: emptyModel, guarded: false })
+		try {
+			empty.control.required = true
+			expect(empty.form.checkValidity()).toBe(false)
+			expect([
+				empty.region.ariaInvalid,
+				empty.region.classList.contains('is-invalid'),
+			]).toStrictEqual(['true', true])
+			empty.form.reset()
+			await waitForDelay(0)
+			expect([
+				empty.region.ariaInvalid,
+				empty.region.classList.contains('is-invalid'),
+			]).toStrictEqual([null, false])
+		} finally {
+			emptyAdapter.destroy()
+			emptyModel.destroy()
+			empty.editor.destroy()
+			empty.root.remove()
+		}
+	})
+
+	it('returns the saved words under a bare form binding reset', async () => {
+		const { root, editor, region, form, control } = renderEditor('<p>One</p>')
+		const model = createForm({
+			fields: [{ name: 'note', control: 'editor', default: '<p>One</p>' }],
+		})
+		const binding = createFormBinding(form, model)
+		try {
+			region.focus()
+			selectText(region, 3, 3)
+			await userEvent.keyboard('s')
+			expect([region.innerHTML, control.value, model.dirty]).toStrictEqual([
+				'<p>Ones</p>',
+				'<p>Ones</p>',
+				true,
+			])
+			form.reset()
+			await waitForDelay(0)
+			expect([
+				region.innerHTML,
+				editor.value,
+				control.value,
+				model.values.note,
+				model.dirty,
+			]).toStrictEqual(['<p>One</p>', '<p>One</p>', '<p>One</p>', '<p>One</p>', false])
+		} finally {
+			binding.destroy()
+			model.destroy()
 			editor.destroy()
 			root.remove()
 		}
