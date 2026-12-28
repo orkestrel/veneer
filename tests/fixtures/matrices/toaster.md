@@ -11,66 +11,66 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 
 ## Axes
 
-| column      | part      | from                                                                                                                                                     |
-| ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| by          | condition | push, or adopt for a toast the page inserts                                                                                                              |
-| place       | condition | free or full, against the `limit` option, which counts status toasts                                                                                     |
-| modal       | condition | whether a visible `aria-modal` or `:modal` surface that does not contain the host is open; admission and timers read it while the `overlay` option is on |
-| waits       | condition | where a toast waits for the place that an `admit.vn.toaster` listener frees: before the asked toast, after it, or behind another waiting toast           |
-| fills       | outcome   | shown for the toast that takes the freed place, or waiting                                                                                               |
-| verdict     | condition | allowed, refused through `admit.vn.toaster`, or blocked through `show.bs.toast`                                                                          |
-| severity    | condition | status or alert                                                                                                                                          |
-| interactive | condition | control for one other than the dismiss button, negative for a `tabindex="-1"` element alone, or bare                                                     |
-| autohide    | condition | absent, on, or off, read from the toast's `data-bs-autohide`                                                                                             |
-| hover       | condition | over a toast, in the gap between two, or away, for a mouse or a pen                                                                                      |
-| focus       | condition | visible for a focused element that matches `:focus-visible`, quiet for one that does not, or absent                                                      |
-| touch       | condition | whether a finger that pressed the stack still rests                                                                                                      |
-| view        | condition | shown or hidden, the document's visibility                                                                                                               |
-| holder      | condition | pointer, focus, touch, or view, which holds the timers                                                                                                   |
-| ended       | condition | moved out, hidden with its toast, removed with its toast by the page, lifted, or returned to view                                                        |
-| delay       | condition | short under 2,000 ms, or long                                                                                                                            |
-| left        | condition | under or over 2,000 ms, the time a held toast has left                                                                                                   |
-| template    | condition | first, named, missing, or malformed, the template a push asks for                                                                                        |
-| known       | condition | whether the pushed `severity` is status or alert                                                                                                         |
-| match       | condition | shown, waiting, leaving, or absent, the toast that carries the pushed `key`                                                                              |
-| order       | condition | ascending or descending                                                                                                                                  |
-| cause       | condition | timer, dismiss, call, escape, swipe, or clear                                                                                                            |
-| swipe       | condition | whether the `swipeable` option is on                                                                                                                     |
-| part        | condition | title, body, control, small, or hidden, a part of the toast's markup                                                                                     |
-| silent      | condition | whether the toast carries `data-vn-silent`                                                                                                               |
-| channel     | condition | filled, cleared, or lost                                                                                                                                 |
-| attribute   | condition | live for `aria-live` and a live role, or atomic for `aria-atomic`                                                                                        |
-| from        | condition | page or stack, where the shortcut is pressed                                                                                                             |
-| showing     | condition | whether the stack shows a toast                                                                                                                          |
-| edge        | condition | foot, head, or flow, where the stack stands                                                                                                              |
-| slot        | condition | whether the toast holds `[data-vn-toast-time]`                                                                                                           |
-| focused     | condition | whether the toast that hides holds focus                                                                                                                 |
-| next        | condition | whether the next shown toast has a control                                                                                                               |
-| previous    | condition | whether the previous shown toast has a control                                                                                                           |
-| origin      | condition | whether the control focus came from is still connected                                                                                                   |
-| seat        | condition | shown, waiting, or host, where the key is pressed                                                                                                        |
-| guard       | condition | nothing, composing, prevented, or vetoed through `hide.bs.toast`                                                                                         |
-| entry       | condition | control, body, window for a window that lost and regained the focus, or stack for the stack's own move, where the focus comes from                       |
-| remembers   | outcome   | what the stack returns the focus to afterwards: the control it was entered from, nothing, or the one kept from before                                    |
-| toast       | outcome   | shown, waiting, hidden, or removed                                                                                                                       |
-| asked       | outcome   | whether `admit.vn.toaster` is sent: yes or no                                                                                                            |
-| leaves      | outcome   | whether a timer hides the toast: elapses or stays                                                                                                        |
-| timers      | outcome   | run or paused                                                                                                                                            |
-| resumes     | outcome   | whether the other toasts' timers run again: yes or no                                                                                                    |
-| arms        | outcome   | the time a resumed toast keeps: whole, floor, or left                                                                                                    |
-| pushes      | outcome   | clones or throws                                                                                                                                         |
-| answers     | outcome   | whether a keyed push adds a toast or rewrites the match                                                                                                  |
-| stands      | outcome   | last or first among the toasts, where a clone lands                                                                                                      |
-| reason      | outcome   | the `reason` of `release.vn.toaster`, or unsent for a toast that stays                                                                                   |
-| spoken      | outcome   | yes or no                                                                                                                                                |
-| acts        | outcome   | what the engine does with a live channel: clears, fills, or returns it                                                                                   |
-| written     | outcome   | lifted or kept while the stack manages the toast                                                                                                         |
-| moves       | outcome   | where the shortcut puts the focus: toast, back, or nowhere                                                                                               |
-| room        | outcome   | whether `--vn-toaster-size` stands on the root: held or empty                                                                                            |
-| line        | outcome   | whether the line of the time left is drawn: drawn or empty                                                                                               |
-| lands       | outcome   | where focus is after the hide: next, previous, origin, host, or kept                                                                                     |
-| escape      | outcome   | whether Escape hides the toast: hides or stays                                                                                                           |
-| default     | outcome   | prevented or kept                                                                                                                                        |
+| column      | part      | from                                                                                                                                                                                        |
+| ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| by          | condition | push, or adopt for a toast the page inserts                                                                                                                                                 |
+| place       | condition | free or full, against the `limit` option, which counts status toasts                                                                                                                        |
+| modal       | condition | whether a visible `aria-modal` or `:modal` surface that does not contain the host is open; admission and timers read it while the `overlay` option is on                                    |
+| waits       | condition | where a toast waits for the place that an `admit.vn.toaster` listener frees: before the asked toast, after it, or behind another waiting toast                                              |
+| fills       | outcome   | shown for the toast that takes the freed place, or waiting                                                                                                                                  |
+| verdict     | condition | allowed, refused through `admit.vn.toaster`, or blocked through `show.bs.toast`                                                                                                             |
+| severity    | condition | status or alert                                                                                                                                                                             |
+| interactive | condition | control for one other than the dismiss button, negative for a `tabindex="-1"` element alone, or bare                                                                                        |
+| autohide    | condition | absent, on, or off, read from the toast's `data-bs-autohide`                                                                                                                                |
+| hover       | condition | over a toast, in the gap between two, or away, for a mouse or a pen                                                                                                                         |
+| focus       | condition | visible for a focused element that matches `:focus-visible`, quiet for one that does not, or absent                                                                                         |
+| touch       | condition | whether a finger that pressed the stack still rests                                                                                                                                         |
+| view        | condition | shown or hidden, the document's visibility                                                                                                                                                  |
+| holder      | condition | pointer, focus, touch, or view, which holds the timers                                                                                                                                      |
+| ended       | condition | moved out, hidden with its toast, removed with its toast by the page, lifted, or returned to view                                                                                           |
+| delay       | condition | short under 2,000 ms, or long                                                                                                                                                               |
+| left        | condition | under or over 2,000 ms, the time a held toast has left                                                                                                                                      |
+| template    | condition | first, named, missing, or malformed, the template a push asks for                                                                                                                           |
+| known       | condition | whether the pushed `severity` is status or alert                                                                                                                                            |
+| match       | condition | shown, waiting, leaving, or absent, the toast that carries the pushed `key`                                                                                                                 |
+| order       | condition | ascending or descending                                                                                                                                                                     |
+| cause       | condition | timer, dismiss, call, escape, swipe, or clear                                                                                                                                               |
+| swipe       | condition | whether the `swipeable` option is on                                                                                                                                                        |
+| part        | condition | title, body, control, small, or hidden, a part of the toast's markup                                                                                                                        |
+| silent      | condition | whether the toast carries `data-vn-silent`                                                                                                                                                  |
+| channel     | condition | filled, cleared, or lost                                                                                                                                                                    |
+| attribute   | condition | live for `aria-live` and a live role, or atomic for `aria-atomic`                                                                                                                           |
+| from        | condition | page or stack, where the shortcut is pressed                                                                                                                                                |
+| showing     | condition | whether the stack shows a toast                                                                                                                                                             |
+| edge        | condition | foot, head, or flow, where the stack stands                                                                                                                                                 |
+| slot        | condition | whether the toast holds `[data-vn-toast-time]`                                                                                                                                              |
+| focused     | condition | whether the toast that hides holds focus                                                                                                                                                    |
+| next        | condition | whether the next shown toast has a control                                                                                                                                                  |
+| previous    | condition | whether the previous shown toast has a control                                                                                                                                              |
+| origin      | condition | whether the control focus came from is still connected                                                                                                                                      |
+| seat        | condition | shown, waiting, or host, where the key is pressed                                                                                                                                           |
+| guard       | condition | nothing, composing, prevented, or vetoed through `hide.bs.toast`                                                                                                                            |
+| entry       | condition | control, body, window for a window that lost and regained the focus, stack for the stack's own move, or dialog for a dialog that a toast opened and that closed, where the focus comes from |
+| remembers   | outcome   | what the stack returns the focus to afterwards: the control it was entered from, nothing, or the one kept from before                                                                       |
+| toast       | outcome   | shown, waiting, hidden, or removed                                                                                                                                                          |
+| asked       | outcome   | whether `admit.vn.toaster` is sent: yes or no                                                                                                                                               |
+| leaves      | outcome   | whether a timer hides the toast: elapses or stays                                                                                                                                           |
+| timers      | outcome   | run or paused                                                                                                                                                                               |
+| resumes     | outcome   | whether the other toasts' timers run again: yes or no                                                                                                                                       |
+| arms        | outcome   | the time a resumed toast keeps: whole, floor, or left                                                                                                                                       |
+| pushes      | outcome   | clones or throws                                                                                                                                                                            |
+| answers     | outcome   | whether a keyed push adds a toast or rewrites the match                                                                                                                                     |
+| stands      | outcome   | last or first among the toasts, where a clone lands                                                                                                                                         |
+| reason      | outcome   | the `reason` of `release.vn.toaster`, or unsent for a toast that stays                                                                                                                      |
+| spoken      | outcome   | yes or no                                                                                                                                                                                   |
+| acts        | outcome   | what the engine does with a live channel: clears, fills, or returns it                                                                                                                      |
+| written     | outcome   | lifted or kept while the stack manages the toast                                                                                                                                            |
+| moves       | outcome   | where the shortcut puts the focus: toast, back, or nowhere                                                                                                                                  |
+| room        | outcome   | whether `--vn-toaster-size` stands on the root: held or empty                                                                                                                               |
+| line        | outcome   | whether the line of the time left is drawn: drawn or empty                                                                                                                                  |
+| lands       | outcome   | where focus is after the hide: next, previous, origin, host, or kept                                                                                                                        |
+| escape      | outcome   | whether Escape hides the toast: hides or stays                                                                                                                                              |
+| default     | outcome   | prevented or kept                                                                                                                                                                           |
 
 ## Admission
 
@@ -197,12 +197,13 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 
 ## Return target
 
-| id         | entry   | remembers | why                                                                                  | state | today |
-| ---------- | ------- | --------- | ------------------------------------------------------------------------------------ | ----- | ----- |
-| toaster-70 | control | entered   | The focus returns to the control it came from.                                       | holds |       |
-| toaster-71 | body    | nothing   | An entry from the page itself leaves nothing to return to.                           | holds |       |
-| toaster-72 | window  | kept      | A window that regains the focus gives it back to the stack, and no entry took place. | holds |       |
-| toaster-73 | stack   | kept      | The stack moves the focus from a toast it changed, and no entry took place.          | holds |       |
+| id         | entry   | remembers | why                                                                                      | state | today |
+| ---------- | ------- | --------- | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| toaster-70 | control | entered   | The focus returns to the control it came from.                                           | holds |       |
+| toaster-71 | body    | nothing   | An entry from the page itself leaves nothing to return to.                               | holds |       |
+| toaster-72 | window  | kept      | A window that regains the focus gives it back to the stack, and no entry took place.     | holds |       |
+| toaster-74 | dialog  | kept      | A dialog that a toast opened gives the focus back as it closes, and no entry took place. | holds |       |
+| toaster-73 | stack   | kept      | The stack moves the focus from a toast it changed, and no entry took place.              | holds |       |
 
 ## Room
 

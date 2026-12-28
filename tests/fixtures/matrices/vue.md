@@ -74,15 +74,15 @@ What a render of Vue leaves of the state, the nodes, and the values that an engi
 
 ## Borrowed documents
 
-| id     | kind     | binding              | change  | shows  | rule    | why                                                                                                           | state | today |
-| ------ | -------- | -------------------- | ------- | ------ | ------- | ------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| vue-18 | borrowed | absent               |         | both   | allowed | The document alone writes the value of its control.                                                           | holds |       |
-| vue-19 | borrowed | bound value          | changed | engine | refused | The document writes its own value over the one that Vue bound.                                                | holds |       |
-| vue-23 | borrowed | v-model              | changed | engine | refused | Retired in favor of vue-41 and vue-43 because borrowed forms and borrowed hidden controls diverge.            | out   |       |
-| vue-24 | borrowed | v-model with refresh | changed | both   | allowed | Retired in favor of vue-42 because refresh rereads a borrowed hidden control, not a form document.            | out   |       |
-| vue-41 | control  | v-model              | changed | engine | refused | Vue writes the hidden control with no event, so the engine keeps its old view.                                | holds |       |
-| vue-42 | control  | v-model with refresh | changed | both   | allowed | A refresh in the next tick makes the engine reread the hidden control.                                        | holds |       |
-| vue-43 | borrowed | v-model              | changed | vue    | refused | Vue writes the control property with no event, leaving the input out of step with the borrowed form document. | holds |       |
+| id     | kind     | binding              | change  | shows  | rule    | why                                                                                                | state | today |
+| ------ | -------- | -------------------- | ------- | ------ | ------- | -------------------------------------------------------------------------------------------------- | ----- | ----- |
+| vue-18 | borrowed | absent               |         | both   | allowed | The document alone writes the value of its control.                                                | holds |       |
+| vue-19 | borrowed | bound value          | changed | vue    | refused | Vue writes the control with no event, and the form document takes that text at its next read.      | holds |       |
+| vue-23 | borrowed | v-model              | changed | engine | refused | Retired in favor of vue-41 and vue-43 because borrowed forms and borrowed hidden controls diverge. | out   |       |
+| vue-24 | borrowed | v-model with refresh | changed | both   | allowed | Retired in favor of vue-42 because refresh rereads a borrowed hidden control, not a form document. | out   |       |
+| vue-41 | control  | v-model              | changed | engine | refused | Vue writes the hidden control with no event, so the engine keeps its old view.                     | holds |       |
+| vue-42 | control  | v-model with refresh | changed | both   | allowed | A refresh in the next tick makes the engine reread the hidden control.                             | holds |       |
+| vue-43 | borrowed | v-model              | changed | vue    | refused | Vue writes the control with no event, and the form document takes that text at its next read.      | holds |       |
 
 ## Nodes that an engine moves
 

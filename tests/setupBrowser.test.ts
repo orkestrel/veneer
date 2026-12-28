@@ -8478,7 +8478,7 @@ describe('Vue fixtures', () => {
 		}
 	})
 
-	it('builds interval fixtures, computes logical coordinates, dispatches real mouse and touch input, and probes iframe reload', async () => {
+	it('builds interval fixtures, computes logical coordinates, dispatches real mouse and touch input, and probes a return to an iframe page', async () => {
 		expect(computeIntervalX(400, 0, 'ltr')).toBe(8)
 		expect(computeIntervalX(400, 100, 'ltr')).toBe(392)
 		expect(computeIntervalX(400, 0, 'rtl')).toBe(392)

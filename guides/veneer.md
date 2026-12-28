@@ -5703,7 +5703,7 @@ Veneer puts no toast in the browser's top layer, so a native `dialog` or a full-
 
 A toast that holds focus when its hide begins hands focus off at release, before `release.vn.toaster`: to the first control of the next shown toast in the stack, else of the previous one, else to the control focus entered the stack from while that control is still connected, visible, enabled, and not inert, else to the host. The stack gives a host without a `tabindex` the value `-1` for that fallback and restores the host's own value on teardown. It writes no role or name on the host, so the page names the region. Focus the person moved out of the toast stays where it went, and a toast that did not hold focus moves none. Escape inside a shown toast hides it and stops the key there, and a prevented `hide.bs.toast` keeps the toast and focus in place. A toast the renderer removes, as Mail's receipt replacement does, hands nothing off. The `hands focus off when Enter closes $name: pushed=$pushed`, `hides the focused toast on Escape, keeps the key in the stack, and hands focus off: pushed=%s`, and `keeps the toast and focus in place when a hide veto refuses Escape: pushed=%s` cases in the [stack proofs](../tests/src/browser/VeneerToaster.test.ts) pin the order, and `schedules Bootstrap's toast timer for %s: interactive=%s` compares each toast's timer with Bootstrap's.
 
-`shortcut: 'j'`, or the host's `data-vn-shortcut="j"`, takes one letter or digit, as the palette's `key` does. Control or Meta with it moves the focus to the first control of the first shown toast, or to the toast itself where it holds none; pressed again, it returns the focus to the element that held it before, also after a switch to another window and back, and after a keyed `push` that moves the focus inside the stack. It acts on no key while no toast shows or while a modal surface covers the stack. There is no default. `swipeable: true`, or `data-vn-swipeable`, dismisses a toast on a sideways swipe by a finger or a pen. The host carries `data-vn-swipeable` in both cases, and the sheet then sets `touch-action: pan-y` on its toasts, so a vertical pan still scrolls the page.
+`shortcut: 'j'`, or the host's `data-vn-shortcut="j"`, takes one letter or digit, as the palette's `key` does. Control or Meta with it moves the focus to the first control of the first shown toast, or to the toast itself where it holds none; pressed again, it returns the focus to the element that held it before, also after a switch to another window and back, after a dialog that a toast opened closes, and after a keyed `push` that moves the focus inside the stack. It acts on no key while no toast shows or while a modal surface covers the stack. There is no default. `swipeable: true`, or `data-vn-swipeable`, dismisses a toast on a sideways swipe by a finger or a pen. The host carries `data-vn-swipeable` in both cases, and the sheet then sets `touch-action: pan-y` on its toasts, so a vertical pan still scrolls the page.
 
 The sheet lays a stack out as a column whose gap is `--bs-toast-spacing`, so a toast that sets `w-auto` narrows to its text and the queued count changes no distance. A stack at the end edge takes `align-items-end` to line its narrow toasts up there. A toast's text shows at most `--vn-toast-lines` lines, 5 by default, and scrolls past them; a body that holds a button passes the cap to its `[data-vn-toast-text]` slot, so the button stays in view. A long word wraps, and a close button keeps its size. Chromium gives a scroller a Tab stop from version 130, so the engine writes no `tabindex`. A host with `position-fixed` is at most as tall as the view and scrolls past that, pads each edge by `1rem` or the safe area, whichever is larger, and spans the width under `sm`. It takes no padding utility, because a utility wins over the safe area. A stack does not print.
 
@@ -6200,9 +6200,12 @@ destruction suppresses the end. Each eligible keyboard or command attempt is its
 An attempt with nowhere to go emits nothing; a prevented start emits nothing further.
 An admitted step emits one move, unless a `refuse` handler refuses it, and one end, unless destruction
 suppresses the end. A drag whose grabbed item the page removes or replaces ends at once, with `interrupted`, and the
-keys and the command buttons serve the list again, as the
+keys and the command buttons serve the list again. In a list that passes `commit`, a replacement
+under the same `data-vn-key` in the same order ends it with `unchanged`. The
 `ends a $input drag one time when the page $way the held row, and then moves a row by key and by button`
-cases pin for a mouse, a finger, and a pen. A drag whose list leaves the page with the grabbed item in it also ends
+cases read a mouse, a finger, and a pen, and the
+`ends a drag with unchanged when the page replaces the held row of a model-owned list under its key`
+case reads the key. A drag whose list leaves the page with the grabbed item in it also ends
 at once, with `unchanged`, and the list serves its keys when the page puts it back, as the
 `ends a %s drag one time when the page replaces the list of the held row, and moves a row by key when that list returns`
 cases pin. A mouse drag whose grip the page replaces inside the grabbed item goes on, and it ends at the release
@@ -7765,7 +7768,8 @@ writes the lawful form into the control with no `input` event, so call the `refr
 Build the editor before the form binding, or call the `refresh()` of the binding after it, because the engine
 also writes that form with no event as it boots. The browser can restore the control as a person returns to
 the page, after the engine is built and with no event of the control. The engine then shows that text in the
-region on the window's `pageshow` event and writes nothing over it, so the next letter joins it. A
+region on the window's `pageshow` event, or as the region takes the focus before it, and writes nothing over
+the control, so the next letter joins the text. A
 `VeneerForm` also writes the text of its document into the control with no event, as it is built and as your
 script clears or fills the document. The engine shows that text at `render.vn.form` of the form in the same
 way, after the end of a composition. The painted text takes the place of the word that the person composes.
@@ -8350,8 +8354,9 @@ writes the checkboxes of other rows, the engine dispatches one `input` event for
 `name` among them, on the last checkbox that it wrote, and no `change`. A form binding paints the loaded
 rows first, so a disabled row shows its saved value, and reads every checkbox of the name at that event, so
 the form document holds the answer. Pass a `document` whose choices list the values of the rows
-that load: a document read from the markup lists the checkboxes that stand there alone, and the binding
-unchecks every other one. The binding reads the mounted checkboxes of a `name` alone, so the saved value of a
+that load: a document read from the markup lists the checkboxes that stand there alone. A check on a row whose value the
+choices do not list stays on the page while the document keeps its former answer: `error.vn.form` tells the
+failure, and a submit refuses until the person takes the check off. The binding reads the mounted checkboxes of a `name` alone, so the saved value of a
 row that has not loaded leaves the document at the next edit in the form or at a submit. Give the rows of
 each lazy branch a `name` and a field of their own, or load each branch that holds a saved value before you
 build the form. The
@@ -8656,7 +8661,7 @@ that the engine writes, and put a conditional look on a wrapper or on a child:
 | Rendered children, or an editable region | Text or `v-html`                      | Changed value                 | Vue: every child                                                    | Refused |
 | Rendered children                        | `v-for` on the options of the select  | Changed list                  | Both                                                                | Allowed |
 | A borrowed form document                 | No `value` on the control             | Any                           | Both                                                                | Allowed |
-| A borrowed form document                 | Bound `value`                         | Changed value                 | Engine: the value of the document                                   | Refused |
+| A borrowed form document                 | Bound `value` or `v-model`            | Changed value                 | Vue, and the document takes it at its next read                     | Refused |
 | The place of its nodes                   | `v-for` or `v-if`                     | The event prevented           | Both                                                                | Allowed |
 | The place of its nodes                   | `v-for` or `v-if`                     | The event left to its default | Engine, and Vue places a later node wrong or the browser refuses it | Refused |
 | Nothing, on the root of a scope          | Any                                   | Any                           | Both                                                                | Allowed |
@@ -8669,9 +8674,9 @@ drives one engine of each factory through a render; see the
 
 These engines take a step of their own under Vue:
 
-- **Form.** The document of a `VeneerForm` writes its value over a `value` that Vue binds on a
-  control. Pass the first values in the `values` option of `createForm`, and read them from the
-  document.
+- **Form.** Vue writes a bound `value` or a `v-model` into the control with no event, over the text of the
+  person, and the document of the `VeneerForm` takes that text at its next read. Pass the first values in the
+  `values` option of `createForm`, read them from the document, and write one with its `fill`.
 - **Table.** Render the authored rows of a `VeneerTable` with `v-for` and a `key` on each row.
   `@orkestrel/table` 0.0.28 gives a row that `v-for` inserts or moves the place that it takes in the
   body: the row stands in the store before the next stored row that follows it there, or at the end

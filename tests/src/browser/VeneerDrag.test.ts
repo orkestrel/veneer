@@ -982,6 +982,30 @@ describe('VeneerDrag', () => {
 		},
 	)
 
+	it('ends a drag with unchanged when the page replaces the held row of a model-owned list under its key', async () => {
+		const { root, source, target, item, grip } = renderTouchGroup()
+		document.body.append(root)
+		for (const [index, row] of [...source.children, ...target.children].entries())
+			row.setAttribute('data-vn-key', `row-${index}`)
+		const fresh = item.cloneNode(true)
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin({ commit: () => true, on: { end: ends.handler } })],
+		})
+		try {
+			await DRAG_INPUT_ACTIONS.mouse.grab(grip)
+			await waitForCondition('the item is held', () => item.hasAttribute('data-vn-grabbed'))
+			item.replaceWith(fresh)
+			await Promise.resolve()
+			expect(ends.calls.map(([{ detail }]) => detail.outcome)).toStrictEqual(['unchanged'])
+			expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	// Proves drag-83.
 	it.each(
 		(['mouse', 'touch', 'pen'] as const).flatMap((input) => [

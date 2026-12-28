@@ -1830,7 +1830,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			{
 				section: 'Return target',
 				key: 'remembers',
-				subjects: buildMatrixSubjects({ entry: ['control', 'body', 'window', 'stack'] }),
+				subjects: buildMatrixSubjects({ entry: ['control', 'body', 'window', 'stack', 'dialog'] }),
 			},
 			{
 				section: 'Room',

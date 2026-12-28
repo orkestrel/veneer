@@ -405,6 +405,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (control === undefined) return
 		// The browser restores the control of a page it loads again after this engine is built, and a form binding paints its document into it, both with no event of the control.
 		this.#realm.addEventListener('pageshow', () => this.#adopt(control), listenerOptions)
+		// The restore can stand before the window tells of it, and a letter would write over it.
+		region.addEventListener('focusin', () => this.#adopt(control), listenerOptions)
 		this.#page.addEventListener(
 			VENEER_FORM_EVENTS.render,
 			(event) => {

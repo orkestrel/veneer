@@ -2,6 +2,7 @@ import type { VeneerRegistryInterface, VeneerToasterInterface } from '@src/brows
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import {
+	createBootstrapPlugins,
 	createVeneerToaster,
 	createVeneerToasterPlugin,
 	createBootstrapToastPlugin,
@@ -2483,6 +2484,38 @@ describe('VeneerToaster', () => {
 			}
 		},
 	)
+
+	// Proves toaster-74.
+	it('keeps the element the shortcut returns to when a dialog that a toast opened closes', async () => {
+		const root = render(
+			'<input><div data-vn-toaster data-vn-shortcut="j"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button" data-bs-toggle="modal" data-bs-target="#details">Details</button></div></div><div class="modal" id="details" tabindex="-1" aria-label="Export"><div class="modal-dialog"><div class="modal-content"><button type="button" data-bs-dismiss="modal">Close</button></div></div></div>',
+		)
+		const field = requireValue(root.querySelector('input'))
+		const modal = requireValue(root.querySelector<HTMLElement>('#details'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerToasterPlugin()],
+		})
+		try {
+			await userEvent.click(field)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement?.textContent).toBe('Details')
+			await userEvent.keyboard('{Enter}')
+			await waitForCondition('the dialog holds the focus', () =>
+				modal.contains(document.activeElement),
+			)
+			await userEvent.tab()
+			await userEvent.keyboard('{Escape}')
+			await waitForCondition(
+				'the toast has the focus back',
+				() => document.activeElement?.textContent === 'Details',
+			)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(field)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
 
 	// Proves toaster-73.
 	it.each([

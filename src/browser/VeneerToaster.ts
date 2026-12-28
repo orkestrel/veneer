@@ -30,6 +30,7 @@ import {
 	collectFocusable,
 	hasModalOutside,
 	matchesShortcut,
+	matchesVisibleElement,
 	readToasterMarkup,
 	resolveToastOptions,
 	returnFocus,
@@ -980,7 +981,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#enter(event: FocusEvent): void {
 		const related = event.relatedTarget
-		if (isRealmNode(related) && !this.#element.contains(related))
+		// A dialog that closed can still name its control, which takes no focus back.
+		const gone = isHTMLElement(related) && !matchesVisibleElement(related)
+		if (isRealmNode(related) && !this.#element.contains(related) && !gone)
 			this.#origin = isHTMLElement(related) ? related : undefined
 		this.#focus = this.#focused()
 		this.#refresh()
@@ -995,9 +998,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	// Drops the origin where the document has the focus outside the stack. A window that loses the
-	// focus keeps the active element of its document, so a switch of windows drops nothing.
+	// focus keeps the active element of its document, so a switch of windows drops nothing. A modal
+	// surface that a toast opened gives the focus back as it closes, so it drops nothing either.
 	#forget(): void {
-		if (!this.#element.contains(this.#element.ownerDocument.activeElement)) this.#origin = undefined
+		const element = this.#element
+		if (!element.contains(element.ownerDocument.activeElement) && !hasModalOutside(element))
+			this.#origin = undefined
 	}
 
 	#point(event: PointerEvent): void {

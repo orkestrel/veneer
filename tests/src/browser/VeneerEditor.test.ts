@@ -2424,6 +2424,25 @@ describe('VeneerEditor', () => {
 		}
 	})
 
+	it('shows a text that the browser restores before the window tells of it as the region takes the focus, and adds the next letter to it', async () => {
+		const { root, editor, region, control } = renderEditor('')
+		try {
+			control.value = '<p><b>Dock 4</b></p>'
+			expect(region.textContent).toBe('')
+			region.focus()
+			expect([region.innerHTML, control.value]).toStrictEqual([
+				'<p><strong>Dock 4</strong></p>',
+				'<p><b>Dock 4</b></p>',
+			])
+			selectText(region, 6, 6)
+			await userEvent.keyboard('s')
+			expect(control.value).toBe('<p><strong>Dock 4s</strong></p>')
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
 	it('keeps the invalid mark after a bare binding reset and a refresh while the control fails, and drops it at a refresh that loads words', async () => {
 		const { root, editor, region, form, control } = renderEditor('')
 		control.required = true
