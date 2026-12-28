@@ -3712,7 +3712,8 @@ an input. The native
 `input` and `change` events on the two range inputs are the events. The engine listens to `input`
 and `change` on the host in the capture phase, clamps each moved value against its peer and `gap`
 before any target or bubble listener reads it, and stops the event when the held value equals the
-value before the event. The engine compares an `input` event with the last live value and a `change`
+value before the event. The closing `change` of a press that starts before construction always passes, because
+the engine knows no first value for it. The engine compares an `input` event with the last live value and a `change`
 event with the last committed value, so the `change` event that ends a drag passes after the `input`
 events of that drag. The
 `lets a low value at most high minus gap stand and passes input and change`,
@@ -9318,7 +9319,7 @@ The sheet holds the following partials:
 | `components/_keycap.scss`      | `components`  | The `kbd.keycap` key surface and its nested key combinations                                                                                                                                                                                                                                                                              |
 | `components/_placeholder.scss` | `components`  | Placeholder glow and wave stopped under reduced motion                                                                                                                                                                                                                                                                                    |
 | `components/_chip.scss`        | `components`  | The `chip` token and its `chip-remove` button geometry                                                                                                                                                                                                                                                                                    |
-| `components/_tags.scss`        | `components`  | The `tags` token field, its focus-within border, its invalid border and ring, and its `tags-input` field                                                                                                                                                                                                                                  |
+| `components/_tags.scss`        | `components`  | The `tags` token field, its focus-within border, its invalid border and ring, its layer 5 with the focus in an `input-group`, and its `tags-input` field                                                                                                                                                                                  |
 | `components/_zone.scss`        | `components`  | The `drop-zone` dashed outline, a secondary-color rest boundary for a drop target                                                                                                                                                                                                                                                         |
 | `components/_titled.scss`      | `components`  | The `offcanvas-titled` header of a responsive panel from its breakpoint                                                                                                                                                                                                                                                                   |
 | `components/_rows.scss`        | `components`  | The `list-group-rows` sibling, edge, active, current, and flush rules through each row's `li`                                                                                                                                                                                                                                             |
@@ -9921,7 +9922,7 @@ success surface, and a `data-vn-copier-failed` button keeps its danger surface. 
 primary, success, and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
 92% body background with emphasis color, and an active button, a checked toggle, and the
 toggle of an open menu pair the body background as ink with the resting ink as their fill. Keyboard focus keeps Bootstrap's own button shadow. Disabled
-buttons, whether disabled by attribute or class, `aria-disabled`, or `aria-busy`, use secondary ink
+buttons, whether disabled by attribute or class, `aria-disabled`, `aria-busy`, or a disabled `fieldset`, use secondary ink
 and Bootstrap's disabled opacity, which a container that also carries
 `contrast-disabled` raises to full opacity; a checked toggle that is disabled keeps the inverted
 pair, with secondary ink as its fill. A refused outline tile keeps its invalid border. Tokens resolve on each button,
@@ -9963,12 +9964,12 @@ Inside a `contrast-field` scope the rule paints `border-color` from `--bs-second
 surface outside the field and the fill inside it. The rule skips each field that draws its own
 border: `form-control-flush`, which draws a secondary underline, a disabled
 field and a host that holds a disabled input, select, text area, or button, whose dropped boundary
-tells it from a field at rest, `is-valid`, `is-invalid`, a valid or invalid field inside
+tells it from a field at rest outside an `input-group`, `is-valid`, `is-invalid`, a valid or invalid field inside
 `was-validated`, and a `tags` host whose `tags-input` carries `aria-invalid="true"`. A read-only field keeps the boundary, and so does a select whose placeholder
 option is disabled. A field with the focus, and a Tagger host with the focus inside it, draw the edge
 in `--bs-link-color`, because the pale tint that Bootstrap paints there reads 2.06:1 on the light
 body; the ring stays the ring of the pack. The rule lifts the edge of a `btn-body` with the fields, at rest, under the
-pointer, in keyboard focus, and pressed, and a disabled or pending one drops it. The class is
+pointer, in keyboard focus, and pressed, and a disabled or pending one outside a group drops it. The class is
 opt-in, adds no token, and the heavier edge is the one
 visible change; removing the class from the page root reverts it. The
 `CLASS_NAMES.veneer.modifiers.contrast.field` leaf names the class. The
@@ -10002,16 +10003,16 @@ the placeholder's forced-colors fill. The
 case reads each form beside its stock twin. An outline button keeps a transparent fill and a secondary border, a link button a
 transparent fill and border, a checked toggle inverts to the page color on the secondary color, and
 the check input keeps Bootstrap's own dimming. A disabled text control, select, nav link, page link,
-list item, and navbar link keep Bootstrap's paint, which already reads 4.5:1 or more or, for a navbar
+list item, and navbar link keep Bootstrap's paint, but for the edge of a field in an `input-group`, which already reads 4.5:1 or more or, for a navbar
 link, shows on no page. In a `btn-group`, a `btn-group-vertical`, and an `input-group`, neighbors share
-one edge, so inside `contrast-outline`, `contrast-field`, and `contrast-disabled` an enabled control
-paints over a disabled button or field beside it and keeps its whole edge. The rule covers an addon, a
-`form-floating` wrapper, and a nested group. A validated field keeps the layer that Bootstrap gives it,
-and a focused button keeps its ring in front while it is `aria-disabled` or `aria-busy`. A `btn-group` without a `dropdown-menu` holds
-these layers inside itself through `isolation`, so no button covers a stuck header. The
-`keeps the edge that an enabled control shares with a disabled button, in a row, in a column, and beside a field, in %s`
+one edge, and the later one, or the one that Bootstrap raises, paints it. Inside `contrast-outline`,
+`contrast-field`, and `contrast-disabled` a disabled button, field, or addon of a group therefore draws its
+edge in `--bs-secondary-color`, and its fill or its ink tells that it is disabled, so the shared edge stands
+whichever control paints it. A held `btn-body` draws it in `--bs-emphasis-color`. A `btn-link`, a
+`form-control-flush`, and a validated field keep their own edge. The scopes order no layer. The
+`keeps the edge that an enabled control of a group shares with a disabled one at 3:1 where a scope lifts it and no weaker than its free edge elsewhere, in $mode under $scope with $look`
 case reads each pair by pixel, and the
-`keeps a raised button of a group under a stuck part, and lets the menu of a group open over it` case
+`leaves each control of a group the layer and the isolation that it has with no scope, at rest and in focus, under $scope with $look` case
 reads the layers. The ink differs from rest by hue alone for a disabled `btn-link` and for a
 disabled warning or info outline button under One Half light, and a stock disabled `nav-link`
 differs from rest the same way. WCAG exempts an inactive control, so the page sweeps leave a
@@ -11120,7 +11121,7 @@ doubling an authored `gap-*` utility, and mirrors automatically in right-to-left
 a visible control keeps its control's own check and draws no `::before` mark. Under forced colors,
 checked button tiles keep `Highlight` and `HighlightText` with an unadjusted check, bare checked
 tiles draw their check in `CanvasText`, and checked card tiles draw a `Highlight` border. Under
-contrast scopes, `contrast-field` lifts unchecked `btn-body` borders while leaving checked tiles
+contrast scopes, `contrast-field` lifts unchecked `btn-body` borders while leaving enabled checked tiles
 primary, `contrast-outline` inverts checked outline toggles, a disabled one at Bootstrap's disabled
 opacity, and leaves a refused tile its invalid border, and `contrast-disabled` inverts checked
 disabled toggles at full opacity.
