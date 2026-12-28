@@ -9925,7 +9925,8 @@ toggle of an open menu pair the body background as ink with the resting ink as t
 buttons, whether disabled by attribute or class, `aria-disabled`, `aria-busy`, or a disabled `fieldset`, use secondary ink
 and Bootstrap's disabled opacity, which a container that also carries
 `contrast-disabled` raises to full opacity; a checked toggle that is disabled keeps the inverted
-pair, with secondary ink as its fill. A refused outline tile keeps its invalid border. Tokens resolve on each button,
+pair, with secondary ink as its fill. Under forced colors, a held button and a checked toggle draw `HighlightText`
+on `Highlight`, and a disabled one draws them at Bootstrap's disabled opacity inside every contrast scope. A refused outline tile keeps its invalid border. Tokens resolve on each button,
 including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
 unchanged. The `CLASS_NAMES.veneer.modifiers.contrast.outline` leaf names the scope. The
 `lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states`
@@ -11013,7 +11014,8 @@ Add `btn-body` beside `btn` for every secondary action, and keep one `btn-primar
 At rest the button paints `--bs-body-color` on `--bs-body-bg` behind the `--bs-border-color` edge a
 `form-control` draws. Under the pointer, in keyboard focus, and pressed it paints
 `--bs-emphasis-color` on `--bs-secondary-bg` behind the same edge, and focus draws the ring of
-`btn-primary`. A disabled or pending button keeps its rest paint at Bootstrap's disabled opacity. The
+`btn-primary`. A disabled or pending button at rest keeps its rest
+paint at Bootstrap's disabled opacity, and a held one also keeps its `--bs-emphasis-color` edge. The
 class reads tokens alone and adds none, so one rule serves both modes of every pack. The label of a
 checked `btn-check` takes the pressed paint, which is also the paint under the pointer. Give such a
 label a second sign of its state: a glyph that fills, a printed word, or the `tile` class of
@@ -11124,7 +11126,7 @@ tiles draw their check in `CanvasText`, and checked card tiles draw a `Highlight
 contrast scopes, `contrast-field` lifts unchecked `btn-body` borders while leaving enabled checked tiles
 primary, `contrast-outline` inverts checked outline toggles, a disabled one at Bootstrap's disabled
 opacity, and leaves a refused tile its invalid border, and `contrast-disabled` inverts checked
-disabled toggles at full opacity.
+disabled toggles at full opacity, but for forced colors, where they keep `Highlight` at the disabled opacity.
 
 The `CLASS_NAMES.veneer.modifiers.tile` leaf names the class beside `level`. The
 `paints checked tiles of both structures over hover, keeps words at 4.5:1, and beats the btn-body emphasis edge in $name`,
