@@ -1299,10 +1299,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (
 			owner === this &&
 			placement === undefined &&
-			// A key or command step past a hidden item moves the item, so the next step can pass another.
-			(by === 'pointer'
-				? this.#keeps(children, targetOrder)
-				: children.every((child, index) => child === targetOrder[index]))
+			children.every((child, index) => child === targetOrder[index])
 		)
 			return false
 		const sourceOrder =

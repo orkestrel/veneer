@@ -7728,6 +7728,7 @@ describe('interval helpers', () => {
 		{ low: -0, high: -0, scale: { min: -1, max: -0, step: 1 }, expected: [0, 0] },
 	])('returns no negative zero for $low and $high on $scale', ({ low, high, scale, expected }) => {
 		expect(computeIntervalValues(low, high, scale, 0)).toStrictEqual(expected)
+		expect(computeIntervalValues(low, high, scale, 0, 'low')).toStrictEqual(expected)
 	})
 })
 
