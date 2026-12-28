@@ -1,4 +1,6 @@
+import type { MatrixCase } from '@orkestrel/test'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import matrix from '../../fixtures/matrices/menu.md?raw'
 import {
 	VeneerMenu,
 	VeneerRegistry,
@@ -10,7 +12,14 @@ import {
 } from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import {
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	pressKeys,
@@ -1033,6 +1042,209 @@ describe('Menu', () => {
 			borrowed.dispose()
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes other shown root menus when a context menu opens and keeps vetoed, enclosing, and manual ones open as menu.md rules', async () => {
+		const root = render(`<div class="p-4">
+			<div class="dropdown d-inline-block">
+				<button type="button" id="menu-a-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="menu-a-card">Actions A</button>
+				<ul class="dropdown-menu">
+					<li><button type="button" id="menu-a-open" class="dropdown-item">Open A</button></li>
+				</ul>
+			</div>
+			<div id="menu-a-card" class="card mt-3 p-3" style="width:200px" tabindex="0">Card A</div>
+			<div class="dropdown d-inline-block">
+				<button type="button" id="menu-b-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-detached data-vn-targets="menu-b-card">Actions B</button>
+				<ul class="dropdown-menu">
+					<li><button type="button" id="menu-b-open" class="dropdown-item">Open B</button></li>
+				</ul>
+			</div>
+			<div id="menu-b-card" class="card mt-3 p-3" style="width:200px" tabindex="0">Card B</div>
+			<div class="dropdown d-inline-block">
+				<button type="button" id="menu-manual-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="false" aria-expanded="false">Manual</button>
+				<ul class="dropdown-menu">
+					<li><button type="button" class="dropdown-item">Pin</button></li>
+				</ul>
+			</div>
+			<div class="dropdown d-inline-block">
+				<button type="button" id="menu-outer-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Outer</button>
+				<div class="dropdown-menu p-2">
+					<div id="menu-inner-card" class="p-2" tabindex="0">Inner card</div>
+				</div>
+			</div>
+			<div class="dropdown d-inline-block">
+				<button type="button" id="menu-inner-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="menu-inner-card">Inner</button>
+				<ul class="dropdown-menu">
+					<li><button type="button" id="menu-inner-open" class="dropdown-item">Open inner</button></li>
+				</ul>
+			</div>
+		</div>`)
+		const toggleA = requireValue(root.querySelector<HTMLElement>('#menu-a-toggle'))
+		const cardA = requireValue(root.querySelector<HTMLElement>('#menu-a-card'))
+		const toggleB = requireValue(root.querySelector<HTMLElement>('#menu-b-toggle'))
+		const cardB = requireValue(root.querySelector<HTMLElement>('#menu-b-card'))
+		const toggleManual = requireValue(root.querySelector<HTMLElement>('#menu-manual-toggle'))
+		const toggleOuter = requireValue(root.querySelector<HTMLElement>('#menu-outer-toggle'))
+		const innerCard = requireValue(root.querySelector<HTMLElement>('#menu-inner-card'))
+		const toggleInner = requireValue(root.querySelector<HTMLElement>('#menu-inner-toggle'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const registry = new VeneerRegistry(document)
+		const menuA = requireValue(registry.component(createVeneerMenuPlugin(), toggleA))
+		const menuB = requireValue(registry.component(createVeneerMenuPlugin(), toggleB))
+		const menuInner = requireValue(registry.component(createVeneerMenuPlugin(), toggleInner))
+		const manual = createBootstrapDropdown(toggleManual)
+		const outer = createBootstrapDropdown(toggleOuter)
+		const children = document.body.childElementCount
+		const vetoShow = new AbortController()
+		const vetoHide = new AbortController()
+		try {
+			// Secondary click on card B closes menu A and keeps focus on toggle B.
+			await userEvent.click(cardA, { button: 'right' })
+			expect([menuA.dropdown.isShown(), toggleA.getAttribute('aria-expanded')]).toStrictEqual([
+				true,
+				'true',
+			])
+			await userEvent.click(cardB, { button: 'right' })
+			expect([
+				menuA.dropdown.isShown(),
+				toggleA.getAttribute('aria-expanded'),
+				menuB.dropdown.isShown(),
+				toggleB.getAttribute('aria-expanded'),
+				document.activeElement,
+			]).toStrictEqual([false, 'false', true, 'true', toggleB])
+			const secondaryPeer = menuA.dropdown.isShown() ? 'open' : 'closed'
+			expect(document.body.childElementCount).toBe(children + 1)
+
+			// Keyboard request on card A closes detached menu B, lifts its point, and focuses A's item.
+			cardA.focus()
+			await pressKeys('{ContextMenu}')
+			expect([
+				menuB.dropdown.isShown(),
+				toggleB.getAttribute('aria-expanded'),
+				menuA.dropdown.isShown(),
+				document.activeElement?.id,
+				document.body.childElementCount,
+			]).toStrictEqual([false, 'false', true, 'menu-a-open', children])
+			const keyPeer = menuB.dropdown.isShown() ? 'open' : 'closed'
+
+			// A vetoed show on B leaves A open.
+			toggleB.addEventListener('show.bs.dropdown', (event) => event.preventDefault(), {
+				signal: vetoShow.signal,
+			})
+			await userEvent.click(cardB, { button: 'right' })
+			expect([menuA.dropdown.isShown(), menuB.dropdown.isShown()]).toStrictEqual([true, false])
+			vetoShow.abort()
+
+			// A Dropdown with data-bs-auto-close="false" and one whose hide is vetoed both stay open.
+			manual.show()
+			toggleA.addEventListener('hide.bs.dropdown', (event) => event.preventDefault(), {
+				signal: vetoHide.signal,
+			})
+			await userEvent.click(cardB, { button: 'right' })
+			expect([menuA.dropdown.isShown(), manual.isShown(), menuB.dropdown.isShown()]).toStrictEqual([
+				true,
+				true,
+				true,
+			])
+			vetoHide.abort()
+			menuA.dropdown.hide()
+			menuB.dropdown.hide()
+			manual.hide()
+
+			// A Dropdown whose menu contains the target stays open while the inner menu opens.
+			outer.show()
+			await userEvent.click(innerCard, { button: 'right' })
+			expect([outer.isShown(), menuInner.dropdown.isShown()]).toStrictEqual([true, true])
+
+			const parsed = parseMatrix('menu', matrix)
+			const cases: MatrixCase[] = [
+				{
+					subject: { input: 'secondary', verdict: 'allowed', peer: 'plain' },
+					observed: { peers: secondaryPeer },
+				},
+				{
+					subject: { input: 'key', verdict: 'allowed', peer: 'plain' },
+					observed: { peers: keyPeer },
+				},
+			]
+			expect(scanMatrix(parsed)).toStrictEqual([])
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(parsed, (row) => row.section === 'Other menus'),
+					cases,
+				),
+			).toStrictEqual([])
+		} finally {
+			vetoShow.abort()
+			vetoHide.abort()
+			manual.dispose()
+			outer.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes an open context menu owned by another scope and plugin call on the same page', async () => {
+		const root = render(`<div class="p-4">
+			<section id="scope-a">
+				<div class="dropdown d-inline-block">
+					<button type="button" id="scope-a-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="scope-a-card">Scope A</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" id="scope-a-open" class="dropdown-item">Open A</button></li>
+					</ul>
+				</div>
+				<div id="scope-a-card" class="card mt-3 p-3" style="width:200px" tabindex="0">Host A</div>
+			</section>
+			<section id="scope-b">
+				<div class="dropdown d-inline-block">
+					<button type="button" id="scope-b-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="scope-b-card">Scope B</button>
+					<ul class="dropdown-menu">
+						<li><button type="button" id="scope-b-open" class="dropdown-item">Open B</button></li>
+					</ul>
+				</div>
+				<div id="scope-b-card" class="card mt-3 p-3" style="width:200px" tabindex="0">Host B</div>
+			</section>
+		</div>`)
+		const hostA = requireValue(root.querySelector<HTMLElement>('#scope-a'))
+		const hostB = requireValue(root.querySelector<HTMLElement>('#scope-b'))
+		const toggleA = requireValue(root.querySelector<HTMLElement>('#scope-a-toggle'))
+		const cardA = requireValue(root.querySelector<HTMLElement>('#scope-a-card'))
+		const toggleB = requireValue(root.querySelector<HTMLElement>('#scope-b-toggle'))
+		const cardB = requireValue(root.querySelector<HTMLElement>('#scope-b-card'))
+		const firstScope = createVeneer(hostA, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const secondScope = createVeneer(hostB, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		const registry = new VeneerRegistry(document)
+		const menuA = requireValue(registry.component(createVeneerMenuPlugin(), toggleA))
+		const menuB = requireValue(registry.component(createVeneerMenuPlugin(), toggleB))
+		try {
+			await userEvent.click(cardA, { button: 'right' })
+			expect(menuA.dropdown.isShown()).toBe(true)
+			await userEvent.click(cardB, { button: 'right' })
+			expect([
+				menuA.dropdown.isShown(),
+				toggleA.getAttribute('aria-expanded'),
+				menuB.dropdown.isShown(),
+				toggleB.getAttribute('aria-expanded'),
+				document.activeElement,
+			]).toStrictEqual([false, 'false', true, 'true', toggleB])
+			cardA.focus()
+			await pressKeys('{ContextMenu}')
+			expect([
+				menuB.dropdown.isShown(),
+				menuA.dropdown.isShown(),
+				document.activeElement?.id,
+			]).toStrictEqual([false, true, 'scope-a-open'])
+		} finally {
+			firstScope.destroy()
+			secondScope.destroy()
 			root.remove()
 		}
 	})

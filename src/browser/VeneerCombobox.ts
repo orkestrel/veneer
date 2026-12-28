@@ -770,7 +770,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#leave(event: Event): void {
-		if (this.destroyed || !isRealmFocusEvent(event) || event.target !== this.input) return
+		if (this.destroyed || !isRealmFocusEvent(event)) return
 		const next = event.relatedTarget
 		if (isRealmNode(next) && this.#element.contains(next)) return
 		this.#settle('blur')

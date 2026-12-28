@@ -3,8 +3,19 @@ import * as lifecycle from '../../setupBrowser.js'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import type { FormSubmission } from '@orkestrel/form'
+import type { MatrixCase } from '@orkestrel/test'
 import type { VeneerComboboxEventMap, VeneerComboboxInterface } from '@src/browser'
-import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import matrix from '../../fixtures/matrices/combobox.md?raw'
+import {
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+	waitForCondition,
+	waitForDelay,
+} from '@orkestrel/test'
 import {
 	VENEER_COMBOBOX_EVENTS,
 	VeneerCombobox,
@@ -2251,6 +2262,124 @@ describe('Combobox', () => {
 			expect([failed.hidden, asked.calls]).toEqual([true, [['r'], ['r']]])
 			await waitForCondition('the retried query fails too', () => !failed.hidden)
 			expect(combobox.value).toBe('gdansk')
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('settles typed text once when focus leaves through another control inside its host as combobox.md rules', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.frame.insertAdjacentHTML(
+			'beforeend',
+			'<p data-vn-failed hidden>The search failed. <button type="button" data-retry>Retry</button></p>',
+		)
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const retry = requireValue(failed.querySelector<HTMLButtonElement>('[data-retry]'))
+		const asked = createRecorder<readonly [string]>()
+		const refusals = createRecorder<readonly [VeneerComboboxEventMap['refuse']]>()
+		const changes = createRecorder<readonly [VeneerComboboxEventMap['change']]>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: async ({ detail }) => {
+					asked.handler(detail.query)
+					await Promise.resolve()
+					throw new Error('The port source is down')
+				},
+				refuse: refusals.handler,
+				change: changes.handler,
+			},
+		})
+		retry.addEventListener('click', () => combobox.choices?.retry())
+		try {
+			fixture.input.focus()
+			fixture.input.select()
+			await userEvent.keyboard('zzz')
+			await waitForCondition(
+				'the failed row shows for unmatched text',
+				() => asked.calls.at(-1)?.[0] === 'zzz' && !failed.hidden,
+			)
+			await userEvent.keyboard('{Tab}')
+			expect([
+				document.activeElement,
+				refusals.count,
+				fixture.input.validity.customError,
+			]).toStrictEqual([retry, 0, false])
+			// A press on Retry sends the query again, returns focus to the input, and settles nothing.
+			const before = asked.count
+			await userEvent.keyboard('{Enter}')
+			expect([
+				document.activeElement,
+				combobox.shown,
+				asked.count,
+				asked.calls.at(-1),
+				refusals.count,
+			]).toStrictEqual([fixture.input, true, before + 1, ['zzz'], 0])
+			await waitForCondition('the retried query fails', () => !failed.hidden)
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(retry)
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(fixture.next)
+			expect([fixture.control.value, fixture.input.value]).toStrictEqual(['gdansk', 'zzz'])
+			expect(refusals.calls.map(([event]) => event.detail)).toStrictEqual([
+				{ text: 'zzz', by: 'blur' },
+			])
+			expect([
+				fixture.input.validity.customError,
+				fixture.control.validity.customError,
+				fixture.input.getAttribute('aria-invalid'),
+				fixture.input.classList.contains('is-invalid'),
+			]).toStrictEqual([true, true, 'true', true])
+
+			fixture.input.focus()
+			fixture.input.select()
+			await userEvent.keyboard('riga')
+			await waitForCondition(
+				'the failed row shows for a label',
+				() => asked.calls.at(-1)?.[0] === 'riga' && !failed.hidden,
+			)
+			await userEvent.keyboard('{Tab}')
+			expect([document.activeElement, changes.count, fixture.control.value]).toStrictEqual([
+				retry,
+				0,
+				'gdansk',
+			])
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(fixture.next)
+			expect([
+				fixture.control.value,
+				fixture.input.value,
+				fixture.input.validity.valid,
+				fixture.control.validity.valid,
+			]).toStrictEqual(['riga', 'Rīga', true, true])
+			expect(changes.calls.map(([event]) => event.detail)).toStrictEqual([
+				{
+					from: { value: 'gdansk', label: 'Gdańsk' },
+					to: { value: 'riga', label: 'Rīga' },
+					by: 'blur',
+				},
+			])
+			expect(refusals.count).toBe(1)
+
+			const parsed = parseMatrix('combobox', matrix)
+			const cases: MatrixCase[] = [
+				{
+					subject: { exit: 'control', text: 'unmatched' },
+					observed: { settles: refusals.count === 1 ? 'once' : 'other' },
+				},
+				{
+					subject: { exit: 'control', text: 'label' },
+					observed: { settles: changes.count === 1 ? 'once' : 'other' },
+				},
+			]
+			expect(scanMatrix(parsed)).toStrictEqual([])
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(parsed, (row) => row.section === 'Host departure'),
+					cases,
+				),
+			).toStrictEqual([])
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
