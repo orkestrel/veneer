@@ -983,33 +983,6 @@ export function renderWakeRefusal(refusal: WakeRefusal): readonly string[] {
 }
 
 /**
- * Disables or enables a button, handing focus to another element before it disables the one that
- * holds it.
- *
- * @param button - The button to disable or enable.
- * @param held - If `true`, disables the button; if `false`, enables it.
- * @param heir - The element that takes focus when `held` is `true` and the button holds it. Without
- * one, a disabled button that held focus drops it to the page.
- *
- * @remarks
- * A disabled control cannot keep focus, so the person pressing it would lose their place; the heir
- * keeps it where the work continues.
- *
- * @example
- * ```ts
- * holdButton(save, true, field) // field takes focus when save held it
- * ```
- */
-export function holdButton(
-	button: HTMLButtonElement,
-	held: boolean,
-	heir?: HTMLElement | null,
-): void {
-	if (held && !button.disabled && button.ownerDocument.activeElement === button) heir?.focus()
-	button.disabled = held
-}
-
-/**
  * Finds the element that holds the parts of one example: its controls, its state line, and its panes.
  *
  * @param part - An element of the example.

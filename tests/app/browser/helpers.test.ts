@@ -54,7 +54,6 @@ import {
 	describeSections,
 	describeState,
 	describeWakeRefusal,
-	holdButton,
 	inferModifier,
 	inferSection,
 	scanFragments,
@@ -860,35 +859,6 @@ describe('renderWakeRefusal', () => {
 		expect(renderWakeRefusal({ ...reading, permission: 'granted' })[8]).toBe(
 			'permission screen-wake-lock: granted',
 		)
-	})
-})
-
-describe('holdButton', () => {
-	it('disables a button after handing focus to its heir, and moves nothing for a button that does not hold focus', () => {
-		const root = render(
-			'<button id="save" type="button">Save</button><button id="other" type="button">Other</button><input id="field" aria-label="Field">',
-		)
-		try {
-			const save = requireValue(root.querySelector<HTMLButtonElement>('#save'))
-			const other = requireValue(root.querySelector<HTMLButtonElement>('#other'))
-			const field = requireValue(root.querySelector<HTMLInputElement>('#field'))
-			save.focus()
-			holdButton(save, true, field)
-			expect([save.disabled, document.activeElement]).toStrictEqual([true, field])
-			// Enabling moves nothing, and holding a button that lacks focus leaves focus where it is.
-			holdButton(save, false, other)
-			expect([save.disabled, document.activeElement]).toStrictEqual([false, field])
-			holdButton(other, true, save)
-			expect([other.disabled, document.activeElement]).toStrictEqual([true, field])
-			// Control: with no heir, nothing takes focus from the button that held it.
-			holdButton(save, false)
-			save.focus()
-			holdButton(save, true)
-			expect(save.disabled).toBe(true)
-			expect(document.activeElement).not.toBe(field)
-		} finally {
-			root.remove()
-		}
 	})
 })
 
@@ -2055,7 +2025,6 @@ describe('findStrayClass', () => {
 			'bi-box-arrow-in-right',
 			'bi-box-seam',
 			'bi-check-circle-fill',
-			'bi-check-lg',
 			'bi-chevron-down',
 			'bi-chevron-left',
 			'bi-chevron-right',

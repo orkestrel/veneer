@@ -2647,8 +2647,6 @@ export interface VeneerConfirmGate {
 	readonly paint?: { readonly rest: string | undefined }
 	/** Lists the matching `output[for]` elements written under the `kept` option. */
 	readonly outputs: readonly HTMLOutputElement[]
-	/** Lists the nearest `[data-vn-tone]` carriers updated under the `kept` option. */
-	readonly tones: readonly HTMLElement[]
 }
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */

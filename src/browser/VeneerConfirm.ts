@@ -243,10 +243,8 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		element.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
 		const rest = word === undefined ? [] : this.#relabel(word, hold)
 		const paint = kept ? this.#paint(element) : undefined
-		const { outputs, tones } =
-			kept && described !== undefined && described !== ''
-				? this.#announce(element, described)
-				: { outputs: [], tones: [] }
+		const outputs =
+			kept && described !== undefined && described !== '' ? this.#announce(element, described) : []
 		const { duration } = this.#options
 		const timer =
 			duration > 0 && Number.isFinite(duration)
@@ -258,7 +256,6 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			timer,
 			...(paint === undefined ? {} : { paint }),
 			outputs,
-			tones,
 		}
 		emitVeneerEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
 		if (this.armed && element.ownerDocument.activeElement !== element)
@@ -278,18 +275,12 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		return { rest: undefined }
 	}
 
-	#announce(
-		element: HTMLButtonElement,
-		sentence: string,
-	): {
-		readonly outputs: readonly HTMLOutputElement[]
-		readonly tones: readonly HTMLElement[]
-	} {
-		if (element.id === '') return { outputs: [], tones: [] }
+	#announce(element: HTMLButtonElement, sentence: string): readonly HTMLOutputElement[] {
+		if (element.id === '') return []
 		const outputs = Array.from(
 			element.ownerDocument.querySelectorAll<HTMLOutputElement>('output[for]'),
 		).filter((output) => output.htmlFor.contains(element.id))
-		if (outputs.length === 0) return { outputs: [], tones: [] }
+		if (outputs.length === 0) return []
 		const toneAttribute = ATTRIBUTE_NAMES.veneer.tone
 		const tones: HTMLElement[] = []
 		for (const output of outputs) {
@@ -305,7 +296,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			if (isHTMLElement(carrier) && !tones.includes(carrier)) tones.push(carrier)
 		}
 		for (const carrier of tones) this.#tone.acquire(carrier, 'warning')
-		return { outputs, tones }
+		return outputs
 	}
 
 	#surface(kind?: 'modal' | 'offcanvas'): HTMLElement | undefined {
