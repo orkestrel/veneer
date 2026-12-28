@@ -65,11 +65,12 @@ What a render of Vue leaves of the state, the nodes, and the values that an engi
 
 ## Children of the engine
 
-| id     | kind                 | binding        | change  | shows | rule    | why                                                                              | state | today |
-| ------ | -------------------- | -------------- | ------- | ----- | ------- | -------------------------------------------------------------------------------- | ----- | ----- |
-| vue-15 | rendered \| editable | absent         |         | both  | allowed | Vue counts no child of an element that its template leaves empty.                | holds |       |
-| vue-16 | rendered \| editable | text \| v-html | changed | vue   | refused | A changed text or markup replaces every child of the element.                    | holds |       |
-| vue-17 | rendered             | options        | changed | both  | allowed | Vue owns the options of the select, and the combobox renders its list from them. | holds |       |
+| id     | kind                 | binding        | change  | shows | rule    | why                                                                                         | state | today |
+| ------ | -------------------- | -------------- | ------- | ----- | ------- | ------------------------------------------------------------------------------------------- | ----- | ----- |
+| vue-15 | rendered \| editable | absent         |         | both  | allowed | Vue counts no child of an element that its template leaves empty.                           | holds |       |
+| vue-16 | rendered \| editable | text \| v-html | changed | vue   | refused | A changed text or markup replaces every child of the element.                               | holds |       |
+| vue-17 | rendered             | options        | changed | both  | allowed | Vue owns the options of the select, and the combobox renders its list from them.            | holds |       |
+| vue-54 | rendered \| editable | text \| v-html | same    | both  | allowed | Vue compares the text or the markup with its last one, and writes neither where they match. | holds |       |
 
 ## Borrowed documents
 

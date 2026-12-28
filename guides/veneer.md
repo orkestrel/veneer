@@ -8523,6 +8523,7 @@ that the engine writes, and put a conditional look on a wrapper or on a child:
 | State on its nodes                       | Static `value` in a compiled template | Any                           | Both                                                                | Allowed |
 | State on its nodes                       | Bound `value`                         | Any                           | Vue, at every render                                                | Refused |
 | Rendered children, or an editable region | No child in the template              | Any                           | Both                                                                | Allowed |
+| Rendered children, or an editable region | Text or `v-html`                      | Same value                    | Both                                                                | Allowed |
 | Rendered children, or an editable region | Text or `v-html`                      | Changed value                 | Vue: every child                                                    | Refused |
 | Rendered children                        | `v-for` on the options of the select  | Changed list                  | Both                                                                | Allowed |
 | A borrowed form document                 | No `value` on the control             | Any                           | Both                                                                | Allowed |
