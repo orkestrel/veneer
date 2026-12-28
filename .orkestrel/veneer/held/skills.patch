@@ -121,10 +121,10 @@ index fd32a10b..b0e18fbb 100644
  - Read the state of an engine from its event and its controller, never from a class.
  
 diff --git a/skills/enterprise-veneer/references/engines-components.md b/skills/enterprise-veneer/references/engines-components.md
-index b1dc5688..7bf46360 100644
+index 64e985ae..9c0e8ced 100644
 --- a/skills/enterprise-veneer/references/engines-components.md
 +++ b/skills/enterprise-veneer/references/engines-components.md
-@@ -348,7 +348,7 @@ Rules:
+@@ -351,7 +351,7 @@ Rules:
  
  ```html
  <nav class="nav nav-pills gap-1" aria-label="Records" data-vn-overflow>
@@ -133,7 +133,7 @@ index b1dc5688..7bf46360 100644
  	<a class="nav-link" href="#claims">Claims</a>
  	<div class="dropdown" data-vn-overflow-more hidden>
  		<button
-@@ -557,7 +557,7 @@ Rules:
+@@ -560,7 +560,7 @@ Rules:
  		Projects
  	</div>
  	<a
@@ -142,7 +142,7 @@ index b1dc5688..7bf46360 100644
  		role="treeitem"
  		aria-level="2"
  		aria-current="page"
-@@ -621,7 +621,7 @@ After:
+@@ -624,7 +624,7 @@ After:
  
  Rules:
  
@@ -474,7 +474,7 @@ index a30f4b73..3a33eaa7 100644
  - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
  - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 diff --git a/skills/enterprise-veneer/references/patterns.md b/skills/enterprise-veneer/references/patterns.md
-index 78be3828..c10f4bb3 100644
+index 5a6cd0fc..5a6fbf9d 100644
 --- a/skills/enterprise-veneer/references/patterns.md
 +++ b/skills/enterprise-veneer/references/patterns.md
 @@ -11,36 +11,19 @@
@@ -649,7 +649,7 @@ index ef7cf35b..4424d7d7 100644
  								href="/parcels"
  								><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
 diff --git a/skills/enterprise-veneer/references/selection.md b/skills/enterprise-veneer/references/selection.md
-index 29967aa2..ce898b9e 100644
+index c32e3fc7..a1121489 100644
 --- a/skills/enterprise-veneer/references/selection.md
 +++ b/skills/enterprise-veneer/references/selection.md
 @@ -21,6 +21,8 @@
@@ -915,7 +915,7 @@ index 29967aa2..ce898b9e 100644
 +| Fit tabs that have no room                               | `createVeneerOverflowPlugin`                            | engine    | `engines-components.md` § VeneerOverflow                    |
 +| Open a panel at an edge                                  | `offcanvas offcanvas-SIDE`                              | bootstrap | Overlays § Offcanvas                                        |
 +| Stand a panel at the side that a phone shows as a drawer | `offcanvas-BREAKPOINT`, `offcanvas-titled`              | class     | `layout.md` § Open a drawer under a breakpoint              |
-+| List the sections of a settings page                     | `nav nav-pills nav-body flex-lg-column`                 | class     | `layout.md` § Turn a column of links into a row             |
++| List the pages of one record or of the settings          | `nav nav-pills nav-body flex-lg-column`                 | class     | `layout.md` § Turn a column of links into a row             |
 +| Fold a sidebar to give the page room                     | `visually-hidden`, `createBootstrapTooltip`             | bootstrap | `layout.md` § Fold a sidebar to its icons                   |
 +| Move through pages of a list                             | `pagination`, `page-item`, `page-link`                  | bootstrap | Places § Pagination                                         |
 +| Hold the place of content that loads                     | `placeholder`, `placeholder-glow`                       | bootstrap | Signals § Placeholder                                       |
@@ -957,9 +957,9 @@ index 29967aa2..ce898b9e 100644
  
 +Before a row that shows a set, follow the line of `records.md` under § Components.
 +
- | Task                                             | Take                                                     | Layer  | Open                                      |
- | ------------------------------------------------ | -------------------------------------------------------- | ------ | ----------------------------------------- |
- | Move cards through stages                        | `createVeneerDrag`, `modal`                              | engine | `engines-components.md` § VeneerDrag      |
+ | Task                                             | Take                                                             | Layer  | Open                                      |
+ | ------------------------------------------------ | ---------------------------------------------------------------- | ------ | ----------------------------------------- |
+ | Move cards through stages                        | `createVeneerDrag`, `modal`                                      | engine | `engines-components.md` § VeneerDrag      |
 diff --git a/skills/enterprise-veneer/references/surfaces.md b/skills/enterprise-veneer/references/surfaces.md
 new file mode 100644
 index 00000000..181456e4
@@ -1052,10 +1052,10 @@ index 00000000..181456e4
 +| surfaces-19 | inline    | actions                          |          |        |         | flow    | `Offer an action`                                          | Bootstrap's button does the task.                                     | holds |       |
 +| surfaces-20 | inline    | words \| form \| record \| media |          |        |         | flow    | `Keep content in the page, with no overlay`                | The content stands in the flow, and no part opens.                    | holds |       |
 diff --git a/skills/enterprise-veneer/references/vue.md b/skills/enterprise-veneer/references/vue.md
-index 08d2b3a6..35facc4f 100644
+index 768dcb68..e2c79563 100644
 --- a/skills/enterprise-veneer/references/vue.md
 +++ b/skills/enterprise-veneer/references/vue.md
-@@ -100,7 +100,8 @@ watch(
+@@ -102,7 +102,8 @@ watch(
  - Construct it as `new Veneer(element, { plugins })`. Refuse `createVeneer` in `create`: on a root with a live scope it returns that scope, and `useEngine` ends it. The constructor throws `VENEER_ROOT` there.
  - After Vue renders a component that arrives later than the scope, call `start(element)` on the element that holds it, in a watcher with `flush: 'post'`: `useEngine` builds one engine and starts no scope for the children of its host.
  - Leave to the scope each host that markup alone serves, as a Collapse, a Tab, or a Tooltip. Call `useEngine` for each engine that the script calls or that takes a function as an option.
@@ -1065,7 +1065,7 @@ index 08d2b3a6..35facc4f 100644
  
  ## Bind a model
  
-@@ -141,24 +142,26 @@ watch(note, () => nextTick(() => editor.value?.refresh()))
+@@ -143,24 +144,26 @@ watch(note, () => nextTick(() => editor.value?.refresh()))
  
  Hold each binding of the following table off the host of an engine and off each part that the `Written by` column of its card gives to the engine.
  
@@ -1112,7 +1112,7 @@ index 08d2b3a6..35facc4f 100644
  
 diff --git a/skills/enterprise-veneer/references/ways.md b/skills/enterprise-veneer/references/ways.md
 new file mode 100644
-index 00000000..e0f80bc6
+index 00000000..41bffbce
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/ways.md
 @@ -0,0 +1,76 @@
@@ -1182,7 +1182,7 @@ index 00000000..e0f80bc6
 +| ways-2  | tabs       | 2..3  | false  |             | `Switch between views of one thing`                        | One row at 320 px holds 3 tabs with names of 5 letters (Chromium, the sheets of Veneer, 2026-12-28).                                                                 | holds |       |
 +| ways-3  | tabs       | >= 4  | false  |             | `Fit tabs that have no room`                               | 4 such tabs pass one row at 320 px, and `VeneerOverflow` holds the rest behind `More` (Chromium, the sheets of Veneer, 2026-12-28).                                  | holds |       |
 +| ways-4  | tabs       |       | true   |             | `Fit tabs that have no room`                               | `VeneerOverflow` fits a row whose count and names the page does not fix.                                                                                             | holds |       |
-+| ways-5  | nav        | 2..3  | false  |             | `List the sections of a settings page`                     | `flex-lg-column` stands the links as a column from `lg` up, and 3 links with names of 5 letters hold one row at 320 px (Chromium, the sheets of Veneer, 2026-12-28). | holds |       |
++| ways-5  | nav        | 2..3  | false  |             | `List the pages of one record or of the settings`          | `flex-lg-column` stands the links as a column from `lg` up, and 3 links with names of 5 letters hold one row at 320 px (Chromium, the sheets of Veneer, 2026-12-28). | holds |       |
 +| ways-6  | nav        | >= 4  | false  |             | `Stand a panel at the side that a phone shows as a drawer` | 4 such links pass one row at 320 px, and the panel holds any count as a drawer under its breakpoint (Chromium, the sheets of Veneer, 2026-12-28).                    | holds |       |
 +| ways-7  | nav        |       | true   |             | `Stand a panel at the side that a phone shows as a drawer` | The panel holds a count of links that the page does not fix.                                                                                                         | holds |       |
 +| ways-8  | navbar     |       |        | site        | `Head a public site with its links`                        | Bootstrap's navbar does the task.                                                                                                                                    | holds |       |
