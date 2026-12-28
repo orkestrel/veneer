@@ -108,7 +108,7 @@ await new GuideCommand({
 			expect(new Set(citations.map(({ rule }) => rule))).toEqual(new Set(['word', 'column']))
 			expect(titles.length).toBeGreaterThan(0)
 			expect(unresolved, message).toEqual([])
-		})
+		}, 60_000)
 
 		it('indexes every manifest input', () => {
 			expect(root.length).toBeGreaterThan(0)

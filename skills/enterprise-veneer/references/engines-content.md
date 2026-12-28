@@ -301,11 +301,11 @@ Rules:
 </div>
 ```
 
-| Part                | On                                                   | Written by | Meaning                                                                                                                              |
-| ------------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `data-vn-separator` | An empty `span`, a direct child of a header cell     | You        | The edge between this column and the next one; needs `aria-label`; `aria-disabled="true"`, here or on the table, refuses each change |
-| `data-vn-captured`  | The table and the separator                          | Engine     | A drag runs                                                                                                                          |
-| `aria-label`        | A header cell that holds a separator and has no name | Engine     | The text of the cell                                                                                                                 |
+| Part                | On                                                   | Written by | Meaning                                                                                                                                         |
+| ------------------- | ---------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-separator` | An empty `span`, a direct child of a header cell     | You        | The edge between this column and the next one that shows; needs `aria-label`; `aria-disabled="true"`, here or on the table, refuses each change |
+| `data-vn-captured`  | The table and the separator                          | Engine     | A drag runs                                                                                                                                     |
+| `aria-label`        | A header cell that holds a separator and has no name | Engine     | The text of the cell                                                                                                                            |
 
 | Option | Attribute | Default | Effect                                                                   |
 | ------ | --------- | ------- | ------------------------------------------------------------------------ |
@@ -313,12 +313,12 @@ Rules:
 | `step` | none      | `2`     | Percent of the row that Left or Right moves; Home and End go to the ends |
 | `on`   | none      | none    | Listeners `start`, `resize`, `change`, `end`                             |
 
-| Member                 | Returns                          | Effect                                                                                                                                                                                     |
-| ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column gives the rest. `false` while a drag runs, and while the table or the separator is hidden or refuses changes |
-| `clear()`              | `boolean`                        | Returns the authored widths, as Enter and a double press on a separator do                                                                                                                 |
-| `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                                                                                                                            |
-| `captured`             | `boolean`                        | A drag runs                                                                                                                                                                                |
+| Member                 | Returns                          | Effect                                                                                                                                                                                                                  |
+| ---------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column that shows gives the rest. `false` where none shows, while a drag runs, and while the table or the separator is hidden or refuses changes |
+| `clear()`              | `boolean`                        | Returns the authored widths, as Enter and a double press on a separator do                                                                                                                                              |
+| `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                                                                                                                                                         |
+| `captured`             | `boolean`                        | A drag runs                                                                                                                                                                                                             |
 
 | Event               | Cancelable | Detail                | Fires                                                                                                            |
 | ------------------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
