@@ -234,6 +234,129 @@ export function bindRates(
 - Say in words what a filter did to a selection: `3 selected, 1 hidden by the filter`.
 - Answer a refused sign-in with one sentence for both fields, empty the password, and focus it.
 
+## Run a live board
+
+```html
+<div
+	class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1 mb-2"
+	data-vn-tone="secondary"
+	data-yard-status-line
+>
+	<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
+	<output
+		class="min-lh-1 min-w-0 text-break"
+		aria-label="Yard status"
+		aria-live="polite"
+		data-yard-status
+	></output>
+</div>
+<ul class="list-group" data-yard-dock-list></ul>
+<template data-yard-dock-taken>
+	<li class="list-group-item d-flex align-items-start gap-2 py-2 px-3" data-yard-dock>
+		<div class="d-flex flex-column gap-1 min-w-0 flex-grow-1">
+			<div class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
+				<span
+					class="status-dot status-dot-primary flex-shrink-0"
+					aria-hidden="true"
+					data-yard-dot
+				></span>
+				<strong class="text-nowrap" data-yard-dock-label></strong>
+				<span class="badge text-bg-danger" hidden data-yard-late>Late</span>
+			</div>
+			<div
+				class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 small text-body-secondary"
+			>
+				<span class="font-monospace text-body text-nowrap" data-yard-plate></span>
+				<span class="text-break" data-yard-carrier></span>
+				<span class="font-tabular text-nowrap" data-yard-countdown>
+					<span data-vn-timer data-yard-timer><span data-vn-timer-text></span></span> left
+				</span>
+				<span class="font-tabular text-nowrap" data-yard-slot></span>
+			</div>
+		</div>
+		<button type="button" class="btn btn-sm btn-body flex-shrink-0" data-yard-depart>
+			Depart<span class="visually-hidden" data-yard-subject></span>
+		</button>
+	</li>
+</template>
+```
+
+- Take the time of the place from `engines-content.md` § VeneerClock, each countdown from `engines-content.md` § VeneerTimer, the screen lock from `engines-platform.md` § VeneerWake, and the toast from `engines-components.md` § VeneerToaster.
+- Lay the slots in `col-12 col-lg-7` and the queue in `col-12 col-lg-5` of one `row g-3`, each under an `h2` with `tabindex="-1"`.
+- Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span: `Depart KLM-418`.
+- For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
+- In `end`, take `hidden` off the `badge`, write `hidden` on the countdown, and write `status-dot-danger` on the dot in the place of `status-dot-primary`.
+- Write every sentence of the board in the one status line, by `writeStatus(line, text, tone)` of `@orkestrel/veneer/browser`: the count that waits and the free slot in `secondary`, a refusal in `warning`, a late slot in `danger`. Name every late slot in one sentence: `Docks 1 and 2 are late.`
+- Where no slot is free, write the refusal in the status line and leave the focus on the button. Refuse `disabled` on that button.
+- Before a row with the focus leaves, call `returnFocus(button, undefined, { fallback })`, with the next button of its kind, then the first button of the other list, then the `h2` of the list in `fallback`.
+- After a departure, call `push({ text })` on the toaster, and keep the slot and its item until `release.vn.toaster` names that toast.
+- In `Undo`, put the item back in its slot and focus its button. Where another item took the slot, put the item first in the queue and say so in `warning`.
+- In `tick` of the clock, write `offset` in words beside the time: `1 hour ahead of you`.
+- Write the wake button and its status line in one `col-12 col-md-auto ms-md-auto` group of the bar.
+
+## Create a record in steps
+
+```html
+<div
+	id="shipment-papers-host"
+	class="drop-zone rounded-3 p-3"
+	data-vn-attach
+	data-vn-intake="shipment-papers"
+	data-vn-limit="5"
+	data-vn-limit-size="10485760"
+	data-vn-limit-count="5"
+>
+	<label for="shipment-papers" class="form-label fw-semibold mb-1">Papers</label>
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+		<span class="small">Drop papers here, or</span>
+		<button
+			type="button"
+			class="btn btn-sm btn-body"
+			commandfor="shipment-papers-host"
+			command="--browse"
+		>
+			Browse
+		</button>
+	</div>
+	<input
+		id="shipment-papers"
+		class="d-none"
+		type="file"
+		name="papers"
+		accept=".pdf,application/pdf,image/*"
+		multiple
+		tabindex="-1"
+		aria-describedby="shipment-papers-help"
+	/>
+	<p id="shipment-papers-help" class="form-text mt-0 mb-2">
+		PDF or image, up to 10 MB each, 5 files.
+	</p>
+	<p class="small text-body-secondary mb-0" data-shipment-papers-empty>No papers yet.</p>
+	<ul class="list-group mt-2" data-vn-files aria-label="Papers" hidden></ul>
+</div>
+<output
+	class="d-block small text-danger-emphasis mt-2"
+	aria-label="Papers status"
+	aria-live="polite"
+></output>
+```
+
+- Take the steps from `engines-forms.md` § VeneerWizard, with `data-vn-form` on the same `form`. Take a long list from `engines-lists.md` § VeneerCombobox, suggestions of a server from `engines-lists.md` § VeneerAutocomplete, the files from `engines-forms.md` § VeneerAttach, and a range of days from `engines-components.md` § VeneerCalendar.
+- Construct the engines of the fields first, then `createVeneerForm(form, { guarded: false, on: { submit } })`, then `createVeneerWizard(form, { refuse })`.
+- End each step with one `d-grid d-md-flex justify-content-md-end gap-2 mt-3` row: `Back` as `btn btn-body`, then `Next` or the submit button as `btn btn-primary`.
+- On `change.vn.attach`, write `hidden` on the empty line while the list holds a file, and on the list while it holds none.
+- In `refuse` of the wizard, return the host of the files while a required paper is absent, and the host of the calendar while no closed range stands. Write the sentence in the `output` of that part only where `step` of the wizard is the step that `refuse` received.
+- In `change` of the calendar, write the range as `START/END` in the hidden `input`, by the rules of the card. While `model.status` reads `editing`, write the same value by `model.fill(name, value)`, with `undefined` for no range.
+- On `change.vn.wizard`, call `hide()` on each `VeneerCombobox` and each `VeneerAutocomplete`.
+- Write the review as one `dl class="row gy-3 mb-0"`: a `dt class="col-12 col-md-4"` for each step, and a `dd class="col-12 col-md-8 d-flex align-items-start justify-content-between gap-2 mb-0"` with the values and an `Edit` button, named by `aria-label` as `Edit route`.
+- In `submit`, return where a send runs or where `model.pending` is another submission. Write `disabled` on the submit button and on `Back`, and `Booking.` in the `output` of the row, until the answer.
+- Where the send fails, call `model.abort(submission)`, show an `alert alert-danger` with `Retry` under the review, and focus `Retry`. In its `click`, hide the alert and call `form.requestSubmit()`.
+- Where the server refuses a field of an earlier step, call `model.invalidate(name, sentence, submission)`, then `model.abort(submission)`, then `show(step)` of the wizard, and focus the refused part: in a calendar, its day with `tabindex="0"`.
+- Show the receipt only after `model.accept(submission)` returned `true`. Take `hidden` off its `section`, call `returnFocus(form, undefined, { fallback: [heading] })` with `tabindex="-1"` on the `h2` of the receipt, then write `hidden` on the `form`.
+- In the receipt, write the number in a `code` with the copy button of `engines-platform.md` § VeneerCopier, one sentence of what follows, and `Another`.
+- In the `click` of `Another`, call `destroy()` on the `VeneerForm`, take `hidden` off the `form`, call `returnFocus(receipt, undefined, { fallback: [form] })` with `tabindex="-1"` on the `form`, write `hidden` on the receipt, call `form.reset()`, and call `createVeneerForm` again.
+- In a `reset` listener of the `form`, empty each `output` of your own and the hidden `input`. Call no `clear()` and no `show()` there: each engine answers the reset.
+
 ## Offer a theme choice
 
 ```ts

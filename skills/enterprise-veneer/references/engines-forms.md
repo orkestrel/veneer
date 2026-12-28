@@ -64,10 +64,10 @@
 
 - Give the input a `name` and `multiple`, and the form `method="post" enctype="multipart/form-data"`.
 - Where your script sends the form, read `new FormData(form)`.
-- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, and codes hold on this host, and the engine starts that intake itself.
+- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, and codes hold on this host, and the engine starts that intake itself.
 - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
 - For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
-- After a removal, move no focus: the engine focuses the next remove button, or the input after the last row.
+- After a removal, move no focus: the engine focuses the next remove button. After the last row, it focuses the input where the input takes focus, else the first enabled `button` with `command="--browse"` for the host.
 - After a form reset, expect an empty list and one `change.vn.attach`.
 - After `destroy()`, expect the rows gone, the files kept in the input, and the intake that the engine started ended.
 
@@ -396,10 +396,11 @@
 | `limit` | `data-vn-limit-size`, `data-vn-limit-count` | none    | `{ size, count }`: most bytes of a file, a whole number from `0`; most files of a batch, a whole number from `1` |
 | `on`    | none                                        | none    | Listeners `intake`, `accept`, `refuse`                                                                           |
 
-| Member  | Returns            | Effect                          |
-| ------- | ------------------ | ------------------------------- |
-| `input` | `HTMLInputElement` | The file input                  |
-| `over`  | `boolean`          | Files are dragged over the host |
+| Member               | Returns            | Effect                                                                     |
+| -------------------- | ------------------ | -------------------------------------------------------------------------- |
+| `input`              | `HTMLInputElement` | The file input                                                             |
+| `over`               | `boolean`          | Files are dragged over the host                                            |
+| `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
 
 | Event              | Cancelable | Detail                  | Fires                                                                                     |
 | ------------------ | ---------- | ----------------------- | ----------------------------------------------------------------------------------------- |
@@ -417,6 +418,8 @@
 - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
 - For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
 - Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped entry, and `files` holds the readable ones alone.
+- For a button of your own that opens the file chooser, write `type="button"`, `command="--browse"`, and the `id` of the host in `commandfor`. Refuse a script that calls `click()` on the file input.
+- Where that button stands in the place of the input, write `d-none` and `tabindex="-1"` on the input, and keep its `label`.
 - For folders, write `webkitdirectory` on the input: an input without it refuses a dropped folder.
 - To refuse files, write `disabled` on the input. To refuse drops alone, write `aria-disabled="true"` on the host.
 - To follow a drag, observe `data-vn-over` on the host: no event reports it.
@@ -742,5 +745,5 @@ window.addEventListener('pageshow', write)
 - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
 - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
 - In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
-- After a form reset, call `show()` with the first `fieldset`: the step stays.
+- After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.
 - After `destroy()`, expect every step shown, and the status, the legends, and the markers as the page wrote them.

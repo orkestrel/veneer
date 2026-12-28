@@ -284,17 +284,19 @@
 
 ## Screens
 
-| Task                                             | Take                                                     | Layer  | Open                                      |
-| ------------------------------------------------ | -------------------------------------------------------- | ------ | ----------------------------------------- |
-| Move cards through stages                        | `createVeneerDrag`, `modal`                              | engine | `engines-components.md` § VeneerDrag      |
-| Change preferences                               | `createVeneerForm`, `tab-content level`                  | engine | `patterns.md` § Compose a screen          |
-| Work through records                             | `createVeneerTable`, `createVeneerResizer`               | engine | `patterns.md` § Compose a screen          |
-| Edit rows in place                               | `createVeneerTable`, `form-control-flush`                | engine | `patterns.md` § Edit rows in place        |
-| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerIntake`             | engine | `patterns.md` § Compose a screen          |
-| Write and keep documents                         | `createVeneerForm`, `modal`                              | engine | `patterns.md` § Compose a screen          |
-| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`          | engine | `patterns.md` § Compose a screen          |
-| Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`               | class  | `layout.md` § Hold a window at one height |
-| Open a record beside its list                    | `createVeneerTable`, `offcanvas-end`, `createVeneerForm` | engine | `patterns.md` § Compose a screen          |
-| Present a product                                | `navbar`, `card-subgrid`, `accordion`                    | class  | `patterns.md` § Compose a screen          |
-| Sign in or register                              | `nav-tabs`, `tab-content level`, `createVeneerForm`      | engine | `patterns.md` § Compose a screen          |
-| Read a long article                              | `mw-measure`, `data-bs-spy="scroll"`, `command="--copy"` | engine | `patterns.md` § Compose a screen          |
+| Task                                             | Take                                                             | Layer  | Open                                      |
+| ------------------------------------------------ | ---------------------------------------------------------------- | ------ | ----------------------------------------- |
+| Move cards through stages                        | `createVeneerDrag`, `modal`                                      | engine | `engines-components.md` § VeneerDrag      |
+| Change preferences                               | `createVeneerForm`, `tab-content level`                          | engine | `patterns.md` § Compose a screen          |
+| Work through records                             | `createVeneerTable`, `createVeneerResizer`                       | engine | `patterns.md` § Compose a screen          |
+| Edit rows in place                               | `createVeneerTable`, `form-control-flush`                        | engine | `patterns.md` § Edit rows in place        |
+| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerIntake`                     | engine | `patterns.md` § Compose a screen          |
+| Write and keep documents                         | `createVeneerForm`, `modal`                                      | engine | `patterns.md` § Compose a screen          |
+| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`                  | engine | `patterns.md` § Compose a screen          |
+| Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board          |
+| Create a record in steps and hand out a receipt  | `createVeneerWizard`, `createVeneerForm`, `createVeneerCalendar` | engine | `patterns.md` § Create a record in steps  |
+| Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`                       | class  | `layout.md` § Hold a window at one height |
+| Open a record beside its list                    | `createVeneerTable`, `offcanvas-end`, `createVeneerForm`         | engine | `patterns.md` § Compose a screen          |
+| Present a product                                | `navbar`, `card-subgrid`, `accordion`                            | class  | `patterns.md` § Compose a screen          |
+| Sign in or register                              | `nav-tabs`, `tab-content level`, `createVeneerForm`              | engine | `patterns.md` § Compose a screen          |
+| Read a long article                              | `mw-measure`, `data-bs-spy="scroll"`, `command="--copy"`         | engine | `patterns.md` § Compose a screen          |

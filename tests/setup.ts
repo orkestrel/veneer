@@ -3585,6 +3585,8 @@ export const SKILL_SECTIONS: Readonly<Record<string, string>> = Object.freeze({
 	files: 'Browse files beside a preview',
 	workspace: 'Write and keep documents',
 	dispatch: 'Work through records',
+	yard: 'Assign a queue to slots on a live board',
+	shipment: 'Create a record in steps and hand out a receipt',
 	mail: 'Show a list, a reader, and folders in one window',
 	accounts: 'Open a record beside its list',
 	launch: 'Present a product',

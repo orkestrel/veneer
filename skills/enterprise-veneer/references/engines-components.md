@@ -66,22 +66,24 @@
 | `refuse`   | `data-vn-calendar-refuse`              | none                    | Refused days, which no range crosses: the attribute lists them, separated by spaces; the option takes `(day) => boolean` |
 | `marks`    | `data-vn-calendar-marks`               | none                    | Marked days: the attribute holds the id of a list with `time[datetime]` entries; the option takes a map of day to count  |
 | `describe` | none                                   | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                      |
-| `on`       | none                                   | none                    | Listeners `select`, `change`, `view`                                                                                     |
+| `on`       | none                                   | none                    | Listeners `select`, `change`, `refuse`, `view`                                                                           |
 
-| Member                                                          | Returns                       | Effect                                                                   |
-| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------ |
-| `value`                                                         | `{ start, end } \| undefined` | The chosen days; one day has equal ends                                  |
-| `month`                                                         | `string`                      | The month in view, as `YYYY-MM`                                          |
-| `select(day)`                                                   | `boolean`                     | Chooses a day as a press does; `false`, with no event, for a refused day |
-| `clear()`                                                       | `void`                        | Drops the choice                                                         |
-| `refresh()`                                                     | `void`                        | Reads the marks, `refuse`, `lang`, and the present day again             |
-| `command="--previous"`, `command="--today"`, `command="--next"` | none                          | Shows the month before, the present month, or the month after            |
+| Member                                                          | Returns                       | Effect                                                                                |
+| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
+| `value`                                                         | `{ start, end } \| undefined` | The chosen days; one day has equal ends                                               |
+| `partial`                                                       | `boolean`                     | `true` while a ranged calendar holds its first day and waits for its last             |
+| `month`                                                         | `string`                      | The month in view, as `YYYY-MM`                                                       |
+| `select(day)`                                                   | `boolean`                     | Chooses a day as a press does; `false` for a refused day and for a prevented `select` |
+| `clear()`                                                       | `void`                        | Drops the choice                                                                      |
+| `refresh()`                                                     | `void`                        | Reads the marks, `refuse`, `lang`, and the present day again                          |
+| `command="--previous"`, `command="--today"`, `command="--next"` | none                          | Shows the month before, the present month, or the month after                         |
 
-| Event                | Cancelable | Detail      | Fires                                                               |
-| -------------------- | ---------- | ----------- | ------------------------------------------------------------------- |
-| `select.vn.calendar` | Yes        | `{ value }` | Before a choice; prevented, the former choice stays                 |
-| `change.vn.calendar` | No         | `{ value }` | After the choice changed; `value` reads `undefined` after `clear()` |
-| `view.vn.calendar`   | No         | `{ month }` | After another month came into view                                  |
+| Event                | Cancelable | Detail               | Fires                                                                                                                       |
+| -------------------- | ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `select.vn.calendar` | Yes        | `{ value }`          | Before a choice; prevented, the former choice stays                                                                         |
+| `change.vn.calendar` | No         | `{ value, partial }` | After `value` or `partial` changed; `value` reads `undefined` after `clear()` and after a form reset                        |
+| `refuse.vn.calendar` | No         | `{ value, day }`     | After a press, a key, or `select(day)` on a refused day or on a range across one; `day` is the first refused day of `value` |
+| `view.vn.calendar`   | No         | `{ month }`          | After another month came into view                                                                                          |
 
 | Code               | Thrown when                                                                                                                                          |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,13 +91,14 @@
 
 After:
 
-- `reset` of the form: call `clear()`; the choice stays without it.
+- `reset` of the form that holds the host: no choice and the opening month, with one `change.vn.calendar` and one `view.vn.calendar` where each changed. Outside a form, call `clear()`.
 - `destroy()`: the month table is gone, and the host stays.
 
 Rules:
 
 - Write `value` from `change.vn.calendar` into the hidden `input` and the `output`: the engine writes no field. Take a range with equal ends as one day.
-- Say in words why a day is refused.
+- Under `ranged`, where `partial` reads `true`, empty the hidden `input` and ask for the last day in the `output`. Write the range only where `partial` reads `false`.
+- In a listener of `refuse.vn.calendar`, say in the `output` why `day` is refused.
 - Set `lang` on the host or a parent for the words and the first day of the week.
 - Call `refresh()` after the entries of the marks list change, or after your script changes the `marks` map in place.
 

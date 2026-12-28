@@ -65,6 +65,8 @@ function retry(): void {
 - Pass every option in `create`: it runs one time for each element, and no reactive value that it reads builds the engine again. To change an option, change the `:key` of the host.
 - Read `modal.value` in the script and `modal` in the template. Expect `undefined` until Vue renders the host, while `v-if` keeps the host out, and after the unmount: call a member as `modal.value?.show()`.
 - Refuse a write to either ref: both are readonly at run time.
+- Call `useEngine` one time for each host, and pass its ref to each component that reads the engine. Refuse a second call for that host: both refs hold one engine, and the first component that leaves ends it for both.
+- While a `Suspense` waits for another branch, expect the engine of a host that leaves to end at that render and to leave no backdrop, no scroll lock, and no focus trap. Expect another engine after the host returns.
 - End an engine by removing its host: by `v-if`, by another `:key`, or by the unmount of its component. Refuse `destroy()` and `dispose()` on it: an engine that other code ends dispatches no event, so its value stays.
 - To close a shown Modal, Offcanvas, or Toast with its motion, call `hide()`, and remove the host in the `hidden` hook: an engine that ends while shown fires no `hidden`.
 - Name each event of `useEngineValue` from the `*_EVENTS` constant of the family, as `BOOTSTRAP_MODAL_EVENTS.shown`. Expect the value to change after a hook of `on` ran for the same event.

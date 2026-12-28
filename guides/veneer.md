@@ -8295,6 +8295,9 @@ event on the engine's host. Both composables follow these rules:
 - End an engine by removing its host: with `v-if`, with another `key`, or with the unmount of its
   component. An engine that other code ends through `destroy()` or `dispose()` dispatches no event,
   so the value ref keeps its last value.
+- Expect an engine to end with its host while a `Suspense` waits for another branch: a modal that
+  shows then leaves no backdrop, no body style, and no focus trap, and a host that returns after the
+  `Suspense` turns back builds another engine.
 - Expect no `hidden` event from an engine that ends while it is shown. `useEngine` releases the
   backdrop, the scroll lock, and the focus trap. To close with the motion, call `hide()` and remove
   the host in the `hidden` hook.
@@ -8308,6 +8311,8 @@ The `builds after the render that the change of its getter host starts, so creat
 `hands an error of create to the error handler of Vue, and builds on the next host`,
 `sends an error of create to onErrorCaptured of a parent and then app.config.errorHandler unless onErrorCaptured returns false`,
 `leaves no backdrop, no body style, and no focus trap where the component unmounts while a modal is %s`,
+`ends a modal and drops its backdrop, body style, and focus trap while a Suspense branch waits, and after returning to the first branch`,
+`builds one engine when a getter host leaves and returns in one render, and rebuilds after a Suspense revert`,
 `reads again after each named event of the host, and after no other event`, and
 `reads again after a later event when the first read throws` cases pin these rules; see the
 [Vue proofs](../tests/src/vue/helpers.test.ts).
@@ -13055,8 +13060,8 @@ one `h1`, the opening's headline, and the Board's task heading becomes an `h2` b
 `h1.h3` page header inside their frame, as § Page header and empty states draws it, and the
 Typography section's Display headings figure keeps Bootstrap's six `h1` elements beside the section
 title; no other destination renders a second `h1`. Six examples
-(Board, Settings, Records, Prices, Files, and Workspace), six pages for Harborline, a fictional freight
-dispatcher (Dispatch, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
+(Board, Settings, Records, Prices, Files, and Workspace), eight pages for Harborline, a fictional freight
+dispatcher (Dispatch, Yard, Shipment, Mail, Accounts, Launch, Sign in, and Article), the Reference index, and each
 retained reference section have focused destinations. Settings saves real workspace preferences on
 this device through versioned IndexedDB; every other example and every page holds sample data for
 one page session.
@@ -13831,8 +13836,8 @@ secondary and link action at 4.5:1 at rest, on hover, and under a held press; se
 
 ### Harborline pages
 
-`PAGE_SECTIONS` declares the six pages in order, `dispatch`, `mail`, `accounts`, `launch`,
-`sign-in`, and `article`, each with its heading, lead, icon, scope note, the engines its What runs
+`PAGE_SECTIONS` declares the eight pages in order, `dispatch`, `yard`, `shipment`, `mail`,
+`accounts`, `launch`, `sign-in`, and `article`, each with its heading, lead, icon, scope note, the engines its What runs
 here disclosure names, and its reference links. `createPage(document, page)` reuses the
 `createExample` header row with the Page eyebrow and appends a
 `div[data-workbench-frame].border.rounded-3.shadow-sm.bg-body` frame holding the page's fragment,
@@ -13842,11 +13847,11 @@ its section headings at `h2` under the stage's `h1`, and prefixes every id with 
 Dispatch and Accounts fragments also open their panes with the `h1.h3` page header that
 § Page header and empty states draws. Static copy lives in the fragment;
 data a controller mutates or derives from lives in `app/browser/constants.ts`. The frame carries no
-`overflow-hidden`, so overlays escape it. `createPages` constructs the `Dispatch`, `Mail`,
-`Accounts`, `Launch`, `Access`, and `Article` controllers before `Reference` boots the shared Veneer
+`overflow-hidden`, so overlays escape it. `createPages` constructs the `Dispatch`, `Yard`,
+`Shipment`, `Mail`, `Accounts`, `Launch`, `Access`, and `Article` controllers before `Reference` boots the shared Veneer
 scope over the page, so each page's markup is in place when the plugins discover it; the shell calls
 a controller's `reveal` on arrival and its `destroy` on teardown. The
-`declares six session pages with installed icons, exported engines, and resolving reference links`
+`declares eight session pages with installed icons, exported engines, and resolving reference links`
 case reads the declaration; see the [constant proofs](../tests/app/browser/constants.test.ts). The
 `frames every page with a Page heading row and prefixed, resolving fragment ids` case reads the
 frames; see the [factory proofs](../tests/app/browser/factories.test.ts).
@@ -13916,6 +13921,99 @@ and
 `acts on Needs action beside Activity at 1280 px and stacked at 390 px until nothing needs action`
 cases drive it; see the
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts).
+
+Yard runs Clock, Countdown with `createVeneerTimer`, Screen wake with `createVeneerWake`, and
+Toaster over the sample docks and trucks of the Helsinki depot. Its bar names the depot in an `h2`
+beside a `time[data-vn-clock]` in the `Europe/Helsinki` zone with the `minute` unit, and the
+clock's `tick` hook writes the depot's offset from the reader's clock in words, such as
+`1 hour ahead of you` or `the same time as you`. Awake is a `button` whose `command` is `--wake`
+and whose `commandfor` names `#yard-board`. The Screen wake status line beside it reads
+`The screen can turn off.` at rest and after the platform releases the lock, `The screen stays on.`
+while the lock holds, and `This browser did not keep the screen on.` after `error.vn.wake`, as the
+`clears Awake and writes the browser refusal sentence when screen wake permission is denied` case
+reads. From `md` that line stands beside Awake in the bar; below `md` both take a row under the clock.
+Docks (`col-lg-7`) and Queue (`col-lg-5`) stand side by side from `lg` and stack below it. Each
+taken dock is one `list-group-item` with a `status-dot`, its `Dock N` label, the truck's plate and
+carrier, a countdown that ends in `left`, and its slot, such as `Slot 16:30`, in the language of the
+clock and the zone of the depot; Depart carries the plate as a visually hidden subject, as in
+`Depart KLM-418`. A free dock reads `Free` beside a success dot. `Yard` sets each deadline from the
+instant the page opened plus the minutes of its truck, and passes it to `createVeneerTimer` as
+`deadline`. The timer's `end` hook shows the `Late` badge, hides the countdown, turns the dot to
+the danger paint, and writes `KLM-418 is late at dock 3.`, or `Docks 1 and 2 are late.` for several
+docks, as the
+`fires end.vn.timer for a deadline already past at build, shows Late, hides its countdown, and announces it`
+case reads. The polite Yard status stands between the Queue heading and its list, and holds a resting
+sentence such as `3 trucks wait. Dock 4 is free.` Call, named with its plate as in `Call KLM-502`,
+gives the truck the first free dock and writes `KLM-502 called to dock 4.`; with no free dock it
+writes `No dock is free. Send a truck off first.` and the focus stays on the button. Depart frees the
+dock, shows the toast `KLM-418 left dock 3.` with Undo, returns the status to its resting sentence,
+and moves the focus to the next Depart, else the first Call, else the Docks heading. Undo returns
+the truck to its dock and focuses its Depart, or, where another truck took the dock, puts the truck
+first in the queue and writes `Dock 3 is taken. KLM-418 waits again.` A truck that was late departs
+and returns late. The toast host takes `overlay: true` and `z-3`, and its toast closes through a
+control named Close notification. `reveal` refreshes the clock, and `destroy` ends each timer, the
+clock, the wake lock, and the Toaster. The
+`registers after Dispatch with resting sentences, matching slot locale, and fits 320 px, 390 px, and 1280 px without sideways scroll`,
+`restores a departed late truck with Late shown and keeps the back-at-dock status sentence`,
+`shows every dock Free, shows No truck waits, writes the resting status, and focuses the Docks heading when the last truck departs an empty queue`,
+`moves focus to the first Call button and writes the resting status when the last taken dock departs while trucks wait`,
+and
+`completes the gate marshal journey with real timers at %i px`
+cases drive it; see the [Yard proofs](../tests/app/browser/Yard.test.ts).
+
+Shipment runs Form steps with `createVeneerWizard`, Form with `createVeneerForm`, Combobox,
+Autocomplete, File attachments with `createVeneerAttach`, Calendar, and Copy. One
+`form[data-vn-wizard][data-vn-form]` holds four `fieldset[data-vn-wizard-step]` steps, Route, Goods,
+Collection, and Review. The `steps` markers show from `md`, and the wizard's status line, which
+opens as `Step 1 of 4: Route`, names the step at every width. Each step ends in a `d-grid d-md-flex`
+row, where Back and Next carry `command="--previous"` and `command="--next"` for the form, so each
+button fills the width below `md` and the forward action comes last. Route takes the account from a
+Combobox over `SHIPMENT_ACCOUNTS` and each place from an Autocomplete with `data-vn-filter="none"`,
+`data-vn-debounce="150"`, and `data-vn-min="2"`, whose `query` hook answers from `SHIPMENT_PLACES`
+after a delay. Each place list holds the rows `Type 2 letters.`, `Still looking.`,
+`No saved place matches. Your text stays.`, and `Places did not load.` with Retry, which calls
+`choices.retry()`; the first query that starts with `nar` fails, and the retry answers. A place
+field keeps text that matches no saved place, and Enter in its open list with no active row asks
+for the next step. Next on an empty Route counts the 3 refused fields in the status, focuses
+Account, and shows `Choose an account from the list.` Goods takes Pallets from 1 to 33, Weight up to
+24,000 with a `kg` addon, the Hazardous goods check box, and Papers: a `drop-zone` host of
+`createVeneerAttach` with `data-vn-limit="5"`, `data-vn-limit-size="10485760"`, and
+`data-vn-limit-count="5"`. Its file input is `d-none` with `tabindex="-1"`, and Browse is a `button`
+whose `commandfor` names the host and whose `command` is `--browse`, so the page calls no `click()`.
+The Papers status names each refusal, as in `notes.txt is not a PDF or an image.`,
+`huge.pdf is over 10 MB.`, and `Only 5 papers fit.`, and each row's removal button is named
+`Remove NAME`. The wizard's `refuse` option holds Goods while Hazardous goods is checked with no
+paper, with `Add the dangerous goods note.`, and holds Collection without a closed range, with
+`Choose a first and a last day.` `Shipment` constructs the Calendar with
+`createVeneerCalendar(host, { refuse })`, because a closed day is a predicate: a weekend, or
+`SHIPMENT_CLOSED_DAY`, 17 March 2027. The host's markup sets `data-vn-calendar-ranged`, the month
+`2027-03`, and the limits `2027-03-03` and `2027-04-30`. The `change` hook reads `partial`: a range
+that waits for its last day leaves the hidden `window` field empty, and a closed range writes
+`START/END` to the field and a sentence such as `15 to 16 March 2027.` to the output. The `refuse`
+hook reads `day` and writes `The depot is closed at weekends.` or `The depot is closed on 17 March.`
+Review states Route, Goods, and Collection as the terms of one `dl`, each with an Edit button
+named for its group, as in `Edit goods`, that shows its step. Book submits through the Form: the
+Order status reads `Booking.`, Book and Back take `disabled`, and a second press sends nothing. A
+Reference of `offline` fails the first answer, which shows an `alert alert-danger` with Retry and
+keeps every entry. A window inside `SHIPMENT_REFUSED_WINDOW`, 24 to 25 March 2027, is refused with
+`No carrier has room on those days. Choose a wider window.`, shows Collection, and focuses the
+active day of the calendar. After the Form document accepts the submission, the receipt replaces
+the form: the Booked heading takes the focus over the tracking number `HL-24083`, a Copy icon
+button with `command="--copy"`, and the sentence that names the collection days. Another resets
+the form, and the reset alone returns the Calendar, the Wizard, the attachments, and the Combobox
+to their opening state. The
+`shows empty states for unmatched accounts, unmatched places, absent papers, and an unchosen window`,
+`shows the slow row during place lookup and recovers on Retry once the first Narvik query fails`,
+`refuses empty route fields, focuses Account, and advances on Enter from free text in Deliver to`,
+`refuses invalid pallets, weight, file format, file size, a sixth paper, and hazardous goods lacking a note`,
+`refuses an unchosen window, weekends, and 17 March on Collection`,
+`edits review groups, holds Book and Back during submission, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal`,
+`aligns the wizard status line with the legend, structures the hidden summary region, and opens papers through the browse command`,
+and
+`completes the shipment journey at %i px, copies the code, and resets the form on Another`
+cases drive it, and the
+`fits every width from 320 px to 1280 px, keeping no sideways scroll, spills, repeated names, or table region`
+case reads its widths; see the [Shipment proofs](../tests/app/browser/Shipment.test.ts).
 
 Mail runs `createBootstrapOffcanvas` for its folders and reader, Dropdown, `createBootstrapModal` for Compose,
 `createVeneerTagger` for the To field, `createVeneerToaster`, Form with `createVeneerForm`, Relative time, and Copy
@@ -14237,7 +14335,7 @@ A native date field shows its value in the browser's own locale format, not thro
 prints a date beside one.
 
 Every field a form requires ends its label text with `(required)`, on the Sign in, Register,
-Mail compose, Accounts editor, Contact sales, Settings, Board card, and Workspace name forms and on
+Mail compose, Accounts editor, Shipment, Contact sales, Settings, Board card, and Workspace name forms and on
 the Combobox and Browser validation specimens, so one convention names a required field. Every form
 uses native `required` and `type="email"` attributes with named rule messages, and Form 0.0.11
 keeps one message per failed constraint; Accounts' Annual value keeps a custom presence
@@ -14471,7 +14569,12 @@ Put the Intake host around the whole page, inside the element that carries `bg-p
 
 ```text
 <div class="bg-page">
-	<div data-vn-intake="papers" data-vn-limit-size="5242880" data-vn-limit-count="5">
+	<div
+		id="papers-host"
+		data-vn-intake="papers"
+		data-vn-limit-size="5242880"
+		data-vn-limit-count="5"
+	>
 		<div
 			class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
 			data-vn-tone="secondary"
@@ -14479,7 +14582,9 @@ Put the Intake host around the whole page, inside the element that carries `bg-p
 			<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
 			<span class="flex-grow-1 min-w-0 min-lh-2 text-break" role="status">No papers added.</span>
 		</div>
-		<button type="button" class="btn btn-primary">Browse</button>
+		<button type="button" class="btn btn-primary" commandfor="papers-host" command="--browse">
+			Browse
+		</button>
 		<input
 			id="papers"
 			class="d-none"
@@ -14495,8 +14600,9 @@ Put the Intake host around the whole page, inside the element that carries `bg-p
 
 Keep `bg-page` off the host itself: a background utility is important, so it paints over the tint
 the host takes under a drag. Leave `drop-zone` off a whole page, because its dashed line then
-reads as a second frame; the page states in words that it takes files. The host names its input, as in `data-vn-intake="page-files"`. The script opens the picker
-and writes the one status line:
+reads as a second frame; the page states in words that it takes files. The host names its input, as in `data-vn-intake="page-files"`. The Browse button opens the file
+chooser through the `--browse` command that § File intake states, so no script calls `click()` on
+the input, and the script writes the one status line:
 
 ```ts
 import { createVeneerIntake } from '@orkestrel/veneer/browser'
@@ -14514,7 +14620,6 @@ createVeneerIntake(page, {
 		},
 	},
 })
-choose.addEventListener('click', () => input.click())
 ```
 
 Write a sentence for each `reason` in place of the reason's own token. Keep each sentence inside the
@@ -17865,7 +17970,7 @@ The `shared` placement of `JOURNEY_PLACEMENTS` in `tests/setupBrowser.ts` runs t
 `drives the engine through the component sections and opens nothing on arrival` case in `light-390`
 alone, because no color mode changes what they read. Every other case runs in both variants.
 
-The Board, Records, Dispatch, Mail, Accounts, and Launch screens have no journey and no capture; the
+The Board, Records, Dispatch, Yard, Shipment, Mail, Accounts, and Launch screens have no journey and no capture; the
 [page proofs](../tests/app/browser) alone cover them.
 
 ### Journey families
