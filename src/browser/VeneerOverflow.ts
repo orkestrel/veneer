@@ -125,7 +125,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			this.#mutations = new this.#realm.MutationObserver((records) => this.#check(records))
 			this.#mutations.observe(element, {
 				attributes: true,
-				attributeFilter: ['class', 'aria-current'],
+				attributeFilter: ['class', 'aria-current', 'hidden'],
 				childList: true,
 				subtree: true,
 			})

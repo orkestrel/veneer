@@ -35,6 +35,9 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | place  | condition | row or folded, where a `btn-icon` button stands                                                                            |
 | word   | outcome   | hidden for the icon alone, or shown beside the icon                                                                        |
 | name   | outcome   | word where the accessible name of the button is its word, or other                                                         |
+| reveal | condition | how the page shows a hidden item in a full row that cannot wrap: attribute for removing `hidden`                           |
+| refit  | outcome   | whether the row folds excess items into More: folds or stale                                                               |
+| events | outcome   | the count of `change.vn.overflow` events the refit dispatches: one                                                         |
 
 ## Fit
 
@@ -102,3 +105,9 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | ----------- | ------ | ------ | ---- | ------------------------------------------------------------------------------------- | ----- | ----- |
 | overflow-26 | row    | hidden | word | A `btn-icon` button in the row shows its icon alone, and its word adds no width.      | holds |       |
 | overflow-27 | folded | shown  | word | The menu takes `btn-icon` off with each `btn-` class, so the item shows its own word. | holds |       |
+
+## Revealed item
+
+| id          | reveal    | refit | events | why                                                                                                            | state | today |
+| ----------- | --------- | ----- | ------ | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| overflow-28 | attribute | folds | one    | Removing `hidden` from an item in a full row refits the row once and discards the engine's own writes to More. | holds |       |

@@ -18,6 +18,7 @@ import {
 	filterMatrixRows,
 	parseMatrix,
 	requireValue,
+	scanMatrix,
 	scanMatrixCases,
 } from '@orkestrel/test'
 import { adoptSheet, pressKeys, render, waitForFrame } from '@orkestrel/test/browser'
@@ -649,6 +650,75 @@ describe('VeneerOverflow', () => {
 			scope.destroy()
 			root.remove()
 			adopted.release()
+		}
+	})
+
+	it('refits a full row once when the page removes hidden from an item as overflow.md rules', async () => {
+		// Three 80 px buttons and two 8 px gaps take 256 px, so the fourth item overflows when shown.
+		const root = render(`
+			<div style="width: 256px" data-frame>
+				<div role="toolbar" aria-label="Manifest" class="d-flex gap-2 text-nowrap" data-vn-overflow>
+					<button type="button" id="overflow-print" class="btn btn-secondary btn-sm flex-shrink-0" style="box-sizing: border-box; width: 80px">Print</button>
+					<button type="button" id="overflow-share" class="btn btn-secondary btn-sm flex-shrink-0" style="box-sizing: border-box; width: 80px">Share</button>
+					<button type="button" id="overflow-seal" class="btn btn-secondary btn-sm flex-shrink-0" style="box-sizing: border-box; width: 80px">Seal</button>
+					<button type="button" id="overflow-export" class="btn btn-secondary btn-sm flex-shrink-0" style="box-sizing: border-box; width: 80px" hidden>Export</button>
+					<div class="dropdown flex-shrink-0" data-vn-overflow-more hidden>
+						<button type="button" class="btn btn-secondary btn-sm dropdown-toggle" style="box-sizing: border-box; width: 80px" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+						<div class="dropdown-menu"></div>
+					</div>
+				</div>
+			</div>
+		`)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const hiddenItem = requireValue(host.querySelector<HTMLElement>('#overflow-export'))
+		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+		const overflow = createVeneerOverflowPlugin({ on: { change: changes.handler } }).create(
+			host,
+			new VeneerRegistry(document),
+		)
+		try {
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Print', 'Share', 'Seal', 'Export'],
+				menu: [],
+				more: 'gone',
+				open: false,
+			})
+			expect(hiddenItem.getClientRects()).toHaveLength(0)
+			expect(changes.count).toBe(0)
+			await waitForFrame()
+			await waitForFrame()
+			hiddenItem.removeAttribute('hidden')
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Print', 'Share'],
+				menu: ['Seal', 'Export'],
+				more: 'plain',
+				open: false,
+			})
+			expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth)
+			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2])
+			const parsed = parseMatrix('overflow', matrix)
+			const cases: MatrixCase[] = [
+				{
+					subject: { reveal: 'attribute' },
+					observed: {
+						refit: readOverflow(host).menu.length === 2 ? 'folds' : 'stale',
+						events: changes.count === 1 ? 'one' : String(changes.count),
+					},
+				},
+			]
+			expect(scanMatrix(parsed)).toStrictEqual([])
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(parsed, (row) => row.section === 'Revealed item'),
+					cases,
+				),
+			).toStrictEqual([])
+		} finally {
+			overflow.destroy()
+			root.remove()
 		}
 	})
 })

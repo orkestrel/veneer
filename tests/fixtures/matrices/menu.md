@@ -35,6 +35,8 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | lands    | outcome   | where focus is after the close: origin, toggle, or page, or kept for a menu that stays open     |
 | leaves   | outcome   | the menu after the teardown: closed or open                                                     |
 | at       | outcome   | what the menu opens against: toggle, pointer, or origin                                         |
+| peer     | condition | another shown root Dropdown on the page: plain, vetoed, ancestor, or manual                     |
+| peers    | outcome   | the state of that other root Dropdown after the request: closed or open                         |
 
 ## Lifecycle transitions
 
@@ -107,3 +109,9 @@ Which requests open the action menu `VeneerMenu` owns, which element each sessio
 | menu-40 | true    | key       | closed | origin  | A key request opens the menu at the element it returns focus to.                     | holds |       |
 | menu-41 | true    | key       | open   | toggle  | A key request leaves an open menu where it stands.                                   | holds |       |
 | menu-42 | true    | press     | closed | toggle  | A press on the toggle opens the menu at the toggle.                                  | holds |       |
+
+## Other menus
+
+| id      | input            | verdict | peer  | peers  | why                                                                                                                                                           | state | today |
+| ------- | ---------------- | ------- | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| menu-43 | secondary \| key | allowed | plain | closed | A context request that shows a menu closes every other root Dropdown whose hide is allowed, whose auto-close is on, and that holds neither target nor toggle. | holds |       |

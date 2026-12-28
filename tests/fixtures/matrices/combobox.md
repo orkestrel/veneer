@@ -66,6 +66,8 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | attribute | outcome   | whether the input carries `required`: absent                                                                                                      |
 | custom    | outcome   | the input's custom validity: refusal for the combobox refusal message, select for the select's `validationMessage`, or empty                      |
 | binds     | outcome   | whether `createVeneerForm` binds the form: yes                                                                                                    |
+| exit      | condition | what held focus inside the host as focus left it: control for another control inside the host, such as Retry                                      |
+| settles   | outcome   | whether leaving the host settles the typed text once: once                                                                                        |
 
 ## Settlement
 
@@ -212,3 +214,9 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-69 | disabled                                | false   | combobox-first \| form-first | absent    | empty   | yes   | A disabled select reports no shortfall, so the input holds empty custom validity and binds.                | holds |       |
 | combobox-70 | required-empty                          | true    | combobox-first \| form-first | absent    | refusal | yes   | A refusal of typed text keeps its own message over a required select shortfall in either order.            | holds |       |
 | combobox-71 | required-chosen \| optional \| disabled | true    | combobox-first \| form-first | absent    | refusal | yes   | A refusal of typed text keeps its own message on the input regardless of the select state or order.        | holds |       |
+
+## Host departure
+
+| id          | exit    | text               | settles | why                                                                                                           | state | today |
+| ----------- | ------- | ------------------ | ------- | ------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-72 | control | label \| unmatched | once    | Leaving the host from another control inside it settles typed text once, committing a label or refusing text. | holds |       |

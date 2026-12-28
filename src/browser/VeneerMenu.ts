@@ -17,12 +17,15 @@ import { BOOTSTRAP_DROPDOWN_EVENTS } from './constants.js'
 import {
 	buildVeneerError,
 	executeCleanup,
+	findParentMenu,
 	focusDropdownItem,
 	matchesDisabledElement,
 	readMenuMarkup,
 	resolveCollaborator,
+	resolveDropdownToggle,
 	returnFocus,
 } from './helpers.js'
+import { parseBootstrapInput } from './parsers.js'
 import { isHTMLElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
 import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 
@@ -184,8 +187,37 @@ export class VeneerMenu implements VeneerMenuInterface {
 		} else dropdown.show()
 		if (this.destroyed || dropdown.isDisposed() || !dropdown.isShown()) return
 		this.#origin = origin
+		this.#dismiss(target)
+		if (this.destroyed || dropdown.isDisposed() || !dropdown.isShown()) return
 		if (isRealmMouseEvent(event) && event.button === -1)
 			focusDropdownItem(menu, this.#element, true)
+	}
+
+	// Closes every other shown root Dropdown whose hide is allowed and auto-close is on.
+	#dismiss(target: HTMLElement): void {
+		const document = this.#element.ownerDocument
+		const { menu } = CLASS_NAMES.bootstrap.components.dropdown
+		for (const element of document.querySelectorAll(
+			`.${menu.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+		)) {
+			if (this.destroyed) return
+			if (
+				element === this.#dropdown.menu ||
+				element.contains(target) ||
+				element.contains(this.#element)
+			)
+				continue
+			const [toggle] = resolveDropdownToggle(element)
+			if (
+				!toggle ||
+				toggle === this.#element ||
+				findParentMenu(toggle) !== undefined ||
+				parseBootstrapInput(toggle).autoClose === false
+			)
+				continue
+			const dropdown = this.#dropdowns.component(toggle)
+			if (dropdown && dropdown !== this.#dropdown && dropdown.isShown()) dropdown.hide()
+		}
 	}
 
 	// The Dropdown is placed against an element, so a point needs one: it takes no space and no name.
