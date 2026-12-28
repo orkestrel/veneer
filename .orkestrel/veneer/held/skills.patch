@@ -1,11 +1,12 @@
 diff --git a/skills/enterprise-veneer/SKILL.md b/skills/enterprise-veneer/SKILL.md
-index 1da42a4c..b6a4857e 100644
+index 1da42a4c..d2af8c22 100644
 --- a/skills/enterprise-veneer/SKILL.md
 +++ b/skills/enterprise-veneer/SKILL.md
-@@ -22,6 +22,11 @@ description: >-
+@@ -22,6 +22,12 @@ description: >-
  | Any screen                                                              | `references/screen.md`, whole                                         |
  | Vue component or template that holds an engine                          | `references/vue.md`, whole                                            |
  | Find the element, class, or engine of a task                            | `references/selection.md`, by a search for the task                   |
++| Icon that a card, a fence, or the frame names                           | `references/symbols.md`, by a search for the name                     |
 +| Question that a person answers in a field                               | `references/fields.md`, whole                                         |
 +| Content that opens over the page, folds in it, or asks before an action | `references/surfaces.md`, whole                                       |
 +| Message that tells a result, a state, or progress                       | `references/notices.md`, whole                                        |
@@ -14,7 +15,7 @@ index 1da42a4c..b6a4857e 100644
  | Bootstrap markup, layout, and design craft                              | `enterprise-bootstrap`                                                |
  | Plugins, options, events, commands, errors, or teardown                 | `references/scope.md`                                                 |
  | Form, wizard, password, file field, two-thumb range, or document editor | `references/engines-forms.md`; `references/patterns.md` § Save a form |
-@@ -36,7 +41,7 @@ description: >-
+@@ -36,7 +42,7 @@ description: >-
  | Report, where a browser runs                                            | `references/proof.md`                                                 |
  
  - Resolve each path against the directory of this file.
@@ -23,7 +24,7 @@ index 1da42a4c..b6a4857e 100644
  - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. Where neither file stands, name the missing skill in the report.
  
  ## Install
-@@ -80,10 +85,15 @@ Refuse a copy of a state in your script.
+@@ -80,10 +86,15 @@ Refuse a copy of a state in your script.
  
  1. List the tasks of the screen as verbs.
  2. Copy the frame of `references/screen.md`, and give every screen of the application the same one.
@@ -44,7 +45,7 @@ index 1da42a4c..b6a4857e 100644
  ## Report a gap
  
 diff --git a/skills/enterprise-veneer/references/classes.md b/skills/enterprise-veneer/references/classes.md
-index fd32a10b..5bb3841e 100644
+index fd32a10b..7c0b4be8 100644
 --- a/skills/enterprise-veneer/references/classes.md
 +++ b/skills/enterprise-veneer/references/classes.md
 @@ -28,7 +28,7 @@ People, notes, and states:
@@ -65,7 +66,16 @@ index fd32a10b..5bb3841e 100644
  | `progress-scroll`                           | A line below a sticky bar states how much of an article stays unread | First child `div` of the article with `progress`, `sticky-below`, `aria-hidden="true"`, and a `progress-bar` child; no `overflow-hidden` ancestor | A scroll effect that states no quantity; a task in progress: take `progress` |
  | `image-compare`, `image-compare-pane`       | Two pictures of one place share one crop                             | The range; `data-vn-share` on the pane, its width in percent                                                                                      | Parts side by side: `engines-content.md` § VeneerSplitter                    |
  | `image-compare-range`, `image-compare-grip` | The reader moves the line between the pictures                       | A script that, on `input`, writes the value in `data-vn-share` and `aria-valuetext`                                                               | A drag handler of your own                                                   |
-@@ -283,8 +283,8 @@ Buttons, navigation, and panels:
+@@ -239,7 +239,7 @@ Fields:
+ 
+ ```html
+ <fieldset>
+-	<legend class="fs-6">Rate Harbor Haulage</legend>
++	<legend class="form-label fs-6 float-none">Rate Harbor Haulage</legend>
+ 	<div class="form-rating fs-2 text-primary">
+ 		<input type="radio" name="score" value="1" aria-label="1 star" />
+ 		<input type="radio" name="score" value="2" aria-label="2 stars" />
+@@ -283,15 +283,15 @@ Buttons, navigation, and panels:
  | `btn-icon`                           | A button shows its icon alone, in a row that folds it into a menu with its word | `btn`; an `svg` with `aria-hidden="true"`; the word in a `span` with no class; the row: `engines-components.md` § VeneerOverflow | `aria-label` beside the word; a class on the `span` of the word; a removal of the class from a folded button: the engine does it |
  | `accordion-plus`                     | A plus and a minus fit better than an arrow                                     | `accordion`                                                                                                                      | A glyph of your own in the button                                                                                                |
  | `breadcrumb-chevron`                 | A chevron must stand between the crumbs                                         | `ol` with `breadcrumb`                                                                                                           | A glyph typed between the crumbs                                                                                                 |
@@ -76,6 +86,14 @@ index fd32a10b..5bb3841e 100644
  | `list-group-rows`                    | Each row is one button                                                          | `ul` with `list-group`; one `list-group-item` button in each `li`                                                                | `list-group-numbered`, `list-group-horizontal`; a `button` in an `a`                                                             |
  | `offcanvas-titled`                   | A drawer keeps its title where it stands in the page                            | `offcanvas-BREAKPOINT`: `layout.md` § Open a drawer under a breakpoint                                                           | `offcanvas`, a drawer at each width                                                                                              |
  | `popover-KEY`, `tooltip-KEY`         | A panel must carry the color of a role                                          | `data-bs-custom-class` on the trigger, or the root of its `template`                                                             | Color as the one sign of the role                                                                                                |
+ | `popover-sm`, `popover-lg`           | The text is short, or needs a wider panel                                       | As `popover-KEY`                                                                                                                 | A long form: take `modal`                                                                                                        |
+ | `popover-scrollable`                 | The body can outgrow the room beside the trigger                                | As `popover-KEY`                                                                                                                 | A text of several screens: take `offcanvas`                                                                                      |
+ | `sticky-raised`                      | A held heading needs a surface and a line of its own                            | `sticky-top bg-body` on the heading of each `section`, in a region that scrolls                                                  | A `scroll` handler that adds a class                                                                                             |
+-| `table-sticky`, `table-sticky-start` | The head, or the first column, stays in view                                    | `table` in a named `table-responsive` with `svh-N` and `tabindex="0"`                                                            | `sticky-top` on the cells; a second table for the head                                                                           |
++| `table-sticky`, `table-sticky-start` | The head, or the first column, stays in view                                    | `table` in a named `table-responsive position-relative` with `svh-N` and `tabindex="0"`                                          | `sticky-top` on the cells; a second table for the head                                                                           |
+ 
+ For a Bootstrap class of the following table, take the markup from `enterprise-bootstrap` and hold the rule of its row:
+ 
 @@ -307,54 +307,57 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
  | `form-control`, `form-select`, `form-floating`, `form-range`, `input-group-text`                                                                        | Refuse a `placeholder` in the place of a `label`                                                                                |
  | `form-check`, `form-check-input`, `form-check-label`                                                                                                    | Refuse a `div` with a `click` handler                                                                                           |
@@ -209,9 +227,18 @@ index 64e985ae..2d558167 100644
  - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
  - Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.
 diff --git a/skills/enterprise-veneer/references/engines-content.md b/skills/enterprise-veneer/references/engines-content.md
-index d8868367..7983ac31 100644
+index d8868367..ba93c3ca 100644
 --- a/skills/enterprise-veneer/references/engines-content.md
 +++ b/skills/enterprise-veneer/references/engines-content.md
+@@ -283,7 +283,7 @@ Rules:
+ | Host      | `data-vn-resizer` on a `table` with a `thead`                                                   |
+ 
+ ```html
+-<div class="table-responsive">
++<div class="table-responsive position-relative">
+ 	<table class="table text-nowrap mb-0" aria-label="Loads" data-vn-resizer>
+ 		<thead>
+ 			<tr>
 @@ -498,14 +498,14 @@ if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
  | `aria-orientation="vertical"`                                                       | The toolbar                                            | Engine     | The host rests at `start` or `end`                                                                                                                                            |
  | `btn-group-vertical`                                                                | Each `btn-group` that is a direct child of the toolbar | Engine     | Takes the place of `btn-group` while the host rests at `start` or `end`                                                                                                       |
@@ -247,7 +274,16 @@ index d8868367..7983ac31 100644
  - On a `position-fixed` host, add no space for the edges of a phone: the sheet adds `--vn-inset-*` to each gap.
  - Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
  - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
-@@ -566,7 +568,7 @@ Rules:
+@@ -557,7 +559,7 @@ Rules:
+ | Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`                                               |
+ | Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)`, where `resolve(table)` returns the model |
+ | Host      | `data-vn-table` on a `table` with one `tbody`                                                                                     |
+-| Symbols   | `chevron-left`, `chevron-right`                                                                                                   |
++| Symbols   | `chevron-left`, `chevron-right`, `trash`                                                                                          |
+ 
+ ```html
+ <div class="card shadow-sm" id="loads">
+@@ -566,13 +568,13 @@ Rules:
  			class="form-control"
  			type="search"
  			aria-label="Search loads"
@@ -256,7 +292,107 @@ index d8868367..7983ac31 100644
  			autocomplete="off"
  		/>
  	</div>
-@@ -702,7 +704,7 @@ search.addEventListener('input', () => {
+-	<div class="table-responsive">
++	<div class="table-responsive position-relative">
+ 		<table
+-			class="table table-hover text-nowrap mb-0"
++			class="table table-hover align-middle text-nowrap mb-0"
+ 			aria-label="Loads"
+ 			data-vn-table
+ 			data-table-key="load"
+@@ -699,10 +701,99 @@ search.addEventListener('input', () => {
+ })
+ ```
+ 
++For rows from a source, leave the `tbody` empty, write the cells of one row in a `template` after the `table-responsive` part, and fill each `tr` in `binding.row`:
++
++```html
++<template>
++	<th class="ps-3" scope="row">
++		<span class="d-block small text-body-secondary fw-normal" data-carrier-city></span>
++	</th>
++	<td data-carrier-state></td>
++	<td>
++		<div class="form-check form-switch mb-0">
++			<input class="form-check-input" type="checkbox" role="switch" autocomplete="off" />
++		</div>
++	</td>
++	<td class="text-end pe-3">
++		<button class="btn btn-body btn-sm" type="button" data-vn-confirm>
++			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
++				<use href="#trash" />
++			</svg>
++		</button>
++	</td>
++</template>
++```
++
++```ts
++import { createGrid } from '@orkestrel/table'
++import {
++	createVeneerConfirm,
++	createVeneerTable,
++	isHTMLElement,
++	isHTMLTableElement,
++	isHTMLTemplateElement,
++} from '@orkestrel/veneer/browser'
++
++const scope = document.querySelector('#carriers')
++const table = scope?.querySelector('table')
++const cells = scope?.querySelector('template')
++if (!isHTMLElement(scope) || !isHTMLTableElement(table) || !isHTMLTemplateElement(cells))
++	throw new Error('The page lacks a part of #carriers')
++const states = [
++	{ value: 'active', label: 'Active' },
++	{ value: 'held', label: 'On hold' },
++]
++const model = createGrid(
++	{
++		key: 'carrier',
++		columns: [
++			{ key: 'carrier', cell: 'text', label: 'Carrier' },
++			{ key: 'city', cell: 'text', label: 'City' },
++			{ key: 'state', cell: 'choice', label: 'State', choices: states },
++			{ key: 'notices', cell: 'flag', label: 'Arrival notices' },
++		],
++	},
++	{
++		rows: [{ carrier: 'Harbor Haulage', city: 'Rotterdam', state: 'active', notices: true }],
++	},
++)
++createVeneerTable(table, model, {
++	binding: {
++		scope,
++		row: (element, row) => {
++			const carrier = String(row.carrier)
++			const first = element.cells.length === 0
++			if (first) element.append(cells.content.cloneNode(true))
++			const city = element.querySelector('[data-carrier-city]')
++			const state = element.querySelector('[data-carrier-state]')
++			const notices = element.querySelector('input')
++			const remove = element.querySelector('button')
++			if (city === null || state === null || notices === null || remove === null) return
++			if (first) {
++				element.querySelector('th')?.prepend(carrier)
++				notices.setAttribute('aria-label', `Arrival notices, ${carrier}`)
++				notices.addEventListener('change', () => {
++					model.rows.update({ carrier, notices: notices.checked })
++				})
++				remove.setAttribute('aria-label', `Remove ${carrier}`)
++				remove.title = `Remove ${carrier}`
++				remove.addEventListener('click', () => {
++					model.rows.remove(carrier)
++				})
++				createVeneerConfirm(remove, { describe: () => `Remove ${carrier}` })
++			}
++			city.textContent = String(row.city)
++			state.textContent = states.find(({ value }) => value === row.state)?.label ?? ''
++			notices.checked = row.notices === true
++		},
++	},
++})
++```
++
  | Part                                          | On                                                                          | Written by | Meaning                                                                                              |
  | --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
  | `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                      |
@@ -265,20 +401,21 @@ index d8868367..7983ac31 100644
  | `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
  | `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                     |
  | `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
-@@ -757,9 +759,9 @@ Rules:
+@@ -757,9 +848,9 @@ Rules:
  - For the empty state, write the part of `patterns.md` § Report a result in an element with `data-vn-empty` and `hidden`, after the `table-responsive` part in the scope: the engine shows it while `model.count` reads `0`. Refuse a script that shows it. Expect the engine to leave alone a part in a nested table, in a `role="listbox"`, or beside one.
  - Read the picked keys from `model.selection.keys`, and hear them by `on: { select: (keys) => {} }` of `createGrid`.
  - To count, copy, or query the rows in view, select `tbody tr[data-table-key]:not([hidden])`: an authored row outside the view stays in the `tbody` with `hidden`, and a detail row carries no `data-table-key`. A row that `binding.row` fills leaves the `tbody` while the view leaves it out.
 -- For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
-+- For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, with no `data-table-column`, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
- - Expect the same `tr` for a row in every draw: where `element.cells.length` is `0`, append its controls and construct an engine for each, as `createVeneerConfirm`. In a later call, write its words alone.
+-- Expect the same `tr` for a row in every draw: where `element.cells.length` is `0`, append its controls and construct an engine for each, as `createVeneerConfirm`. In a later call, write its words alone.
 -- Change those rows by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`. Change an authored row in its cells.
-+- Change those rows by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`, and read them by `model.rows.rows()` or one by `model.rows.row(key)`. Change an authored row in its cells.
++- On each cell that `binding.row` appends, write the padding and alignment classes of the `th` over it, and no `data-table-column`. Add a checkbox with `data-table-select` where the reader selects.
++- Expect the same `tr` for a row in every draw, with its `data-table-key` from the engine, and a later call of `binding.row` after a value of the row changed.
++- Change rows from a source by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`, and read them by `model.rows.rows()` or one by `model.rows.row(key)`. Change an authored row in its cells.
  - For a detail, pass `binding: { detail: (element, row) => {} }`. Give `element.cells[0]` the class `py-0` and one `div class="collapse"` in the first call, and write the content in that `div` in each call.
  
  ## VeneerTime
 diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
-index 7e43742c..7ecda1fb 100644
+index 7e43742c..d8baacb6 100644
 --- a/skills/enterprise-veneer/references/engines-forms.md
 +++ b/skills/enterprise-veneer/references/engines-forms.md
 @@ -4,7 +4,7 @@
@@ -299,6 +436,24 @@ index 7e43742c..7ecda1fb 100644
  - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
  - For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
  - After a removal, move no focus: the engine focuses the next remove button. After the last row, it focuses the input where the input takes focus, else the first enabled `button` with `command="--browse"` for the host.
+@@ -79,7 +79,7 @@
+ | Refuse    | A `textarea` of Markdown; `execCommand` or a key handler for a format in your script; a document that must keep a table or a picture: the engine writes one paragraph for each cell and drops the picture |
+ | Create    | `createVeneerEditor(host, options)`; `createVeneerEditorPlugin(options)`                                                                                                                                  |
+ | Host      | `data-vn-editor` with an `id`, on a `card` around the toolbar and the region                                                                                                                              |
+-| Symbols   | `bold`, `list`, `link`                                                                                                                                                                                    |
++| Symbols   | `type-bold`, `list`, `link`                                                                                                                                                                               |
+ 
+ ```html
+ <div class="card" id="reply" data-vn-editor data-vn-editor-level="3">
+@@ -116,7 +116,7 @@
+ 			aria-label="Bold"
+ 		>
+ 			<svg width="1em" height="1em" fill="currentColor" aria-hidden="true">
+-				<use href="#bold" />
++				<use href="#type-bold" />
+ 			</svg>
+ 		</button>
+ 		<button
 @@ -228,6 +228,7 @@
  - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
  - Expect a paste to bring its words with their marks, lists, tasks, `start`, and code language, and no style; expect one paragraph for each cell of a table, and no picture.
@@ -391,7 +546,7 @@ index 7e43742c..7ecda1fb 100644
  ```html
  <fieldset>
 -	<legend class="form-label">Rate per pallet in EUR</legend>
-+	<legend class="form-label fs-6">Rate per pallet in EUR</legend>
++	<legend class="form-label fs-6 float-none">Rate per pallet in EUR</legend>
  	<div id="rate" data-vn-interval data-vn-gap="5">
  		<input
  			class="form-range"
@@ -461,7 +616,7 @@ index 17e88ed1..5c6221ea 100644
  					autocorrect="off"
 diff --git a/skills/enterprise-veneer/references/fields.md b/skills/enterprise-veneer/references/fields.md
 new file mode 100644
-index 00000000..2429dc1c
+index 00000000..ae15c7aa
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/fields.md
 @@ -0,0 +1,111 @@
@@ -484,7 +639,7 @@ index 00000000..2429dc1c
 +3. Run `SCRIPT` with `BASE`, then `FIELDS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the control, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` control ends the chain, and no `task` follows.
-+6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, or as the table rows and the fences of it that hold a name of the `Take` cell, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Inputs, write its markup with the printed `group`, `type`, `inputmode`, and `autocomplete`. Where it is a section of this skill, keep each attribute that its fence or its `Pair with` cell writes, and add the printed `inputmode` and `autocomplete` to the element that takes the value where the section writes none.
 +8. When the script prints `opens`, resolve the text field that it names as one more question whose `answer` is `text`.
 +9. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
@@ -577,7 +732,7 @@ index 00000000..2429dc1c
 +| fields-35 | tags                          |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                                   | `VeneerTagger` asks a source for suggestions and takes free text as a value.                  | holds |       |
 +| fields-36 | date                          |                  |       |          |         | cell     |       |       |        | false  |          |          |           | `Take a value in a table cell`                                    | A cell shows an edge under its text alone.                                                    | holds |       |
 diff --git a/skills/enterprise-veneer/references/layout.md b/skills/enterprise-veneer/references/layout.md
-index efbd0d60..4607d075 100644
+index efbd0d60..8b43ba2e 100644
 --- a/skills/enterprise-veneer/references/layout.md
 +++ b/skills/enterprise-veneer/references/layout.md
 @@ -13,10 +13,7 @@
@@ -592,7 +747,7 @@ index efbd0d60..4607d075 100644
  					>Rotterdam to Dresden</a
  				>
  				<a class="list-group-item list-group-item-action" href="/lanes/4472">Oslo to Bremen</a>
-@@ -58,7 +55,7 @@
+@@ -58,21 +55,21 @@
  - Put the window in the `main` of the frame: `screen.md` § Build the frame.
  - On the `row` that holds the panes, write `flex-lg-nowrap svh-lg-75`, or another `svh-lg-N`. On each column, write `d-flex flex-column`. Refuse `vh-N`, and `h-N` beside `svh-lg-N`.
  - Under `lg`, keep the list in the page and open the record over it: § Open a drawer under a breakpoint. Where the reader compares the two, stack them by `screen.md` § Stack on a phone.
@@ -601,6 +756,29 @@ index efbd0d60..4607d075 100644
  - Put the words for an empty list inside the region that scrolls.
  - When a region takes other content (a folder, a filter, a sort, a page, a tab, or a record), set its `scrollTop` to `0`. When the same record changes, leave it.
  
+ ## Own one scroll region
+ 
+-| Region                             | Write                                                                                             |
+-| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+-| A pane of a window                 | `overflow-y-lg-auto` on the part of the pane that varies                                          |
+-| A list or a text of one height     | `svh-lg-50 overflow-y-lg-auto`                                                                    |
+-| A list or a text that can be short | `max-svh-lg-50 overflow-y-lg-auto`                                                                |
+-| A table on its own                 | `table-responsive svh-lg-50`                                                                      |
+-| A table in a pane                  | `table-responsive`, with no height; `caption-top` on a `table` whose caption is `visually-hidden` |
+-| A long `dropdown-menu`             | `max-svh-50 overflow-y-auto`                                                                      |
+-| The host of `VeneerFollow`         | `overflow-auto svh-N`, at every width                                                             |
++| Region                             | Write                                                                                                               |
++| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
++| A pane of a window                 | `overflow-y-lg-auto` on the part of the pane that varies                                                            |
++| A list or a text of one height     | `svh-lg-50 overflow-y-lg-auto`                                                                                      |
++| A list or a text that can be short | `max-svh-lg-50 overflow-y-lg-auto`                                                                                  |
++| A table on its own                 | `table-responsive position-relative svh-lg-50`                                                                      |
++| A table in a pane                  | `table-responsive position-relative`, with no height; `caption-top` on a `table` whose caption is `visually-hidden` |
++| A long `dropdown-menu`             | `max-svh-50 overflow-y-auto`                                                                                        |
++| The host of `VeneerFollow`         | `overflow-auto svh-N`, at every width                                                                               |
+ 
+ - Under `lg`, let the page alone scroll up and down. Refuse `svh-N` and `overflow-y-auto` with no breakpoint on any other part of the page.
+ - Give each pane one region that scrolls up and down. Refuse a second one inside it.
 @@ -123,6 +120,7 @@
  
  - Where a switch between views that differ in height would move a part in sight, such as a button, a status line, the next card, or the edge of a centered card, write `tab-content level`, with each view a `tab-pane` child and `active` on the one that shows. In a window, and where no part in sight would move, as under the main tabs of a page, leave `level` off: it holds the height of the tallest view empty under a short one at every width.
@@ -646,7 +824,7 @@ index efbd0d60..4607d075 100644
  				><span>Parcels</span></a
 diff --git a/skills/enterprise-veneer/references/notices.md b/skills/enterprise-veneer/references/notices.md
 new file mode 100644
-index 00000000..6880a250
+index 00000000..cd763b72
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/notices.md
 @@ -0,0 +1,79 @@
@@ -669,7 +847,7 @@ index 00000000..6880a250
 +3. Run `SCRIPT` with `BASE`, then `NOTICES`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script refuses a fact or finds no row, follow the step of `BASE` for that case.
-+6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, or as the table rows and the fences of it that hold a name of the `Take` cell, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Signals, write its markup with the role of the printed `announcement`, by `scope.md` § Bootstrap families. In the place of a `style` width on a `progress-bar`, write `data-vn-share` with the percent.
 +8. Where that section is a section of this skill, keep each part that its fence or its `Pair with` cell writes. Write the role of the printed `announcement` where the section writes none, and write no role on a part whose engine speaks.
 +9. Copy each `assumed:` line into the report.
@@ -752,10 +930,10 @@ index a30f4b73..3a33eaa7 100644
  - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
  - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 diff --git a/skills/enterprise-veneer/references/patterns.md b/skills/enterprise-veneer/references/patterns.md
-index 5a6cd0fc..78cde6d0 100644
+index 5a6cd0fc..e41c4d95 100644
 --- a/skills/enterprise-veneer/references/patterns.md
 +++ b/skills/enterprise-veneer/references/patterns.md
-@@ -11,36 +11,19 @@
+@@ -11,40 +11,24 @@
  
  ## Report a result
  
@@ -802,6 +980,37 @@ index 5a6cd0fc..78cde6d0 100644
  - Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one: the armed word then moves no neighbor.
  - Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
  - Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
+ - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
++- Where the task asks that no slip runs an action and also that the reader can take it back, write both parts: two presses on the button by `engines-components.md` § VeneerConfirm, then, in its `click`, the action and the `Undo` toast of `engines-components.md` § VeneerToaster, pushed with the `delay` that the task states, or else `5000`. Before a removal, read the index of the record. On `Undo`, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, and focus it.
+ - After a removal, focus the next row, then the row before it, then the button that adds one.
+ 
+ ## Save a form
+@@ -76,7 +60,7 @@
+ 
+ ```html
+ <form class="card" aria-label="Rates">
+-	<div class="table-responsive max-svh-lg-50">
++	<div class="table-responsive position-relative max-svh-lg-50">
+ 		<table class="table align-middle mb-0" data-vn-table aria-label="Rates">
+ 			<thead class="text-nowrap">
+ 				<tr>
+@@ -217,7 +201,7 @@ export function bindRates(
+ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+ | Board of cards in stages | A `card` for each stage; `createVeneerDrag` on its list, with `drag-primary`; a `Move` `dropdown` on each item, with the commands of the engine; `modal` for the fields                                                                                                                                                                            | Stack the stages, `col-12 col-lg-4`, and give each list a `data-vn-hint` for the time it is empty                                                                                                             |
+ | Settings                 | One `card`; a section with a `border-bottom` for each group: its name in `col-lg-4`, its fields in `col-lg-8`; `createVeneerForm`; `card-footer`                                                                                                                                                                                                   | Save all the groups by one `card-footer`                                                                                                                                                                      |
+-| Records                  | A search and a filter with `Clear`; a strip in `border rounded-3 bg-body` with `data-table-page`, the count, and the bulk buttons; `createVeneerTable`; `createVeneerResizer`; `pagination`                                                                                                                                                        | Scroll the table alone sideways: `text-nowrap` on its cells, and show a line of `small text-body-secondary` over it, `Swipe for more columns.`, while its `scrollWidth` passes its `clientWidth`              |
++| Records                  | A search and a filter with `Clear`; a strip in `border rounded-3 bg-body` with `data-table-page`, the count, and the bulk buttons; `createVeneerTable`; `createVeneerResizer`; `pagination`                                                                                                                                                        | Scroll the table alone sideways: `text-nowrap` on its cells, and show a line of `small text-body-secondary` over it, `Scroll sideways for more columns.`, while its `scrollWidth` passes its `clientWidth`    |
+ | Files                    | A `card` as the host of `createVeneerAttach`; `drop-zone` around the input; a `button` that opens the file, from `render`, in each row; `createVeneerSplitter` over the list and the details; `active` on the open file                                                                                                                            | Stack the list over the details by `screen.md` § Stack on a phone                                                                                                                                             |
+ | Workspace of documents   | A list with a search; one draft under `createVeneerForm`; a `modal` for a name; `createVeneerConfirm` on `Remove`                                                                                                                                                                                                                                  | Put the list before the draft, each at its own height                                                                                                                                                         |
+ | Dispatch                 | `offcanvas-lg offcanvas-start` with the views as `nav-pills`; the figures by § Show a figure with its trend; `createVeneerTable`; a `timeline` of events; `createVeneerConfirm` on `Resolve`; `createVeneerToaster` with `Undo`                                                                                                                    | Write the compared period one time, beside the heading, and rewrite the figures in place when the period changes                                                                                              |
+@@ -229,7 +213,6 @@ export function bindRates(
+ 
+ - Draw one element for a phone and a desktop. Refuse a second copy under `d-lg-none` or `d-md-none`.
+ - Write `btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none` on a sort button, with `text-start`, or with `text-end` over a column of figures.
+-- Write `position-relative` on a `table-responsive` whose table holds a `visually-hidden` label.
+ - Put a check box on `bg-body`, and refuse `bg-body-tertiary` under it.
+ - Say in words what a filter did to a selection: `3 selected, 1 hidden by the filter`.
+ - Answer a refused sign-in with one sentence for both fields, empty the password, and focus it.
 @@ -286,7 +269,7 @@ export function bindRates(
  - Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span: `Depart KLM-418`.
  - For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
@@ -826,7 +1035,7 @@ index a96fb2a1..9b0d9a23 100644
  		},
 diff --git a/skills/enterprise-veneer/references/records.md b/skills/enterprise-veneer/references/records.md
 new file mode 100644
-index 00000000..48a15524
+index 00000000..8b03b912
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/records.md
 @@ -0,0 +1,92 @@
@@ -849,7 +1058,7 @@ index 00000000..48a15524
 +3. Run `SCRIPT` with `BASE`, then `RECORDS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the data supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the list, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` list ends the chain, and no `task` follows.
-+6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, or as the table rows and the fences of it that hold a name of the `Take` cell, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Lists, write its markup. Where it is a section of this skill, keep each part that its fence writes, and open the heading of Lists that the printed `list` names, and take from it the rules that the section leaves open.
 +8. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 +9. Copy each `assumed:` line into the report.
@@ -922,8 +1131,39 @@ index 00000000..48a15524
 +| records-21 | details     | 1     |         |          | true   |       |          |         | `Show many levels of folders`          | `VeneerTree` filters and checks the rows, and asks for the rows under a row as it opens.   | holds |       |
 +| records-22 | details     | 1     |         |          | false  | true  |          |         | `Show many levels of folders`          | `VeneerTree` moves a branch, and a `details` moves none.                                   | holds |       |
 +| records-23 | details     | >= 2  |         |          |        |       |          |         | `Show many levels of folders`          | `VeneerTree` gives each row its `aria-level` and the arrow keys.                           | holds |       |
+diff --git a/skills/enterprise-veneer/references/scope.md b/skills/enterprise-veneer/references/scope.md
+index 097f6d3c..49d5e0d5 100644
+--- a/skills/enterprise-veneer/references/scope.md
++++ b/skills/enterprise-veneer/references/scope.md
+@@ -98,7 +98,7 @@ Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following
+ | `toggle`          | `toggle.vn.button`                    | Button                                                             | No            |
+ 
+ - Read the properties of a `.bs.` event itself: it carries no `detail`. `relatedTarget` names the opener on `show` and `shown` of a Modal or an Offcanvas, the toggle on a Dropdown, the other tab on a Tab, the incoming item on a Carousel, and the link on a Scrollspy. `clickEvent` holds the press on the page that closed a Dropdown. `direction`, `from`, and `to` tell a Carousel slide. On a Button, read `event.detail.active`.
+-- Listen for a Dropdown event on the toggle, for a Popover or a Tooltip event on the trigger, and for a Scrollspy event on the part that scrolls.
++- Listen for a Dropdown event on the toggle, for a Popover or a Tooltip event on the trigger, and for a Scrollspy event on the element that carries `data-bs-spy`.
+ 
+ ## Invoke commands
+ 
+@@ -186,7 +186,7 @@ export function mountPanes(host: HTMLElement): () => void {
+ - Refuse Bootstrap's own script and Popper on the page. In the place of `new bootstrap.Modal(host, options)`, call the factory of the family, as `createBootstrapModal(host, options)`.
+ - Refuse Bootstrap's class statics, as `VERSION` and `Default`, a selector string in a constructor, and the jQuery interface: the entry has none.
+ - Take the whole markup and the `data-bs-*` options from `enterprise-bootstrap`, and write the parts of the following table: the plugins read them.
+-- Start a Popover or a Tooltip by its factory, or by its plugin with `{ boot: true }` after the spread. Show a Toast by `createBootstrapToast(host).show()`. Any other family starts at boot or at its first press.
++- Start a Popover or a Tooltip by its factory, or by its plugin with `{ boot: true }` after the spread. Show a Toast by `createBootstrapToast(host).show()`. Any other family starts at boot or at its first press, with no call of yours: `createBootstrapPlugins()` starts a Scrollspy at boot, on each host with `data-bs-spy="scroll"` in the root of the scope.
+ 
+ | Family    | Parts                                                                                                                                                                                             |
+ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+@@ -198,7 +198,7 @@ export function mountPanes(host: HTMLElement): () => void {
+ | Modal     | `data-bs-toggle="modal"` and `data-bs-target="#ID"` on the opener; a `modal-dialog` in the `modal`; `data-bs-dismiss="modal"` on a `button` in it; `fade` on the `modal` for the motion           |
+ | Offcanvas | `data-bs-toggle="offcanvas"` and `data-bs-target="#ID"` on the opener; `data-bs-dismiss="offcanvas"` on a `button` in the `offcanvas`                                                             |
+ | Popover   | `data-bs-toggle="popover"`, `data-bs-title`, and `data-bs-content` on the trigger                                                                                                                 |
+-| Scrollspy | `data-bs-spy="scroll"` and `data-bs-target="#NAV_ID"` on the part that scrolls; `href="#SECTION_ID"` on each link of the navigation                                                               |
++| Scrollspy | `data-bs-spy="scroll"` and `data-bs-target="#NAV_ID"` on the part that scrolls, or on the `body` where the page itself scrolls; `href="#SECTION_ID"` on each link of the navigation               |
+ | Tab       | `data-bs-toggle="tab"`, `"pill"`, or `"list"` with `data-bs-target="#PANE_ID"` on each `button`; the `id` on each `tab-pane`                                                                      |
+ | Toast     | `data-bs-dismiss="toast"` on a `button` in the `toast`                                                                                                                                            |
+ | Tooltip   | `data-bs-toggle="tooltip"` and `title` on the trigger                                                                                                                                             |
 diff --git a/skills/enterprise-veneer/references/screen.md b/skills/enterprise-veneer/references/screen.md
-index ef7cf35b..5868a406 100644
+index ef7cf35b..34bfa661 100644
 --- a/skills/enterprise-veneer/references/screen.md
 +++ b/skills/enterprise-veneer/references/screen.md
 @@ -83,7 +83,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
@@ -945,17 +1185,19 @@ index ef7cf35b..5868a406 100644
  
  ## Write a button
  
-@@ -205,7 +206,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
+@@ -205,7 +206,10 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
  
  ## Draw an icon
  
 -- Take the project's icon set. Where it has none, copy the `path` of `bootstrap-icons/icons/NAME.svg` into a `symbol`, and draw it by the `svg` of the frame.
-+- Take the project's icon set. Where it has none, copy the `path` of `bootstrap-icons/icons/NAME.svg` under `node_modules` into a `symbol`, and draw it by the `svg` of the frame.
-+- Where `node_modules` holds no `bootstrap-icons`, take a `symbol` that the frame holds, or else write the word alone by § Write a button and name the icon in the report by `SKILL.md` § Report a gap. Refuse a `path` of your own, and an install that the task does not ask for.
++- Take the project's icon set.
++- Where the project has none, take the `symbol` of each name from `symbols.md`, by the lines that open that file, and draw it by the `svg` of the frame.
++- For a name that `symbols.md` does not hold, copy the `path` of `bootstrap-icons/icons/NAME.svg` under `node_modules` into a `symbol` in the hidden `svg` of the frame, with the name as its `id`.
++- Where neither holds the name, write the word alone by § Write a button, and name the icon in the report by `SKILL.md` § Report a gap. Refuse a `path` of your own, and an install that the task does not ask for.
  
  ## Set the space
  
-@@ -223,7 +225,9 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
+@@ -223,7 +227,9 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
  
  ## Hint at the form of a value
  
@@ -967,10 +1209,10 @@ index ef7cf35b..5868a406 100644
  ## Say what a field refuses
  
 diff --git a/skills/enterprise-veneer/references/selection.md b/skills/enterprise-veneer/references/selection.md
-index c32e3fc7..52659e95 100644
+index c32e3fc7..69771f49 100644
 --- a/skills/enterprise-veneer/references/selection.md
 +++ b/skills/enterprise-veneer/references/selection.md
-@@ -2,7 +2,7 @@
+@@ -2,14 +2,14 @@
  
  - Find the task by its verb or its noun.
  - Where several rows serve one task, take the first that does it: the rows stand cheapest layer first.
@@ -979,6 +1221,14 @@ index c32e3fc7..52659e95 100644
  - Before the first engine card, read § Read a card. Then read the `Before a card` section of the card's file, where it has one.
  - For an uppercase word in a name, write a value in its place: `classes.md` § Read a family.
  
+ ## Read a card
+ 
+ - Copy the fence whole, then replace its ids, names, files, and words.
+-- Draw each name of the `Symbols` row by `screen.md` § Draw an icon.
++- Draw each name of the `Symbols` row by `screen.md` § Draw an icon: each is an `id` of `symbols.md`.
+ - Import each name of the `Create` row from `@orkestrel/veneer/browser`, and choose between the factory and the plugin by `scope.md` § Construct one engine.
+ - Write each part whose `Written by` cell reads `You`. Refuse a write to a part whose cell reads `Engine`: the engine writes it and takes it back.
+ - Set an option by its `Attribute` on the host. Where that cell reads `none`, pass the option in the call: `scope.md` § Resolve options.
 @@ -21,6 +21,8 @@
  
  ## Getting started
@@ -1010,7 +1260,7 @@ index c32e3fc7..52659e95 100644
  | Task                                                | Take                                                          | Layer     | Open                                                           |
  | --------------------------------------------------- | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
  | Write running text                                  | `h2`, `p`, `ul`, `code`, `del`, `ins`, `address`              | element   | Design craft § Typography that fits the task                   |
-@@ -75,10 +85,12 @@
+@@ -75,13 +85,15 @@
  | Color the tokens of code, or draw a diff            | `syntax`, `syntax-FAMILY`, `syntax-line`, `syntax-inserted`   | class     | `classes.md` § Components                                      |
  | Let the reader edit code in color                   | `syntax-field`                                                | class     | `classes.md` § Components                                      |
  | Show a picture                                      | `img-fluid`, `img-thumbnail`                                  | bootstrap | Components § Content Components                                |
@@ -1025,7 +1275,11 @@ index c32e3fc7..52659e95 100644
 +| Show rows and columns                               | `table`, `table-sm`, `table-hover`, `table-responsive`        | bootstrap | Lists § Table                                                  |
  | Keep a table's head in view                         | `table-sticky`, `table-sticky-start`                          | class     | `classes.md` § Components                                      |
  | Keep the heading of a section in view               | `sticky-raised`                                               | class     | `classes.md` § Components                                      |
- | Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | `engines-content.md` § VeneerTable                             |
+-| Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | `engines-content.md` § VeneerTable                             |
++| Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | Lists § Table; `engines-content.md` § VeneerTable              |
+ | Let the reader set column widths                    | `createVeneerResizer`                                         | engine    | `engines-content.md` § VeneerResizer                           |
+ | Draw a chart                                        | `chart`, `chart-bar`                                          | class     | `classes.md` § Components                                      |
+ | Show a log that grows                               | `createVeneerFollow`                                          | engine    | `engines-content.md` § VeneerFollow                            |
 @@ -97,43 +109,53 @@
  
  ## Forms
@@ -1235,7 +1489,7 @@ index c32e3fc7..52659e95 100644
 +| Show two levels of folders                               | `details` in a `ul`                                     | element   | `classes.md` § Elements                                     |
 +| Show many levels of folders                              | `createVeneerTreePlugin`                                | engine    | `engines-components.md` § VeneerTree                        |
 +| Show who leads whom                                      | `org-chart`                                             | class     | `classes.md` § Components                                   |
-+| Ask before the page goes on                              | `modal`                                                 | bootstrap | Overlays § Modal; `classes.md` § Components                 |
++| Ask before the page goes on                              | `modal` with `modal-header`, `modal-footer`             | bootstrap | Overlays § Modal; `classes.md` § Components                 |
 +| Head a public site with its links                        | `navbar`, `navbar-expand-BREAKPOINT`, `sticky-top`      | bootstrap | Places § Navbar                                             |
 +| Switch between views of one thing                        | `nav-tabs`, `nav-pills`, `tab-content`                  | bootstrap | Places § Tabs                                               |
 +| Hold one height as views switch                          | `tab-content level`                                     | class     | `layout.md` § Hold panes at one height                      |
@@ -1278,6 +1532,15 @@ index c32e3fc7..52659e95 100644
  | Take an email address                 | `input-group` with `type="email"`             | bootstrap | Bootstrap deep § Layout & labels           |
  | Say that a page opens later           | `createVeneerTime`                            | engine    | `engines-content.md` § VeneerTime          |
  | Say that a page failed                | `h1`, `btn btn-primary`, `command="--copy"`   | bootstrap | `patterns.md` § Write copy                 |
+@@ -241,7 +276,7 @@
+ | Stack parts with even space                               | `vstack`, `hstack`, `gap-N`                                | bootstrap | Utilities § Helpers                                                      |
+ | Make a whole card one link                                | `stretched-link`                                           | bootstrap | Utilities § Helpers                                                      |
+ | Cut text to one line                                      | `text-truncate`                                            | bootstrap | Utilities § Text                                                         |
+-| Cut text in a flex row, or to a few lines                 | `min-w-0`, `max-lh-2`, `max-lh-3`                          | class     | `classes.md` § Utilities                                                 |
++| Cut text in a flex row, or to a few lines                 | `min-w-0`, `max-lh-N`                                      | class     | `classes.md` § Utilities                                                 |
+ | Part items in a row with a rule                           | `vr`                                                       | bootstrap | Utilities § Helpers                                                      |
+ | Give words to a screen reader alone                       | `visually-hidden`, `visually-hidden-focusable`             | bootstrap | Utilities § Helpers                                                      |
+ 
 @@ -284,13 +319,15 @@
  
  ## Screens
@@ -1297,7 +1560,7 @@ index c32e3fc7..52659e95 100644
  | Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board          |
 diff --git a/skills/enterprise-veneer/references/surfaces.md b/skills/enterprise-veneer/references/surfaces.md
 new file mode 100644
-index 00000000..3ece46e1
+index 00000000..75e05257
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/surfaces.md
 @@ -0,0 +1,85 @@
@@ -1320,7 +1583,7 @@ index 00000000..3ece46e1
 +3. Run `SCRIPT` with `BASE`, then `SURFACES`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the surface, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` surface ends the chain, and no `task` follows.
-+6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, or as the table rows and the fences of it that hold a name of the `Take` cell, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Overlays, write its markup by `scope.md` § Bootstrap families. Where it is a section of this skill, keep each part that its fence writes.
 +8. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 +9. Copy each `assumed:` line into the report.
@@ -1386,6 +1649,53 @@ index 00000000..3ece46e1
 +| surfaces-18 | inline    |                                  |          |        |         | windows | `Keep a part over other windows`                           | `VeneerPopout` holds the part over other programs.                    | holds |       |
 +| surfaces-19 | inline    | actions                          |          |        |         | flow    | `Offer an action`                                          | Bootstrap's button does the task.                                     | holds |       |
 +| surfaces-20 | inline    | words \| form \| record \| media |          |        |         | flow    | `Keep content in the page, with no overlay`                | The content stands in the flow, and no part opens.                    | holds |       |
+diff --git a/skills/enterprise-veneer/references/symbols.md b/skills/enterprise-veneer/references/symbols.md
+new file mode 100644
+index 00000000..201811b5
+--- /dev/null
++++ b/skills/enterprise-veneer/references/symbols.md
+@@ -0,0 +1,41 @@
++# Symbols
++
++- Find an icon by a search for `id="NAME"`: the line that holds it is the whole `symbol`.
++- Copy that `symbol` into the hidden `svg` of the frame: `screen.md` § Build the frame.
++- Copy only each `symbol` that the page draws.
++
++```svg
++<symbol id="arrow-down" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/></symbol>
++<symbol id="arrow-up" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/></symbol>
++<symbol id="arrow-up-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M14 2.5a.5.5 0 0 0-.5-.5h-6a.5.5 0 0 0 0 1h4.793L2.146 13.146a.5.5 0 0 0 .708.708L13 3.707V8.5a.5.5 0 0 0 1 0z"/></symbol>
++<symbol id="arrows-fullscreen" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707m0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707m-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707"/></symbol>
++<symbol id="arrows-move" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10M.146 8.354a.5.5 0 0 1 0-.708l2-2a.5.5 0 1 1 .708.708L1.707 7.5H5.5a.5.5 0 0 1 0 1H1.707l1.147 1.146a.5.5 0 0 1-.708.708zM10 8a.5.5 0 0 1 .5-.5h3.793l-1.147-1.146a.5.5 0 0 1 .708-.708l2 2a.5.5 0 0 1 0 .708l-2 2a.5.5 0 0 1-.708-.708L14.293 8.5H10.5A.5.5 0 0 1 10 8"/></symbol>
++<symbol id="aspect-ratio" viewBox="0 0 16 16"><path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h13A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 12.5zM1.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z"/><path d="M2 4.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1H3v2.5a.5.5 0 0 1-1 0zm12 7a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1 0-1H13V8.5a.5.5 0 0 1 1 0z"/></symbol>
++<symbol id="box-seam" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464z"/></symbol>
++<symbol id="chevron-left" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></symbol>
++<symbol id="chevron-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/></symbol>
++<symbol id="circle-half" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 0 8 1zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16"/></symbol>
++<symbol id="copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></symbol>
++<symbol id="display" viewBox="0 0 16 16"><path d="M0 4s0-2 2-2h12s2 0 2 2v6s0 2-2 2h-4q0 1 .25 1.5H11a.5.5 0 0 1 0 1H5a.5.5 0 0 1 0-1h.75Q6 13 6 12H2s-2 0-2-2zm1.398-.855a.76.76 0 0 0-.254.302A1.5 1.5 0 0 0 1 4.01V10c0 .325.078.502.145.602q.105.156.302.254a1.5 1.5 0 0 0 .538.143L2.01 11H14c.325 0 .502-.078.602-.145a.76.76 0 0 0 .254-.302 1.5 1.5 0 0 0 .143-.538L15 9.99V4c0-.325-.078-.502-.145-.602a.76.76 0 0 0-.302-.254A1.5 1.5 0 0 0 13.99 3H2c-.325 0-.502.078-.602.145"/></symbol>
++<symbol id="eye" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/></symbol>
++<symbol id="grip-vertical" viewBox="0 0 16 16"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></symbol>
++<symbol id="layout-sidebar" viewBox="0 0 16 16"><path d="M0 3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm5-1v12h9a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1zM4 2H2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h2z"/></symbol>
++<symbol id="link" viewBox="0 0 16 16"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9q-.13 0-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4 4 0 0 1-.82 1H12a3 3 0 1 0 0-6z"/></symbol>
++<symbol id="list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></symbol>
++<symbol id="moon-stars" viewBox="0 0 16 16"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278M4.858 1.311A7.27 7.27 0 0 0 1.025 7.71c0 4.02 3.279 7.276 7.319 7.276a7.32 7.32 0 0 0 5.205-2.162q-.506.063-1.029.063c-4.61 0-8.343-3.714-8.343-8.29 0-1.167.242-2.278.681-3.286"/><path d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.73 1.73 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.73 1.73 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.73 1.73 0 0 0 1.097-1.097zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></symbol>
++<symbol id="pause-fill" viewBox="0 0 16 16"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5"/></symbol>
++<symbol id="person" viewBox="0 0 16 16"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/></symbol>
++<symbol id="pip" viewBox="0 0 16 16"><path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h13A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 12.5zM1.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z"/><path d="M8 8.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5z"/></symbol>
++<symbol id="play-fill" viewBox="0 0 16 16"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></symbol>
++<symbol id="printer" viewBox="0 0 16 16"><path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1"/><path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1"/></symbol>
++<symbol id="search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></symbol>
++<symbol id="signpost" viewBox="0 0 16 16"><path d="M7 1.414V4H2a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h5v6h2v-6h3.532a1 1 0 0 0 .768-.36l1.933-2.32a.5.5 0 0 0 0-.64L13.3 4.36a1 1 0 0 0-.768-.36H9V1.414a1 1 0 0 0-2 0M12.532 5l1.666 2-1.666 2H2V5z"/></symbol>
++<symbol id="skip-end-fill" viewBox="0 0 16 16"><path d="M12.5 4a.5.5 0 0 0-1 0v3.248L5.233 3.612C4.693 3.3 4 3.678 4 4.308v7.384c0 .63.692 1.01 1.233.697L11.5 8.753V12a.5.5 0 0 0 1 0z"/></symbol>
++<symbol id="skip-start-fill" viewBox="0 0 16 16"><path d="M4 4a.5.5 0 0 1 1 0v3.248l6.267-3.636c.54-.313 1.232.066 1.232.696v7.384c0 .63-.692 1.01-1.232.697L5 8.753V12a.5.5 0 0 1-1 0z"/></symbol>
++<symbol id="sun" viewBox="0 0 16 16"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></symbol>
++<symbol id="three-dots" viewBox="0 0 16 16"><path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></symbol>
++<symbol id="trash" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></symbol>
++<symbol id="type-bold" viewBox="0 0 16 16"><path d="M8.21 13c2.106 0 3.412-1.087 3.412-2.823 0-1.306-.984-2.283-2.324-2.386v-.055a2.176 2.176 0 0 0 1.852-2.14c0-1.51-1.162-2.46-3.014-2.46H3.843V13zM5.908 4.674h1.696c.963 0 1.517.451 1.517 1.244 0 .834-.629 1.32-1.73 1.32H5.908V4.673zm0 6.788V8.598h1.73c1.217 0 1.88.492 1.88 1.415 0 .943-.643 1.449-1.832 1.449H5.907z"/></symbol>
++<symbol id="zoom-in" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/><path d="M10.344 11.742q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1 6.5 6.5 0 0 1-1.398 1.4z"/><path fill-rule="evenodd" d="M6.5 3a.5.5 0 0 1 .5.5V6h2.5a.5.5 0 0 1 0 1H7v2.5a.5.5 0 0 1-1 0V7H3.5a.5.5 0 0 1 0-1H6V3.5a.5.5 0 0 1 .5-.5"/></symbol>
++<symbol id="zoom-out" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/><path d="M10.344 11.742q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1 6.5 6.5 0 0 1-1.398 1.4z"/><path fill-rule="evenodd" d="M3 6.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5"/></symbol>
++```
 diff --git a/skills/enterprise-veneer/references/vue.md b/skills/enterprise-veneer/references/vue.md
 index 768dcb68..dcc4a3e4 100644
 --- a/skills/enterprise-veneer/references/vue.md
@@ -1470,7 +1780,7 @@ index 768dcb68..dcc4a3e4 100644
  
 diff --git a/skills/enterprise-veneer/references/ways.md b/skills/enterprise-veneer/references/ways.md
 new file mode 100644
-index 00000000..ec44f0c9
+index 00000000..d9a1e993
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/ways.md
 @@ -0,0 +1,76 @@
@@ -1493,7 +1803,7 @@ index 00000000..ec44f0c9
 +3. Run `SCRIPT` with `BASE`, then `WAYS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the routes support best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the way, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` way ends the chain, and no `task` follows.
-+6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, or as the table rows and the fences of it that hold a name of the `Take` cell, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Places, write its markup. Where it is a section of this skill, keep each part that its fence writes, and open the heading of Places that the printed `way` names, and take from it the rules that the section leaves open.
 +8. Hold the frame, its sidebar, and its links to `screen.md` § Build the frame.
 +9. Copy each `assumed:` line into the report.

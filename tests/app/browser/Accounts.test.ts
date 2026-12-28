@@ -80,7 +80,7 @@ describe('Accounts', () => {
 		await buildShowcase()
 		await enterPage('Accounts')
 		const region = page.getByRole('region', { name: 'Customer accounts', exact: true })
-		await expect.element(region).toHaveAccessibleDescription('Swipe for more columns.')
+		await expect.element(region).toHaveAccessibleDescription('Scroll sideways for more columns.')
 		expect(region.getByRole('row').elements()).toHaveLength(6)
 		const search = page.getByRole('searchbox', { name: 'Find account', exact: true })
 		await search.fill('no such account')

@@ -14164,7 +14164,7 @@ is `w-100`, so it takes the slack and the others take their content: where the t
 does at 1280 px, a longer name moves no column. The Account, Region, Stage, Owner, and Value
 headers end in separators that resize each column against the next one, so the Account column's
 slack can widen the columns after it. The one table serves every width: below `lg` its region
-alone scrolls sideways, under the hint `Swipe for more columns.`, which also describes the region. With no
+alone scrolls sideways, under the hint `Scroll sideways for more columns.`, which also describes the region. With no
 match the header leaves with the rows, so the no-match sentence stands alone in a region that scrolls no
 way sideways. Below `lg` Owner and Clear sit behind
 Filters, and the stage pills scroll sideways in one row where they do not fit. The

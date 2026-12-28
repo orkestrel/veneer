@@ -165,6 +165,39 @@ index 00000000..dcb8ef36
 +		}
 +	})
 +})
+diff --git a/tests/guides.test.ts b/tests/guides.test.ts
+index ee76780e..0a789c50 100644
+--- a/tests/guides.test.ts
++++ b/tests/guides.test.ts
+@@ -62,7 +62,9 @@ await new GuideCommand({
+ 		createWorkspaceScratch,
+ 		readCaseTitles,
+ 		compilePublicSass,
++		collectSkillSymbols,
+ 		readSkill,
++		renderSkillSymbol,
+ 		roundTrip,
+ 		WORKSPACE_ROOT,
+ 	} = await import('./setupServer.js')
+@@ -728,6 +730,18 @@ await new GuideCommand({
+ 			).toEqual(['SKILL.md', 'references/planted.md'])
+ 		})
+ 
++		it('holds the symbol of every icon that a card or a fence names, as Bootstrap Icons draws it', () => {
++			const { 'references/symbols.md': symbols, ...rest } = skill
++			const names = collectSkillSymbols(rest)
++			// The two sources of a name: a row that names it, and a picture that draws it.
++			expect(names).toEqual(expect.arrayContaining(['eye', 'box-seam']))
++			expect(
++				requireValue(symbols)
++					.split('\n')
++					.filter((line) => line.includes('<symbol')),
++			).toEqual(names.map(renderSkillSymbol))
++		})
++
+ 		it('resolves every reference heading and enterprise-bootstrap title the skill routes to, beside a planted heading', () => {
+ 			const bootstrap =
+ 				'node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap'
 diff --git a/tests/setup.test.ts b/tests/setup.test.ts
 index 7dce9c47..a2c481ed 100644
 --- a/tests/setup.test.ts
@@ -1812,7 +1845,7 @@ index 65d4f9a2..d7a5b99b 100644
 +	})
 +})
 diff --git a/tests/setupServer.ts b/tests/setupServer.ts
-index ccc9db8f..952aec58 100644
+index ccc9db8f..dbf74d4b 100644
 --- a/tests/setupServer.ts
 +++ b/tests/setupServer.ts
 @@ -6,8 +6,8 @@ import type {
@@ -1853,7 +1886,50 @@ index ccc9db8f..952aec58 100644
  
  /** Names the workspace directory containing source and built faces. */
  export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
-@@ -3200,3 +3211,608 @@ export function scanProgressiveNames(
+@@ -2479,6 +2490,42 @@ export function readSkill(root: string): Readonly<Record<string, string>> {
+ 	)
+ }
+ 
++/**
++ * Collects each icon that the cards and the fences of the skill name.
++ * @param skill - The files of the skill, as {@link readSkill} returns them.
++ * @returns The names in the `Symbols` rows and in each `use`, each one time, in alphabetical order.
++ * @example
++ * collectSkillSymbols({ 'references/engines.md': '| Symbols | `eye`, `copy` |' }) // ['copy', 'eye']
++ */
++export function collectSkillSymbols(skill: Readonly<Record<string, string>>): readonly string[] {
++	const names = Object.values(skill).flatMap((text) => [
++		...[...text.matchAll(/^\| Symbols .*$/gmu)].flatMap(([row]) =>
++			[...row.matchAll(/`([^`]+)`/gu)].map(([, name = '']) => name),
++		),
++		...[...text.matchAll(/<use href="#([a-z0-9-]+)"/gu)].map(([, name = '']) => name),
++	])
++	return [...new Set(names)].toSorted()
++}
++
++/**
++ * Renders one file of Bootstrap Icons as the `symbol` that a page draws from.
++ * @param name - The name of the file, without its extension.
++ * @returns The `symbol` with the name as its `id`, and the parts of the picture in it, on one line.
++ * @throws Thrown when the installed set holds no file of the name.
++ * @example
++ * renderSkillSymbol('list').startsWith('<symbol id="list" viewBox="0 0 16 16">') // true
++ */
++export function renderSkillSymbol(name: string): string {
++	const file = join(WORKSPACE_ROOT, 'node_modules/bootstrap-icons/icons', `${name}.svg`)
++	const picture = /<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>/u.exec(
++		readFileSync(file, 'utf8'),
++	)
++	const parts = requireValue(picture?.[2])
++		.split('\n')
++		.map((line) => line.trim())
++	return `<symbol id="${name}" viewBox="${requireValue(picture?.[1])}">${parts.join('')}</symbol>`
++}
++
+ /** Carries one documented TypeScript example and the place it stands. */
+ export interface DocumentedExample {
+ 	readonly file: string
+@@ -3200,3 +3247,608 @@ export function scanProgressiveNames(
  	}
  	return Object.freeze(findings.toSorted((left, right) => left.localeCompare(right, 'en')))
  }
