@@ -769,6 +769,8 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `readIntervalAnatomy`            | function  | `(element: HTMLElement) => VeneerIntervalAnatomy`                                                                                                                                                                                                                             | Validates the direct two-range anatomy and shared numeric scale of an interval host.                                                                                                      |
 | `readIntervalMarkup`             | function  | `(element: HTMLElement) => VeneerIntervalOptions`                                                                                                                                                                                                                             | Reads the interval leaves a host declares, for the layer between the plugin option and the instance option.                                                                               |
 | `computeIntervalValues`          | function  | `(low: number, high: number, scale: Pick<VeneerIntervalAnatomy, 'min' \| 'max' \| 'step'>, gap: number, anchor?: 'low' \| 'high') => readonly [number, number]`                                                                                                               | Settles two interval values against the scale and least gap, holding one end and yielding the other.                                                                                      |
+| `countDecimals`                  | function  | `(value: number) => number`                                                                                                                                                                                                                                                   | Counts the decimal places in the canonical text of a finite number, its exponent included.                                                                                                |
+| `roundDecimals`                  | function  | `(value: number, count: number) => number`                                                                                                                                                                                                                                    | Rounds a number to a count of decimal places.                                                                                                                                             |
 | `hasAuthoredName`                | function  | `(element: Element) => boolean`                                                                                                                                                                                                                                               | Checks whether an element carries an authored accessible name: a nonblank `aria-label`, or an `aria-labelledby` naming an element of its document with text.                              |
 | `VeneerResizer`                  | class     | `new (element: HTMLTableElement, context: ComponentContext<VeneerResizerInterface>, options?: VeneerResizerOptions) => VeneerResizerInterface`                                                                                                                                | Owns a table's resizable columns: paired width trades, accessible separators, and captured-gesture rollback.                                                                              |
 | `VeneerResizerInterface`         | interface | `{ sizes, captured, resize(), clear() }`                                                                                                                                                                                                                                      | Describes the resizable columns of a native table and the widths the user chose for them.                                                                                                 |
@@ -3339,15 +3341,18 @@ at construction takes the input's current files as the retained list.
 Each accepted intake batch appends to the retained files and rewrites the native input through
 a `DataTransfer` file list. An input without `multiple` holds one file: an accepted file
 replaces the retained files. An input that carries `webkitdirectory` holds every file of one
-folder without `multiple`, and the next folder replaces them. The `multiple` and `limit` refusals apply to an accepted batch
+folder without `multiple`, and the next folder replaces them. A form document holds at most 1024 files
+in one field, and a bound form empties the input over a larger folder, so write `data-vn-limit` at 1024
+or less on a folder input in a `VeneerForm`. The `multiple` and `limit` refusals apply to an accepted batch
 alone. A removal is never refused by either, so a list that exceeds them, after `multiple` is
 removed at runtime or after adoption above the limit, shrinks one file at a time and is displayed
 and submitted as it stands until then. Intake clears the input before every picker admission, so
 the selection rewrites the retained list after every picker change: a refused batch, a vetoed
 `intake` event, and a dialog cancellation leave the submitted files as they were. A drop never touches the input, and its accepted batch appends the same way.
-Each change of the files that the input holds dispatches one bubbling `input` event on the input, so a
-`VeneerForm` around the host reads the same files. A clear of an empty list and a refused batch
-dispatch none. A form reset clears the retained
+Each accepted batch, removal, and clear that changes the files dispatches one bubbling `input` event on
+the input, so a `VeneerForm` around the host reads the same files. A refused pick over held files
+dispatches one too, after the engine writes those files back. A clear of an empty list, a refused drop or
+paste, and a form reset dispatch none. A form reset clears the retained
 files and the input together; a prevented reset keeps both. A form binding prevents the reset and
 writes the input itself while it handles the event, and the list takes the files that the input holds
 after that event. A pick that lands after a reset in the same task survives it, because the reset's clear applies before that pick commits. The
@@ -3696,11 +3701,14 @@ The `gap` option (attribute `data-vn-gap`, default `0`) sets the least distance 
 `high` in value units. It must be a nonnegative finite number at most `max - min`. When `step` is
 numeric, `gap` must also be a multiple of `step`. On a host that a plugin boots, `gap` resolves from
 the default, then the plugin option, then `data-vn-gap`. A factory call that passes options resolves
-`gap` from the default, then `data-vn-gap`, then its own option. The factory throws
+`gap` from the default, then `data-vn-gap`, then its own option. Without `min`, the browser counts the steps
+of an input from its `value` attribute, so each `value` must be a multiple of a numeric `step`. The factory throws
 `INTERVAL_ANATOMY` for invalid markup and `INTERVAL_OPTIONS` for an invalid `gap`, as the
 `throws INTERVAL_ANATOMY for invalid markup and INTERVAL_OPTIONS for invalid gap` case proves.
 
-`VeneerInterval` handles no key and no pointer and dispatches no event of its own; the native
+`VeneerInterval` moves no value by key or pointer and dispatches no event of its own: it hears a press or a
+first key on either input only to start another gesture, and nothing starts one while a pointer is down on
+an input. The native
 `input` and `change` events on the two range inputs are the events. The engine listens to `input`
 and `change` on the host in the capture phase, clamps each moved value against its peer and `gap`
 before any target or bubble listener reads it, and stops the event when the held value equals the
@@ -4795,7 +4803,8 @@ one, a page without the window, a window that a person closes, and teardown.
 
 Call `createVeneerForm(form, options)` with an optional options record. When `options.document` is
 absent, or is a `VeneerFormDocumentHandler` that returns `undefined` for that host, `VeneerForm`
-calls `readFormDocument` (backed by `readForm` from `@orkestrel/form/browser`), merges any `rules`
+calls `readFormDocument` (backed by `readFormField` and `readFormControls` from
+`@orkestrel/form/browser`, with a `webkitdirectory` field declared `multiple`), merges any `rules`
 per leaf over the read fields, creates a document with the read `values` and any `messages`, and
 owns that document. The read document's baseline is what the controls hold at the time of the read,
 so a value restored by the browser or written by a script before the call belongs to that baseline,
@@ -4820,7 +4829,7 @@ direct `createVeneerForm` call keeps its options over the host markup, as the
 `lets host data-vn-summary and data-vn-feedback beat plugin binding options on boot while direct factory options win over host markup`
 case pins. The plugin defers a `FormError` or a `FormBindingError` from construction, so a refused
 form stays unbound and unreported until its next interaction. A host that is not a native form throws
-`FORM_HOST`. When `readForm` refuses unreadable markup (such as no named controls, a `month` or
+`FORM_HOST`. When `readFormDocument` refuses unreadable markup (such as no named controls, a `month` or
 `week` input, mixed controls under one name, or a nameless control with a native constraint),
 `VeneerForm` wraps the cause in a `VeneerError` coded `FORM_MARKUP`; invalid options (such as a
 `rules` key that names no read field or an invalid leaf of `binding` checked by
@@ -5977,11 +5986,12 @@ drop, and the `computeDragSlot` helper makes this decision from readonly rectang
 readonly `sources` indexes. It removes all those rectangles before returning the insertion index
 and adjacent physical edge. An empty `sources` array includes every target rectangle for a
 cross-host move. Duplicate, fractional, and out-of-range source indexes return `undefined`; the
-helper does not decide no-ops. Drag compares the complete projected order and suppresses the
-indicator for an unchanged order.
+helper does not decide no-ops. Drag compares the order of the shown items, where an
+item that showed at the start of the gesture counts as shown, and suppresses the indicator for an unchanged
+order.
 The indicator marks the leading edge of the next item, or the trailing edge of the last shown
-item at the end; in grid layout, a slot that ends a rendered row marks the trailing edge of that row's
-last item. The attribute changes only when the adjacent item or edge changes.
+item at the end; in grid layout, a slot that ends a rendered row marks the trailing edge of the
+nearest shown item before the slot. The attribute changes only when the adjacent item or edge changes.
 A leave across a nested child keeps the insertion state. A leave out of the host clears the
 indicator and the host's over state. A drop outside requests no move. A refused move performs
 no further controller movement; listener or DOM-reaction changes can still yield interruption.
@@ -6017,7 +6027,8 @@ whose center is nearest the pointer and goes before the first unselected item in
 lies at or past the pointer along the host's inline direction, read from the right on an RTL
 host. A tie goes to the earlier DOM position: the earlier row for a pointer midway between two row
 centers, and the place before an item whose center the pointer is on. A pointer past every center
-of its row inserts after that row's last item. Drag measures every rectangle at each hover and
+of its row inserts after that row's last unselected item, or at the first item of a row that holds selected
+items alone. Drag measures every rectangle at each hover and
 drop and keeps none, so a resize during a gesture drops by the geometry after the resize. DOM order stays the
 order: grid layout covers no masonry, no CSS `order` that differs from DOM order, and no vertical
 writing mode.
@@ -6202,7 +6213,7 @@ The module exposes these data attributes, and the `./styles` sheet paints each o
 | `data-vn-drag`    | Host                            | Presence boots the composed plugin; equal non-empty values form a group.                                                                                                                                      |
 | `data-vn-key`     | Direct child in model ownership | Stable nonempty identity, unique across the participating lists.                                                                                                                                              |
 | `data-vn-grabbed` | Every source member             | Empty during the admitted session; removed when the session ends.                                                                                                                                             |
-| `data-vn-insert`  | Item adjacent to the slot       | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent when the complete projected order is unchanged.                                                                                 |
+| `data-vn-insert`  | Item adjacent to the slot       | `top`, `right`, `bottom`, or `left` names the physical insertion edge; absent when the order of the shown items is unchanged.                                                                                 |
 | `data-vn-over`    | Host                            | Empty while an admitted drag is over the host; removed on an outside leave or session end. Sessions share it: when two hover one host, the end or departure of either removes it until the other's next move. |
 | `data-vn-hint`    | Host                            | Authored text an empty host shows inside a dashed outline. No engine writes or reads it; `data-vn-empty` stays the Listbox empty row's.                                                                       |
 
@@ -7307,7 +7318,8 @@ and registers it there, and the Dropdown keeps its own show, hide, placement, an
 takes one `contextmenu` listener. A secondary click, the Menu key, or Shift+F10 on a target cancels
 the browser's own menu and opens the Dropdown anchored on its toggle, where the toggle's own press
 places it; F10 alone opens nothing. With `detached`, a secondary click opens the menu at the click, and
-a second one moves the open menu to the later point; the Menu key and Shift+F10 open it at the
+a second one moves the open menu to the later point, unless a `hide.bs.dropdown` handler destroys the menu
+or disposes its Dropdown; the Menu key and Shift+F10 open it at the
 origin, and a press on the toggle still opens it at the toggle. The
 `opens at the pointer of a secondary click, at the origin of the Menu key, and at its toggle on a press, with the pointer option`
 case reads the three places. A disabled toggle leaves the browser's own menu. The origin is
@@ -7317,9 +7329,13 @@ open menu's origin, or takes the target while the menu is closed, as the
 `keeps the session origin when a target that holds its toggle and menu is invoked again from inside the open menu`
 case reads. Chromium reports
 a key request with `button` −1 and a secondary click with `button` 2. After a key request focus
-moves to the first enabled item; after a secondary click it stays on the toggle, where the Dropdown
+moves to the first enabled item, unless a `hide.bs.dropdown` handler of another menu moved the focus or
+closed this menu; after a secondary click it stays on the toggle, where the Dropdown
 put it. A request from another target while the menu is open moves the origin. A prevented
-`show.bs.dropdown` opens nothing, moves no focus, and starts no return.
+`show.bs.dropdown` opens nothing, moves no focus, and starts no return. A request that opens the menu closes
+each other open menu that a press outside it closes, as its `autoClose` rules, and an open `BootstrapDropdown`
+that holds the toggle stays. A menu that a `hide.bs.dropdown` handler of another menu closes during the
+request keeps no return, so a later focus on its toggle stays there.
 
 After the menu hides, focus still inside it moves to the origin, so an activated item returns focus
 there. An Escape that closes the menu while the toggle holds focus moves focus to the origin as
@@ -7668,7 +7684,11 @@ the control after the `reset` event, and the engine writes the region one task a
 that calls `form.reset()` therefore reads the reset text in the control and in a `FormData` directly, and
 in the region, in `value`, and in `change.vn.editor` one task later. A `reset` listener that prevents the event and writes no
 value keeps the region and the control. A form binding prevents the event and writes the saved value
-into the control, and the region then takes that value.
+into the control, and the region then takes that value. Where the region already shows the lawful form of that
+value, the control keeps the text that the binding wrote, so the form document stays clean. Your `refresh()`
+writes the lawful form into the control with no `input` event, so call the `refresh()` of the binding after it.
+A bare binding tells the engine of no reset that leaves the control as it was, so the mark of a refused empty
+field stays until the field holds a value.
 
 The region follows the state of its control, and a disabled `fieldset` around the control counts as
 `disabled`:

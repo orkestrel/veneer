@@ -21341,7 +21341,7 @@ export interface MenuActInput {
 
 /** Maps each `act` that `menu.md` rules on to the body of the handler. */
 export const MENU_ACTS: Readonly<Record<string, (input: MenuActInput) => void>> = Object.freeze({
-	nothing: () => {},
+	idle: () => {},
 	again: ({ peer }) => peer.hide(),
 	request: ({ card }) => requestMenu(card, 2),
 	show: ({ third }) => third.dropdown.show(),
@@ -21370,7 +21370,7 @@ export interface MenuMove {
 
 /** Maps each `act` that `menu.md` rules on for a menu that moves to its handlers. */
 export const MENU_MOVES: Readonly<Record<string, MenuMove>> = Object.freeze({
-	nothing: { own: () => {} },
+	idle: { own: () => {} },
 	request: { own: ({ other }) => requestMenu(other, 2) },
 	self: { own: ({ card }) => requestMenu(card, 2) },
 	mutual: {

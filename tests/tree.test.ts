@@ -4169,7 +4169,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 
 	it('proves reset.md engines, resets, changes, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'reset')
-		const engines = ['tagger', 'tree', 'combobox', 'calendar', 'wizard']
+		const engines = ['tagger', 'tree', 'combobox', 'calendar', 'wizard', 'editor']
 		const resets = buildMatrixSubjects({
 			engine: engines,
 			reset: ['allowed', 'bound', 'prevented'],

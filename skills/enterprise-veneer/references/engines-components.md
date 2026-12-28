@@ -338,6 +338,7 @@ Rules:
 
 - Keep the button in view, and do the work in each item's own `click`. Write one button and one menu for each record: no event names the part that opened the menu.
 - Write `disabled` on the button to give its parts the browser's own menu.
+- Close no other menu on a request: the engine closes each one that a press outside it closes.
 - Give each part that holds no control `tabindex="0"`, a role, and a name: the focus returns to the part after the menu closes.
 
 ## VeneerOverflow

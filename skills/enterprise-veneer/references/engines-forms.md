@@ -52,10 +52,10 @@
 | `remove(file)`, `clear()` | `boolean`               | Removes the first entry that is this `File`; removes every file; `false`, with the list kept, while the input is `disabled` or refuses the write |
 | `intake`                  | `VeneerIntakeInterface` | The intake of the host                                                                                                                           |
 
-| Event              | Cancelable | Detail                     | Fires                                                                                                                                   |
-| ------------------ | ---------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `change.vn.attach` | No         | `{ files }`                | After the list changed, and after one `input` event of the input, which a `VeneerForm` around the host reads: dispatch none of your own |
-| `refuse.vn.attach` | No         | `{ reason, files, error }` | After a refusal that kept the list; `reason` is `limit`, `multiple`, or `write`, and `files` holds the refused files                    |
+| Event              | Cancelable | Detail                     | Fires                                                                                                                                                                             |
+| ------------------ | ---------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `change.vn.attach` | No         | `{ files }`                | After the list changed, and after one `input` event of the input, which a `VeneerForm` around the host reads: dispatch none of your own. A form reset dispatches no `input` event |
+| `refuse.vn.attach` | No         | `{ reason, files, error }` | After a refusal that kept the list; `reason` is `limit`, `multiple`, or `write`, and `files` holds the refused files                                                              |
 
 | Code             | Thrown when                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -67,6 +67,7 @@
 - Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, codes, and rules for a paste hold on this host, and the engine starts that intake itself.
 - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
 - For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
+- For a folder, write `webkitdirectory` on the input and `data-vn-limit` at `1024` or less: a form in a `VeneerForm` holds at most 1024 files in one field.
 - After a removal, move no focus: the engine focuses the next remove button. After the last row, it focuses the input where the input takes focus, else the first enabled `button` with `command="--browse"` for the host.
 - After a form reset, expect an empty list and one `change.vn.attach`.
 - After `destroy()`, expect the rows gone, the files kept in the input, and the intake that the engine started ended.
@@ -222,7 +223,7 @@
 - Move no focus after a failed submit, `reportValidity()`, or `checkValidity()`: the engine focuses the region one task later where the `textarea` is the first invalid control of its form.
 - Without a `textarea`, lock the region with `contenteditable="false"`.
 - Count the characters, or check the value, in `change.vn.editor`.
-- After your script writes the `textarea`, call `refresh()`. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` in that task: the `textarea` holds the reset text before it.
+- After your script writes the `textarea`, call `refresh()`, and in a bound form call the `refresh()` of its binding after that. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` in that task: the `textarea` holds the reset text before it.
 - Write a link with `http:`, `https:`, `mailto:`, `tel:`, or no scheme: the engine refuses every other address.
 - Undo in a script by `apply('--undo')`, never by `document.execCommand('undo')`, which takes back one letter.
 - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
@@ -485,11 +486,11 @@ host.closest('form')?.addEventListener('reset', () => setTimeout(write))
 window.addEventListener('pageshow', write)
 ```
 
-| Part                           | On                           | Written by | Meaning                                                                               |
-| ------------------------------ | ---------------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| `type="range"`, `form-range`   | The two children of the host | You        | The first holds the low value, the second the high one                                |
-| `min`, `max`, `step`           | Both inputs                  | You        | The same value on both, with `max` over `min`; an absent one reads `0`, `100`, or `1` |
-| `data-vn-start`, `data-vn-end` | The host                     | Engine     | The percent of the track at each value; the sheet draws the fill between them         |
+| Part                           | On                           | Written by | Meaning                                                                                                                                          |
+| ------------------------------ | ---------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type="range"`, `form-range`   | The two children of the host | You        | The first holds the low value, the second the high one                                                                                           |
+| `min`, `max`, `step`           | Both inputs                  | You        | The same value on both, with `max` over `min`; an absent one reads `0`, `100`, or `1`. Without `min`, write each `value` as a multiple of `step` |
+| `data-vn-start`, `data-vn-end` | The host                     | Engine     | The percent of the track at each value; the sheet draws the fill between them                                                                    |
 
 | Option | Attribute     | Default | Effect                                                                                                       |
 | ------ | ------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
@@ -500,10 +501,10 @@ window.addEventListener('pageshow', write)
 | `low`, `high` | `number` | The value that the first input holds; the value that the second holds                                                                                                                                      |
 | `refresh()`   | `void`   | Reads both inputs after your script wrote one or both, keeps the high value, raised to `min` plus the gap where it stands under that, lowers a low value that passes it, and draws the fill, with no event |
 
-| Code               | Thrown when                                                                                                                                                                                                                                                            |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `INTERVAL_ANATOMY` | The host lacks `data-vn-interval` or holds anything but two range inputs; the host or an input carries `range-vertical`; the inputs differ in `min`, `max`, or `step`; one of the three is no number, or `step` is neither over `0` nor `any`; `max` is not over `min` |
-| `INTERVAL_OPTIONS` | `gap` or `data-vn-gap` is no number from `0`, is over `max` less `min`, or is no multiple of a `step` other than `any`; or an option stands in no `Option` row                                                                                                         |
+| Code               | Thrown when                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INTERVAL_ANATOMY` | The host lacks `data-vn-interval` or holds anything but two range inputs; the host or an input carries `range-vertical`; the inputs differ in `min`, `max`, or `step`; one of the three is no number, or `step` is neither over `0` nor `any`; `max` is not over `min`; `min` is absent and a `value` is no multiple of a numeric `step` |
+| `INTERVAL_OPTIONS` | `gap` or `data-vn-gap` is no number from `0`, is over `max` less `min`, or is no multiple of a `step` other than `any`; or an option stands in no `Option` row                                                                                                                                                                           |
 
 - Name the pair in the `legend` of a `fieldset` around the host, and name each input by its end, as in `aria-label="Lowest rate"`: a screen reader meets two sliders.
 - Where a visible word names an end, such as `From`, keep the word outside the host and name the input by `aria-labelledby`.
