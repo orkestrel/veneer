@@ -1,5 +1,12 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { parkPointer, pressKeys, readPerception, readRows } from '@orkestrel/test/browser'
+import {
+	isRendered,
+	parkPointer,
+	pressKeys,
+	readPerception,
+	readRows,
+	traverseAccessible,
+} from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { createApp, nextTick } from 'vue'
@@ -151,6 +158,45 @@ describe('App', () => {
 		expect(readPerception('Members in view')).toBe('7 members')
 	})
 
+	it.each([
+		{ words: 'ha', name: 'Dev Sharma', left: '1 member', heir: 'Actions for Farid Haddad' },
+		{ words: 'ha', name: 'Farid Haddad', left: '1 member', heir: 'Actions for Dev Sharma' },
+		{ words: 'silva', name: 'Bruno Silva', left: '0 members', heir: 'Find a member' },
+	])(
+		'moves the focus to $heir where a person removes $name by keyboard from the search $words',
+		async ({ words, name, left, heir }) => {
+			await traverseAccessible('Find a member')
+			await pressKeys(words)
+			await expect.poll(() => readRows(container, NAMES)).toContain(name)
+			await traverseAccessible(`Actions for ${name}`)
+			await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}')
+			await expect.element(page.getByRole('button', { name: 'Remove', exact: true })).toHaveFocus()
+			await pressKeys('{Enter}')
+			await expect.poll(() => readPerception('Members in view')).toBe(left)
+			await expect
+				.poll(() => document.activeElement)
+				.toBe(container.querySelector(`[aria-label="${heir}"]`))
+			expect(isRendered(requireValue(document.activeElement))).toBe(true)
+		},
+	)
+
+	it('returns the focus to the search field where a rename by keyboard leaves the search', async () => {
+		await traverseAccessible('Find a member')
+		await pressKeys('silva')
+		await expect.poll(() => readRows(container, NAMES)).toStrictEqual(['Bruno Silva'])
+		await traverseAccessible('Actions for Bruno Silva')
+		await pressKeys('{ArrowDown}{Enter}')
+		const dialog = page.getByRole('dialog', { name: 'Edit a member' })
+		await expect.element(dialog).toHaveFocus()
+		await traverseAccessible('Name (required)')
+		await pressKeys('{Control>}a{/Control}Bruno Costa{Enter}')
+		await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+		expect(readPerception('Members in view')).toBe('0 members')
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(page.getByRole('searchbox', { name: 'Find a member' }).element())
+	})
+
 	it('brings a removed member back to the table from an Undo pressed on another screen', async () => {
 		await page.getByRole('button', { name: 'Actions for Amara Okafor' }).click()
 		await page.getByRole('button', { name: 'Remove', exact: true }).click()
@@ -208,6 +254,24 @@ describe('App', () => {
 		await page.getByRole('button', { name: 'Write', exact: true }).click()
 		await expect.element(page.getByRole('heading', { name: 'Compose', level: 1 })).toBeVisible()
 		await expect.element(page.getByRole('combobox', { name: 'To' })).toHaveValue('Chiara Conti')
+	})
+
+	it('hands the focus to the note each time a person presses Write by keyboard, and leaves it on a header button', async () => {
+		const screens = page.getByRole('navigation', { name: 'Screens' })
+		for (const name of ['Chiara Conti', 'Elin Berg']) {
+			await traverseAccessible(`Actions for ${name}`)
+			await pressKeys('{ArrowDown}{ArrowDown}{Enter}')
+			await expect.element(page.getByRole('combobox', { name: 'To' })).toHaveValue(name)
+			await expect
+				.poll(() => document.activeElement)
+				.toBe(page.getByRole('textbox', { name: 'Note' }).element())
+			await screens.getByRole('button', { name: 'Members' }).click()
+			await expect.element(screens.getByRole('button', { name: 'Members' })).toHaveFocus()
+		}
+		await traverseAccessible('Compose')
+		await pressKeys('{Enter}')
+		await expect.element(page.getByRole('heading', { name: 'Compose', level: 1 })).toBeVisible()
+		expect(document.activeElement).toBe(screens.getByRole('button', { name: 'Compose' }).element())
 	})
 
 	it('shows a tooltip on a screen that arrives later, and leaves none behind on the next screen', async () => {

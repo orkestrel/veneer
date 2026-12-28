@@ -16,7 +16,9 @@ import { shallowRef, useTemplateRef } from 'vue'
 
 const host = useTemplateRef<HTMLDivElement>('invite')
 const done = shallowRef(false)
-const modal = useEngine(host, (element) => createBootstrapModal(element, { on: { shown: retry } }))
+const modal = useEngine(host, (element) =>
+	createBootstrapModal(element, { returnFocus: true, on: { shown: retry } }),
+)
 const shown = useEngineValue(
 	modal,
 	[BOOTSTRAP_MODAL_EVENTS.shown, BOOTSTRAP_MODAL_EVENTS.hidden],

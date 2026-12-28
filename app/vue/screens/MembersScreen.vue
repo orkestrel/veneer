@@ -72,12 +72,16 @@ function close(): void {
 }
 
 function drop(member: Member, opener: HTMLElement): void {
-	const row = opener.closest('tr')
-	const near = row?.nextElementSibling ?? row?.previousElementSibling
-	props.remove(member)
-	void nextTick(() =>
-		(near?.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]') ?? adder.value)?.focus(),
+	// The table keeps each row that the search leaves out in its body, with `hidden`.
+	const toggles = Array.from(
+		host.value?.querySelectorAll<HTMLElement>(
+			'tbody tr:not([hidden]) [data-bs-toggle="dropdown"]',
+		) ?? [],
 	)
+	const index = toggles.indexOf(opener)
+	const near = toggles[index + 1] ?? toggles[index - 1] ?? search.value
+	props.remove(member)
+	void nextTick(() => near?.focus())
 }
 </script>
 

@@ -14,7 +14,7 @@ import {
 	VENEER_MODE_EVENTS,
 } from '@src/browser'
 import { useEngine, useEngineValue } from '@src/vue'
-import { shallowRef, useTemplateRef, watch } from 'vue'
+import { nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import DeskIcon from './components/DeskIcon.vue'
 import { MEMBERS, RECEIPT_TOAST, SCREENS, UNDO_TOAST } from './constants.js'
 import { computeCard } from './helpers.js'
@@ -96,6 +96,8 @@ function choose(card: string): void {
 function write(member: Member): void {
 	choose(member.card)
 	show('compose')
+	// The menu that held the focus leaves with its screen, so the note takes the focus.
+	void nextTick(() => page.value?.querySelector<HTMLElement>('[data-vn-editor-region]')?.focus())
 }
 </script>
 

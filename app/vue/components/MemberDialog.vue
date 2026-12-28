@@ -38,7 +38,7 @@ const model = createForm(MEMBER_FORM, {
 
 const modal = useEngine(dialog, (element) =>
 	createBootstrapModal(element, {
-		returnFocus: true,
+		returnFocus: { fallback: ['#members-search'] },
 		on: { hide: guard, hidden: () => props.close() },
 	}),
 )
