@@ -142,7 +142,7 @@
 											id="settings-name"
 											name="name"
 											type="text"
-											autocomplete="organization"
+											autocomplete="off"
 											required
 											maxlength="80"
 											aria-describedby="settings-name-help"
@@ -172,7 +172,7 @@
 											>Summary <span class="text-body-secondary">(optional)</span></label
 										>
 										<textarea
-											class="form-control"
+											class="form-control field-sizing-content min-lh-3 max-lh-6 resize-none"
 											id="settings-summary"
 											name="summary"
 											autocomplete="off"
@@ -205,20 +205,38 @@
 							</div>
 							<div class="col-12 col-lg-8">
 								<div class="row g-3">
-									<div class="col-12 col-md-6">
-										<label class="form-label" for="settings-cadence">Digest cadence</label>
-										<select
-											class="form-select"
-											id="settings-cadence"
-											name="cadence"
-											autocomplete="off"
-										>
-											<option value="daily">Daily</option>
-											<option value="weekly" selected>Weekly</option>
-											<option value="never">No digest</option>
-										</select>
+									<fieldset class="col-12 col-md-6">
+										<legend class="form-label fs-6 float-none">Digest cadence</legend>
+										<div class="d-flex flex-wrap gap-2">
+											<input
+												class="btn-check"
+												type="radio"
+												name="cadence"
+												id="settings-cadence-daily"
+												value="daily"
+											/><label class="btn btn-body flex-fill" for="settings-cadence-daily"
+												>Daily</label
+											><input
+												class="btn-check"
+												type="radio"
+												name="cadence"
+												id="settings-cadence-weekly"
+												value="weekly"
+												checked
+											/><label class="btn btn-body flex-fill" for="settings-cadence-weekly"
+												>Weekly</label
+											><input
+												class="btn-check"
+												type="radio"
+												name="cadence"
+												id="settings-cadence-never"
+												value="never"
+											/><label class="btn btn-body flex-fill" for="settings-cadence-never"
+												>Never</label
+											>
+										</div>
 										<div class="text-break" data-vn-feedback="cadence"></div>
-									</div>
+									</fieldset>
 									<fieldset class="col-12 col-md-6" aria-label="Notifications">
 										<legend
 											class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
@@ -262,7 +280,7 @@
 									Messages
 								</h2>
 								<p class="small text-body-secondary mb-0">
-									Where each kind of message goes. The switch under a channel sets its whole column.
+									Where each kind of message goes. The box under a channel sets its whole column.
 								</p>
 							</div>
 							<div class="col-12 col-lg-8">
@@ -274,7 +292,7 @@
 										<tr>
 											<th class="ps-0 pt-0 align-bottom" scope="col">Message</th>
 											<th class="p-0" scope="col">
-												<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+												<label class="vstack align-items-center gap-1 pb-2 mb-0"
 													><span aria-hidden="true">Email</span
 													><input
 														class="form-check-input m-0"
@@ -290,7 +308,7 @@
 												>
 											</th>
 											<th class="p-0" scope="col">
-												<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+												<label class="vstack align-items-center gap-1 pb-2 mb-0"
 													><span aria-hidden="true">Push</span
 													><input
 														class="form-check-input m-0"
@@ -306,7 +324,7 @@
 												>
 											</th>
 											<th class="p-0" scope="col">
-												<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+												<label class="vstack align-items-center gap-1 pb-2 mb-0"
 													><span aria-hidden="true">Text</span
 													><input
 														class="form-check-input m-0"
@@ -327,36 +345,30 @@
 										<tr>
 											<th class="ps-0 fw-normal" scope="row">Arrivals</th>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="arrivals-email"
 													/><span class="visually-hidden">Arrivals by email</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="arrivals-push"
 													/><span class="visually-hidden">Arrivals by push</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="arrivals-text"
 													/><span class="visually-hidden">Arrivals by text</span></label
@@ -366,36 +378,30 @@
 										<tr>
 											<th class="ps-0 fw-normal" scope="row">Delays</th>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="delays-email"
 													/><span class="visually-hidden">Delays by email</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="delays-push"
 													/><span class="visually-hidden">Delays by push</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="delays-text"
 													/><span class="visually-hidden">Delays by text</span></label
@@ -405,36 +411,30 @@
 										<tr>
 											<th class="ps-0 fw-normal" scope="row">Invoices</th>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="invoices-email"
 													/><span class="visually-hidden">Invoices by email</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="invoices-push"
 													/><span class="visually-hidden">Invoices by push</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="invoices-text"
 													/><span class="visually-hidden">Invoices by text</span></label
@@ -444,12 +444,10 @@
 										<tr>
 											<th class="ps-0 fw-normal" scope="row">Security</th>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														aria-describedby="settings-messages-lock"
 														checked
 														disabled
@@ -457,24 +455,20 @@
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="security-push"
 													/><span class="visually-hidden">Security by push</span></label
 												>
 											</td>
 											<td class="p-0">
-												<label
-													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+												<label class="position-relative d-flex justify-content-center py-3 mb-0"
 													><input
 														class="form-check-input m-0"
 														type="checkbox"
-														role="switch"
 														name="messages"
 														value="security-text"
 													/><span class="visually-hidden">Security by text</span></label

@@ -9,8 +9,10 @@ import {
 	sendProtocol,
 } from '@orkestrel/test/browser'
 import {
+	createVeneerCombobox,
 	createVeneerIntake,
 	createVeneerIntakePlugin,
+	createVeneerTagger,
 	createVeneer,
 	VeneerIntake,
 	VeneerRegistry,
@@ -19,9 +21,14 @@ import { describe, expect, it } from 'vitest'
 import { commands, server, userEvent } from 'vitest/browser'
 import {
 	createEngineErrorListener,
+	dispatchFilePaste,
 	dispatchFolderDrop,
 	dispatchIntakeSelection,
+	renderComboboxFixture,
+	renderEditor,
 	renderIntakeFixture,
+	renderStatusFixture,
+	selectText,
 } from '../../setupBrowser.js'
 
 // Each entry ends the hover state through one source: leave, Escape, blur, then drop.
@@ -895,6 +902,381 @@ describe('Intake', () => {
 			fieldset.remove()
 			browse.remove()
 			other.remove()
+		}
+	})
+
+	it('admits pasted files through the same proposal, limits, and refusal order as drops, and lets an intake listener veto paste alone', () => {
+		const { host, input } = renderIntakeFixture()
+		input.multiple = true
+		input.accept = '.txt'
+		const proposed = createRecorder<readonly [VeneerIntakeEventMap['intake']]>()
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const vetoes: string[] = []
+		const intake = createVeneerIntake(host, {
+			limit: { size: 3, count: 1 },
+			on: {
+				intake: (event) => {
+					proposed.handler(event)
+					for (const blocked of vetoes.includes(event.detail.by) ? [event] : [])
+						blocked.preventDefault()
+				},
+				accept: accepted.handler,
+				refuse: refused.handler,
+			},
+		})
+		const ok = new File(['abc'], 'manifest.txt', { type: 'text/plain' })
+		const bad = new File(['abcd'], 'cargo.png', { type: 'image/png' })
+		try {
+			const validTransfer = new DataTransfer()
+			validTransfer.items.add(ok)
+			const validPaste = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: validTransfer,
+			})
+			host.dispatchEvent(validPaste)
+			expect(validPaste.defaultPrevented).toBe(true)
+			expect(proposed.count).toBe(1)
+			expect(accepted.count).toBe(1)
+			expect(refused.count).toBe(0)
+			const delivered = requireValue(accepted.calls[0]?.[0]).detail
+			expect(delivered.by).toBe('paste')
+			expect(delivered.files).toEqual([ok])
+			expect(Object.isFrozen(delivered)).toBe(true)
+			expect(Object.isFrozen(delivered.files)).toBe(true)
+			expect(Object.isFrozen(ok)).toBe(false)
+			expect(intake.over).toBe(false)
+
+			const badTransfer = new DataTransfer()
+			badTransfer.items.add(ok)
+			badTransfer.items.add(bad)
+			const badPaste = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: badTransfer,
+			})
+			host.dispatchEvent(badPaste)
+			expect(badPaste.defaultPrevented).toBe(true)
+			expect(refused.count).toBe(1)
+			expect(requireValue(refused.calls[0]?.[0]).detail).toEqual({
+				files: [ok, bad],
+				by: 'paste',
+				issues: [
+					{ reason: 'count' },
+					{ reason: 'format', index: 1, file: bad },
+					{ reason: 'size', index: 1, file: bad },
+				],
+			})
+
+			vetoes.push('paste')
+			const vetoedTransfer = new DataTransfer()
+			vetoedTransfer.items.add(ok)
+			const vetoedPaste = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: vetoedTransfer,
+			})
+			host.dispatchEvent(vetoedPaste)
+			expect(vetoedPaste.defaultPrevented).toBe(true)
+			expect(accepted.count).toBe(1)
+			expect(refused.count).toBe(1)
+
+			const dropTransfer = new DataTransfer()
+			dropTransfer.items.add(ok)
+			host.dispatchEvent(createDragEvent('drop', { dataTransfer: dropTransfer }))
+			expect(accepted.count).toBe(2)
+			expect(requireValue(accepted.calls[1]?.[0]).detail.by).toBe('drop')
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('leaves text-bearing pastes to text fields, textareas, and editable regions, and admits files alone or pastes on non-editable targets', () => {
+		const { host, input } = renderIntakeFixture()
+		const textInput = document.createElement('input')
+		textInput.type = 'text'
+		const emailInput = document.createElement('input')
+		emailInput.type = 'email'
+		const area = document.createElement('textarea')
+		const editable = document.createElement('div')
+		editable.contentEditable = 'true'
+		const nestedSpan = document.createElement('span')
+		nestedSpan.textContent = 'Note'
+		const locked = document.createElement('span')
+		locked.contentEditable = 'false'
+		editable.append(nestedSpan, locked)
+		const checkbox = document.createElement('input')
+		checkbox.type = 'checkbox'
+		const button = document.createElement('button')
+		button.type = 'button'
+		host.append(textInput, emailInput, area, editable, checkbox, button)
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const intake = createVeneerIntake(host, { on: { accept: accepted.handler } })
+		const file = new File(['img'], 'photo.png', { type: 'image/png' })
+		try {
+			const editableTargets: readonly EventTarget[] = [
+				textInput,
+				emailInput,
+				area,
+				editable,
+				nestedSpan,
+				requireValue(nestedSpan.firstChild),
+			]
+			for (const target of editableTargets) {
+				for (const markup of ['', '<p>Note</p>']) {
+					const transfer = new DataTransfer()
+					transfer.setData('text/plain', 'Note')
+					transfer.setData('text/html', markup)
+					transfer.items.add(file)
+					const paste = new ClipboardEvent('paste', {
+						bubbles: true,
+						cancelable: true,
+						clipboardData: transfer,
+					})
+					target.dispatchEvent(paste)
+					expect(paste.defaultPrevented).toBe(false)
+				}
+			}
+			expect(accepted.count).toBe(0)
+
+			for (const [index, target] of editableTargets.entries()) {
+				const transfer = new DataTransfer()
+				// Every second paste is a picture copied from a page.
+				transfer.setData('text/html', index % 2 === 0 ? '' : '<img src="photo.png">')
+				transfer.items.add(file)
+				const paste = new ClipboardEvent('paste', {
+					bubbles: true,
+					cancelable: true,
+					clipboardData: transfer,
+				})
+				target.dispatchEvent(paste)
+				expect(paste.defaultPrevented).toBe(true)
+			}
+			expect(accepted.count).toBe(editableTargets.length)
+
+			const nonEditableTargets: readonly EventTarget[] = [input, checkbox, button, locked]
+			for (const target of nonEditableTargets) {
+				const transfer = new DataTransfer()
+				transfer.setData('text/plain', 'Caption')
+				transfer.items.add(file)
+				const paste = new ClipboardEvent('paste', {
+					bubbles: true,
+					cancelable: true,
+					clipboardData: transfer,
+				})
+				target.dispatchEvent(paste)
+				expect(paste.defaultPrevented).toBe(true)
+			}
+			expect(accepted.count).toBe(editableTargets.length + nonEditableTargets.length)
+			expect(accepted.calls.every(([event]) => event.detail.by === 'paste')).toBe(true)
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('routes a paste to the innermost live intake in the composed path and scopes paste listening to focus inside the host', () => {
+		const outer = renderIntakeFixture()
+		const inner = renderIntakeFixture()
+		const sibling = renderIntakeFixture()
+		outer.host.append(inner.host)
+		const outerAccepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const innerAccepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const siblingAccepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const outerIntake = createVeneerIntake(outer.host, { on: { accept: outerAccepted.handler } })
+		const innerIntake = createVeneerIntake(inner.host, { on: { accept: innerAccepted.handler } })
+		const siblingIntake = createVeneerIntake(sibling.host, {
+			on: { accept: siblingAccepted.handler },
+		})
+		const file = new File(['img'], 'photo.png', { type: 'image/png' })
+		try {
+			// A paste outside any host never reaches a host-scoped listener.
+			const bodyTransfer = new DataTransfer()
+			bodyTransfer.items.add(file)
+			const bodyPaste = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: bodyTransfer,
+			})
+			document.body.dispatchEvent(bodyPaste)
+			expect(bodyPaste.defaultPrevented).toBe(false)
+			expect([outerAccepted.count, innerAccepted.count, siblingAccepted.count]).toEqual([0, 0, 0])
+
+			// A paste inside the sibling host reaches only that host.
+			dispatchFilePaste(sibling.host, [file])
+			expect([outerAccepted.count, innerAccepted.count, siblingAccepted.count]).toEqual([0, 0, 1])
+
+			// A paste inside the nested live host reaches only the inner host.
+			dispatchFilePaste(inner.host, [file])
+			expect([
+				outerAccepted.calls.filter(([event]) => event.target === outer.host).length,
+				innerAccepted.count,
+			]).toEqual([0, 1])
+
+			// A shut inner host retains ownership against an enabled outer host and leaves the default alone.
+			inner.host.setAttribute('aria-disabled', 'true')
+			const shutTransfer = new DataTransfer()
+			shutTransfer.items.add(file)
+			const shutPaste = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: shutTransfer,
+			})
+			inner.host.dispatchEvent(shutPaste)
+			expect(shutPaste.defaultPrevented).toBe(false)
+			expect([
+				outerAccepted.calls.filter(([event]) => event.target === outer.host).length,
+				innerAccepted.count,
+			]).toEqual([0, 1])
+
+			// Once the inner host is destroyed, the outer host takes the paste.
+			innerIntake.destroy()
+			dispatchFilePaste(inner.host, [file])
+			expect([
+				outerAccepted.calls.filter(([event]) => event.target === outer.host).length,
+				innerAccepted.count,
+			]).toEqual([1, 1])
+		} finally {
+			innerIntake.destroy()
+			outerIntake.destroy()
+			siblingIntake.destroy()
+			outer.host.remove()
+			sibling.host.remove()
+		}
+	})
+
+	it('keeps loose pasted files from a real clipboard DataTransfer when webkitGetAsEntry answers null', () => {
+		const { host, input } = renderIntakeFixture()
+		input.multiple = true
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const intake = createVeneerIntake(host, {
+			on: { accept: accepted.handler, refuse: refused.handler },
+		})
+		const first = new File(['one'], 'one.txt', { type: 'text/plain' })
+		const second = new File(['two'], 'two.txt', { type: 'text/plain' })
+		const entries: Array<FileSystemEntry | null> = []
+		host.addEventListener(
+			'paste',
+			(event) => {
+				for (const item of event instanceof ClipboardEvent && event.clipboardData
+					? Array.from(event.clipboardData.items)
+					: [])
+					entries.push(item.webkitGetAsEntry())
+			},
+			{ capture: true },
+		)
+		try {
+			const transfer = new DataTransfer()
+			transfer.items.add(first)
+			transfer.items.add(second)
+			const paste = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: transfer,
+			})
+			host.dispatchEvent(paste)
+			expect(paste.defaultPrevented).toBe(true)
+			expect(entries).toEqual([null, null])
+			expect(accepted.count).toBe(1)
+			expect(requireValue(accepted.calls[0]?.[0]).detail).toEqual({
+				files: [first, second],
+				by: 'paste',
+			})
+			expect(refused.count).toBe(0)
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('coordinates pastes with combobox, tagger, and editor hosts nested inside an intake host', () => {
+		const { host } = renderIntakeFixture()
+		const comboboxFixture = renderComboboxFixture()
+		const taggerFixture = renderStatusFixture()
+		const editorFixture = renderEditor('<p>Draft</p>')
+		host.append(comboboxFixture.root, taggerFixture.root, editorFixture.root)
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const intake = createVeneerIntake(host, { on: { accept: accepted.handler } })
+		const combobox = createVeneerCombobox(comboboxFixture.host)
+		const tagger = createVeneerTagger(taggerFixture.host)
+		const file = new File(['img'], 'photo.png', { type: 'image/png' })
+		try {
+			// Combobox: text+file stays with the input, files alone go to the intake.
+			const comboText = new DataTransfer()
+			comboText.setData('text/plain', 'Gdynia')
+			comboText.items.add(file)
+			const comboTextEvent = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: comboText,
+			})
+			comboboxFixture.input.dispatchEvent(comboTextEvent)
+			expect(comboTextEvent.defaultPrevented).toBe(false)
+			expect(accepted.count).toBe(0)
+			dispatchFilePaste(comboboxFixture.input, [file])
+			expect(accepted.count).toBe(1)
+			expect(requireValue(accepted.calls[0]?.[0]).detail.by).toBe('paste')
+
+			// Tagger: delimited text goes to the tagger, files alone go to the intake.
+			const taggerText = new DataTransfer()
+			taggerText.setData('text/plain', 'Kiel, Tallinn')
+			taggerText.items.add(file)
+			const taggerTextEvent = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: taggerText,
+			})
+			taggerFixture.input.dispatchEvent(taggerTextEvent)
+			expect(taggerTextEvent.defaultPrevented).toBe(true)
+			expect(tagger.tokens.length).toBeGreaterThan(0)
+			expect(accepted.count).toBe(1)
+			dispatchFilePaste(taggerFixture.input, [file])
+			expect(accepted.count).toBe(2)
+			expect(requireValue(accepted.calls[1]?.[0]).detail.by).toBe('paste')
+
+			editorFixture.region.focus()
+			selectText(editorFixture.region, 5, 5)
+			const editorText = new DataTransfer()
+			editorText.setData('text/plain', ' note')
+			editorText.items.add(file)
+			const editorTextEvent = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: editorText,
+			})
+			editorFixture.region.dispatchEvent(editorTextEvent)
+			expect(editorTextEvent.defaultPrevented).toBe(true)
+			expect(editorFixture.region.innerHTML).toBe('<p>Draft note</p>')
+			expect(accepted.count).toBe(2)
+
+			const editorFile = new DataTransfer()
+			editorFile.setData('text/html', '<img src="photo.png">')
+			editorFile.items.add(file)
+			const editorFileEvent = new ClipboardEvent('paste', {
+				bubbles: true,
+				cancelable: true,
+				clipboardData: editorFile,
+			})
+			editorFixture.region.dispatchEvent(editorFileEvent)
+			expect(editorFileEvent.defaultPrevented).toBe(true)
+			expect(editorFixture.region.innerHTML).toBe('<p>Draft note</p>')
+			expect(accepted.count).toBe(3)
+			const typed = new InputEvent('beforeinput', {
+				bubbles: true,
+				cancelable: true,
+				inputType: 'insertFromPaste',
+			})
+			editorFixture.region.dispatchEvent(typed)
+			expect(typed.defaultPrevented).toBe(true)
+		} finally {
+			editorFixture.editor.destroy()
+			tagger.destroy()
+			combobox.destroy()
+			intake.destroy()
+			host.remove()
 		}
 	})
 })

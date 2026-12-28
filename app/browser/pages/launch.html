@@ -612,7 +612,7 @@
 								name="name"
 								type="text"
 								maxlength="80"
-								autocomplete="off"
+								autocomplete="name"
 								autofocus
 								required
 							/>
@@ -626,7 +626,7 @@
 								name="email"
 								type="email"
 								maxlength="254"
-								autocomplete="off"
+								autocomplete="email"
 								required
 							/>
 							<div class="invalid-feedback" data-vn-feedback="email">
@@ -642,26 +642,50 @@
 								name="company"
 								type="text"
 								maxlength="80"
-								autocomplete="off"
+								autocomplete="organization"
 							/>
 							<div class="invalid-feedback" data-vn-feedback="company">
 								Use 80 characters or fewer.
 							</div>
 						</div>
-						<div class="mb-3">
-							<label class="form-label" for="launch-contact-fleet">Fleet size</label
-							><select
-								class="form-select"
-								id="launch-contact-fleet"
-								name="fleet"
-								autocomplete="off"
-							>
-								<option value="small">Up to 20 vehicles</option>
-								<option value="medium">21 to 200 vehicles</option>
-								<option value="large">More than 200 vehicles</option>
-							</select>
+						<fieldset class="mb-3">
+							<legend class="form-label fs-6 float-none">Fleet size</legend>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="radio"
+									name="fleet"
+									id="launch-contact-fleet-small"
+									value="small"
+									checked
+								/><label class="form-check-label" for="launch-contact-fleet-small"
+									>Up to 20 vehicles</label
+								>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="radio"
+									name="fleet"
+									id="launch-contact-fleet-medium"
+									value="medium"
+								/><label class="form-check-label" for="launch-contact-fleet-medium"
+									>21 to 200 vehicles</label
+								>
+							</div>
+							<div class="form-check">
+								<input
+									class="form-check-input"
+									type="radio"
+									name="fleet"
+									id="launch-contact-fleet-large"
+									value="large"
+								/><label class="form-check-label" for="launch-contact-fleet-large"
+									>More than 200 vehicles</label
+								>
+							</div>
 							<div class="invalid-feedback" data-vn-feedback="fleet"></div>
-						</div>
+						</fieldset>
 						<div>
 							<label class="form-label" for="launch-contact-message"
 								>Message <span class="text-body-secondary">(optional)</span></label

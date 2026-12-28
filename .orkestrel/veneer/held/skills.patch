@@ -228,9 +228,18 @@ index d8868367..3c52c0c8 100644
  - Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
  - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
 diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
-index 7e43742c..1fc67f9e 100644
+index 7e43742c..5263808a 100644
 --- a/skills/enterprise-veneer/references/engines-forms.md
 +++ b/skills/enterprise-veneer/references/engines-forms.md
+@@ -436,7 +436,7 @@
+ 
+ ```html
+ <fieldset>
+-	<legend class="form-label">Rate per pallet in EUR</legend>
++	<legend class="form-label fs-6">Rate per pallet in EUR</legend>
+ 	<div id="rate" data-vn-interval data-vn-gap="5">
+ 		<input
+ 			class="form-range"
 @@ -743,6 +743,8 @@ window.addEventListener('pageshow', write)
  - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
  - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
@@ -242,10 +251,10 @@ index 7e43742c..1fc67f9e 100644
  - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.
 diff --git a/skills/enterprise-veneer/references/fields.md b/skills/enterprise-veneer/references/fields.md
 new file mode 100644
-index 00000000..edefc215
+index 00000000..806d0b39
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/fields.md
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,111 @@
 +# Fields
 +
 +Which `Task` row of `selection.md` delivers, in Veneer, the control that the Inputs matrix of `enterprise-bootstrap` returned for a question? A question is one value, or one set of values, that a person gives.
@@ -332,7 +341,7 @@ index 00000000..edefc215
 +| fields-9  | range                         |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick a number in a span`                                 | Bootstrap's range does the task.                                                              | holds |       |
 +| fields-10 | interval                      |                  |       |          |         |          | true  |       |        |        |          |          |           | `Pick a lowest and a highest number in a span`            | `VeneerInterval` keeps one thumb from passing the other.                                      | holds |       |
 +| fields-11 | interval                      |                  |       |          |         |          | false |       |        |        |          |          |           | `Take a line, a number, or a date`                        | Two number fields take exact figures.                                                         | holds |       |
-+| fields-12 | date                          |                  |       |          |         |          |       |       |        | false  |          |          |           | `Pick one day`                                            | The element does the task.                                                                    | holds |       |
++| fields-12 | date                          |                  |       |          |         | not cell |       |       |        | false  |          |          |           | `Pick one day`                                            | The element does the task.                                                                    | holds |       |
 +| fields-13 | date                          |                  |       |          |         |          |       |       |        | true   |          |          |           | `Pick a range of days, or show a month`                   | A native picker takes no mark and closes no single day.                                       | holds |       |
 +| fields-14 | period                        | date             |       |          |         |          |       |       |        |        |          |          |           | `Pick a range of days, or show a month`                   | `VeneerCalendar` shows both ends in one month.                                                | holds |       |
 +| fields-15 | period                        | time \| datetime |       |          |         |          |       |       |        |        |          |          |           | `Take a line, a number, or a date`                        | Two fields take both ends.                                                                    | holds |       |
@@ -356,6 +365,7 @@ index 00000000..edefc215
 +| fields-33 | multiselect                   |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | With `data-vn-strict`, `VeneerTagger` asks a source and refuses a value that no option holds. | holds |       |
 +| fields-34 | tags                          |                  |       |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` takes free text as a value.                                                    | holds |       |
 +| fields-35 | tags                          |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` asks a source for suggestions and takes free text as a value.                  | holds |       |
++| fields-36 | date                          |                  |       |          |         | cell     |       |       |        | false  |          |          |           | `Take a value in a table cell`                            | A cell shows an edge under its text alone.                                                    | holds |       |
 diff --git a/skills/enterprise-veneer/references/layout.md b/skills/enterprise-veneer/references/layout.md
 index efbd0d60..4607d075 100644
 --- a/skills/enterprise-veneer/references/layout.md

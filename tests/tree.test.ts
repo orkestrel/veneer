@@ -1925,6 +1925,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const ignored = ['busy', 'destroyed']
 		const picks = buildMatrixSubjects({ door: ['picker'], fault: [...faults, ...ignored, 'empty'] })
 		const drops = buildMatrixSubjects({ door: ['drop'], fault: [...faults, ...ignored, 'text'] })
+		const pastes = buildMatrixSubjects({
+			door: ['paste'],
+			fault: [...faults, ...ignored, 'text', 'field', 'bare', 'prevented'],
+		})
 		const restrictions = ['open', 'match', 'miss', 'malformed']
 		const batches = buildMatrixSubjects({
 			surplus: ['nothing', 'count', 'multiple'],
@@ -1934,8 +1938,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixTransitions(hover, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(hover, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(hover, 'event', events)).toStrictEqual([])
+		expect(scanMatrixUnlisted(admission, 'door', ['picker', 'drop', 'paste'])).toStrictEqual([])
 		expect(
-			scanMatrixUnlisted(admission, 'fault', [...faults, ...ignored, 'empty', 'text']),
+			scanMatrixUnlisted(admission, 'fault', [
+				...faults,
+				...ignored,
+				'empty',
+				'text',
+				'field',
+				'bare',
+				'prevented',
+			]),
 		).toStrictEqual([])
 		expect(scanMatrixUnlisted(order, 'restriction', restrictions)).toStrictEqual([])
 		for (const time of ['ruled', 'today'] as const) {
@@ -1943,12 +1956,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			expect(scanMatrixIdle(hover, cells, time)).toStrictEqual([])
 		}
 		for (const key of ['asked', 'answer'])
-			expect(scanMatrixSilent(admission, [...picks, ...drops], key)).toStrictEqual([])
+			expect(scanMatrixSilent(admission, [...picks, ...drops, ...pastes], key)).toStrictEqual([])
 		expect(scanMatrixSilent(admission, picks, 'selection')).toStrictEqual([])
-		expect(scanMatrixSilent(admission, drops, 'default')).toStrictEqual([])
+		expect(scanMatrixSilent(admission, [...drops, ...pastes], 'default')).toStrictEqual([])
 		for (const key of ['leads', 'batch'])
 			expect(scanMatrixSilent(order, batches, key)).toStrictEqual([])
-		expect(scanMatrixIdle(admission, [...picks, ...drops])).toStrictEqual([])
+		expect(scanMatrixIdle(admission, [...picks, ...drops, ...pastes])).toStrictEqual([])
 		expect(scanMatrixIdle(order, batches)).toStrictEqual([])
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\breceptive\b/iu, ['receptive']],
@@ -1973,8 +1986,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			),
 		).toStrictEqual(['destroyed: reachable non-terminal state has no outgoing exit'])
 		expect(
-			scanMatrixSilent(dropMatrixRow(admission, 'intake-23'), [...picks, ...drops], 'answer'),
-		).toHaveLength(6)
+			scanMatrixSilent(
+				dropMatrixRow(admission, 'intake-23'),
+				[...picks, ...drops, ...pastes],
+				'answer',
+			),
+		).toHaveLength(9)
 		expect(
 			scanMatrix(appendMatrixConflict(order, 'intake-29', 'leads', 'size')).map(({ rule }) => rule),
 		).toContain('conflict')

@@ -199,12 +199,25 @@ export class Accounts {
 			item.append(move)
 			moves.append(item)
 		}
-		for (const value of this.#regions)
-			form.querySelector('select[name="region"]')?.append(new Option(value, value))
-		for (const value of this.#stages)
-			form.querySelector('select[name="stage"]')?.append(new Option(value, value))
-		for (const name of ACCOUNT_OWNERS)
-			form.querySelector('select[name="owner"]')?.append(new Option(name, name))
+		for (const [name, values] of Object.entries({
+			region: this.#regions,
+			stage: this.#stages,
+			owner: ACCOUNT_OWNERS,
+		}))
+			form.querySelector(`[data-accounts-choices="${name}"]`)?.append(
+				...[...values].map((value, index) => {
+					const row = buildElement(document, 'div', 'form-check form-check-inline')
+					const input = buildElement(document, 'input', 'form-check-input')
+					input.type = 'radio'
+					input.name = name
+					input.id = `accounts-editor-${name}-${index}`
+					input.value = value
+					const label = buildElement(document, 'label', 'form-check-label', value)
+					label.htmlFor = input.id
+					row.append(input, label)
+					return row
+				}),
+			)
 		this.#table = createGrid(ACCOUNT_SCHEMA, {
 			rows: ACCOUNT_ROWS.map((account) => ({
 				id: account.id,

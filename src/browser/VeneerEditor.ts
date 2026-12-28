@@ -627,6 +627,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (this.#burst === undefined) this.#markup = this.#region.innerHTML
 		this.#parted = undefined
 		if (event.defaultPrevented) return
+		if (event.inputType === 'insertFromPaste') event.preventDefault()
 		if (['insertParagraph', 'deleteContentBackward'].includes(event.inputType)) this.#part(event)
 		// The browser keeps the steps from before a write of the whole document, and one of them would change the document that stands.
 		const place = ['historyUndo', 'historyRedo'].indexOf(event.inputType)
@@ -694,13 +695,16 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Takes the page of a clipboard under the markup law, and its text where the place holds no such markup.
 	#paste(event: ClipboardEvent): void {
+		const text = (event.clipboardData?.getData('text/plain') ?? '').replaceAll(/\r\n?/gu, '\n')
+		const page = this.#parse(event.clipboardData?.getData('text/html') ?? '')
+		cleanEditorPaste(page)
+		// Files without words are left to a file intake around the editor, and the guard keeps the browser from writing them.
+		if (event.clipboardData?.files.length && text === '' && this.#clean(page.innerHTML) === '')
+			return
 		event.preventDefault()
 		const range = this.#held()
 		if (this.#composing || !this.#editable() || range === undefined) return
-		const text = (event.clipboardData?.getData('text/plain') ?? '').replaceAll(/\r\n?/gu, '\n')
 		const { coded, fenced, lines } = this.#read(range)
-		const page = this.#parse(event.clipboardData?.getData('text/html') ?? '')
-		cleanEditorPaste(page)
 		const whole = range.toString().trim() === this.#region.textContent?.trim()
 		// A selection of every word of several lines leaves none of them, whatever block they stand in.
 		const all = whole && lines.length > 1

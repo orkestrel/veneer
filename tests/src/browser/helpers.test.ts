@@ -196,6 +196,7 @@ import {
 	auditIntakeFiles,
 	emitVeneerEvent,
 	hasIntakeFiles,
+	matchesEditableTarget,
 	projectVeneerProperty,
 	readIntakePayload,
 	readCopierMarkup,
@@ -7782,6 +7783,61 @@ describe('writeStatus', () => {
 				line.querySelector('span'),
 				line.textContent,
 			]).toStrictEqual(['success', false, null, 'Saved'])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('recognizes text inputs, textareas, and editable regions as editable targets and excludes non-text controls', () => {
+		const root = render(
+			'<div><textarea></textarea><div contenteditable="true"><span>Note</span><span contenteditable="false">Locked</span></div><button type="button">Action</button><select><option>One</option></select></div>',
+		)
+		const area = requireValue(root.querySelector('textarea'))
+		const editable = requireValue(root.querySelector('[contenteditable="true"]'))
+		const nested = requireValue(editable.querySelector('span'))
+		const locked = requireValue(editable.querySelector('[contenteditable="false"]'))
+		const button = requireValue(root.querySelector('button'))
+		const select = requireValue(root.querySelector('select'))
+		try {
+			const textTypes = ['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date']
+			const nonTextTypes = [
+				'button',
+				'checkbox',
+				'color',
+				'file',
+				'hidden',
+				'image',
+				'radio',
+				'range',
+				'reset',
+				'submit',
+			]
+			expect(
+				textTypes.map((type) => {
+					const input = document.createElement('input')
+					input.type = type
+					return matchesEditableTarget(input)
+				}),
+			).toStrictEqual(textTypes.map(() => true))
+			expect(
+				nonTextTypes.map((type) => {
+					const input = document.createElement('input')
+					input.type = type
+					return matchesEditableTarget(input)
+				}),
+			).toStrictEqual(nonTextTypes.map(() => false))
+			expect([
+				matchesEditableTarget(area),
+				matchesEditableTarget(editable),
+				matchesEditableTarget(nested),
+				matchesEditableTarget(nested.firstChild),
+				matchesEditableTarget(locked),
+				matchesEditableTarget(button),
+				matchesEditableTarget(select),
+				matchesEditableTarget(root),
+				matchesEditableTarget(null),
+				matchesEditableTarget(window),
+			]).toStrictEqual([true, true, true, true, false, false, false, false, false, false])
 		} finally {
 			root.remove()
 		}

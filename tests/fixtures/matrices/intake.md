@@ -1,6 +1,6 @@
 # Intake
 
-When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes and delivers, and which refusal leads its issue list.
+When `VeneerIntake` shows its file-drag hover, which picks, drops, and pastes it proposes and delivers, and which refusal leads its issue list.
 
 ## Reading
 
@@ -11,34 +11,34 @@ When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes
 
 ## Axes
 
-| column      | part      | from                                                                                              |
-| ----------- | --------- | ------------------------------------------------------------------------------------------------- |
-| from        | condition | away, over, nested for a drag that also entered a child, or destroyed                             |
-| event       | condition | a drag step, a key, or a change outside the engine                                                |
-| receptive   | condition | whether the input is enabled and the host carries no `aria-disabled` of true                      |
-| door        | condition | picker or drop                                                                                    |
-| fault       | condition | nothing, or the one reason to deliver no file that the batch meets                                |
-| surplus     | condition | nothing, or the bound the batch passes: count for the option, multiple for an input without it    |
-| restriction | condition | open for no accept value, match, miss, or malformed                                               |
-| oversize    | condition | whether a file passes the size limit                                                              |
-| to          | outcome   | away, over, nested, or destroyed                                                                  |
-| asked       | outcome   | whether `intake.vn.intake` is sent: yes or no                                                     |
-| answer      | outcome   | accepted through `accept.vn.intake`, refused through `refuse.vn.intake`, or nothing without both  |
-| selection   | outcome   | whether the native input still holds the pick: cleared or kept                                    |
-| default     | outcome   | prevented or kept                                                                                 |
-| leads       | outcome   | the reason of the first issue: count, unreadable, format, size, or nothing without an issue       |
-| batch       | outcome   | accepted or refused, always whole                                                                 |
-| field       | condition | plain, or folder for an input that carries `webkitdirectory`                                      |
-| cargo       | condition | loose files, a folder, a deep one with a folder inside, a mixed drop, a hollow one, or a lost one |
-| bound       | condition | nothing, or the limit that the files pass: count or size                                          |
-| meanwhile   | condition | what happens while a folder is read: nothing, a second batch, an end, or a host shut at the drop  |
-| ends        | outcome   | how a drop that can hold a folder ends: accepted, refused, or nothing without an event            |
-| cites       | outcome   | the reason of its first issue: count, unreadable, size, or nothing without an issue               |
-| reads       | outcome   | every for each file at every depth                                                                |
-| command     | condition | the command sent to the host: browse for `--browse`, or other                                     |
-| trigger     | condition | whether the command button is enabled or marked aria-disabled                                     |
-| input       | condition | enabled, disabled, fieldset, detached, or destroyed                                               |
-| chooser     | outcome   | opened when the input receives the click that opens its chooser, or nothing                       |
+| column      | part      | from                                                                                                           |
+| ----------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| from        | condition | away, over, nested for a drag that also entered a child, or destroyed                                          |
+| event       | condition | a drag step, a key, or a change outside the engine                                                             |
+| receptive   | condition | whether the input is enabled and the host carries no `aria-disabled` of true                                   |
+| door        | condition | picker, drop, or paste                                                                                         |
+| fault       | condition | nothing, bare for files alone in an editable target, or the one reason to deliver no file that the batch meets |
+| surplus     | condition | nothing, or the bound the batch passes: count for the option, multiple for an input without it                 |
+| restriction | condition | open for no accept value, match, miss, or malformed                                                            |
+| oversize    | condition | whether a file passes the size limit                                                                           |
+| to          | outcome   | away, over, nested, or destroyed                                                                               |
+| asked       | outcome   | whether `intake.vn.intake` is sent: yes or no                                                                  |
+| answer      | outcome   | accepted through `accept.vn.intake`, refused through `refuse.vn.intake`, or nothing without both               |
+| selection   | outcome   | whether the native input still holds the pick: cleared or kept                                                 |
+| default     | outcome   | prevented or kept                                                                                              |
+| leads       | outcome   | the reason of the first issue: count, unreadable, format, size, or nothing without an issue                    |
+| batch       | outcome   | accepted or refused, always whole                                                                              |
+| field       | condition | plain, or folder for an input that carries `webkitdirectory`                                                   |
+| cargo       | condition | loose files, a folder, a deep one with a folder inside, a mixed drop, a hollow one, or a lost one              |
+| bound       | condition | nothing, or the limit that the files pass: count or size                                                       |
+| meanwhile   | condition | what happens while a folder is read: nothing, a second batch, an end, or a host shut at the drop               |
+| ends        | outcome   | how a drop that can hold a folder ends: accepted, refused, or nothing without an event                         |
+| cites       | outcome   | the reason of its first issue: count, unreadable, size, or nothing without an issue                            |
+| reads       | outcome   | every for each file at every depth                                                                             |
+| command     | condition | the command sent to the host: browse for `--browse`, or other                                                  |
+| trigger     | condition | whether the command button is enabled or marked aria-disabled                                                  |
+| input       | condition | enabled, disabled, fieldset, detached, or destroyed                                                            |
+| chooser     | outcome   | opened when the input receives the click that opens its chooser, or nothing                                    |
 
 ## Hover transitions
 
@@ -63,19 +63,24 @@ When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes
 
 ## Admission
 
-| id        | door   | fault                              | asked | answer   | selection | default   | why                                                                             | state | today |
-| --------- | ------ | ---------------------------------- | ----- | -------- | --------- | --------- | ------------------------------------------------------------------------------- | ----- | ----- |
-| intake-17 |        | nothing                            | yes   | accepted |           |           | A valid batch is proposed and then delivered.                                   | holds |       |
-| intake-18 | drop   | host                               | no    | nothing  |           |           | An aria-disabled host takes no drop and reports nothing.                        | holds |       |
-| intake-19 | picker | host                               | yes   | accepted |           |           | An aria-disabled host refuses drops alone.                                      | holds |       |
-| intake-20 |        | input \| fieldset \| detached      | no    | nothing  |           |           | A disabled input, and a host outside the page, take no batch.                   | holds |       |
-| intake-21 |        | invalid                            | no    | refused  |           |           | An invalid batch is refused before any proposal.                                | holds |       |
-| intake-22 |        | vetoed \| ended                    | yes   | nothing  |           |           | A veto, or a listener that disables the input, ends the proposal with no event. | holds |       |
-| intake-23 |        | busy \| destroyed \| empty \| text | no    | nothing  |           |           | A batch inside a proposal, and one with no file, are ignored.                   | holds |       |
-| intake-24 | picker | none busy \| destroyed             |       |          | cleared   |           | A consumed pick leaves the input empty, so the same file can be picked again.   | holds |       |
-| intake-25 | picker | busy \| destroyed                  |       |          | kept      |           | An ignored pick stays in the native input.                                      | holds |       |
-| intake-26 | drop   | none text \| destroyed             |       |          |           | prevented | A file drop on the host never navigates the page, delivered or not.             | holds |       |
-| intake-27 | drop   | text \| destroyed                  |       |          |           | kept      | A drop without files, and any drop after teardown, stays with the browser.      | holds |       |
+| id        | door          | fault                                         | asked | answer   | selection | default   | why                                                                                                    | state | today |
+| --------- | ------------- | --------------------------------------------- | ----- | -------- | --------- | --------- | ------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| intake-17 |               | nothing                                       | yes   | accepted |           |           | A valid batch is proposed and then delivered.                                                          | holds |       |
+| intake-18 | drop \| paste | host                                          | no    | nothing  |           |           | An aria-disabled host takes no drop or paste and reports nothing.                                      | holds |       |
+| intake-19 | picker        | host                                          | yes   | accepted |           |           | An aria-disabled host refuses drops and pastes alone.                                                  | holds |       |
+| intake-20 |               | input \| fieldset \| detached                 | no    | nothing  |           |           | A disabled input, and a host outside the page, take no batch.                                          | holds |       |
+| intake-21 |               | invalid                                       | no    | refused  |           |           | An invalid batch is refused before any proposal.                                                       | holds |       |
+| intake-22 |               | vetoed \| ended                               | yes   | nothing  |           |           | A veto, or a listener that disables the input, ends the proposal with no event.                        | holds |       |
+| intake-23 |               | busy \| destroyed \| empty \| text            | no    | nothing  |           |           | A batch inside a proposal, and one with no file, are ignored.                                          | holds |       |
+| intake-24 | picker        | none busy \| destroyed                        |       |          | cleared   |           | A consumed pick leaves the input empty, so the same file can be picked again.                          | holds |       |
+| intake-25 | picker        | busy \| destroyed                             |       |          | kept      |           | An ignored pick stays in the native input.                                                             | holds |       |
+| intake-26 | drop          | none text \| destroyed                        |       |          |           | prevented | A file drop on the host never navigates the page, delivered or not.                                    | holds |       |
+| intake-27 | drop \| paste | text \| destroyed                             |       |          |           | kept      | A drop or paste without files, and any after teardown, stays with the browser.                         | holds |       |
+| intake-48 | paste         | field                                         | no    | nothing  |           | kept      | A paste carrying plain text into an editable target belongs to the field and leaves its default alone. | holds |       |
+| intake-49 | paste         | bare                                          | yes   | accepted |           | prevented | A paste of files alone into an editable target is admitted and prevents its default.                   | holds |       |
+| intake-50 | paste         | prevented                                     | no    | nothing  |           | prevented | A paste that another listener already prevented is ignored.                                            | holds |       |
+| intake-51 | paste         | host \| input \| fieldset \| detached         |       |          |           | kept      | A shut or detached host takes no paste and leaves its default alone.                                   | holds |       |
+| intake-52 | paste         | nothing \| invalid \| vetoed \| ended \| busy |       |          |           | prevented | A taken paste prevents its default, delivered, refused, or vetoed.                                     | holds |       |
 
 ## Refusal order
 

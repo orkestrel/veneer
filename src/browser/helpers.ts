@@ -146,6 +146,7 @@ import {
 	isHTMLFormElement,
 	isHTMLInputElement,
 	isRealmElement,
+	isRealmNode,
 	isRealmCSSTransition,
 	isRealmKeyframeEffect,
 	isRealmDOMException,
@@ -2995,6 +2996,37 @@ export function hasIntakeFiles(transfer: DataTransfer): boolean {
 		Array.from(transfer.types).includes('Files') ||
 		Array.from(transfer.items).some((entry) => entry.kind === 'file')
 	)
+}
+
+/**
+ * Checks whether an event target is a text field, a textarea, or an editable region.
+ * @param target - Event target to classify.
+ * @returns True for a text-entry input, a textarea, or a node inside an editable region; false otherwise.
+ * @example
+ * matchesEditableTarget(document.createElement('textarea')) // true
+ */
+export function matchesEditableTarget(target: EventTarget | null): boolean {
+	const element = isRealmElement(target)
+		? target
+		: isRealmNode(target)
+			? target.parentElement
+			: null
+	if (element === null) return false
+	if (isHTMLTextAreaElement(element)) return true
+	if (isHTMLInputElement(element))
+		return ![
+			'button',
+			'checkbox',
+			'color',
+			'file',
+			'hidden',
+			'image',
+			'radio',
+			'range',
+			'reset',
+			'submit',
+		].includes(element.type)
+	return isHTMLElement(element) && element.isContentEditable
 }
 
 /**

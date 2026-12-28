@@ -446,36 +446,21 @@
 						<div class="invalid-feedback text-break" data-vn-feedback="name"></div>
 						<div class="form-text" id="accounts-editor-name-help">Up to 80 characters.</div>
 					</div>
-					<div class="col-12 col-sm-6">
-						<label class="form-label" for="accounts-editor-region">Region</label
-						><select
-							class="form-select"
-							id="accounts-editor-region"
-							name="region"
-							autocomplete="off"
-						></select>
+					<fieldset class="col-12">
+						<legend class="form-label fs-6 float-none">Region</legend>
+						<div data-accounts-choices="region"></div>
 						<div class="invalid-feedback text-break" data-vn-feedback="region"></div>
-					</div>
-					<div class="col-12 col-sm-6">
-						<label class="form-label" for="accounts-editor-stage">Stage</label
-						><select
-							class="form-select"
-							id="accounts-editor-stage"
-							name="stage"
-							autocomplete="off"
-						></select>
+					</fieldset>
+					<fieldset class="col-12">
+						<legend class="form-label fs-6 float-none">Stage</legend>
+						<div data-accounts-choices="stage"></div>
 						<div class="invalid-feedback text-break" data-vn-feedback="stage"></div>
-					</div>
-					<div class="col-12 col-sm-6">
-						<label class="form-label" for="accounts-editor-owner">Owner</label
-						><select
-							class="form-select"
-							id="accounts-editor-owner"
-							name="owner"
-							autocomplete="off"
-						></select>
+					</fieldset>
+					<fieldset class="col-12">
+						<legend class="form-label fs-6 float-none">Owner</legend>
+						<div data-accounts-choices="owner"></div>
 						<div class="invalid-feedback text-break" data-vn-feedback="owner"></div>
-					</div>
+					</fieldset>
 					<div class="col-12 col-sm-6">
 						<label class="form-label" for="accounts-editor-value">Annual value (required)</label>
 						<div class="input-group">
@@ -488,7 +473,6 @@
 								autocomplete="off"
 								aria-required="true"
 								step="any"
-								inputmode="numeric"
 								aria-describedby="accounts-editor-value-help"
 							/>
 						</div>

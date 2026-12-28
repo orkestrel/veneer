@@ -127,8 +127,8 @@ export class Board {
 		this.#form = editorForm
 		this.#tags = Object.freeze(
 			Array.from(
-				editorForm.querySelectorAll<HTMLOptionElement>('#board-tag option'),
-				(option) => option.value,
+				editorForm.querySelectorAll<HTMLInputElement>('input[name="tag"]'),
+				(input) => input.value,
 			),
 		)
 		this.#state = state

@@ -1656,10 +1656,32 @@ const INTAKE_FAULTS: Readonly<
 			{ signal },
 		),
 	destroyed: (intake) => intake.destroy(),
+	field: ({ element }) => {
+		const field = document.createElement('input')
+		field.type = 'text'
+		field.setAttribute('data-intake-target', '')
+		element.append(field)
+	},
+	bare: ({ element }) => {
+		const field = document.createElement('input')
+		field.type = 'text'
+		field.setAttribute('data-intake-target', '')
+		element.append(field)
+	},
+	prevented: ({ element }, signal) => {
+		const child = document.createElement('button')
+		child.type = 'button'
+		child.setAttribute('data-intake-target', '')
+		child.addEventListener('paste', (event) => event.preventDefault(), { signal })
+		element.append(child)
+	},
 }
 
 const INTAKE_DOORS: Readonly<
-	Record<string, (intake: VeneerIntakeInterface, files: readonly File[]) => readonly Event[]>
+	Record<
+		string,
+		(intake: VeneerIntakeInterface, files: readonly File[], fault?: string) => readonly Event[]
+	>
 > = {
 	picker: ({ input }, files) => {
 		dispatchIntakeSelection(input, files)
@@ -1671,6 +1693,18 @@ const INTAKE_DOORS: Readonly<
 		for (const file of files) dataTransfer.items.add(file)
 		const event = createDragEvent('drop', { dataTransfer })
 		element.dispatchEvent(event)
+		return [event]
+	},
+	paste: ({ element }, files, fault) => {
+		const clipboardData = new DataTransfer()
+		for (const text of fault === 'bare' ? [] : ['PL-107']) clipboardData.setData('text/plain', text)
+		for (const file of files) clipboardData.items.add(file)
+		const event = new ClipboardEvent('paste', {
+			bubbles: true,
+			cancelable: true,
+			clipboardData,
+		})
+		;(element.querySelector('[data-intake-target]') ?? element).dispatchEvent(event)
 		return [event]
 	},
 }
@@ -8529,10 +8563,25 @@ describe('decision matrix parity', () => {
 			parseMatrix('intake', intakeMatrix),
 			(row) => row.section === 'Admission',
 		)
-		const faults = ['nothing', ...Object.keys(INTAKE_FAULTS), 'busy']
+		const faults = [
+			'nothing',
+			'host',
+			'input',
+			'fieldset',
+			'detached',
+			'invalid',
+			'vetoed',
+			'ended',
+			'destroyed',
+			'busy',
+		]
 		const cases = [
 			...buildMatrixSubjects({ door: ['picker'], fault: [...faults, 'empty'] }),
 			...buildMatrixSubjects({ door: ['drop'], fault: [...faults, 'text'] }),
+			...buildMatrixSubjects({
+				door: ['paste'],
+				fault: [...faults, 'text', 'field', 'bare', 'prevented'],
+			}),
 		].map((subject): MatrixCase => {
 			const { host, input } = renderIntakeFixture()
 			const seen = createRecorder<readonly [CustomEvent<VeneerIntakeBatch>]>()
@@ -8551,13 +8600,13 @@ describe('decision matrix parity', () => {
 					host.addEventListener(
 						VENEER_INTAKE_EVENTS.intake,
 						() => {
-							events.push(...deliver(intake, files))
+							events.push(...deliver(intake, files, fault))
 						},
 						{ once: true },
 					)
-					deliver(intake, [outer])
+					deliver(intake, [outer], 'nothing')
 				}
-				events.push(...(fault === 'busy' ? [] : deliver(intake, files)))
+				events.push(...(fault === 'busy' ? [] : deliver(intake, files, fault)))
 				const names = seen.calls.flatMap(([event]) =>
 					event.detail.files.includes(file) || files.length === 0 ? [event.type] : [],
 				)

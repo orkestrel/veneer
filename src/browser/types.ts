@@ -3756,7 +3756,7 @@ export interface VeneerIntakeBatch {
 	/** Carries the files without freezing platform objects. */
 	readonly files: readonly File[]
 	/** Names the native admission path. */
-	readonly by: 'picker' | 'drop'
+	readonly by: 'picker' | 'drop' | 'paste'
 }
 
 /** Describes a batch or indexed file admission failure. */

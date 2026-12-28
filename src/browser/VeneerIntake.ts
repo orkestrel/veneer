@@ -28,6 +28,7 @@ import {
 	emitVeneerEvent,
 	hasIntakeFiles,
 	matchesDisabledElement,
+	matchesEditableTarget,
 	projectVeneerProperty,
 	readIntakeInput,
 	readIntakeMarkup,
@@ -37,7 +38,11 @@ import {
 } from './helpers.js'
 import { isComponentHooks, isRealmDragEvent, isRealmElement, isRealmNode } from './validators.js'
 
-/** Owns atomic file admission from a contained native input and external file and folder drops. */
+/**
+ * Owns atomic file admission from a contained native input, external file and folder drops, and file pastes.
+ * @remarks
+ * The paste listener stands on the host, so a paste reaches it only while focus is inside the host. A paste with plain text into a text field or an editable region stays with that field.
+ */
 export class VeneerIntake implements VeneerIntakeInterface {
 	static #command = '--browse'
 	static #inputs = new WeakMap<HTMLInputElement, VeneerIntake>()
@@ -113,6 +118,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			input.addEventListener('change', () => this.#change(), listenerOptions)
 			for (const name of ['dragenter', 'dragover', 'dragleave', 'drop'])
 				element.addEventListener(name, (event) => this.#drag(event), listenerOptions)
+			element.addEventListener('paste', (event) => this.#paste(event), listenerOptions)
 			element.ownerDocument.addEventListener('drop', () => this.#clear(), {
 				...listenerOptions,
 				capture: true,
@@ -217,14 +223,17 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		this.#admit(Object.freeze({ files, by: 'picker' }), snapshot, [])
 	}
 
-	#drag(event: Event): void {
-		if (this.destroyed) return
-		if (!isRealmDragEvent(event) || event.dataTransfer === null) return
-		const owner = event
+	#owner(event: Event): VeneerIntake | undefined {
+		return event
 			.composedPath()
 			.map((target) => VeneerIntake.#hosts.get(target))
 			.find((candidate) => candidate && !candidate.destroyed)
-		if (owner !== this || !hasIntakeFiles(event.dataTransfer)) return
+	}
+
+	#drag(event: Event): void {
+		if (this.destroyed) return
+		if (!isRealmDragEvent(event) || event.dataTransfer === null) return
+		if (this.#owner(event) !== this || !hasIntakeFiles(event.dataTransfer)) return
 		if (event.type === 'dragleave') {
 			this.#depth =
 				isRealmNode(event.relatedTarget) && !this.#element.contains(event.relatedTarget)
@@ -236,31 +245,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		event.preventDefault()
 		if (event.type === 'drop') {
 			this.#clear()
-			if (this.#busy) return
-			const snapshot = this.#constrain()
-			const payload = readIntakePayload(event.dataTransfer)
-			const entries = Array.from(event.dataTransfer.items)
-				.filter((item) => item.kind === 'file')
-				.map((item) => item.webkitGetAsEntry())
-			if (!entries.some((entry) => this.#isFolder(entry))) {
-				this.#admit(
-					Object.freeze({ files: payload.files, by: 'drop' }),
-					snapshot,
-					payload.issues,
-					payload.positions,
-				)
-				return
-			}
-			// The browser empties the transfer after this event, so every entry is taken here.
-			const cargo = entries.map((entry, index) =>
-				this.#isFolder(entry) ? entry : (payload.files[payload.positions.indexOf(index)] ?? null),
-			)
-			if (this.#input.webkitdirectory) void this.#unpack(cargo, snapshot)
-			else
-				this.#deliver(
-					cargo.map((entry) => (this.#isFolder(entry) ? null : entry)),
-					snapshot,
-				)
+			this.#take(event.dataTransfer, 'drop')
 		} else if (this.#available(true)) {
 			if (event.type === 'dragenter') this.#depth++
 			else if (!this.over) this.#depth = 1
@@ -272,6 +257,53 @@ export class VeneerIntake implements VeneerIntakeInterface {
 				'attribute',
 			)
 		} else this.#clear()
+	}
+
+	#paste(event: Event): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		if (
+			this.destroyed ||
+			event.defaultPrevented ||
+			!(event instanceof realm.ClipboardEvent) ||
+			event.clipboardData === null
+		)
+			return
+		if (this.#owner(event) !== this || !hasIntakeFiles(event.clipboardData)) return
+		// A picture copied from a page carries markup and no plain text, so plain text alone marks words.
+		if (matchesEditableTarget(event.target) && event.clipboardData.getData('text/plain') !== '')
+			return
+		if (!this.#available(true)) return
+		event.preventDefault()
+		this.#take(event.clipboardData, 'paste')
+	}
+
+	#take(transfer: DataTransfer, by: 'drop' | 'paste'): void {
+		if (this.#busy) return
+		const snapshot = this.#constrain()
+		const payload = readIntakePayload(transfer)
+		const entries = Array.from(transfer.items)
+			.filter((item) => item.kind === 'file')
+			.map((item) => item.webkitGetAsEntry())
+		if (!entries.some((entry) => this.#isFolder(entry))) {
+			this.#admit(
+				Object.freeze({ files: payload.files, by }),
+				snapshot,
+				payload.issues,
+				payload.positions,
+			)
+			return
+		}
+		// The browser empties the transfer after this event, so every entry is taken here.
+		const cargo = entries.map((entry, index) =>
+			this.#isFolder(entry) ? entry : (payload.files[payload.positions.indexOf(index)] ?? null),
+		)
+		if (this.#input.webkitdirectory) void this.#unpack(cargo, snapshot, by)
+		else
+			this.#deliver(
+				cargo.map((entry) => (this.#isFolder(entry) ? null : entry)),
+				snapshot,
+				by,
+			)
 	}
 
 	// A folder field hands over many files without `multiple`, so its batches carry no single-file bound.
@@ -288,15 +320,16 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		return entry.isFile
 	}
 
-	// Reads each dropped folder in place, under the constraints that stood at the drop.
+	// Reads each dropped or pasted folder in place, under the constraints that stood at the event.
 	async #unpack(
 		cargo: ReadonlyArray<File | FileSystemDirectoryEntry | null>,
 		snapshot: VeneerIntakeSnapshot,
+		by: 'drop' | 'paste',
 	): Promise<void> {
 		if (snapshot.disabled || !this.#available(true)) return
 		const parts: Array<ReadonlyArray<File | null>> = []
 		for (const entry of cargo) parts.push(this.#isFolder(entry) ? await this.#walk(entry) : [entry])
-		this.#deliver(parts.flat(), snapshot)
+		this.#deliver(parts.flat(), snapshot, by)
 	}
 
 	// Lists the files of a folder at every depth in name order, with null for each entry it cannot read.
@@ -326,8 +359,12 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		return new Promise((resolve) => entry.file(resolve, () => resolve(null)))
 	}
 
-	// Admits a drop that held a folder, where null stands at the position of an entry it cannot read.
-	#deliver(entries: ReadonlyArray<File | null>, snapshot: VeneerIntakeSnapshot): void {
+	// Admits a transfer that held a folder, where null stands at the position of an entry it cannot read.
+	#deliver(
+		entries: ReadonlyArray<File | null>,
+		snapshot: VeneerIntakeSnapshot,
+		by: 'drop' | 'paste',
+	): void {
 		const files = Object.freeze(entries.filter((entry) => entry !== null))
 		const issues: readonly VeneerIntakeIssue[] =
 			entries.length === 0
@@ -336,7 +373,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 						entry === null ? [Object.freeze({ reason: 'unreadable' as const, index })] : [],
 					)
 		this.#admit(
-			Object.freeze({ files, by: 'drop' }),
+			Object.freeze({ files, by }),
 			snapshot,
 			issues,
 			entries.flatMap((entry, index) => (entry === null ? [] : [index])),
@@ -349,7 +386,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		unreadable: readonly VeneerIntakeIssue[],
 		positions?: readonly number[],
 	): void {
-		if (snapshot.disabled || !this.#available(batch.by === 'drop')) return
+		if (snapshot.disabled || !this.#available(batch.by !== 'picker')) return
 		this.#busy = true
 		try {
 			const validation = auditIntakeFiles(batch.files, snapshot).map((issue) =>
@@ -380,7 +417,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			}
 			if (
 				emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.intake, batch, true).defaultPrevented ||
-				!this.#available(batch.by === 'drop')
+				!this.#available(batch.by !== 'picker')
 			)
 				return
 			emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.accept, batch, false)

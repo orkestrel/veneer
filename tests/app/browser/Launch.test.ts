@@ -71,8 +71,12 @@ describe('Launch', () => {
 			.element(page.getByRole('textbox', { name: 'Work email (required)', exact: true }))
 			.toHaveValue('')
 		await expect
-			.element(page.getByRole('combobox', { name: 'Fleet size', exact: true }))
-			.toHaveValue('small')
+			.element(
+				page
+					.getByRole('group', { name: 'Fleet size', exact: true })
+					.getByRole('radio', { name: 'Up to 20 vehicles', exact: true }),
+			)
+			.toBeChecked()
 		expect(dialog.getByRole('status').elements()).toHaveLength(0)
 		// A pointer press on Cancel while the empty Name field holds focus closes the dialog: the
 		// press blurs the field, whose error would grow the dialog and move the footer under the

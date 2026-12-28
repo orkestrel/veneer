@@ -8,9 +8,8 @@ import { deriveInitials } from './helpers.js'
  * and polite status line.
  *
  * @remarks
- * Uses `createVeneerIntake` for Browse selection, drag-and-drop, MIME type checks, and the 1 MB
- * size limit, and forwards clipboard file pastes through the same native file input because
- * `VeneerIntake` handles picker and drop events alone.
+ * Uses `createVeneerIntake` for Browse selection, drag-and-drop, clipboard file paste, MIME type
+ * checks, and the 1 MB size limit.
  */
 export class Portrait implements PortraitInterface {
 	readonly #element: HTMLElement
@@ -18,7 +17,6 @@ export class Portrait implements PortraitInterface {
 	readonly #image: HTMLImageElement
 	readonly #browse: HTMLButtonElement
 	readonly #remove: HTMLButtonElement
-	readonly #input: HTMLInputElement
 	readonly #strip: HTMLElement
 	readonly #intake: VeneerIntakeInterface
 	readonly #lifetime = new AbortController()
@@ -27,7 +25,7 @@ export class Portrait implements PortraitInterface {
 	#name: string
 
 	/**
-	 * Binds the picture group's intake, paste forwarding, Remove action, and page-leave URL cleanup.
+	 * Binds the picture group's intake, Remove action, and page-leave URL cleanup.
 	 * @param element - Section carrying `data-vn-intake`, the avatar pair, controls, and status line.
 	 * @param name - Saved workspace display name for initial letters and image `alt`. Default: `'My workspace'`.
 	 * @throws An `Error` when the picture markup lacks a required control or status node.
@@ -53,7 +51,6 @@ export class Portrait implements PortraitInterface {
 		this.#image = image
 		this.#browse = browse
 		this.#remove = remove
-		this.#input = input
 		this.#strip = strip
 		this.#name = name
 		this.rename(name)
@@ -66,8 +63,6 @@ export class Portrait implements PortraitInterface {
 			},
 		})
 		remove.addEventListener('click', () => this.#clear(), { signal })
-		// VeneerIntake listens to picker change and drop events alone, so paste routes through its input.
-		element.addEventListener('paste', (event) => this.#paste(event), { signal })
 		realm.addEventListener(
 			'pagehide',
 			(event) => {
@@ -110,19 +105,6 @@ export class Portrait implements PortraitInterface {
 		this.#lifetime.abort()
 		this.#intake.destroy()
 		this.#revoke()
-	}
-
-	#paste(event: Event): void {
-		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (this.destroyed || !(event instanceof realm.ClipboardEvent) || event.clipboardData === null)
-			return
-		const files = Array.from(event.clipboardData.files)
-		if (files.length === 0) return
-		event.preventDefault()
-		const transfer = new realm.DataTransfer()
-		for (const file of files) transfer.items.add(file)
-		this.#input.files = transfer.files
-		this.#input.dispatchEvent(new realm.Event('change', { bubbles: true }))
 	}
 
 	async #load(files: readonly File[]): Promise<void> {

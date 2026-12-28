@@ -529,7 +529,10 @@ describe('Board', () => {
 		await page.getByRole('button', { name: 'Edit Review navigation labels', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'Edit card', exact: true })
 		await expect.element(dialog).toBeVisible()
-		await dialog.getByRole('combobox', { name: 'Label', exact: true }).selectOptions('Quality')
+		await dialog
+			.getByRole('group', { name: 'Label', exact: true })
+			.getByRole('radio', { name: 'Quality', exact: true })
+			.click()
 		await dialog.getByLabelText('Due', { exact: true }).fill('2025-01-15')
 		const owners = dialog.getByRole('group', { name: 'Owners', exact: true }).getByRole('checkbox')
 		expect(owners.elements()).toHaveLength(3)
@@ -744,7 +747,10 @@ describe('Board', () => {
 		await filter.selectOptions('Content')
 		await page.getByRole('button', { name: 'Edit Review navigation labels', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'Edit card', exact: true })
-		await dialog.getByRole('combobox', { name: 'Label', exact: true }).selectOptions('Quality')
+		await dialog
+			.getByRole('group', { name: 'Label', exact: true })
+			.getByRole('radio', { name: 'Quality', exact: true })
+			.click()
 		await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 		await waitForCondition(
 			'focus falls back to the label filter when the saved card hides',
@@ -769,7 +775,10 @@ describe('Board', () => {
 		const cancel = requireValue(element.querySelector<HTMLButtonElement>('[data-board-cancel]'))
 		const warning = requireValue(element.querySelector<HTMLElement>('[data-board-warning]'))
 		await waitForCondition('the editor opens', () => modal.phase === 'shown')
-		await dialog.getByRole('combobox', { name: 'Label', exact: true }).selectOptions('Quality')
+		await dialog
+			.getByRole('group', { name: 'Label', exact: true })
+			.getByRole('radio', { name: 'Quality', exact: true })
+			.click()
 		await dialog.getByRole('button', { name: 'Close editor', exact: true }).click()
 		expect(modal.phase).toBe('shown')
 		expect([...cancel.classList]).toStrictEqual(['btn', 'btn-danger'])

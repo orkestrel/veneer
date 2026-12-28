@@ -608,11 +608,21 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 /** Supplies frozen shipper accounts for the Shipment page. */
 export const SHIPMENT_ACCOUNTS: readonly ShipmentAccount[] = Object.freeze([
 	Object.freeze({ code: 'alder-timber', name: 'Alder Timber' }),
+	Object.freeze({ code: 'amber-optics', name: 'Amber Optics' }),
+	Object.freeze({ code: 'baltic-saltworks', name: 'Baltic Saltworks' }),
 	Object.freeze({ code: 'brightwater-foods', name: 'Brightwater Foods' }),
+	Object.freeze({ code: 'cedar-packaging', name: 'Cedar Packaging' }),
 	Object.freeze({ code: 'cobalt-paints', name: 'Cobalt Paints' }),
+	Object.freeze({ code: 'dover-bearings', name: 'Dover Bearings' }),
+	Object.freeze({ code: 'elm-instrumentation', name: 'Elm Instrumentation' }),
 	Object.freeze({ code: 'fjord-textiles', name: 'Fjord Textiles' }),
+	Object.freeze({ code: 'granite-valves', name: 'Granite Valves' }),
+	Object.freeze({ code: 'harbor-paper', name: 'Harbor Paper' }),
+	Object.freeze({ code: 'kestrel-alloys', name: 'Kestrel Alloys' }),
 	Object.freeze({ code: 'lumen-glass', name: 'Lumen Glass' }),
+	Object.freeze({ code: 'meridian-cables', name: 'Meridian Cables' }),
 	Object.freeze({ code: 'northwind-ceramics', name: 'Northwind Ceramics' }),
+	Object.freeze({ code: 'osprey-plastics', name: 'Osprey Plastics' }),
 ])
 
 /** Supplies frozen collection and delivery places for the Shipment page. */
@@ -5349,7 +5359,7 @@ export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({
 			choices: [
 				{ value: 'daily', label: 'Daily' },
 				{ value: 'weekly', label: 'Weekly' },
-				{ value: 'never', label: 'No digest' },
+				{ value: 'never', label: 'Never' },
 			],
 		},
 		{

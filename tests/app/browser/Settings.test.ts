@@ -974,7 +974,12 @@ describe('Settings', () => {
 					document.documentElement.setAttribute('data-bs-theme', theme)
 					const name = requireValue(host.querySelector<HTMLInputElement>('[name=name]'))
 					const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
-					const cadence = requireValue(host.querySelector<HTMLSelectElement>('[name=cadence]'))
+					const cadence = requireValue(
+						host.querySelector<HTMLInputElement>('input[name=cadence][value=daily]'),
+					)
+					const cadenceLabel = requireValue(
+						host.querySelector<HTMLLabelElement>('label[for=settings-cadence-daily]'),
+					)
 					const dirty = settings.document?.dirty
 					await userEvent.click(name)
 					await userEvent.keyboard('{Tab}')
@@ -1002,7 +1007,7 @@ describe('Settings', () => {
 					expect(feedback.hidden).toBe(false)
 					expect(feedback.scrollHeight).toBeLessThanOrEqual(feedback.clientHeight)
 					expect(save.getBoundingClientRect().top).toBeGreaterThan(
-						cadence.getBoundingClientRect().bottom,
+						cadenceLabel.getBoundingClientRect().bottom,
 					)
 					expect(getComputedStyle(feedback.parentElement ?? feedback).display).not.toBe('none')
 					expect(email.getAttribute('aria-describedby')).toContain(feedback.id)
@@ -1010,9 +1015,10 @@ describe('Settings', () => {
 						requireValue(host.querySelector<HTMLAnchorElement>('[data-form-summary] a')),
 					)
 					expect(document.activeElement).toBe(email)
-					await userEvent.click(cadence)
-					await userEvent.keyboard('{Home}{Enter}')
-					expect(cadence.value).toBe('daily')
+					await userEvent.click(cadenceLabel)
+					await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
+					expect(cadence.checked).toBe(true)
+					expect(settings.document?.values.cadence).toBe('daily')
 					expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 				}
 			}
