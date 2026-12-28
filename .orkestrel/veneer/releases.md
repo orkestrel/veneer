@@ -12,6 +12,8 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 
 | Package | Owes                     | Waits for                                                                                    |
 | ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| table | 0.0.28, `data-table-filter="COLUMN"` for a filter field, and the scaffold pin `^0.0.179` | The merge of the `finder` lane, its gates, then the user's approval and one-time code |
-| scaffold | 0.0.180, the inputs matrix and its script in `enterprise-bootstrap` | The merge of the `inputs` lane, its gates, then the user's approval and one-time code |
+| table | 0.0.28, `data-table-filter="COLUMN"` for a filter field, and the scaffold pin `^0.0.179` | The user's approval and one-time code. Every gate passed on 2026-12-28 |
+| scaffold | 0.0.180, the inputs matrix and its script in `enterprise-bootstrap`, commit `e564f33` | The user's approval and one-time code. Every gate passed on 2026-12-28 |
+| scaffold | 0.0.181, the overlays matrix and the matrices after it, on the working branch over `e564f33` | The publish of 0.0.180, then the status, list, and navigation matrices |
+| veneer | The skill files of `held/skills.patch`, which read the scaffold matrices | The publish and the adoption of scaffold 0.0.181 |
 | veneer  | 0.0.1, the first publish | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |
