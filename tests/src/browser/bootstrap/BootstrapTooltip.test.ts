@@ -4665,3 +4665,52 @@ describe('Tip option and trigger oracle', () => {
 		expect(ledger.unproven).toEqual([])
 	})
 })
+
+describe('Tip hide that a later show supersedes', () => {
+	it.each([
+		['Tooltip', createBootstrapTooltip],
+		['Popover', createBootstrapPopover],
+	] as const)(
+		'keeps the later %s open and fires no hidden event, where Bootstrap removes it',
+		async (plugin, create) => {
+			const family = plugin.toLowerCase()
+			const root = render(
+				`<section><button type="button" title="Hint" data-bs-content="Body">Host</button></section>`,
+			)
+			const oracle = await createOracle({ plugin, markup: root.innerHTML })
+			const native = requireValue(oracle.root.querySelector<HTMLElement>('button'))
+			const host = requireValue(root.querySelector<HTMLElement>('button'))
+			const reference = oracle.construct(native, plugin)
+			const tip = create(host)
+			const counts = new Map([
+				[native, createRecorder<readonly [Event]>()],
+				[host, createRecorder<readonly [Event]>()],
+			])
+			try {
+				for (const [owner, events] of counts)
+					owner.addEventListener(`hidden.bs.${family}`, events.handler)
+				reference.call('show')
+				tip.show()
+				await waitForDelay(400)
+				reference.call('hide')
+				reference.call('show')
+				tip.hide()
+				tip.show()
+				await waitForDelay(600)
+				expect(
+					[native, host].map((owner) => [
+						owner.ownerDocument.querySelector(`.${family}`) !== null,
+						counts.get(owner)?.calls.length,
+					]),
+				).toEqual([
+					[false, 1],
+					[true, 0],
+				])
+			} finally {
+				tip.dispose()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+})
