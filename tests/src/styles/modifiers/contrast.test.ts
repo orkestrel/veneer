@@ -168,6 +168,36 @@ const EDGE_LOOKS = [
 const EDGE_CASES = ['light', 'dark'].flatMap((mode) =>
 	EDGE_LOOKS.map((look) => ({ mode, ...look })),
 )
+// The scopes a held and a refused button keep their mark under: none, each alone, the three together,
+// and the page of a reader who asks for more contrast.
+const MARK_CASES = ['light', 'dark'].flatMap((mode) => [
+	...['', OUTLINE, FIELD, DISABLED, `${OUTLINE} ${FIELD} ${DISABLED}`].map((scope) => ({
+		mode,
+		scope,
+		contrast: 'no-preference',
+	})),
+	{ mode, scope: '', contrast: 'more' },
+])
+const MARK_GROUPS = ['d-flex', 'btn-group', 'btn-group-vertical', 'input-group']
+// Each form that disables a button tile, with the refused tile first and its accepted twin after it. A
+// disabled control takes no part in validation, so the browser refuses a tile only while ARIA disables it.
+const REFUSED_TILES = [
+	...['', ' checked'].flatMap((state) =>
+		[
+			`<div class="%group%"><input type="checkbox" class="btn-check"${state} disabled><label class="btn btn-body tile">Aa</label></div>`,
+			`<div class="%group%"><input type="checkbox" class="btn-check"${state}><label class="btn btn-body tile disabled">Aa</label></div>`,
+			`<div class="%group%"><input type="checkbox" class="btn-check"${state}><label class="btn btn-body tile" aria-disabled="true">Aa</label></div>`,
+			`<div class="%group%"><input type="checkbox" class="btn-check"${state}><label class="btn btn-body tile" aria-busy="true">Aa</label></div>`,
+			`<fieldset disabled><div class="%group%"><input type="checkbox" class="btn-check"${state}><label class="btn btn-body tile">Aa</label></div></fieldset>`,
+		].map((markup) =>
+			markup.replace(
+				/<input.*<\/label>/u,
+				(tile) => `${tile.replace('btn-check', 'btn-check is-invalid')}${tile}`,
+			),
+		),
+	),
+	'<div class="was-validated"><div class="%group%"><input type="checkbox" class="btn-check" required><label class="btn btn-body tile" aria-busy="true">Aa</label><input type="checkbox" class="btn-check"><label class="btn btn-body tile" aria-busy="true">Aa</label></div></div>',
+]
 const EDGE_PARTS =
 	':scope > .btn, :scope > .form-control, :scope > .form-select, :scope > .form-floating, :scope > .input-group-text, :scope > .btn-group > .btn'
 // The group each reading draws from: the scoped fixture's four, then the unscoped control's first.
@@ -278,12 +308,15 @@ describe('contrast modifiers', () => {
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
 		])
-		// No scope draws a focus ring, so the partial holds no forced-colors repair; the progress scope
-		// paints only where colors are not forced.
+		// The rules of a group return a held button to the system selection under forced colors, and the
+		// progress scope paints only where colors are not forced.
 		expect(requireValue(owned).conditions).toEqual([
-			...[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED].map(
-				() => 'modifiers (prefers-contrast: more)',
-			),
+			...[OUTLINE, CHECK, FIELD, DISABLED].map(() => 'modifiers (prefers-contrast: more)'),
+			...[OUTLINE, FIELD, DISABLED].flatMap(() => [
+				'modifiers (forced-colors: active)',
+				'modifiers (prefers-contrast: more)',
+				'modifiers (prefers-contrast: more) and (forced-colors: active)',
+			]),
 			'modifiers (forced-colors: none)',
 			'modifiers (prefers-contrast: more)',
 			'modifiers (prefers-contrast: more) and (forced-colors: none)',
@@ -829,50 +862,94 @@ describe('contrast modifiers', () => {
 		},
 	)
 
-	it.each(
-		['light', 'dark'].flatMap((mode) =>
-			[OUTLINE, FIELD, DISABLED, `${OUTLINE} ${FIELD} ${DISABLED}`].map((scope) => ({
-				mode,
-				scope,
-			})),
-		),
-	)(
-		'tells a pressed btn-body of a group from an unpressed one by the emphasis edge while both are disabled, in $mode under $scope',
-		({ mode, scope }) => {
+	it.each(MARK_CASES)(
+		'tells a pressed btn-body from an unpressed one by the emphasis edge while both are disabled, alone and in a group, in $mode under $scope with prefers-contrast: $contrast',
+		async ({ mode, scope, contrast }) => {
 			for (const text of [bootstrap, styles]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: contrast }],
+			})
+			await waitForCondition(
+				`the page reads prefers-contrast: ${contrast}`,
+				() => matchMedia(`(prefers-contrast: ${contrast})`).matches,
+			)
 			const { enabled, pressed, disabled, locked, held, busy, toggle, chosen } =
 				CONTRAST_EDGE_STATES
+			const [chosenBusy, toggleBusy] = [chosen, toggle].map((control) =>
+				control.replace(' disabled>', '>').replace('<label', '<label aria-busy="true"'),
+			)
 			const pairs = [
 				`${pressed.replace('active"', 'active" disabled')}${disabled}`,
 				`${locked.replace('btn-body', 'btn-body active')}${locked}`,
 				`${held}${held.replace(' active', '')}`,
 				`${busy.replace('btn-body', 'btn-body active')}${busy}`,
 				`${chosen}${toggle}`,
+				`${chosenBusy}${toggleBusy}`,
 			]
 			const fixture = render(
-				`<div class="${scope} bg-body" data-bs-theme="${mode}">${[
-					'btn-group',
-					'btn-group-vertical',
-					'input-group',
-				]
-					.flatMap((group) => [
-						...pairs.map((pair) => `<div class="${group}">${pair}</div>`),
-						`<fieldset disabled><div class="${group}">${pressed}${enabled}</div></fieldset>`,
-					])
-					.join('')}</div>`,
+				`<div class="${scope} bg-body" data-bs-theme="${mode}">${MARK_GROUPS.flatMap((group) => [
+					...pairs.map((pair) => `<div class="${group}">${pair}</div>`),
+					`<fieldset disabled><div class="${group}">${pressed}${enabled}</div></fieldset>`,
+				]).join('')}</div>`,
 			)
 			teardown.add(() => fixture.remove())
+			await waitForAnimations(fixture)
 			const parts = [...fixture.querySelectorAll('.btn')]
-			expect(parts).toHaveLength(36)
+			expect(parts).toHaveLength(56)
 			// Each pair holds the pressed button first.
 			const alike = parts.filter(
 				(part, index) =>
 					matchesColor(
 						readStyle(part, 'border-top-color'),
 						readToken(part, '--bs-emphasis-color'),
+					) !==
+					(index % 2 === 0),
+			)
+			expect(alike.map((part) => requireValue(part.parentElement).outerHTML)).toEqual([])
+		},
+	)
+
+	it.each(MARK_CASES)(
+		'tells a refused button tile from an accepted one by the invalid edge while both are disabled, alone and in a group, in $mode under $scope with prefers-contrast: $contrast',
+		async ({ mode, scope, contrast }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: contrast }],
+			})
+			await waitForCondition(
+				`the page reads prefers-contrast: ${contrast}`,
+				() => matchMedia(`(prefers-contrast: ${contrast})`).matches,
+			)
+			const pairs = ['btn-body', 'btn-outline-primary', 'btn-primary'].flatMap((look) =>
+				REFUSED_TILES.map((markup) => markup.replaceAll('btn-body', look)),
+			)
+			const fixture = render(
+				`<div class="${scope} bg-body" data-bs-theme="${mode}">${MARK_GROUPS.flatMap((group) =>
+					pairs.map((pair) => pair.replace('%group%', group)),
+				).join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			await waitForAnimations(fixture)
+			const parts = [...fixture.querySelectorAll('.tile')]
+			expect(parts).toHaveLength(MARK_GROUPS.length * pairs.length * 2)
+			// Each pair holds the refused tile first.
+			const alike = parts.filter(
+				(part, index) =>
+					matchesColor(
+						readStyle(part, 'border-top-color'),
+						readToken(part, '--bs-form-invalid-border-color'),
 					) !==
 					(index % 2 === 0),
 			)

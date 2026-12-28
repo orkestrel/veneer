@@ -154,7 +154,7 @@ describe('paint components', () => {
 			'.btn',
 			...THEME_KEYS.flatMap((key) => [`.btn-${key}`, `.btn-outline-${key}`, `.table-${key}`]),
 			'.btn-body',
-			'.btn-body:where(.active, .btn-check:checked + *)',
+			'.btn-body:where(.active, .btn-check:checked + *), .btn.btn-body:is([aria-disabled="true"], [aria-busy="true"]):where(.active, .btn-check:checked + *)',
 			'.btn-link',
 			'.dropdown-menu',
 			'.dropdown-menu:not(.dropdown-menu-dark)',
@@ -628,6 +628,33 @@ describe('paint components', () => {
 			expect(neutral?.map(({ opacity, shape }) => [opacity, shape])).toEqual(
 				outline?.map(({ opacity, shape }) => [opacity, shape]),
 			)
+		},
+	)
+
+	it.each(NEUTRALS)(
+		'keeps the emphasis edge of a held btn-body while it is aria-disabled or pending, beside a twin at rest that keeps the edge of a form control, in $name',
+		({ pack: theme, mode, reached, edge }) => {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div data-vn-theme="${theme}" data-bs-theme="${mode}">${['aria-disabled', 'aria-busy']
+					.map(
+						(state) =>
+							`<button type="button" class="btn btn-body active" ${state}="true">Dock</button><button type="button" class="btn btn-body" ${state}="true">Dock</button><input type="checkbox" class="btn-check" checked><label class="btn btn-body" ${state}="true">Dock</label><input type="checkbox" class="btn-check"><label class="btn btn-body" ${state}="true">Dock</label>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const edges = Array.from(fixture.querySelectorAll('.btn'), (button) =>
+				readStyle(button, 'border-top-color'),
+			)
+			expect(edges).toHaveLength(8)
+			// Each pair holds the held button first.
+			expect(
+				edges.map((color, index) => matchesColor(color, index % 2 === 0 ? reached[0] : edge)),
+			).toEqual(edges.map(() => true))
 		},
 	)
 

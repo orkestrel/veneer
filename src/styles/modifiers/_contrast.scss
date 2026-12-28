@@ -77,11 +77,6 @@
 				border-color: var(--bs-secondary-color);
 			}
 		}
-
-		// Keep the ancestor inside `:is()` so a `.was-validated` form outside the scope root still matches.
-		.tile:is(.btn-check.is-invalid + *, .was-validated .btn-check:invalid + *) {
-			border-color: var(--bs-form-invalid-border-color);
-		}
 	}
 
 	// The rest boundary of a check box, radio, or switch. Every state that paints its own border keeps
@@ -207,6 +202,11 @@
 			opacity: 1;
 		}
 
+		// The components layer draws the edge that tells a held neutral toggle.
+		.btn.btn-body:is(.active, .btn-check:checked + *) {
+			border-color: revert-layer;
+		}
+
 		// The input keeps Bootstrap's dimming, since it draws no text.
 		.form-check-input:disabled ~ .form-check-label {
 			color: var(--bs-secondary-color);
@@ -247,6 +247,24 @@
 			// keeps the emphasis edge that tells it.
 			#{$dimmed}:where(.btn-body:is(.active, .btn-check:checked + *)) {
 				border-color: var(--bs-emphasis-color);
+			}
+
+			// The components layer draws the edge that is the one sign of a refused tile. Keep the ancestor
+			// inside `:is()` so a `.was-validated` form outside the scope root still matches.
+			.btn.tile:is(.btn-check.is-invalid + *, .was-validated .btn-check:invalid + *) {
+				border-color: revert-layer;
+			}
+
+			// The components layer fills a held button in the system selection, its one mark under forced
+			// colors, and Bootstrap's dimming tells a disabled one. `:is()` lends the weight of the group rule to
+			// a button outside a group.
+			:is(.btn, #{$dimmed}):is(.active, .btn-check:checked + *) {
+				@media (forced-colors: active) {
+					color: revert-layer;
+					background-color: revert-layer;
+					border-color: revert-layer;
+					opacity: revert-layer;
+				}
 			}
 		}
 	}

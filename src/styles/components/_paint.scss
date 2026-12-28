@@ -89,7 +89,12 @@
 	}
 
 	// A held toggle draws its edge in the emphasis ink, because its fill is the one a pointer draws.
-	.btn-body:where(.active, .btn-check:checked + *) {
+	// The second selector carries the weight of the state rule, so the edge stands while the toggle waits.
+	.btn-body:where(.active, .btn-check:checked + *),
+	.btn.btn-body:is([aria-disabled='true'], [aria-busy='true']):where(
+			.active,
+			.btn-check:checked + *
+		) {
 		border-color: var(--bs-emphasis-color);
 	}
 
