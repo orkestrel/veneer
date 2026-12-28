@@ -14,7 +14,7 @@ import {
 	createVeneerWizard,
 	writeStatus,
 } from '@src/browser'
-import { findExample } from '../helpers.js'
+import { findExample, generateKey } from '../helpers.js'
 
 /** Runs the dialog and action sheet specimens from their own controls; nothing starts on load. */
 export class Modals implements VeneerComponentInterface {
@@ -178,7 +178,7 @@ export class Modals implements VeneerComponentInterface {
 		)
 		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.show, () => {
 			this.#done = false
-			secret.textContent = this.#generate()
+			secret.textContent = generateKey()
 		})
 		// The dismiss route answers a press before this listener, so Done closes the dialog itself.
 		this.#listen(done, 'click', () => {
@@ -190,15 +190,6 @@ export class Modals implements VeneerComponentInterface {
 			if (this.#done) this.#write(dialog, 'Password issued to Mara Lind.', 'success')
 			else this.#write(dialog, 'The password closed before Done.', 'warning')
 		})
-	}
-
-	// Three groups of four signs, with none that reads as another. The set holds 32 signs, so the low
-	// five bits of a random byte pick each one evenly.
-	#generate(): string {
-		const signs = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-		return Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => signs[byte % 32])
-			.join('')
-			.replaceAll(/(.{4})(?=.)/gu, '$1-')
 	}
 
 	#sheet(): void {

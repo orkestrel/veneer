@@ -351,6 +351,8 @@ export const EXAMPLE_SOURCES: Readonly<Record<string, readonly string[]>> = Obje
 	board: Object.freeze(['app/browser/Board.ts']),
 	settings: Object.freeze([
 		'app/browser/Settings.ts',
+		'app/browser/Portrait.ts',
+		'app/browser/Keychain.ts',
 		'app/browser/Preferences.ts',
 		'app/browser/sections/settings.html',
 	]),
@@ -19790,4 +19792,150 @@ export function formatYardSlot(stage: ParentNode, instant: number): string {
 		minute: '2-digit',
 		timeZone: 'Europe/Helsinki',
 	}).format(instant)}`
+}
+
+/**
+ * Renders a real square image through canvas and wraps the encoded bytes in a `File`.
+ * @param type - Encoded MIME type (`image/png`, `image/jpeg`, or `image/webp`).
+ * @param name - File name carried by the returned `File`.
+ * @param side - Length of each edge in pixels. Default: `8`.
+ * @returns Real decodable image file of the requested format.
+ * @throws An `Error` when the canvas fails to produce a blob.
+ */
+export async function createImageFile(
+	type: 'image/png' | 'image/jpeg' | 'image/webp',
+	name: string,
+	side = 8,
+): Promise<File> {
+	const canvas = document.createElement('canvas')
+	canvas.width = side
+	canvas.height = side
+	const context = canvas.getContext('2d')
+	if (context !== null) {
+		context.fillStyle = '#2563eb'
+		context.fillRect(0, 0, side, side)
+	}
+	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type))
+	if (blob === null) throw new Error(`Could not encode ${type}`)
+	return new File([blob], name, { type })
+}
+
+/**
+ * Dispatches real `dragenter`, `dragover`, and `drop` events carrying the given files on a target.
+ * @param target - Drop zone element receiving the file drop.
+ * @param files - Files added to the `DataTransfer` payload.
+ */
+export function dispatchFileDrop(target: HTMLElement, files: readonly File[]): void {
+	const transfer = new DataTransfer()
+	for (const file of files) transfer.items.add(file)
+	for (const kind of ['dragenter', 'dragover', 'drop'] as const)
+		target.dispatchEvent(
+			new DragEvent(kind, {
+				bubbles: true,
+				cancelable: true,
+				dataTransfer: transfer,
+			}),
+		)
+}
+
+/**
+ * Dispatches a real `ClipboardEvent` paste carrying the given files on a target element.
+ * @param target - Element receiving the paste event.
+ * @param files - Files added to the clipboard `DataTransfer` payload.
+ */
+export function dispatchFilePaste(target: HTMLElement, files: readonly File[]): void {
+	const transfer = new DataTransfer()
+	for (const file of files) transfer.items.add(file)
+	target.dispatchEvent(
+		new ClipboardEvent('paste', {
+			bubbles: true,
+			cancelable: true,
+			clipboardData: transfer,
+		}),
+	)
+}
+
+/**
+ * Reports whether a blob object URL has been revoked by probing it with a real `fetch`.
+ * @param url - `blob:` object URL to check.
+ * @returns True when fetching the URL rejects; false when the blob is still readable.
+ */
+export async function isObjectURLRevoked(url: string): Promise<boolean> {
+	try {
+		const response = await fetch(url)
+		return !response.ok
+	} catch {
+		return true
+	}
+}
+
+/**
+ * Measures one API key list row to verify its text block stays clear of Revoke and inside the row.
+ * @param row - API key `li.list-group-item` element.
+ * @returns Geometry flags for button containment, separation, child fit, and horizontal scroll.
+ */
+export function readKeyRowFit(row: Element): Readonly<{
+	buttonInside: boolean
+	apart: boolean
+	fits: boolean
+	horizontal: boolean
+}> {
+	const box = row.getBoundingClientRect()
+	const name = requireValue(row.querySelector('[data-key-name]')).getBoundingClientRect()
+	const mask = requireValue(row.querySelector('[data-key-mask]')).getBoundingClientRect()
+	const dates = requireValue(row.querySelector('[data-key-dates]')).getBoundingClientRect()
+	const button = requireValue(row.querySelector('[data-key-revoke]')).getBoundingClientRect()
+	const buttonInside = button.left >= box.left - 1 && button.right <= box.right + 1
+	const apart = [name, mask, dates].every((part) => part.right <= button.left + 1)
+	const fits = [...row.querySelectorAll('*')].every(
+		(child) => child.getBoundingClientRect().right <= box.right + 1,
+	)
+	const horizontal = row.scrollWidth <= row.clientWidth + 1
+	return Object.freeze({ buttonInside, apart, fits, horizontal })
+}
+
+/** Holds mounted Settings workspace markup for standalone `Portrait` and `Keychain` proofs. */
+export interface WorkspaceCardHarness {
+	readonly host: HTMLElement
+	readonly portraitHost: HTMLElement
+	readonly keysHost: HTMLElement
+	readonly keyModal: HTMLElement
+	readonly destroy: () => void
+}
+
+/**
+ * Mounts the Settings HTML template with stylesheets, icons, and modal/copier plugins for isolated
+ * `Portrait` and `Keychain` controller tests.
+ * @returns Mounted host regions and teardown function.
+ */
+export async function mountWorkspaceCard(): Promise<WorkspaceCardHarness> {
+	const [{ default: template }, { createIcon }, { createVeneerCopierPlugin }] = await Promise.all([
+		import('../app/browser/sections/settings.html?raw'),
+		import('../app/browser/factories.js'),
+		import('../src/browser/index.js'),
+	])
+	const adopted = adoptSheet(floaterBootstrapSheet + floaterStylesSheet)
+	const host = document.createElement('div')
+	host.className = 'container-xxl px-3 px-lg-4 py-4'
+	host.innerHTML = template
+	for (const icon of host.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
+		icon.replaceWith(createIcon(document, icon.dataset.workbenchIcon ?? ''))
+	document.body.append(host)
+	const scope = createVeneer(host, {
+		plugins: [createBootstrapModalPlugin(), createVeneerCopierPlugin()],
+	})
+	const portraitHost = requireValue(host.querySelector<HTMLElement>('[data-portrait]'))
+	const keysHost = requireValue(host.querySelector<HTMLElement>('[data-keychain]'))
+	const keyModal = requireValue(host.querySelector<HTMLElement>('[data-key-modal]'))
+	return Object.freeze({
+		host,
+		portraitHost,
+		keysHost,
+		keyModal,
+		destroy: () => {
+			scope.destroy()
+			host.remove()
+			adopted.release()
+		},
+	})
 }

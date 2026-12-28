@@ -1,11 +1,13 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { VeneerConfirmInterface, VeneerFormInterface } from '@src/browser'
 import type {
+	PortraitInterface,
 	PreferenceRecord,
 	SettingsNotice,
 	SettingsOptions,
 	SettingsPane,
 	SettingsState,
+	WorkspaceKeysInterface,
 } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
@@ -21,6 +23,8 @@ import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
 import { selectSettingsPane } from './helpers.js'
+import { Keychain } from './Keychain.js'
+import { Portrait } from './Portrait.js'
 import { Preferences } from './Preferences.js'
 
 /**
@@ -39,7 +43,10 @@ import { Preferences } from './Preferences.js'
  */
 export class Settings {
 	#element: HTMLElement
+	#root: HTMLElement
 	#content: HTMLElement
+	#portrait: PortraitInterface
+	#keys: WorkspaceKeysInterface
 	#form: HTMLFormElement
 	#fields: HTMLFieldSetElement
 	#strip: HTMLElement
@@ -73,7 +80,11 @@ export class Settings {
 			'beforeend',
 			new VeneerMarkupPolicy(element.ownerDocument.defaultView ?? window).trust(template),
 		)
-		const content = element.querySelector('[data-settings-content]')
+		const root = element.querySelector('[data-settings-root]')
+		const content = root?.querySelector('[data-settings-content]')
+		const pictureHost = root?.querySelector('[data-portrait]')
+		const keysHost = root?.querySelector('[data-keychain]')
+		const keyModal = root?.querySelector('[data-key-modal]')
 		const form = content?.querySelector('form')
 		const fields = content?.querySelector('[data-settings-fields]')
 		const slot = content?.querySelector('[data-settings-slot]')
@@ -83,7 +94,11 @@ export class Settings {
 		const discard = content?.querySelector('[data-settings-discard]')
 		const recover = content?.querySelector('[data-settings-recover]')
 		if (
+			!(root instanceof HTMLElement) ||
 			!(content instanceof HTMLElement) ||
+			!(pictureHost instanceof HTMLElement) ||
+			!(keysHost instanceof HTMLElement) ||
+			!(keyModal instanceof HTMLElement) ||
 			!(form instanceof HTMLFormElement) ||
 			!(fields instanceof HTMLFieldSetElement) ||
 			!(slot instanceof HTMLElement) ||
@@ -106,9 +121,12 @@ export class Settings {
 		const summary = panes[SETTINGS_PANES.indexOf('summary')]
 		if (!(summary instanceof HTMLElement) || !summary.hasAttribute('data-vn-summary'))
 			throw new Error('Settings template is incomplete')
-		for (const icon of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
+		for (const icon of root.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
 			icon.replaceWith(createIcon(element.ownerDocument, icon.dataset.workbenchIcon ?? ''))
+		this.#root = root
 		this.#content = content
+		this.#portrait = new Portrait(pictureHost)
+		this.#keys = new Keychain(keysHost, keyModal)
 		this.#form = form
 		this.#fields = fields
 		this.#slot = slot
@@ -187,12 +205,14 @@ export class Settings {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#listeners.abort()
+		this.#portrait.destroy()
+		this.#keys.destroy()
 		for (const confirm of [this.#discard, ...this.#reloads, this.#reset]) confirm.destroy()
 		if (this.#submission !== undefined) this.#document?.abort(this.#submission)
 		this.#preferences.destroy()
 		this.#adapter?.destroy()
 		this.#document?.destroy()
-		this.#content.remove()
+		this.#root.remove()
 	}
 
 	async #load(retain = false): Promise<void> {
@@ -235,6 +255,11 @@ export class Settings {
 		this.#adapter = undefined
 		this.#document = undefined
 		this.#record = record
+		this.#portrait.rename(
+			typeof record?.values.name === 'string' && record.values.name.trim() !== ''
+				? record.values.name
+				: 'My workspace',
+		)
 		this.#fields.disabled = false
 		const document = new Form(PREFERENCES_SCHEMA, {
 			...(record === undefined ? {} : { values: record.values }),
@@ -311,6 +336,8 @@ export class Settings {
 				document.pending === receipt && !receipt.signal.aborted && document.accept(receipt)
 					? 'saved'
 					: 'conflict'
+			if (this.#state === 'saved' && typeof record.values.name === 'string')
+				this.#portrait.rename(record.values.name)
 		} catch (error) {
 			if (this.#destroyed || this.#document !== document) return
 			this.#state = receipt.signal.aborted

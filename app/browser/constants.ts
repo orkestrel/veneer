@@ -46,6 +46,7 @@ import type {
 	SettingsPane,
 	Template,
 	SpecimenModule,
+	WorkspaceKey,
 } from './types.js'
 import type { VeneerListboxOption, VeneerModeChoice } from '@src/browser'
 import {
@@ -5285,6 +5286,42 @@ export const SETTINGS_PANES: readonly SettingsPane[] = Object.freeze([
 	'conflict',
 	'recovery',
 ])
+
+/** Bounds a workspace picture upload at 1 MB in bytes. */
+export const PORTRAIT_LIMIT = 1024 * 1024
+
+/** Caps a workspace API key name at 40 characters. */
+export const WORKSPACE_KEY_LIMIT = 40
+
+/** Supplies the initial session API keys shown on the Settings page. */
+export const WORKSPACE_KEYS: readonly WorkspaceKey[] = Object.freeze([
+	Object.freeze({
+		id: 'key-1',
+		name: 'Warehouse scanner',
+		last4: '7F4K',
+		created: '2026-12-02',
+		used: '2026-12-27',
+	}),
+	Object.freeze({
+		id: 'key-2',
+		name: 'Nightly export',
+		last4: '3M9P',
+		created: '2026-12-15',
+	}),
+])
+
+/** Owns the Create API key form control and its name validation. */
+export const WORKSPACE_KEY_SCHEMA: FormSchema = cloneFormSchema({
+	label: 'Create API key',
+	fields: [
+		{
+			name: 'name',
+			label: 'Name',
+			control: 'text',
+			rule: { required: true, minimum: 1, maximum: WORKSPACE_KEY_LIMIT },
+		},
+	],
+})
 
 /** Owns the workspace preference controls and their validation. */
 export const PREFERENCES_SCHEMA: FormSchema = cloneFormSchema({

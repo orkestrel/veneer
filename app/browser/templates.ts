@@ -60,6 +60,7 @@ import gripVertical from 'bootstrap-icons/icons/grip-vertical.svg?raw'
 import heart from 'bootstrap-icons/icons/heart.svg?raw'
 import heartFill from 'bootstrap-icons/icons/heart-fill.svg?raw'
 import house from 'bootstrap-icons/icons/house.svg?raw'
+import image from 'bootstrap-icons/icons/image.svg?raw'
 import inbox from 'bootstrap-icons/icons/inbox.svg?raw'
 import infoCircle from 'bootstrap-icons/icons/info-circle.svg?raw'
 import infoCircleFill from 'bootstrap-icons/icons/info-circle-fill.svg?raw'
@@ -187,6 +188,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			heart,
 			'heart-fill': heartFill,
 			house,
+			image,
 			inbox,
 			'info-circle': infoCircle,
 			'info-circle-fill': infoCircleFill,

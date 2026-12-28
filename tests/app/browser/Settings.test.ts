@@ -1,15 +1,29 @@
+import type { MatrixCase } from '@orkestrel/test'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
+import pagesMatrix from '../../fixtures/matrices/pages.md?raw'
 import { promisifyTransaction } from '@orkestrel/indexeddb'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+	scanMatrixIdle,
+	waitForCondition,
+} from '@orkestrel/test'
 import {
 	pressKeys,
 	readClasses,
 	readName,
 	readStyle,
+	readText,
 	removeDatabase,
 	waitForFrame,
+	walkFocus,
 } from '@orkestrel/test/browser'
+import { createBootstrapModal } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -17,12 +31,18 @@ import { collectNames } from '../../../app/browser/helpers.js'
 import { Settings } from '../../../app/browser/Settings.js'
 import { Preferences } from '../../../app/browser/Preferences.js'
 import { ICONS } from '../../../app/browser/templates.js'
-import { PACK_STORAGE } from '../../../app/browser/constants.js'
+import { PACK_STORAGE, PREFERENCES_DATABASE } from '../../../app/browser/constants.js'
 import {
+	COMPONENT_WAIT,
 	applyPack,
 	applyTheme,
 	buildShowcase,
+	createImageFile,
+	dispatchFileDrop,
+	dispatchFilePaste,
+	dispatchIntakeSelection,
 	enterExample,
+	readKeyRowFit,
 	readPaintedContrast,
 	openPreferenceFixture,
 	readLabelFindings,
@@ -66,6 +86,8 @@ describe('Settings looks', () => {
 			'Updates',
 			'Notifications',
 			'Messages',
+			'Picture',
+			'API keys',
 		])
 		for (const label of labels)
 			expect(
@@ -1113,6 +1135,542 @@ describe('Settings', () => {
 			host.remove()
 			style.remove()
 			await removeDatabase(database)
+		}
+	})
+
+	it('skips the hidden picture file input during a keyboard Tab walk through the workspace card', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterExample('Settings')
+		const workspaceCard = requireValue(
+			document.querySelector<HTMLElement>('#settings [data-settings-workspace]'),
+		)
+		const browse = requireValue(
+			workspaceCard.querySelector<HTMLButtonElement>('[data-portrait-browse]'),
+		)
+		const remove = requireValue(
+			workspaceCard.querySelector<HTMLButtonElement>('[data-portrait-remove]'),
+		)
+		const fileInput = requireValue(
+			workspaceCard.querySelector<HTMLInputElement>('[data-portrait-input]'),
+		)
+		const createButton = requireValue(
+			workspaceCard.querySelector<HTMLButtonElement>('[data-keychain-create]'),
+		)
+		const revokes = [...workspaceCard.querySelectorAll<HTMLButtonElement>('[data-key-revoke]')]
+		browse.focus()
+		const restStops = await walkFocus((focused) => focused === createButton)
+		expect(restStops).not.toContain(fileInput)
+		expect(restStops).toStrictEqual([browse, ...revokes, createButton])
+
+		const png = await createImageFile('image/png', 'tab-check.png')
+		dispatchIntakeSelection(fileInput, [png])
+		await waitForCondition(
+			'Remove enables after adding a picture for Tab walk',
+			() => !remove.disabled,
+			COMPONENT_WAIT,
+		)
+		browse.focus()
+		const activeStops = await walkFocus((focused) => focused === createButton)
+		expect(activeStops).not.toContain(fileInput)
+		expect(activeStops).toStrictEqual([browse, remove, ...revokes, createButton])
+	})
+
+	it('updates the avatar initials after saving a new display name and leaves picture and keys intact across Save, Discard, Reload, and route changes', async () => {
+		await removeDatabase(PREFERENCES_DATABASE)
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterExample('Settings')
+		try {
+			const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+			const nameInput = requireValue(stage.querySelector<HTMLInputElement>('[name="name"]'))
+			const emailInput = requireValue(stage.querySelector<HTMLInputElement>('[name="email"]'))
+			const saveButton = requireValue(
+				stage.querySelector<HTMLButtonElement>('[data-settings-save]'),
+			)
+			const discardButton = requireValue(
+				stage.querySelector<HTMLButtonElement>('[data-settings-discard]'),
+			)
+			const status = requireValue(stage.querySelector<HTMLElement>('[data-settings-status]'))
+			const initials = requireValue(stage.querySelector<HTMLElement>('[data-portrait-initials]'))
+			const pictureImage = requireValue(
+				stage.querySelector<HTMLImageElement>('[data-portrait-image]'),
+			)
+			const pictureInput = requireValue(
+				stage.querySelector<HTMLInputElement>('[data-portrait-input]'),
+			)
+			const keyModal = requireValue(stage.querySelector<HTMLElement>('[data-key-modal]'))
+
+			// Unsaved edit leaves initials unchanged; saving updates initials and alt.
+			await userEvent.fill(nameInput, 'Harborline Freight')
+			await userEvent.fill(emailInput, 'ops@harborline.test')
+			expect(readText(initials)).toBe('MW')
+			await userEvent.click(saveButton)
+			await waitForCondition(
+				'saved name reaches initials',
+				() => status.textContent === 'Saved on this device',
+				COMPONENT_WAIT,
+			)
+			expect([
+				readText(initials),
+				initials.getAttribute('aria-label'),
+				pictureImage.alt,
+			]).toStrictEqual(['HF', 'Harborline Freight', 'Harborline Freight'])
+
+			// Add a picture and create a key, then Discard preferences and route away and back.
+			const png = await createImageFile('image/png', 'workspace.png')
+			dispatchIntakeSelection(pictureInput, [png])
+			await waitForCondition(
+				'workspace picture shows before Discard',
+				() => !pictureImage.classList.contains('d-none'),
+				COMPONENT_WAIT,
+			)
+			const pictureSrc = pictureImage.src
+			await userEvent.click(
+				requireValue(stage.querySelector<HTMLButtonElement>('[data-keychain-create]')),
+			)
+			await waitForCondition(
+				'Create modal opens in Settings',
+				() => createBootstrapModal(keyModal).phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			await userEvent.fill(
+				requireValue(stage.querySelector<HTMLInputElement>('#settings-key-name')),
+				'Route check',
+			)
+			await userEvent.click(
+				requireValue(stage.querySelector<HTMLButtonElement>('[data-key-submit]')),
+			)
+			await userEvent.click(requireValue(stage.querySelector<HTMLButtonElement>('[data-key-done]')))
+			await waitForCondition(
+				'Create modal closes in Settings',
+				() => createBootstrapModal(keyModal).phase === 'hidden',
+				COMPONENT_WAIT,
+			)
+
+			await userEvent.fill(nameInput, 'Draft name')
+			await userEvent.click(discardButton)
+			await userEvent.click(discardButton)
+			expect([
+				nameInput.value,
+				pictureImage.src,
+				stage.querySelectorAll('[data-key-row]').length,
+			]).toStrictEqual(['Harborline Freight', pictureSrc, 3])
+
+			// Route away and return keeps both Picture and API keys in memory.
+			await enterExample('Board')
+			await enterExample('Settings')
+			expect([
+				pictureImage.classList.contains('d-none'),
+				pictureImage.src,
+				stage.querySelectorAll('[data-key-row]').length,
+			]).toStrictEqual([false, pictureSrc, 3])
+		} finally {
+			await resetShowcase(VIEWPORT)
+			await removeDatabase(PREFERENCES_DATABASE)
+		}
+	})
+
+	it('fits every key row beside its Revoke button in the Settings page at 320 px, 390 px, and 1280 px', async () => {
+		await buildShowcase()
+		await enterExample('Settings')
+		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+		const rows = [...stage.querySelectorAll<HTMLLIElement>('[data-key-row]')]
+		expect(rows).toHaveLength(2)
+		for (const width of [320, 390, 1280]) {
+			await page.viewport(width, 844)
+			await waitForPaint()
+			expect(document.documentElement.scrollWidth, `${width} px`).toBeLessThanOrEqual(width)
+			for (const row of rows)
+				expect(readKeyRowFit(row), `${width} px`).toStrictEqual({
+					buttonInside: true,
+					apart: true,
+					fits: true,
+					horizontal: true,
+				})
+		}
+	})
+
+	it('proves every Settings act of pages.md with real presses, drops, pastes, and files', async () => {
+		const parsed = parseMatrix('pages', pagesMatrix)
+		expect(scanMatrix(parsed)).toStrictEqual([])
+		const table = filterMatrixRows(parsed, (row) => row.section === 'Settings')
+		const cases: MatrixCase[] = []
+
+		await removeDatabase(PREFERENCES_DATABASE)
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterExample('Settings')
+		try {
+			const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+			const pictureHost = requireValue(stage.querySelector<HTMLElement>('[data-portrait]'))
+			const pictureInput = requireValue(
+				stage.querySelector<HTMLInputElement>('[data-portrait-input]'),
+			)
+			const pictureImage = requireValue(
+				stage.querySelector<HTMLImageElement>('[data-portrait-image]'),
+			)
+			const pictureInitials = requireValue(
+				stage.querySelector<HTMLElement>('[data-portrait-initials]'),
+			)
+			const browseButton = requireValue(
+				stage.querySelector<HTMLButtonElement>('[data-portrait-browse]'),
+			)
+			const removeButton = requireValue(
+				stage.querySelector<HTMLButtonElement>('[data-portrait-remove]'),
+			)
+			const pictureStatus = requireValue(
+				stage.querySelector<HTMLOutputElement>('[data-portrait-status]'),
+			)
+
+			// pages-70: picture-browse
+			const png = await createImageFile('image/png', 'logo.png')
+			dispatchIntakeSelection(pictureInput, [png])
+			await waitForCondition(
+				'PNG loads for pages-70',
+				() => !pictureImage.classList.contains('d-none'),
+				COMPONENT_WAIT,
+			)
+			const firstSrc = pictureImage.src
+			cases.push({
+				subject: { page: 'settings', act: 'picture-browse' },
+				observed: {
+					outcome:
+						!pictureImage.classList.contains('d-none') && !removeButton.disabled
+							? 'picture-shown'
+							: 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-71: picture-drop
+			const jpeg = await createImageFile('image/jpeg', 'badge.jpg')
+			dispatchFileDrop(pictureHost, [jpeg])
+			await waitForCondition(
+				'dropped JPEG replaces picture for pages-71',
+				() => pictureImage.src !== firstSrc,
+				COMPONENT_WAIT,
+			)
+			const secondSrc = pictureImage.src
+			cases.push({
+				subject: { page: 'settings', act: 'picture-drop' },
+				observed: {
+					outcome: !pictureImage.classList.contains('d-none') ? 'picture-shown' : 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-72: picture-paste
+			const webp = await createImageFile('image/webp', 'mark.webp')
+			dispatchFilePaste(pictureHost, [webp])
+			await waitForCondition(
+				'pasted WebP replaces picture for pages-72',
+				() => pictureImage.src !== secondSrc,
+				COMPONENT_WAIT,
+			)
+			const thirdSrc = pictureImage.src
+			cases.push({
+				subject: { page: 'settings', act: 'picture-paste' },
+				observed: {
+					outcome: !pictureImage.classList.contains('d-none') ? 'picture-shown' : 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-73: picture-size
+			dispatchIntakeSelection(pictureInput, [
+				new File([new Uint8Array(1024 * 1024 + 1)], 'huge.png', { type: 'image/png' }),
+			])
+			cases.push({
+				subject: { page: 'settings', act: 'picture-size' },
+				observed: {
+					outcome: pictureImage.src === thirdSrc ? 'picture-kept' : 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-74: picture-format
+			dispatchIntakeSelection(pictureInput, [
+				new File(['plain'], 'notes.txt', { type: 'text/plain' }),
+			])
+			cases.push({
+				subject: { page: 'settings', act: 'picture-format' },
+				observed: {
+					outcome: pictureImage.src === thirdSrc ? 'picture-kept' : 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-75: picture-corrupt
+			dispatchIntakeSelection(pictureInput, [
+				new File([new Uint8Array([0, 1, 2, 3])], 'broken.png', { type: 'image/png' }),
+			])
+			await waitForCondition(
+				'corrupt decode refusal lands for pages-75',
+				() => readText(pictureStatus) === 'broken.png did not open as an image.',
+				COMPONENT_WAIT,
+			)
+			cases.push({
+				subject: { page: 'settings', act: 'picture-corrupt' },
+				observed: {
+					outcome: pictureImage.src === thirdSrc ? 'picture-kept' : 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-76: picture-remove
+			await userEvent.click(removeButton)
+			cases.push({
+				subject: { page: 'settings', act: 'picture-remove' },
+				observed: {
+					outcome:
+						!pictureInitials.classList.contains('d-none') && removeButton.disabled
+							? 'initials-shown'
+							: 'other',
+					focus: document.activeElement === browseButton ? 'browse' : 'other',
+					sentence: readText(pictureStatus),
+				},
+			})
+
+			// pages-77: name-save
+			const nameField = requireValue(stage.querySelector<HTMLInputElement>('[name="name"]'))
+			const emailField = requireValue(stage.querySelector<HTMLInputElement>('[name="email"]'))
+			const saveButton = requireValue(
+				stage.querySelector<HTMLButtonElement>('[data-settings-save]'),
+			)
+			const preferencesStatus = requireValue(
+				stage.querySelector<HTMLElement>('[data-settings-status]'),
+			)
+			await userEvent.fill(emailField, 'ops@harborline.test')
+			await userEvent.fill(nameField, 'Harborline Freight')
+			await userEvent.click(saveButton)
+			await waitForCondition(
+				'preferences save completes for pages-77',
+				() => preferencesStatus.textContent === 'Saved on this device',
+				COMPONENT_WAIT,
+			)
+			cases.push({
+				subject: { page: 'settings', act: 'name-save' },
+				observed: {
+					outcome:
+						readText(pictureInitials) === 'HF' && pictureImage.alt === 'Harborline Freight'
+							? 'initials-updated'
+							: 'other',
+					focus: document.activeElement === nameField ? 'name' : 'other',
+					sentence: readText(preferencesStatus),
+				},
+			})
+
+			const keysHost = requireValue(stage.querySelector<HTMLElement>('[data-keychain]'))
+			const keyModal = requireValue(stage.querySelector<HTMLElement>('[data-key-modal]'))
+			const createButton = requireValue(
+				keysHost.querySelector<HTMLButtonElement>('[data-keychain-create]'),
+			)
+			const keyNameInput = requireValue(
+				keyModal.querySelector<HTMLInputElement>('#settings-key-name'),
+			)
+			const keySubmit = requireValue(keyModal.querySelector<HTMLButtonElement>('[data-key-submit]'))
+			const keyFeedback = requireValue(
+				keyModal.querySelector<HTMLElement>('[data-vn-feedback="name"]'),
+			)
+			const keyDone = requireValue(keyModal.querySelector<HTMLButtonElement>('[data-key-done]'))
+			const keyClose = requireValue(keyModal.querySelector<HTMLButtonElement>('[data-key-close]'))
+			const keyNotice = requireValue(
+				keyModal.querySelector<HTMLOutputElement>('output[for="settings-key-close"]'),
+			)
+			const keysStatus = requireValue(
+				keysHost.querySelector<HTMLOutputElement>('[data-keychain-status]'),
+			)
+			const keysEmpty = requireValue(keysHost.querySelector<HTMLElement>('[data-keychain-empty]'))
+
+			await userEvent.click(createButton)
+			await waitForCondition(
+				'Create modal opens for pages-78',
+				() => createBootstrapModal(keyModal).phase === 'shown',
+				COMPONENT_WAIT,
+			)
+
+			// pages-78: key-empty
+			await userEvent.click(keySubmit)
+			cases.push({
+				subject: { page: 'settings', act: 'key-empty' },
+				observed: {
+					outcome: !requireValue(keyModal.querySelector<HTMLElement>('[data-key-pane="form"]'))
+						.hidden
+						? 'stays-form'
+						: 'other',
+					focus: document.activeElement === keyNameInput ? 'key-name' : 'other',
+					sentence: readText(keyFeedback),
+				},
+			})
+
+			// pages-79: key-long
+			await userEvent.fill(keyNameInput, 'X'.repeat(41))
+			await userEvent.click(keySubmit)
+			cases.push({
+				subject: { page: 'settings', act: 'key-long' },
+				observed: {
+					outcome: !requireValue(keyModal.querySelector<HTMLElement>('[data-key-pane="form"]'))
+						.hidden
+						? 'stays-form'
+						: 'other',
+					focus: document.activeElement === keyNameInput ? 'key-name' : 'other',
+					sentence: readText(keyFeedback),
+				},
+			})
+
+			// pages-80: key-duplicate
+			await userEvent.fill(keyNameInput, 'Warehouse scanner')
+			await userEvent.click(keySubmit)
+			cases.push({
+				subject: { page: 'settings', act: 'key-duplicate' },
+				observed: {
+					outcome: !requireValue(keyModal.querySelector<HTMLElement>('[data-key-pane="form"]'))
+						.hidden
+						? 'stays-form'
+						: 'other',
+					focus: document.activeElement === keyNameInput ? 'key-name' : 'other',
+					sentence: readText(keyFeedback),
+				},
+			})
+
+			// pages-81: key-create-done
+			await userEvent.fill(keyNameInput, 'Billing sync')
+			await userEvent.click(keySubmit)
+			await userEvent.click(keyDone)
+			await waitForCondition(
+				'Create modal closes for pages-81',
+				() => createBootstrapModal(keyModal).phase === 'hidden',
+				COMPONENT_WAIT,
+			)
+			cases.push({
+				subject: { page: 'settings', act: 'key-create-done' },
+				observed: {
+					outcome: keysHost.querySelectorAll('[data-key-row]').length === 3 ? 'key-added' : 'other',
+					focus: document.activeElement === createButton ? 'create' : 'other',
+					sentence: readText(keysStatus),
+				},
+			})
+
+			// pages-82: key-close-guard
+			await userEvent.click(createButton)
+			await waitForCondition(
+				'Create modal reopens for pages-82',
+				() => createBootstrapModal(keyModal).phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			await userEvent.fill(keyNameInput, 'Staging hook')
+			await userEvent.click(keySubmit)
+			await userEvent.click(keyClose)
+			cases.push({
+				subject: { page: 'settings', act: 'key-close-guard' },
+				observed: {
+					outcome:
+						keyModal.classList.contains('show') && keyClose.classList.contains('btn-danger')
+							? 'close-armed'
+							: 'other',
+					focus: document.activeElement === keyClose ? 'key-close' : 'other',
+					sentence: readText(keyNotice),
+				},
+			})
+
+			// pages-83: key-close-confirm
+			await userEvent.click(keyClose)
+			await waitForCondition(
+				'Create modal closes on second Close for pages-83',
+				() => createBootstrapModal(keyModal).phase === 'hidden',
+				COMPONENT_WAIT,
+			)
+			cases.push({
+				subject: { page: 'settings', act: 'key-close-confirm' },
+				observed: {
+					outcome: keysHost.querySelectorAll('[data-key-row]').length === 4 ? 'key-added' : 'other',
+					focus: document.activeElement === createButton ? 'create' : 'other',
+					sentence: readText(keysStatus),
+				},
+			})
+
+			// pages-84: key-revoke-arm
+			const warehouseRevoke = requireValue(
+				keysHost.querySelector<HTMLButtonElement>('button[aria-label="Revoke Warehouse scanner"]'),
+			)
+			const nightlyRevoke = requireValue(
+				keysHost.querySelector<HTMLButtonElement>('button[aria-label="Revoke Nightly export"]'),
+			)
+			await userEvent.click(warehouseRevoke)
+			cases.push({
+				subject: { page: 'settings', act: 'key-revoke-arm' },
+				observed: {
+					outcome:
+						warehouseRevoke.classList.contains('btn-danger') &&
+						warehouseRevoke.textContent.trim() === 'Revoke'
+							? 'revoke-armed'
+							: 'other',
+					focus: document.activeElement === warehouseRevoke ? 'revoke' : 'other',
+					sentence: readText(keysStatus),
+				},
+			})
+
+			// pages-85: key-revoke-next
+			await userEvent.click(warehouseRevoke)
+			cases.push({
+				subject: { page: 'settings', act: 'key-revoke-next' },
+				observed: {
+					outcome:
+						keysHost.querySelectorAll('[data-key-row]').length === 3 ? 'key-removed' : 'other',
+					focus: document.activeElement === nightlyRevoke ? 'next-revoke' : 'other',
+					sentence: readText(keysStatus),
+				},
+			})
+
+			// pages-86: key-revoke-prev (revoke last row Staging hook -> focus moves to Billing sync)
+			const billingRevoke = requireValue(
+				keysHost.querySelector<HTMLButtonElement>('button[aria-label="Revoke Billing sync"]'),
+			)
+			const stagingRevoke = requireValue(
+				keysHost.querySelector<HTMLButtonElement>('button[aria-label="Revoke Staging hook"]'),
+			)
+			await userEvent.click(stagingRevoke)
+			await userEvent.click(stagingRevoke)
+			cases.push({
+				subject: { page: 'settings', act: 'key-revoke-prev' },
+				observed: {
+					outcome:
+						keysHost.querySelectorAll('[data-key-row]').length === 2 ? 'key-removed' : 'other',
+					focus: document.activeElement === billingRevoke ? 'prev-revoke' : 'other',
+					sentence: readText(keysStatus),
+				},
+			})
+
+			// Revoke Billing sync, then revoke Nightly export for pages-87: key-revoke-last
+			await userEvent.click(billingRevoke)
+			await userEvent.click(billingRevoke)
+			await userEvent.click(nightlyRevoke)
+			await userEvent.click(nightlyRevoke)
+			cases.push({
+				subject: { page: 'settings', act: 'key-revoke-last' },
+				observed: {
+					outcome:
+						keysHost.querySelectorAll('[data-key-row]').length === 0 &&
+						!keysEmpty.hidden &&
+						readText(keysEmpty) === 'No keys yet.'
+							? 'keys-empty'
+							: 'other',
+					focus: document.activeElement === createButton ? 'create' : 'other',
+					sentence: readText(keysStatus),
+				},
+			})
+
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			expect(
+				scanMatrixIdle(
+					table,
+					cases.map(({ subject }) => subject),
+				),
+			).toStrictEqual([])
+		} finally {
+			await resetShowcase(VIEWPORT)
+			await removeDatabase(PREFERENCES_DATABASE)
 		}
 	})
 })

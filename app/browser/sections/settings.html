@@ -1,556 +1,800 @@
-<div class="card shadow-sm" data-settings-content>
-	<form data-vn-form aria-label="Workspace preferences" novalidate>
-		<div class="card-body p-3 p-lg-4">
-			<div class="tab-content" data-settings-slot>
-				<div class="tab-pane active" data-settings-pane="rest">
-					<p class="form-text mt-0 mb-0">
-						You can keep editing while a save runs; a change you make during the save stays unsaved.
-						Discard returns to your last saved preferences.
-					</p>
-				</div>
-				<div
-					class="tab-pane text-break py-2 mb-0"
-					data-settings-pane="summary"
-					data-vn-summary
-					tabindex="-1"
-					role="region"
-					aria-label="Check your preferences"
-				>
-					<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
-						<span data-workbench-icon="exclamation-octagon"></span>Check your preferences
-					</h2>
-				</div>
-				<div class="tab-pane" data-settings-pane="failure">
+<div data-settings-root>
+	<div class="card shadow-sm" data-settings-content>
+		<form data-vn-form aria-label="Workspace preferences" novalidate>
+			<div class="card-body p-3 p-lg-4">
+				<div class="tab-content" data-settings-slot>
+					<div class="tab-pane active" data-settings-pane="rest">
+						<p class="form-text mt-0 mb-0">
+							You can keep editing while a save runs; a change you make during the save stays
+							unsaved. Discard returns to your last saved preferences.
+						</p>
+					</div>
 					<div
-						class="alert alert-danger d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
-						role="alert"
+						class="tab-pane text-break py-2 mb-0"
+						data-settings-pane="summary"
+						data-vn-summary
+						tabindex="-1"
+						role="region"
+						aria-label="Check your preferences"
 					>
-						<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
-							><span data-workbench-icon="exclamation-octagon-fill"></span
-						></span>
+						<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+							<span data-workbench-icon="exclamation-octagon"></span>Check your preferences
+						</h2>
+					</div>
+					<div class="tab-pane" data-settings-pane="failure">
 						<div
-							class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
+							class="alert alert-danger d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
+							role="alert"
 						>
-							<span class="flex-grow-1"
-								>Changes could not be saved on this device. Your draft is unchanged.</span
+							<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
+								><span data-workbench-icon="exclamation-octagon-fill"></span
+							></span>
+							<div
+								class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
 							>
-							<button type="button" class="btn btn-sm btn-body" data-settings-retry>Retry</button>
-						</div>
-					</div>
-				</div>
-				<div class="tab-pane" data-settings-pane="unavailable">
-					<div
-						class="alert alert-danger d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
-						role="alert"
-					>
-						<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
-							><span data-workbench-icon="exclamation-octagon-fill"></span
-						></span>
-						<div
-							class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
-						>
-							<span class="flex-grow-1"
-								>Device storage is unavailable. You can edit, but changes cannot be saved and will
-								be lost when this page closes.</span
-							>
-							<button type="button" class="btn btn-sm btn-body" data-settings-retry>Retry</button>
-						</div>
-					</div>
-				</div>
-				<div class="tab-pane" data-settings-pane="conflict">
-					<div
-						class="alert alert-warning d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
-						role="alert"
-					>
-						<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
-							><span data-workbench-icon="exclamation-triangle-fill"></span
-						></span>
-						<div
-							class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
-						>
-							<span class="flex-grow-1"
-								>Saved preferences changed while you were editing. Your draft is unchanged. Reload
-								to use the saved preferences.</span
-							>
-							<button
-								id="settings-conflict-reload"
-								type="button"
-								class="btn btn-sm btn-body"
-								data-vn-confirm
-								data-vn-confirm-kept
-								data-settings-reload
-							>
-								Reload
-							</button>
-						</div>
-					</div>
-				</div>
-				<div class="tab-pane" data-settings-pane="recovery">
-					<div
-						class="alert alert-warning d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
-						role="alert"
-					>
-						<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
-							><span data-workbench-icon="exclamation-triangle-fill"></span
-						></span>
-						<div
-							class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
-						>
-							<span class="flex-grow-1"
-								>Saved preferences could not be read. Reset removes the unreadable preferences from
-								this device so you can start again.</span
-							>
-							<button
-								id="settings-recover"
-								type="button"
-								class="btn btn-sm btn-body"
-								data-vn-confirm
-								data-vn-confirm-kept
-								data-settings-recover
-							>
-								Reset
-							</button>
-						</div>
-					</div>
-				</div>
-			</div>
-			<fieldset data-settings-fields disabled>
-				<legend class="visually-hidden">Workspace preferences</legend>
-				<section class="pt-4 pb-3 border-bottom" aria-labelledby="settings-workspace-title">
-					<div class="row g-3 g-lg-5">
-						<div class="col-12 col-lg-4">
-							<h2
-								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
-								id="settings-workspace-title"
-								aria-label="Workspace"
-							>
-								Workspace
-							</h2>
-							<p class="small text-body-secondary mb-0">
-								How this workspace is named and where its updates go.
-							</p>
-						</div>
-						<div class="col-12 col-lg-8">
-							<div class="row g-3">
-								<div class="col-12 col-md-6">
-									<label class="form-label" for="settings-name"
-										>Workspace display name (required)</label
-									>
-									<input
-										class="form-control"
-										id="settings-name"
-										name="name"
-										type="text"
-										autocomplete="organization"
-										required
-										maxlength="80"
-										aria-describedby="settings-name-help"
-									/>
-									<div id="settings-name-help" class="form-text">Up to 80 characters.</div>
-									<div class="text-break" data-vn-feedback="name"></div>
-								</div>
-								<div class="col-12 col-md-6">
-									<label class="form-label" for="settings-email">Contact email (required)</label>
-									<input
-										class="form-control"
-										id="settings-email"
-										name="email"
-										type="email"
-										autocomplete="email"
-										required
-										maxlength="254"
-										aria-describedby="settings-email-help"
-									/>
-									<div id="settings-email-help" class="form-text">
-										Stored here as a preference. No email is sent.
-									</div>
-									<div class="text-break" data-vn-feedback="email"></div>
-								</div>
-								<div class="col-12">
-									<label class="form-label" for="settings-summary"
-										>Summary <span class="text-body-secondary">(optional)</span></label
-									>
-									<textarea
-										class="form-control"
-										id="settings-summary"
-										name="summary"
-										autocomplete="off"
-										rows="4"
-										maxlength="500"
-										aria-describedby="settings-summary-help"
-									></textarea>
-									<div id="settings-summary-help" class="form-text">
-										Describe this workspace in up to 500 characters.
-									</div>
-									<div class="text-break" data-vn-feedback="summary"></div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</section>
-				<section class="pt-4 pb-3 border-bottom" aria-labelledby="settings-updates-title">
-					<div class="row g-3 g-lg-5">
-						<div class="col-12 col-lg-4">
-							<h2
-								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
-								id="settings-updates-title"
-								aria-label="Updates"
-							>
-								Updates
-							</h2>
-							<p class="small text-body-secondary mb-0">
-								How often a digest arrives and what notifies you.
-							</p>
-						</div>
-						<div class="col-12 col-lg-8">
-							<div class="row g-3">
-								<div class="col-12 col-md-6">
-									<label class="form-label" for="settings-cadence">Digest cadence</label>
-									<select
-										class="form-select"
-										id="settings-cadence"
-										name="cadence"
-										autocomplete="off"
-									>
-										<option value="daily">Daily</option>
-										<option value="weekly" selected>Weekly</option>
-										<option value="never">No digest</option>
-									</select>
-									<div class="text-break" data-vn-feedback="cadence"></div>
-								</div>
-								<fieldset class="col-12 col-md-6" aria-label="Notifications">
-									<legend
-										class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
-									>
-										Notifications
-									</legend>
-									<div class="form-check">
-										<input
-											class="form-check-input"
-											type="checkbox"
-											id="settings-assignments"
-											name="notifications"
-											value="assignments"
-										/><label class="form-check-label" for="settings-assignments">Assignments</label>
-									</div>
-									<div class="form-check">
-										<input
-											class="form-check-input"
-											type="checkbox"
-											id="settings-mentions"
-											name="notifications"
-											value="mentions"
-										/><label class="form-check-label" for="settings-mentions">Mentions</label>
-									</div>
-									<div class="text-break" data-vn-feedback="notifications"></div>
-								</fieldset>
-							</div>
-						</div>
-					</div>
-				</section>
-				<section class="pt-4" aria-labelledby="settings-messages-title">
-					<div class="row g-3 g-lg-5">
-						<div class="col-12 col-lg-4">
-							<h2
-								class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
-								id="settings-messages-title"
-								aria-label="Messages"
-							>
-								Messages
-							</h2>
-							<p class="small text-body-secondary mb-0">
-								Where each kind of message goes. The switch under a channel sets its whole column.
-							</p>
-						</div>
-						<div class="col-12 col-lg-8">
-							<table class="table align-middle mb-0">
-								<caption class="visually-hidden">
-									Messages and channels
-								</caption>
-								<thead>
-									<tr>
-										<th class="ps-0 pt-0 align-bottom" scope="col">Message</th>
-										<th class="p-0" scope="col">
-											<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
-												><span aria-hidden="true">Email</span
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													aria-label="Every message by email"
-													data-settings-column="email"
-												/><span
-													class="small fw-normal text-body-secondary"
-													aria-hidden="true"
-													data-settings-word
-													>Off</span
-												></label
-											>
-										</th>
-										<th class="p-0" scope="col">
-											<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
-												><span aria-hidden="true">Push</span
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													aria-label="Every message by push"
-													data-settings-column="push"
-												/><span
-													class="small fw-normal text-body-secondary"
-													aria-hidden="true"
-													data-settings-word
-													>Off</span
-												></label
-											>
-										</th>
-										<th class="p-0" scope="col">
-											<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
-												><span aria-hidden="true">Text</span
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													aria-label="Every message by text"
-													data-settings-column="text"
-												/><span
-													class="small fw-normal text-body-secondary"
-													aria-hidden="true"
-													data-settings-word
-													>Off</span
-												></label
-											>
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr>
-										<th class="ps-0 fw-normal" scope="row">Arrivals</th>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="arrivals-email"
-												/><span class="visually-hidden">Arrivals by email</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="arrivals-push"
-												/><span class="visually-hidden">Arrivals by push</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="arrivals-text"
-												/><span class="visually-hidden">Arrivals by text</span></label
-											>
-										</td>
-									</tr>
-									<tr>
-										<th class="ps-0 fw-normal" scope="row">Delays</th>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="delays-email"
-												/><span class="visually-hidden">Delays by email</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="delays-push"
-												/><span class="visually-hidden">Delays by push</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="delays-text"
-												/><span class="visually-hidden">Delays by text</span></label
-											>
-										</td>
-									</tr>
-									<tr>
-										<th class="ps-0 fw-normal" scope="row">Invoices</th>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="invoices-email"
-												/><span class="visually-hidden">Invoices by email</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="invoices-push"
-												/><span class="visually-hidden">Invoices by push</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="invoices-text"
-												/><span class="visually-hidden">Invoices by text</span></label
-											>
-										</td>
-									</tr>
-									<tr>
-										<th class="ps-0 fw-normal" scope="row">Security</th>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													aria-describedby="settings-messages-lock"
-													checked
-													disabled
-												/><span class="visually-hidden">Security by email</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="security-push"
-												/><span class="visually-hidden">Security by push</span></label
-											>
-										</td>
-										<td class="p-0">
-											<label
-												class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
-												><input
-													class="form-check-input m-0"
-													type="checkbox"
-													role="switch"
-													name="messages"
-													value="security-text"
-												/><span class="visually-hidden">Security by text</span></label
-											>
-										</td>
-									</tr>
-								</tbody>
-							</table>
-							<p class="d-flex align-items-start gap-2 small text-body-secondary mt-2 mb-0">
-								<span class="d-inline-flex flex-shrink-0 mt-1"
-									><span data-workbench-icon="lock"></span></span
-								><span id="settings-messages-lock"
-									>Security by email stays on, so a warning always reaches you.</span
+								<span class="flex-grow-1"
+									>Changes could not be saved on this device. Your draft is unchanged.</span
 								>
-							</p>
-							<div class="text-break" data-vn-feedback="messages"></div>
+								<button type="button" class="btn btn-sm btn-body" data-settings-retry>Retry</button>
+							</div>
 						</div>
 					</div>
-				</section>
-			</fieldset>
-		</div>
-		<div
-			class="card-footer d-flex flex-column flex-sm-row align-items-sm-start gap-2 gap-sm-3 p-3 px-lg-4"
-			data-settings-bar
-		>
-			<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
-				<button
-					type="submit"
-					class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
-					data-settings-save
-				>
-					<span
-						class="spinner-border spinner-border-sm"
-						aria-hidden="true"
-						data-settings-spinner
-						hidden
-					></span
-					>Save
-				</button>
-				<button
-					id="settings-discard"
-					type="reset"
-					class="btn btn-body"
-					data-vn-confirm
-					data-vn-confirm-kept
-					data-settings-discard
-				>
-					Discard
-				</button>
-				<button
-					id="settings-reload"
-					type="button"
-					class="btn btn-body"
-					data-vn-confirm
-					data-vn-confirm-kept
-					data-settings-reload
-					hidden
-				>
-					Reload
-				</button>
-				<button type="button" class="btn btn-body" data-settings-cancel hidden>Cancel</button>
+					<div class="tab-pane" data-settings-pane="unavailable">
+						<div
+							class="alert alert-danger d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
+							role="alert"
+						>
+							<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
+								><span data-workbench-icon="exclamation-octagon-fill"></span
+							></span>
+							<div
+								class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
+							>
+								<span class="flex-grow-1"
+									>Device storage is unavailable. You can edit, but changes cannot be saved and will
+									be lost when this page closes.</span
+								>
+								<button type="button" class="btn btn-sm btn-body" data-settings-retry>Retry</button>
+							</div>
+						</div>
+					</div>
+					<div class="tab-pane" data-settings-pane="conflict">
+						<div
+							class="alert alert-warning d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
+							role="alert"
+						>
+							<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
+								><span data-workbench-icon="exclamation-triangle-fill"></span
+							></span>
+							<div
+								class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
+							>
+								<span class="flex-grow-1"
+									>Saved preferences changed while you were editing. Your draft is unchanged. Reload
+									to use the saved preferences.</span
+								>
+								<button
+									id="settings-conflict-reload"
+									type="button"
+									class="btn btn-sm btn-body"
+									data-vn-confirm
+									data-vn-confirm-kept
+									data-settings-reload
+								>
+									Reload
+								</button>
+							</div>
+						</div>
+					</div>
+					<div class="tab-pane" data-settings-pane="recovery">
+						<div
+							class="alert alert-warning d-flex align-items-start align-items-sm-center gap-2 py-2 mb-0"
+							role="alert"
+						>
+							<span class="d-inline-flex flex-shrink-0 mt-1 mt-sm-0"
+								><span data-workbench-icon="exclamation-triangle-fill"></span
+							></span>
+							<div
+								class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 flex-grow-1 min-w-0"
+							>
+								<span class="flex-grow-1"
+									>Saved preferences could not be read. Reset removes the unreadable preferences
+									from this device so you can start again.</span
+								>
+								<button
+									id="settings-recover"
+									type="button"
+									class="btn btn-sm btn-body"
+									data-vn-confirm
+									data-vn-confirm-kept
+									data-settings-recover
+								>
+									Reset
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<fieldset data-settings-fields disabled>
+					<legend class="visually-hidden">Workspace preferences</legend>
+					<section class="pt-4 pb-3 border-bottom" aria-labelledby="settings-workspace-title">
+						<div class="row g-3 g-lg-5">
+							<div class="col-12 col-lg-4">
+								<h2
+									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+									id="settings-workspace-title"
+									aria-label="Workspace"
+								>
+									Workspace
+								</h2>
+								<p class="small text-body-secondary mb-0">
+									How this workspace is named and where its updates go.
+								</p>
+							</div>
+							<div class="col-12 col-lg-8">
+								<div class="row g-3">
+									<div class="col-12 col-md-6">
+										<label class="form-label" for="settings-name"
+											>Workspace display name (required)</label
+										>
+										<input
+											class="form-control"
+											id="settings-name"
+											name="name"
+											type="text"
+											autocomplete="organization"
+											required
+											maxlength="80"
+											aria-describedby="settings-name-help"
+										/>
+										<div id="settings-name-help" class="form-text">Up to 80 characters.</div>
+										<div class="text-break" data-vn-feedback="name"></div>
+									</div>
+									<div class="col-12 col-md-6">
+										<label class="form-label" for="settings-email">Contact email (required)</label>
+										<input
+											class="form-control"
+											id="settings-email"
+											name="email"
+											type="email"
+											autocomplete="email"
+											required
+											maxlength="254"
+											aria-describedby="settings-email-help"
+										/>
+										<div id="settings-email-help" class="form-text">
+											Stored here as a preference. No email is sent.
+										</div>
+										<div class="text-break" data-vn-feedback="email"></div>
+									</div>
+									<div class="col-12">
+										<label class="form-label" for="settings-summary"
+											>Summary <span class="text-body-secondary">(optional)</span></label
+										>
+										<textarea
+											class="form-control"
+											id="settings-summary"
+											name="summary"
+											autocomplete="off"
+											rows="4"
+											maxlength="500"
+											aria-describedby="settings-summary-help"
+										></textarea>
+										<div id="settings-summary-help" class="form-text">
+											Describe this workspace in up to 500 characters.
+										</div>
+										<div class="text-break" data-vn-feedback="summary"></div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</section>
+					<section class="pt-4 pb-3 border-bottom" aria-labelledby="settings-updates-title">
+						<div class="row g-3 g-lg-5">
+							<div class="col-12 col-lg-4">
+								<h2
+									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+									id="settings-updates-title"
+									aria-label="Updates"
+								>
+									Updates
+								</h2>
+								<p class="small text-body-secondary mb-0">
+									How often a digest arrives and what notifies you.
+								</p>
+							</div>
+							<div class="col-12 col-lg-8">
+								<div class="row g-3">
+									<div class="col-12 col-md-6">
+										<label class="form-label" for="settings-cadence">Digest cadence</label>
+										<select
+											class="form-select"
+											id="settings-cadence"
+											name="cadence"
+											autocomplete="off"
+										>
+											<option value="daily">Daily</option>
+											<option value="weekly" selected>Weekly</option>
+											<option value="never">No digest</option>
+										</select>
+										<div class="text-break" data-vn-feedback="cadence"></div>
+									</div>
+									<fieldset class="col-12 col-md-6" aria-label="Notifications">
+										<legend
+											class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+										>
+											Notifications
+										</legend>
+										<div class="form-check">
+											<input
+												class="form-check-input"
+												type="checkbox"
+												id="settings-assignments"
+												name="notifications"
+												value="assignments"
+											/><label class="form-check-label" for="settings-assignments"
+												>Assignments</label
+											>
+										</div>
+										<div class="form-check">
+											<input
+												class="form-check-input"
+												type="checkbox"
+												id="settings-mentions"
+												name="notifications"
+												value="mentions"
+											/><label class="form-check-label" for="settings-mentions">Mentions</label>
+										</div>
+										<div class="text-break" data-vn-feedback="notifications"></div>
+									</fieldset>
+								</div>
+							</div>
+						</div>
+					</section>
+					<section class="pt-4" aria-labelledby="settings-messages-title">
+						<div class="row g-3 g-lg-5">
+							<div class="col-12 col-lg-4">
+								<h2
+									class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+									id="settings-messages-title"
+									aria-label="Messages"
+								>
+									Messages
+								</h2>
+								<p class="small text-body-secondary mb-0">
+									Where each kind of message goes. The switch under a channel sets its whole column.
+								</p>
+							</div>
+							<div class="col-12 col-lg-8">
+								<table class="table align-middle mb-0">
+									<caption class="visually-hidden">
+										Messages and channels
+									</caption>
+									<thead>
+										<tr>
+											<th class="ps-0 pt-0 align-bottom" scope="col">Message</th>
+											<th class="p-0" scope="col">
+												<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+													><span aria-hidden="true">Email</span
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														aria-label="Every message by email"
+														data-settings-column="email"
+													/><span
+														class="small fw-normal text-body-secondary"
+														aria-hidden="true"
+														data-settings-word
+														>Off</span
+													></label
+												>
+											</th>
+											<th class="p-0" scope="col">
+												<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+													><span aria-hidden="true">Push</span
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														aria-label="Every message by push"
+														data-settings-column="push"
+													/><span
+														class="small fw-normal text-body-secondary"
+														aria-hidden="true"
+														data-settings-word
+														>Off</span
+													></label
+												>
+											</th>
+											<th class="p-0" scope="col">
+												<label class="form-switch vstack align-items-center gap-1 ps-0 pb-2 mb-0"
+													><span aria-hidden="true">Text</span
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														aria-label="Every message by text"
+														data-settings-column="text"
+													/><span
+														class="small fw-normal text-body-secondary"
+														aria-hidden="true"
+														data-settings-word
+														>Off</span
+													></label
+												>
+											</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr>
+											<th class="ps-0 fw-normal" scope="row">Arrivals</th>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="arrivals-email"
+													/><span class="visually-hidden">Arrivals by email</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="arrivals-push"
+													/><span class="visually-hidden">Arrivals by push</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="arrivals-text"
+													/><span class="visually-hidden">Arrivals by text</span></label
+												>
+											</td>
+										</tr>
+										<tr>
+											<th class="ps-0 fw-normal" scope="row">Delays</th>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="delays-email"
+													/><span class="visually-hidden">Delays by email</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="delays-push"
+													/><span class="visually-hidden">Delays by push</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="delays-text"
+													/><span class="visually-hidden">Delays by text</span></label
+												>
+											</td>
+										</tr>
+										<tr>
+											<th class="ps-0 fw-normal" scope="row">Invoices</th>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="invoices-email"
+													/><span class="visually-hidden">Invoices by email</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="invoices-push"
+													/><span class="visually-hidden">Invoices by push</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="invoices-text"
+													/><span class="visually-hidden">Invoices by text</span></label
+												>
+											</td>
+										</tr>
+										<tr>
+											<th class="ps-0 fw-normal" scope="row">Security</th>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														aria-describedby="settings-messages-lock"
+														checked
+														disabled
+													/><span class="visually-hidden">Security by email</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="security-push"
+													/><span class="visually-hidden">Security by push</span></label
+												>
+											</td>
+											<td class="p-0">
+												<label
+													class="form-switch position-relative d-flex justify-content-center ps-0 py-3 mb-0"
+													><input
+														class="form-check-input m-0"
+														type="checkbox"
+														role="switch"
+														name="messages"
+														value="security-text"
+													/><span class="visually-hidden">Security by text</span></label
+												>
+											</td>
+										</tr>
+									</tbody>
+								</table>
+								<p class="d-flex align-items-start gap-2 small text-body-secondary mt-2 mb-0">
+									<span class="d-inline-flex flex-shrink-0 mt-1"
+										><span data-workbench-icon="lock"></span></span
+									><span id="settings-messages-lock"
+										>Security by email stays on, so a warning always reaches you.</span
+									>
+								</p>
+								<div class="text-break" data-vn-feedback="messages"></div>
+							</div>
+						</div>
+					</section>
+				</fieldset>
 			</div>
 			<div
-				class="d-flex align-items-center gap-2 small rounded px-2 py-2 min-w-0 flex-grow-1"
-				data-vn-tone="secondary"
-				data-settings-strip
+				class="card-footer d-flex flex-column flex-sm-row align-items-sm-start gap-2 gap-sm-3 p-3 px-lg-4"
+				data-settings-bar
 			>
-				<span class="status-dot" aria-hidden="true"></span>
-				<output
-					class="min-lh-1 min-w-0"
-					for="settings-discard settings-reload settings-conflict-reload settings-recover"
-					role="status"
-					aria-live="polite"
-					aria-atomic="true"
-					data-settings-status
+				<div class="d-grid gap-2 d-sm-flex flex-shrink-0">
+					<button
+						type="submit"
+						class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+						data-settings-save
+					>
+						<span
+							class="spinner-border spinner-border-sm"
+							aria-hidden="true"
+							data-settings-spinner
+							hidden
+						></span
+						>Save
+					</button>
+					<button
+						id="settings-discard"
+						type="reset"
+						class="btn btn-body"
+						data-vn-confirm
+						data-vn-confirm-kept
+						data-settings-discard
+					>
+						Discard
+					</button>
+					<button
+						id="settings-reload"
+						type="button"
+						class="btn btn-body"
+						data-vn-confirm
+						data-vn-confirm-kept
+						data-settings-reload
+						hidden
+					>
+						Reload
+					</button>
+					<button type="button" class="btn btn-body" data-settings-cancel hidden>Cancel</button>
+				</div>
+				<div
+					class="d-flex align-items-center gap-2 small rounded px-2 py-2 min-w-0 flex-grow-1"
+					data-vn-tone="secondary"
+					data-settings-strip
 				>
-					Loading preferences…
-				</output>
+					<span class="status-dot" aria-hidden="true"></span>
+					<output
+						class="min-lh-1 min-w-0"
+						for="settings-discard settings-reload settings-conflict-reload settings-recover"
+						role="status"
+						aria-live="polite"
+						aria-atomic="true"
+						data-settings-status
+					>
+						Loading preferences…
+					</output>
+				</div>
+			</div>
+		</form>
+	</div>
+	<div class="card shadow-sm mt-4" data-settings-workspace>
+		<div class="card-body p-3 p-lg-4">
+			<section
+				id="settings-picture-host"
+				aria-labelledby="settings-picture-title"
+				data-vn-intake="settings-picture-input"
+				data-vn-limit-size="1048576"
+				data-portrait
+			>
+				<div class="row g-3 g-lg-5">
+					<div class="col-12 col-lg-4">
+						<h2
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+							id="settings-picture-title"
+							aria-label="Picture"
+						>
+							Picture
+						</h2>
+						<p class="small text-body-secondary mb-0">
+							It stands beside the workspace name. A change applies at once and stays until you
+							reload.
+						</p>
+					</div>
+					<div class="col-12 col-lg-8">
+						<div class="d-flex flex-wrap align-items-center gap-3">
+							<span
+								class="avatar fs-2 bg-secondary-subtle text-secondary-emphasis fw-semibold flex-shrink-0"
+								role="img"
+								aria-label="My workspace"
+								data-portrait-initials
+								>MW</span
+							>
+							<img
+								class="avatar fs-2 flex-shrink-0 d-none"
+								alt="My workspace"
+								data-portrait-image
+							/>
+							<div class="d-flex flex-wrap align-items-center gap-2">
+								<button
+									type="button"
+									class="btn btn-body d-inline-flex align-items-center gap-2"
+									commandfor="settings-picture-host"
+									command="--browse"
+									data-portrait-browse
+								>
+									<span data-workbench-icon="image"></span>Browse
+								</button>
+								<button type="button" class="btn btn-body" disabled data-portrait-remove>
+									Remove
+								</button>
+							</div>
+						</div>
+						<input
+							id="settings-picture-input"
+							class="visually-hidden"
+							type="file"
+							accept="image/png,image/jpeg,image/webp"
+							tabindex="-1"
+							aria-label="Workspace picture"
+							data-portrait-input
+						/>
+						<div
+							class="d-flex align-items-center gap-2 small rounded px-2 py-2 mt-3"
+							data-vn-tone="secondary"
+							data-portrait-strip
+						>
+							<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
+							<output
+								class="min-lh-1 min-w-0 text-break"
+								role="status"
+								aria-live="polite"
+								aria-atomic="true"
+								aria-label="Workspace picture status"
+								data-portrait-status
+							>
+								No picture added.
+							</output>
+						</div>
+					</div>
+				</div>
+			</section>
+			<hr class="my-4" />
+			<section aria-labelledby="settings-keys-title" data-keychain>
+				<div class="row g-3 g-lg-5">
+					<div class="col-12 col-lg-4">
+						<h2
+							class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-1"
+							id="settings-keys-title"
+							aria-label="API keys"
+						>
+							API keys
+						</h2>
+						<p class="small text-body-secondary mb-0">
+							A program signs in to this workspace with a key. The keys of this example open
+							nothing.
+						</p>
+					</div>
+					<div class="col-12 col-lg-8">
+						<ul class="list-group" data-keychain-list></ul>
+						<p class="small text-body-secondary mb-0" data-keychain-empty hidden>No keys yet.</p>
+						<div class="mt-3">
+							<button
+								type="button"
+								class="btn btn-body d-inline-flex align-items-center gap-2"
+								data-keychain-create
+							>
+								<span data-workbench-icon="plus-lg"></span>Create
+							</button>
+						</div>
+						<div
+							class="d-flex align-items-center gap-2 small rounded px-2 py-2 mt-3"
+							data-vn-tone="secondary"
+							data-keychain-strip
+						>
+							<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
+							<output
+								id="settings-keys-status"
+								class="min-lh-1 min-w-0 text-break"
+								role="status"
+								aria-live="polite"
+								aria-atomic="true"
+								aria-label="API keys status"
+								data-keychain-status
+							>
+								2 active keys.
+							</output>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+	</div>
+	<div
+		id="settings-key-modal"
+		class="modal fade"
+		tabindex="-1"
+		aria-labelledby="settings-key-modal-title"
+		aria-hidden="true"
+		data-key-modal
+	>
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 id="settings-key-modal-title" class="modal-title fs-5">Create API key</h2>
+					<button
+						type="button"
+						class="btn-close"
+						data-bs-dismiss="modal"
+						aria-label="Close"
+					></button>
+				</div>
+				<div data-key-pane="form">
+					<form id="settings-key-form" data-vn-form data-key-form novalidate>
+						<div class="modal-body">
+							<label class="form-label" for="settings-key-name">Name (required)</label>
+							<input
+								id="settings-key-name"
+								class="form-control"
+								name="name"
+								type="text"
+								autocomplete="off"
+								required
+								autofocus
+								aria-describedby="settings-key-name-help"
+							/>
+							<div id="settings-key-name-help" class="form-text">
+								Up to 40 characters. Each key needs its own name.
+							</div>
+							<div class="text-break" data-vn-feedback="name"></div>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-body" data-bs-dismiss="modal">Cancel</button>
+							<button type="submit" class="btn btn-primary" data-key-submit>Create</button>
+						</div>
+					</form>
+				</div>
+				<div data-key-pane="secret" hidden>
+					<div class="modal-body vstack gap-3">
+						<p class="mb-0" data-key-secret-lead>This key shows one time.</p>
+						<div
+							class="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded-3 bg-body-tertiary p-3"
+						>
+							<code
+								id="settings-key-secret"
+								class="user-select-all fs-5 fw-semibold text-body-emphasis text-break"
+								data-key-secret
+							></code>
+							<button
+								id="settings-key-copy"
+								type="button"
+								class="btn btn-sm btn-body"
+								commandfor="settings-key-secret"
+								command="--copy"
+								aria-label="Copy"
+								title="Copy"
+								data-key-copy
+							>
+								<span data-workbench-icon="copy"></span>
+							</button>
+							<output
+								class="visually-hidden"
+								aria-live="polite"
+								aria-label="Key copy status"
+								for="settings-key-copy"
+							></output>
+						</div>
+						<div
+							class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
+							data-vn-tone="secondary"
+							data-key-notice
+						>
+							<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
+							<output
+								class="d-block flex-grow-1 min-w-0"
+								for="settings-key-close"
+								role="status"
+								aria-label="Notice"
+								>Copy it, then press Done.</output
+							>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button
+							id="settings-key-close"
+							type="button"
+							class="btn btn-body"
+							data-bs-dismiss="modal"
+							data-vn-confirm
+							data-vn-confirm-kept
+							data-vn-confirm-guarded
+							data-key-close
+						>
+							Close
+						</button>
+						<button type="button" class="btn btn-primary" data-key-done>Done</button>
+					</div>
+				</div>
 			</div>
 		</div>
-	</form>
+	</div>
 </div>

@@ -308,6 +308,32 @@ export interface SettingsOptions {
 	readonly database?: string
 }
 
+/** Carries one workspace API key shown in the Settings keys list. */
+export interface WorkspaceKey {
+	readonly id: string
+	readonly name: string
+	readonly last4: string
+	readonly created: string
+	readonly used?: string
+}
+
+/** Owns the workspace picture avatar, file intake, object URL lifetime, and status line. */
+export interface PortraitInterface {
+	readonly element: HTMLElement
+	readonly url: string | undefined
+	readonly destroyed: boolean
+	rename(name: string): void
+	destroy(): void
+}
+
+/** Owns the workspace API keys list, creation dialog, copyable secret, and revoke confirmations. */
+export interface WorkspaceKeysInterface {
+	readonly element: HTMLElement
+	readonly entries: readonly WorkspaceKey[]
+	readonly destroyed: boolean
+	destroy(): void
+}
+
 /** Names the session store one Documents screen edits. */
 export interface DocumentsOptions {
 	/**

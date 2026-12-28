@@ -13538,6 +13538,25 @@ case and the four
 cases read. See
 the [Settings proofs](../tests/app/browser/Settings.test.ts).
 
+A second `card shadow-sm` under the preferences holds two session groups outside the preferences
+form, so Save, Discard, and Reload leave both alone while a route away and back keeps them in
+memory. Picture shows a `fs-2` `avatar` of the saved display name's initials or a decoded object
+URL, with `Browse` and `Remove` beside it; its section is the `data-vn-intake` host of a
+`visually-hidden` file input held off the keyboard Tab order (`tabindex="-1"`) that admits PNG,
+JPEG, and WebP up to 1 MB, forwards clipboard pastes through the same input, revokes replaced,
+removed, or abandoned URLs, and leaves the current picture untouched on refusal or decode failure.
+API keys lists session keys with `code` masks, `time` dates, and two-press `Revoke` buttons backed
+by `createVeneerConfirm` with `kept: true`; `Create` opens a two-pane modal whose `data-vn-form`
+enforces a unique name up to 40 characters before showing a one-time copyable key (`generateKey`)
+guarded by `data-vn-confirm-guarded` until `Done`, returning focus to `Create` on close and
+stepping Revoke focus to the next row, the previous row, or `Create` when empty. See
+`skips the hidden picture file input during a keyboard Tab walk through the workspace card`,
+`updates the avatar initials after saving a new display name and leaves picture and keys intact across Save, Discard, Reload, and route changes`,
+`fits every key row beside its Revoke button in the Settings page at 320 px, 390 px, and 1280 px`,
+`proves every Settings act of pages.md with real presses, drops, pastes, and files`,
+the [Portrait proofs](../tests/app/browser/Portrait.test.ts), and the
+[Keychain proofs](../tests/app/browser/Keychain.test.ts).
+
 Records, the Review the work task, delegates row data, sorting, filtering, selection, expansion, and
 pagination to Table managers. Its pager uses `data-table-limit`, `data-table-move`, and
 `output[data-table-range]` in the binding scope, with `describe.range` supplying its record sentence.

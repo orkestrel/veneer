@@ -2496,3 +2496,47 @@ export function matchesText(cell: GridCell | undefined, filter: GridFilter): boo
 		cell.toLocaleLowerCase('en').includes(filter.text.toLocaleLowerCase('en'))
 	)
 }
+
+/**
+ * Generates three groups of four unambiguous alphanumeric characters separated by hyphens.
+ *
+ * @remarks
+ * Draws from a 32-character alphabet without look-alike letters or digits, so the low five bits of
+ * each random byte select uniformly.
+ *
+ * @returns A key segment in the form `XXXX-XXXX-XXXX`.
+ *
+ * @example
+ * ```ts
+ * generateKey() // '7F4K-3M9P-8Q2W'
+ * ```
+ */
+export function generateKey(): string {
+	const signs = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+	return Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => signs[byte % 32])
+		.join('')
+		.replaceAll(/(.{4})(?=.)/gu, '$1-')
+}
+
+/**
+ * Derives one or two uppercase initials from a workspace display name.
+ *
+ * @param name - Saved display name of the workspace.
+ * @returns Up to two uppercase leading characters from the name's words, or `W` when blank.
+ *
+ * @example
+ * ```ts
+ * deriveInitials('My workspace') // 'MW'
+ * ```
+ */
+export function deriveInitials(name: string): string {
+	const letters = name
+		.trim()
+		.split(/\s+/u)
+		.filter((part) => part !== '')
+		.slice(0, 2)
+		.map((part) => Array.from(part)[0] ?? '')
+		.join('')
+		.toUpperCase()
+	return letters === '' ? 'W' : letters
+}

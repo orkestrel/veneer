@@ -44,7 +44,7 @@ index 1da42a4c..876359e3 100644
  ## Report a gap
  
 diff --git a/skills/enterprise-veneer/references/classes.md b/skills/enterprise-veneer/references/classes.md
-index fd32a10b..b0e18fbb 100644
+index fd32a10b..41af2847 100644
 --- a/skills/enterprise-veneer/references/classes.md
 +++ b/skills/enterprise-veneer/references/classes.md
 @@ -28,7 +28,7 @@ People, notes, and states:
@@ -76,7 +76,7 @@ index fd32a10b..b0e18fbb 100644
  | `list-group-rows`                    | Each row is one button                                                          | `ul` with `list-group`; one `list-group-item` button in each `li`                                                                | `list-group-numbered`, `list-group-horizontal`; a `button` in an `a`                                                             |
  | `offcanvas-titled`                   | A drawer keeps its title where it stands in the page                            | `offcanvas-BREAKPOINT`: `layout.md` § Open a drawer under a breakpoint                                                           | `offcanvas`, a drawer at each width                                                                                              |
  | `popover-KEY`, `tooltip-KEY`         | A panel must carry the color of a role                                          | `data-bs-custom-class` on the trigger, or the root of its `template`                                                             | Color as the one sign of the role                                                                                                |
-@@ -307,30 +307,33 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
+@@ -307,51 +307,54 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
  | `form-control`, `form-select`, `form-floating`, `form-range`, `input-group-text`                                                                        | Refuse a `placeholder` in the place of a `label`                                                                                |
  | `form-check`, `form-check-input`, `form-check-label`                                                                                                    | Refuse a `div` with a `click` handler                                                                                           |
  | `is-valid`, `is-invalid`, `was-validated`                                                                                                               | Write `aria-invalid` with them, or leave all to `engines-forms.md` § VeneerForm. Refuse `was-validated` before the first submit |
@@ -120,6 +120,43 @@ index fd32a10b..b0e18fbb 100644
  - Where a `btn` must keep the focus while it refuses a press, write `aria-busy="true"` or `aria-disabled="true"` in the place of `disabled`, and refuse its action in the script: the class paints it as disabled, and the press still reaches the script.
  - Read the state of an engine from its event and its controller, never from a class.
  
+ ## Modifiers
+ 
+-| Class                                     | Take when                                              | Pair with                                                                        | Refuse                                           |
+-| ----------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+-| `status-dot-KEY`                          | A mark carries the color and the glyph of a role       | `status-dot`, with its word: `paint.md` § Ink a mark                             | `text-bg-KEY` of the same key: take `status-dot` |
+-| `carousel-body-emphasis`                  | The slides wear the color of the page                  | `carousel`                                                                       | Slides of photos                                 |
+-| `contrast-outline`                        | Outline buttons need a stronger edge and word          | The root or a container: `paint.md` § Hold the contrast bars                     | A border color for each button                   |
+-| `contrast-check`                          | Empty boxes and radios need a stronger edge            | As `contrast-outline`                                                            | `border-dark` on each box                        |
+-| `contrast-field`                          | Fields and `btn-body` need a stronger edge             | As `contrast-outline`                                                            | `border-dark` on each field                      |
+-| `contrast-disabled`                       | The words of disabled buttons must read clearly        | As `contrast-outline`                                                            | A disabled part with no reason beside it         |
+-| `contrast-progress`                       | The fill of a bar must stand out in the dark mode      | As `contrast-outline`; a `progress-bar` with no `bg-KEY`, or a native `progress` | A color for each bar                             |
+-| `contrast-none`                           | A part, or the page, stays out of the raised contrast  | The part, or the root                                                            | A part whose edges fall under the bar            |
+-| `drag-KEY`                                | A list needs a color for its drop line and its tint    | The host of `engines-components.md` § VeneerDrag                                 | `bg-KEY-subtle` written during a drag            |
+-| `level`                                   | Views in one place must hold the height of the tallest | `tab-content` with `tab-pane`: `layout.md` § Hold panes at one height            | A height in a script; `d-none` on a view         |
+-| `listbox-sm`, `listbox-lg`                | The list under a field is too tall, or too short       | The host of a list engine: `engines-lists.md` § VeneerCombobox                   | A height on the list                             |
+-| `sticky-below`, `sticky-BREAKPOINT-below` | A part must hold under a sticky banner of any height   | On the banner, `engines-platform.md` § VeneerSticky                              | `sticky-top` beside it; an offset of your own    |
+-| `sticky-offset`                           | Content starts under a fixed banner                    | As `sticky-below`: `layout.md` § Clear a fixed banner                            | `pt-N` picked by eye                             |
+-| `sticky-target`                           | A `#` link leads to a part that a banner would cover   | As `sticky-below`; an element with an `id`                                       | An empty anchor before the heading               |
++| Class                                     | Take when                                              | Pair with                                                                                                        | Refuse                                           |
++| ----------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
++| `status-dot-KEY`                          | A mark carries the color and the glyph of a role       | `status-dot`, with its word: `paint.md` § Ink a mark                                                             | `text-bg-KEY` of the same key: take `status-dot` |
++| `carousel-body-emphasis`                  | The slides wear the color of the page                  | `carousel`                                                                                                       | Slides of photos                                 |
++| `contrast-outline`                        | Outline buttons need a stronger edge and word          | The root or a container: `paint.md` § Hold the contrast bars                                                     | A border color for each button                   |
++| `contrast-check`                          | Empty boxes and radios need a stronger edge            | As `contrast-outline`                                                                                            | `border-dark` on each box                        |
++| `contrast-field`                          | Fields and `btn-body` need a stronger edge             | As `contrast-outline`                                                                                            | `border-dark` on each field                      |
++| `contrast-disabled`                       | The words of disabled buttons must read clearly        | As `contrast-outline`                                                                                            | A disabled part with no reason beside it         |
++| `contrast-progress`                       | The fill of a bar must stand out in the dark mode      | As `contrast-outline`; a `progress-bar` with no `bg-KEY`, or a native `progress`                                 | A color for each bar                             |
++| `contrast-none`                           | A part, or the page, stays out of the raised contrast  | The part, or the root                                                                                            | A part whose edges fall under the bar            |
++| `drag-KEY`                                | A list needs a color for its drop line and its tint    | The host of `engines-components.md` § VeneerDrag                                                                 | `bg-KEY-subtle` written during a drag            |
++| `level`                                   | Views in one place must hold the height of the tallest | `tab-content` with `tab-pane`, or the `div` around the steps of a wizard: `layout.md` § Hold panes at one height | A height in a script; `d-none` on a view         |
++| `listbox-sm`, `listbox-lg`                | The list under a field is too tall, or too short       | The host of a list engine: `engines-lists.md` § VeneerCombobox                                                   | A height on the list                             |
++| `sticky-below`, `sticky-BREAKPOINT-below` | A part must hold under a sticky banner of any height   | On the banner, `engines-platform.md` § VeneerSticky                                                              | `sticky-top` beside it; an offset of your own    |
++| `sticky-offset`                           | Content starts under a fixed banner                    | As `sticky-below`: `layout.md` § Clear a fixed banner                                                            | `pt-N` picked by eye                             |
++| `sticky-target`                           | A `#` link leads to a part that a banner would cover   | As `sticky-below`; an element with an `id`                                                                       | An empty anchor before the heading               |
+ 
+ - Where a `sticky-below` part can outgrow the window, add `overflow-y-auto` to it.
+ - Where a status line must wear the emphasis ink and the subtle fill of a role, write `data-vn-tone="KEY"` on it, with a bare `status-dot` before its words, which takes the ink and the glyph of the key. At rest write `secondary`, which paints no fill: `patterns.md` § Report a result. Refuse `bg-KEY-subtle`, `text-KEY-emphasis`, or `status-dot-KEY` on that line, and a value outside `KEY`, which paints nothing.
 diff --git a/skills/enterprise-veneer/references/engines-components.md b/skills/enterprise-veneer/references/engines-components.md
 index 64e985ae..9c0e8ced 100644
 --- a/skills/enterprise-veneer/references/engines-components.md
@@ -190,6 +227,19 @@ index d8868367..3c52c0c8 100644
  - On a `position-fixed` host, add no space for the edges of a phone: the sheet adds `--vn-inset-*` to each gap.
  - Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
  - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
+diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
+index 7e43742c..1fc67f9e 100644
+--- a/skills/enterprise-veneer/references/engines-forms.md
++++ b/skills/enterprise-veneer/references/engines-forms.md
+@@ -743,6 +743,8 @@ window.addEventListener('pageshow', write)
+ - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
+ - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
+ - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
++- Where a move between steps that differ in height would move a part in sight, as the buttons of the step or the edge of a dialog, write one `div` with `level` whose children are the steps: `layout.md` § Hold panes at one height. Write no `tab-content`, no `tab-pane`, and no `inert`: a hidden step holds its height, and stays out of the tab order and the accessibility tree.
++- In a dialog, write `modal-content` on the `form`, and after the `modal-header` the status line with `px-3 pt-3 mb-0`, then that `div`. Write `d-flex flex-column` on each step, and in it the `legend` with `float-none px-3 pt-2 mb-0`, a `modal-body flex-grow-1`, and a `modal-footer` with the buttons of that step.
+ - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
+ - In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
+ - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.
 diff --git a/skills/enterprise-veneer/references/fields.md b/skills/enterprise-veneer/references/fields.md
 new file mode 100644
 index 00000000..edefc215
@@ -307,7 +357,7 @@ index 00000000..edefc215
 +| fields-34 | tags                          |                  |       |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` takes free text as a value.                                                    | holds |       |
 +| fields-35 | tags                          |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` asks a source for suggestions and takes free text as a value.                  | holds |       |
 diff --git a/skills/enterprise-veneer/references/layout.md b/skills/enterprise-veneer/references/layout.md
-index efbd0d60..128f9b52 100644
+index efbd0d60..4607d075 100644
 --- a/skills/enterprise-veneer/references/layout.md
 +++ b/skills/enterprise-veneer/references/layout.md
 @@ -13,10 +13,7 @@
@@ -331,7 +381,15 @@ index efbd0d60..128f9b52 100644
  - Put the words for an empty list inside the region that scrolls.
  - When a region takes other content (a folder, a filter, a sort, a page, a tab, or a record), set its `scrollTop` to `0`. When the same record changes, leave it.
  
-@@ -135,6 +132,7 @@
+@@ -123,6 +120,7 @@
+ 
+ - Where a switch between views that differ in height would move a part in sight, such as a button, a status line, the next card, or the edge of a centered card, write `tab-content level`, with each view a `tab-pane` child and `active` on the one that shows. In a window, and where no part in sight would move, as under the main tabs of a page, leave `level` off: it holds the height of the tallest view empty under a short one at every width.
+ - For messages that replace one another in one place, take the same classes with no tabs, and move `active` in your script.
++- For the steps of a wizard, write `level` alone on the `div` that holds them: `engines-forms.md` § VeneerWizard.
+ - Refuse `d-none`, `hidden`, `inert`, and `aria-hidden` on a pane.
+ 
+ ## Open a drawer under a breakpoint
+@@ -135,6 +133,7 @@
  
  - Write one breakpoint on the panel, on the opener, and on each class that serves one side of it. Refuse `offcanvas` beside `offcanvas-lg`.
  - On a nested `nav` too, write `nav-body`.
@@ -339,7 +397,7 @@ index efbd0d60..128f9b52 100644
  - On a menu inside the panel, write `data-bs-display="static"` and `w-100`. Write no script that closes it: the menu closes with the panel.
  - To show a panel from a press in a list, call `show(link)` on `createBootstrapOffcanvas(element)`, only while its `isFixed()` returns `true`.
  
-@@ -147,7 +145,7 @@
+@@ -147,7 +146,7 @@
  			class="nav nav-pills nav-body flex-nowrap flex-lg-column text-nowrap overflow-x-auto position-relative gap-1 p-2"
  		>
  			<li class="nav-item">
@@ -348,7 +406,7 @@ index efbd0d60..128f9b52 100644
  			</li>
  			<li class="nav-item"><a class="nav-link" href="#members">Members</a></li>
  		</ul>
-@@ -158,7 +156,7 @@
+@@ -158,7 +157,7 @@
  </div>
  ```
  
@@ -357,7 +415,7 @@ index efbd0d60..128f9b52 100644
  - After a press on a link, call `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on it.
  
  ## Fold a sidebar to its icons
-@@ -179,7 +177,7 @@
+@@ -179,7 +178,7 @@
  			</button>
  		</li>
  		<li class="nav-item">
@@ -1052,9 +1110,23 @@ index 00000000..181456e4
 +| surfaces-19 | inline    | actions                          |          |        |         | flow    | `Offer an action`                                          | Bootstrap's button does the task.                                     | holds |       |
 +| surfaces-20 | inline    | words \| form \| record \| media |          |        |         | flow    | `Keep content in the page, with no overlay`                | The content stands in the flow, and no part opens.                    | holds |       |
 diff --git a/skills/enterprise-veneer/references/vue.md b/skills/enterprise-veneer/references/vue.md
-index 768dcb68..e2c79563 100644
+index 768dcb68..dcc4a3e4 100644
 --- a/skills/enterprise-veneer/references/vue.md
 +++ b/skills/enterprise-veneer/references/vue.md
+@@ -62,11 +62,11 @@ function retry(): void {
+ 
+ - Call `useEngine` and `useEngineValue` in `setup`, before the first `await`.
+ - Pass the host as a template ref, a getter, or the element, as `document.documentElement` for `createVeneerMode`.
+-- Pass every option in `create`: it runs one time for each element, and no reactive value that it reads builds the engine again. To change an option, change the `:key` of the host.
++- Pass every option in `create`: it runs one time for each element, and no reactive value that it reads builds the engine again. To change an option, change the `:key` of the host. In `create`, never unmount the component and never write the host: neither its ref nor a value that its getter reads.
+ - Read `modal.value` in the script and `modal` in the template. Expect `undefined` until Vue renders the host, while `v-if` keeps the host out, and after the unmount: call a member as `modal.value?.show()`.
+ - Refuse a write to either ref: both are readonly at run time.
+ - Call `useEngine` one time for each host, and pass its ref to each component that reads the engine. Refuse a second call for that host: both refs hold one engine, and the first component that leaves ends it for both.
+-- While a `Suspense` waits for another branch, expect the engine of a host that leaves to end at that render and to leave no backdrop, no scroll lock, and no focus trap. Expect another engine after the host returns.
++- While a `Suspense` waits for another branch, expect the engine of a host that leaves to end at that render and to leave no backdrop, no scroll lock, and no focus trap. Expect another engine after the host returns. Put `KeepAlive` around the `Suspense`, never inside it: inside a `Suspense` that waits, a component that deactivates keeps its engine until the wait ends.
+ - End an engine by removing its host: by `v-if`, by another `:key`, or by the unmount of its component. Refuse `destroy()` and `dispose()` on it: an engine that other code ends dispatches no event, so its value stays.
+ - To close a shown Modal, Offcanvas, or Toast with its motion, call `hide()`, and remove the host in the `hidden` hook: an engine that ends while shown fires no `hidden`.
+ - Name each event of `useEngineValue` from the `*_EVENTS` constant of the family, as `BOOTSTRAP_MODAL_EVENTS.shown`. Expect the value to change after a hook of `on` ran for the same event.
 @@ -102,7 +102,8 @@ watch(
  - Construct it as `new Veneer(element, { plugins })`. Refuse `createVeneer` in `create`: on a root with a live scope it returns that scope, and `useEngine` ends it. The constructor throws `VENEER_ROOT` there.
  - After Vue renders a component that arrives later than the scope, call `start(element)` on the element that holds it, in a watcher with `flush: 'post'`: `useEngine` builds one engine and starts no scope for the children of its host.
@@ -1065,7 +1137,7 @@ index 768dcb68..e2c79563 100644
  
  ## Bind a model
  
-@@ -143,24 +144,26 @@ watch(note, () => nextTick(() => editor.value?.refresh()))
+@@ -143,29 +144,34 @@ watch(note, () => nextTick(() => editor.value?.refresh()))
  
  Hold each binding of the following table off the host of an engine and off each part that the `Written by` column of its card gives to the engine.
  
@@ -1087,28 +1159,37 @@ index 768dcb68..e2c79563 100644
 -| A bound `value` on a control of a `VeneerForm`                                                       | The document alone                                      | Refuse; § Bind a form                                                                                                          |
 -| `v-for` or `v-if` on a node that any other engine moves or removes                                   | The engine alone, and Vue places a later node wrong     | Prevent `move` of a `VeneerDrag`, or `close` of an Alert, and change the state; § Reorder a list                               |
 -| Any binding on the root of a scope                                                                   | Both                                                    | Write it                                                                                                                       |
-+Inside a `Teleport`, write one element around the host of an engine that writes a sibling of its host: `VeneerDrag`, `VeneerTagger`, `VeneerTree`, `BootstrapModal`, and `BootstrapOffcanvas`.
++Inside a `Teleport`, write one element around the host of an engine that writes a sibling of its host: `VeneerDrag`, `VeneerTagger`, `VeneerTree`, and `BootstrapOffcanvas`. Refuse a `Teleport` that moves a Modal to another document: its backdrop stays in the first document.
 +
-+| Binding                                                                                              | The page shows                                          | Do                                                                                                                                                                                                                         |
-+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-+| A static `class`                                                                                     | Both                                                    | Write it                                                                                                                                                                                                                   |
-+| `:class` whose value stays                                                                           | Both                                                    | Write it                                                                                                                                                                                                                   |
-+| `:class` whose value changes                                                                         | Vue alone: `show` and each class of the engine are gone | Refuse; bind it on a wrapper or on a child                                                                                                                                                                                 |
-+| `:style` with an object                                                                              | Both                                                    | Write it; never empty it                                                                                                                                                                                                   |
-+| `:style` with text that changes, or a `:style` that empties                                          | Vue alone                                               | Refuse                                                                                                                                                                                                                     |
-+| `v-show`                                                                                             | Vue alone: it owns `display`                            | Refuse; put it on a wrapper, or take `v-if`                                                                                                                                                                                |
-+| A bound attribute whose value stays                                                                  | Both                                                    | Write it                                                                                                                                                                                                                   |
-+| A bound attribute that the engine writes and whose value changes, as `aria-expanded` or `aria-modal` | Vue alone                                               | Refuse                                                                                                                                                                                                                     |
-+| `:value` on a part whose value the engine writes, as the `meter` of a password field                 | Vue alone, at each render                               | Refuse                                                                                                                                                                                                                     |
-+| A static `value` on that part, in a render function                                                  | Vue alone, at each render                               | Refuse; a compiled template keeps both                                                                                                                                                                                     |
-+| Text, a child, or `v-html` in a part that the engine fills                                           | Vue alone                                               | Leave the part empty                                                                                                                                                                                                       |
-+| `v-for` on the options of a Combobox select                                                          | Both                                                    | Write it                                                                                                                                                                                                                   |
-+| `v-for` on the rows of a `VeneerTable` body                                                          | Both                                                    | Write it, with the key of the row in `:key` and in `data-table-key` of each `tr`, and no `binding.row`. Through the array, add a row at the end, remove a row, or change a cell; for any other order, write to `grid.rows` |
-+| A bound `value` on a control of a `VeneerForm`                                                       | The document alone                                      | Refuse; § Bind a form                                                                                                                                                                                                      |
-+| `v-for` or `v-if` on a node that any other engine moves or removes                                   | The engine alone, and Vue places a later node wrong     | Prevent `move` of a `VeneerDrag`, or `close` of an Alert, and change the state; § Reorder a list                                                                                                                           |
-+| Any binding on the root of a scope                                                                   | Both                                                    | Write it                                                                                                                                                                                                                   |
++| Binding                                                                                                                                           | The page shows                                                                                                      | Do                                                                                                                                                                                                                         |
++| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| A static `class`                                                                                                                                  | Both                                                                                                                | Write it                                                                                                                                                                                                                   |
++| `:class` whose value stays                                                                                                                        | Both                                                                                                                | Write it                                                                                                                                                                                                                   |
++| `:class` whose value changes or empties                                                                                                           | Vue alone: `show` and each class of the engine are gone                                                             | Refuse; bind it on a wrapper or on a child                                                                                                                                                                                 |
++| `:style` with an object that names no property that the engine writes                                                                             | Both                                                                                                                | Write it; never empty it                                                                                                                                                                                                   |
++| `:style` with text that changes, a `:style` that empties, or an object that names a property that the engine writes, as `display`                 | Vue alone                                                                                                           | Refuse                                                                                                                                                                                                                     |
++| `v-show`                                                                                                                                          | Vue alone: it owns `display`                                                                                        | Refuse; put it on a wrapper, or take `v-if`                                                                                                                                                                                |
++| A bound attribute whose value stays, or that the engine never writes, as `aria-label`                                                             | Both                                                                                                                | Write it                                                                                                                                                                                                                   |
++| A bound attribute or property that the engine writes and whose value changes, as `aria-expanded`, `aria-modal`, or `hidden` on a step of a Wizard | Vue alone                                                                                                           | Refuse                                                                                                                                                                                                                     |
++| `:value` or `v-model` on a part whose value the engine writes, as the `meter` of a password field or the input of a Combobox                      | Vue alone, at each render                                                                                           | Refuse                                                                                                                                                                                                                     |
++| A static `value` on that part, in a render function or on the root of a component that takes an attribute from its parent                         | Vue alone, at each render                                                                                           | Refuse; any other compiled template keeps both                                                                                                                                                                             |
++| `Transition` around a host that `v-if` removes                                                                                                    | Vue alone: the element stays through the transition, after its engine ended                                         | Refuse; § Construct an engine                                                                                                                                                                                              |
++| `v-memo` over a refused binding                                                                                                                   | Vue alone, after the value of the memo changes                                                                      | Refuse                                                                                                                                                                                                                     |
++| Text, a child, or `v-html` in a part that the engine fills                                                                                        | Vue alone                                                                                                           | Leave the part empty                                                                                                                                                                                                       |
++| `v-for` on the options of a Combobox select                                                                                                       | Both                                                                                                                | Write it                                                                                                                                                                                                                   |
++| `v-for` on the rows of a `VeneerTable` body                                                                                                       | Both                                                                                                                | Write it, with the key of the row in `:key` and in `data-table-key` of each `tr`, and no `binding.row`. Through the array, add a row at the end, remove a row, or change a cell; for any other order, write to `grid.rows` |
++| `:value` or `v-model` on a control of a `VeneerForm`                                                                                              | The document alone; under `v-model`, Vue alone                                                                      | Refuse; § Bind a form                                                                                                                                                                                                      |
++| `v-for` or `v-if` on a node that any other engine moves or removes                                                                                | The engine alone, and Vue places a later node wrong                                                                 | Prevent `move` of a `VeneerDrag`, or `close` of an Alert, and change the state; § Reorder a list                                                                                                                           |
++| `TransitionGroup` over the nodes that an engine moves, as the items of a `VeneerDrag`                                                             | The engine alone; with the event prevented, Vue alone: an item that leaves stays in the host through its transition | Refuse; § Reorder a list                                                                                                                                                                                                   |
++| Any binding on the root of a scope                                                                                                                | Both                                                                                                                | Write it                                                                                                                                                                                                                   |
  
  ## Bind a form
+ 
+ - Hold the document of `createForm` in `setup`, and pass it as `document` to `createVeneerForm` in `create`.
+-- Pass the first values in `values` of `createForm`. Refuse a `value` that Vue binds on a control of the form: the document writes its value over it.
++- Pass the first values in `values` of `createForm`. Refuse `:value` and `v-model` on a control of the form: the document writes its value over a bound `value`, and never reads what `v-model` writes.
+ - Read `dirty`, a value, and each refusal from the document, through `useEngineValue` with the events of `engines-forms.md` § VeneerForm.
+ - End the document with `destroy()` in `onScopeDispose`: `useEngine` ends the engine alone.
  
 diff --git a/skills/enterprise-veneer/references/ways.md b/skills/enterprise-veneer/references/ways.md
 new file mode 100644

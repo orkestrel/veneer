@@ -45,6 +45,7 @@ import {
 	describeColor,
 	describeConsignments,
 	describeDate,
+	deriveInitials,
 	describeFileSize,
 	describeFileRefusal,
 	describeFound,
@@ -55,6 +56,7 @@ import {
 	describeState,
 	describeWakeRefusal,
 	inferModifier,
+	generateKey,
 	inferSection,
 	scanFragments,
 	resolveFigureId,
@@ -2397,5 +2399,18 @@ describe('markup policy', () => {
 			trustedPattern.test(snippet),
 		)
 		expect(planted).toStrictEqual([false])
+	})
+
+	it('generates three four-character groups from the unambiguous alphabet and derives workspace initials', () => {
+		const sample = Array.from({ length: 12 }, () => generateKey())
+		for (const key of sample)
+			expect(key).toMatch(/^[0-9A-HJ-NP-TV-Z]{4}(?:-[0-9A-HJ-NP-TV-Z]{4}){2}$/u)
+		expect(new Set(sample).size).toBeGreaterThan(1)
+		expect([
+			deriveInitials('My workspace'),
+			deriveInitials('Harborline'),
+			deriveInitials('North Sea Lines'),
+			deriveInitials('   '),
+		]).toStrictEqual(['MW', 'H', 'NS', 'W'])
 	})
 })

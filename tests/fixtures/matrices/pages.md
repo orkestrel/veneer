@@ -13,7 +13,7 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 
 | column   | part      | from                                                                                                                              |
 | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| page     | condition | the id of a page, read from `PAGE_SECTIONS`                                                                                       |
+| page     | condition | the id of a page or example, read from `PAGE_SECTIONS` or `EXAMPLE_SECTIONS`                                                      |
 | width    | condition | the width of the window in px, read from `PAGE_WIDTHS`                                                                            |
 | change   | condition | which way a figure moved and how a reader judges it, read from `FIGURE_SAMPLES`                                                   |
 | mode     | condition | light or dark, the color mode                                                                                                     |
@@ -33,16 +33,16 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 | text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                             |
 | caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                           |
 | board    | condition | the Yard board state before an action: `free`, `full`, `empty`, or `taken`                                                        |
-| act      | condition | the Yard, Shipment, or Full view action or event                                                                                  |
+| act      | condition | the Yard, Shipment, Full view, or Settings action or event                                                                        |
 | next     | condition | the control that follows a departed dock: `depart`, `call`, or `nothing`                                                          |
 | view     | condition | `framed` or `full`, whether the page stands in the showcase frame or alone                                                        |
 | place    | condition | `first`, `between`, or `last`, where the page stands in `PAGE_SECTIONS`                                                           |
-| outcome  | outcome   | the visible Yard or Shipment result                                                                                               |
 | banner   | outcome   | `shown` or `hidden`, whether the showcase banner renders                                                                          |
 | floater  | outcome   | `nothing` or `bottom`, whether the full-view floater is hidden or rests at `bottom`                                               |
 | covered  | outcome   | `nothing`, when no control at the end of the scroll is covered by the floater at rest                                             |
+| outcome  | outcome   | the visible Yard, Shipment, or Settings result                                                                                    |
 | focus    | outcome   | where focus stands after the action, or blank                                                                                     |
-| sentence | outcome   | the sentence shown on the page for a Shipment act                                                                                 |
+| sentence | outcome   | the sentence shown on the page for a Shipment or Settings act                                                                     |
 
 ## One list
 
@@ -134,3 +134,26 @@ A blank `mode` is the claim: the badge says the same in both modes.
 | pages-52 | full   | next         | last             | hidden | bottom  | nothing | Close     | On the last page Next is disabled without an href, so full view and focus stay as they stood.         | holds |       |
 | pages-53 | full   | list         |                  | hidden | bottom  | nothing | heading   | Choosing a page from the Pages dropup opens that page in full view and focuses its heading.           | holds |       |
 | pages-54 | full   | another area |                  | shown  | nothing | nothing | heading   | Following a route outside the Harborline pages ends full view and focuses the destination heading.    | holds |       |
+
+## Settings
+
+| id       | page     | act               | outcome          | focus       | sentence                                             | why                                                                                                     | state | today |
+| -------- | -------- | ----------------- | ---------------- | ----------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| pages-70 | settings | picture-browse    | picture-shown    |             | Picture added.                                       | Choosing a valid PNG through Browse decodes it into an object URL, shows the image, and enables Remove. | holds |       |
+| pages-71 | settings | picture-drop      | picture-shown    |             | Picture added.                                       | Dropping a valid JPEG onto the Picture group replaces the picture and revokes the previous URL.         | holds |       |
+| pages-72 | settings | picture-paste     | picture-shown    |             | Picture added.                                       | Pasting a valid WebP into the Picture group replaces the picture and revokes the previous URL.          | holds |       |
+| pages-73 | settings | picture-size      | picture-kept     |             | huge.png is over 1 MB.                               | A file over 1 MB is refused through data-vn-limit-size and leaves the picture unchanged.                | holds |       |
+| pages-74 | settings | picture-format    | picture-kept     |             | notes.txt is not a PNG, JPEG, or WebP image.         | A file outside PNG, JPEG, and WebP is refused and leaves the picture unchanged.                         | holds |       |
+| pages-75 | settings | picture-corrupt   | picture-kept     |             | broken.png did not open as an image.                 | A PNG whose bytes fail to decode revokes its URL and leaves the previous picture untouched.             | holds |       |
+| pages-76 | settings | picture-remove    | initials-shown   | browse      | Picture removed.                                     | Pressing Remove revokes the URL, restores the initials, disables Remove, and moves focus to Browse.     | holds |       |
+| pages-77 | settings | name-save         | initials-updated | name        | Saved on this device                                 | Saving a new workspace display name updates the avatar initials and alt text from the saved name.       | holds |       |
+| pages-78 | settings | key-empty         | stays-form       | key-name    | Enter a name for this key.                           | Submitting Create with an empty name refuses the form and focuses Name.                                 | holds |       |
+| pages-79 | settings | key-long          | stays-form       | key-name    | Use 40 characters or fewer.                          | Submitting Create with more than 40 characters refuses the form and focuses Name.                       | holds |       |
+| pages-80 | settings | key-duplicate     | stays-form       | key-name    | Another key already uses this name.                  | Submitting Create with an existing key name refuses the form and focuses Name.                          | holds |       |
+| pages-81 | settings | key-create-done   | key-added        | create      | Key Billing sync created.                            | Submitting an accepted name shows the secret once, adds the row at the end, and Done focuses Create.    | holds |       |
+| pages-82 | settings | key-close-guard   | close-armed      | key-close   | Press Close again to lose it.                        | Closing the secret pane before Done holds the dialog open, arms Close, and warns what is lost.          | holds |       |
+| pages-83 | settings | key-close-confirm | key-added        | create      | Key Staging hook created. Closed before Done.        | Pressing the armed Close button closes the secret pane and returns focus to Create.                     | holds |       |
+| pages-84 | settings | key-revoke-arm    | revoke-armed     | revoke      | Press Revoke again. Warehouse scanner stops at once. | The first press of Revoke keeps its word, takes btn-danger, and warns on the status line.               | holds |       |
+| pages-85 | settings | key-revoke-next   | key-removed      | next-revoke | Key Warehouse scanner revoked.                       | The second press removes the first row and moves focus to the next row's Revoke button.                 | holds |       |
+| pages-86 | settings | key-revoke-prev   | key-removed      | prev-revoke | Key Staging hook revoked.                            | Revoking the last row while another stays moves focus to the previous row's Revoke button.              | holds |       |
+| pages-87 | settings | key-revoke-last   | keys-empty       | create      | Key Nightly export revoked.                          | Revoking the final key replaces the list with No keys yet. and moves focus to Create.                   | holds |       |

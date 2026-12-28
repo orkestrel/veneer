@@ -37,6 +37,7 @@ import {
 	PACK_DEFAULT,
 	PACKS,
 	PACK_STORAGE,
+	PORTRAIT_LIMIT,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
 	PRICE_ROWS,
@@ -48,6 +49,9 @@ import {
 	THEME_STORAGE,
 	TITLE,
 	VERSIONS,
+	WORKSPACE_KEYS,
+	WORKSPACE_KEY_LIMIT,
+	WORKSPACE_KEY_SCHEMA,
 } from '../../../app/browser/constants.js'
 import { ICONS } from '../../../app/browser/templates.js'
 import { collectFamilies, matchOwner } from '../../../app/browser/helpers.js'
@@ -1153,5 +1157,17 @@ describe('showcase metadata', () => {
 		for (const [name, module] of Object.entries(SPECIMEN_MODULE.imports))
 			expect(Object.keys(requireValue(modules[module]))).toContain(name)
 		expect(Object.values(SPECIMEN_MODULE.imports)).toContain('@src/browser')
+	})
+
+	it('freezes the initial workspace keys, picture limit, key length cap, and key schema', () => {
+		expect(PORTRAIT_LIMIT).toBe(1024 * 1024)
+		expect(WORKSPACE_KEY_LIMIT).toBe(40)
+		expect(Object.isFrozen(WORKSPACE_KEYS)).toBe(true)
+		expect(WORKSPACE_KEYS.map((key) => [key.name, key.used ?? 'never'])).toStrictEqual([
+			['Warehouse scanner', '2026-12-27'],
+			['Nightly export', 'never'],
+		])
+		for (const key of WORKSPACE_KEYS) expect(Object.isFrozen(key)).toBe(true)
+		expect(WORKSPACE_KEY_SCHEMA.fields.map((field) => field.name)).toStrictEqual(['name'])
 	})
 })
