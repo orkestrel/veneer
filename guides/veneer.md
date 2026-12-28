@@ -13,10 +13,20 @@ Install the package with npm:
 npm install @orkestrel/veneer
 ```
 
-The package publishes the token and class name registries, the stylesheet cascade contract, the
-Bootstrap sheet, and the browser engine. Additional Veneer styles follow the sequence the
-plan of record sets; see the [plan](../.orkestrel/veneer/plan.md). Each published surface has its own
-section in this guide, and the Composition section states how the sheets combine.
+Version 0.0.1 publishes these surfaces:
+
+- The token, class name, and attribute name registries and the error contract, at
+  `@orkestrel/veneer`.
+- The browser engines, at `@orkestrel/veneer/browser`.
+- The Vue composables, at `@orkestrel/veneer/vue`.
+- The Bootstrap sheet, at `@orkestrel/veneer/bootstrap`.
+- The Veneer styles sheet, at `@orkestrel/veneer/styles`.
+- The three theme pack sheets, at `@orkestrel/veneer/styles/themes`, `@orkestrel/veneer/onehalf`,
+  and `@orkestrel/veneer/highcontrast`.
+- The Sass modules, each at a path that holds `/scss`.
+
+Each published surface has its own section in this guide, and the Composition section states how
+the sheets combine.
 
 Load the sheets from a stylesheet that your entry module imports, in this order:
 
@@ -87,7 +97,7 @@ case reads; see the [styles proofs](../tests/src/styles/index.test.ts).
 
 ### Browser
 
-`isBrowser*` guards brand-check an HTML element kind; `isRealm*` guards brand-check any other DOM
+`isHTML*` guards brand-check an HTML element kind; `isRealm*` guards brand-check any other DOM
 or event interface. `isInputRecord` is a plain-record guard for Bootstrap input.
 
 Import the engine's contract and the names it writes that no sheet rule declares from `@orkestrel/veneer/browser`:
@@ -281,8 +291,6 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `VeneerComponentInterface`          | interface | `{ destroyed, destroy() }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Describes the lifetime of a component that Veneer adds.                                                                                                                                         |
 | `ComponentContract`                 | type      | `BootstrapComponentInterface \| VeneerComponentInterface`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Selects the lifetime of a component: Bootstrap's words on a replaced plugin, Veneer's on an engine it adds.                                                                                     |
 | `BootstrapRelatedEvent`             | interface | `{ relatedTarget? }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Describes a modal, offcanvas, tab, or scrollspy event that names the element it relates to its host.                                                                                            |
-| `BootstrapDropdownEvent`            | interface | `{ relatedTarget, clickEvent? }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | x                                                                                                                                                                                               |
-| `BootstrapCarouselEvent`            | interface | `{ relatedTarget?, direction, from, to }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | x                                                                                                                                                                                               |
 | `VeneerInterface`                   | interface | `{ root, destroyed, start(), stop(), destroy() }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Describes the boot scope that serves its listed plugins' data API over a document or a subtree and owns the components it creates.                                                              |
 | `BootstrapAlertInterface`           | interface | `{ isShown(), phase, close() }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Describes a dismissible alert, which leaves the document when it closes.                                                                                                                        |
 | `BootstrapButtonInterface`          | interface | `{ isActive(), toggle() }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Describes a toggle button that carries its pressed state in class `active` and `aria-pressed`.                                                                                                  |
@@ -1837,9 +1845,8 @@ directions; see the [styles proofs](../tests/src/styles/index.test.ts).
 The `./browser` entry, imported as `@orkestrel/veneer/browser`, runs Bootstrap 5.3.8's JavaScript
 contract on Veneer's own engine. A page keeps Bootstrap's markup, classes, and `data-bs-*`
 attributes, and the engine serves Bootstrap's data API, plugin methods, and `*.bs.*` events without
-Bootstrap's JavaScript or Popper. The entry declares `@orkestrel/contract` as a runtime dependency,
-which the package uses throughout by the user's ruling of 2026-10-02, and `@orkestrel/form` and
-`@orkestrel/table`, which the user's ruling of 2026-10-08 added for the native track: the
+Bootstrap's JavaScript or Popper. The entry declares `@orkestrel/contract`, `@orkestrel/form`, and
+`@orkestrel/table` as runtime dependencies. The
 `carries no Bootstrap, Popper, or Vue in the packed browser graph` case reads the module graph of a
 packed consumer and finds none of those three; see the
 [distribution proofs](../tests/distribution.test.ts).
@@ -1850,7 +1857,7 @@ Boot a page with `createVeneer(root?,options?)`, passing a `Document` or an `HTM
 
 The `Veneer` class implements the scope. `Veneer.resolve(root, options)` returns a live scope or creates one, while a second constructor on a live root throws `VENEER_ROOT`. The `VeneerRegistry` constructor with a document shares document storage without boot or listeners. The registry exposes `component`, `context`, and `settle`. Each component receives a `ComponentContext` for its own kind and registers through its readonly `own` function. Admission first applies the plugin guard and throws `REGISTRY_COMPONENT` for a rejected component. A plugin name is the document-wide family key: same-named plugins in two scopes each serve their own hosts, and a same-named replacement whose component meets a live incumbent on its host gets `REGISTRY_CONFLICT`. A registry code names a registry fault alone; a fault of one component family carries a `<FAMILY>_<FAULT>` code. The form and table plugins refuse a host that is not a native form or table with `FORM_HOST` or `TABLE_HOST`, a `binding` read during adapter construction throws `FORM_BINDING` or `TABLE_BINDING`, and `createVeneerForm` or `createVeneerTable` refuses a host that already borrows another document with `FORM_DOCUMENT` or `TABLE_DOCUMENT`; see `refuses a form or table plugin host that is not its native element with its family code` in the [plugin proofs](../tests/src/browser/plugins.test.ts) and `refuses a binding read from the initial native render hook with its family code` in the [form proofs](../tests/src/browser/VeneerForm.test.ts) and the [table proofs](../tests/src/browser/VeneerTable.test.ts). A retained scope context refuses ownership after destruction with `VENEER_DESTROYED`; a plain registry context remains usable by factories. Settlement through a scope registry uses that guarded context, refuses after scope destruction, and records constructed components for scope teardown, including failed boot. The component carries no plugin record. Plugin factories in `plugins.ts` construct values through `buildPlugin`, which binds construction, routes, boot, and clearing to typed contexts. The scope routes, boots, and clears exactly its supplied list. A later same-named plugin replaces the earlier entry in its original position. Within each scope, capture routes run in list order, followed by bubble-phase clearing in list order. Selector matching and trigger ownership checks run inside each route's failure boundary. Each route and clear failure is reported through the document realm's `reportError`, and the remaining handlers continue. A nested scope's list is the data API for triggers it owns: an absent family is inert for those triggers, including modal toggles, and dropdown clearing remains limited to that list. Each host boot failure is reported through the document realm's `reportError`, and initialization continues with the remaining hosts and plugins. Boot selector matching runs inside each plugin's failure boundary: a selector failure is reported through the document realm's `reportError`, and initialization continues with the next plugin. The scope stays live and routes later interactions even when every host boot fails. Routes resolve hosts, apply their gate, evaluate click prevention, apply `restricted`, and construct or reach each host. An explicit prevention predicate replaces the anchor-or-area fallback; a route bound through `buildPlugin` with `restricted: true` skips disabled triggers after prevention. The Autocomplete plugin's appended clear route applies the same disabled-trigger gate through `matchesDisabledElement(trigger, true)`. Scope cancellation stops the remaining work after consumer callbacks. See `refuses foreign components and null before reading them` in the [registry proofs](../tests/src/browser/VeneerRegistry.test.ts); `contains a failed boot and preserves its conflict, deferred=%s`, `refuses a retained dead context before writes and leaves plain factories usable`, `pins the nested plugin list as the data API for the triggers it owns`, `isolates selector failures from later routes: %s`, `isolates boot selector failures from later plugins: %s`, `owns settled components and refuses retained registries after destroy: %s`, `retains settled components and routes when every boot fails: deferred=%s`, `serves nothing from a scope root inside a shadow tree and routes a slotted trigger to the light-DOM scope`, and `serves same-named plugins of two scopes on different hosts` in the [boot and registry proofs](../tests/src/browser/Veneer.test.ts); and `pins an explicit false predicate over the anchor fallback and invokes it only for clicks` and `pins unrestricted disabled triggers, restricted=%s` in the [plugin helper proofs](../tests/src/browser/helpers.test.ts).
 
-Create or reach a component with its plugin's factory: `createBootstrapAlert`, `createBootstrapButton`, `createBootstrapCarousel`, `createBootstrapCollapse`, `createBootstrapDropdown`, `createBootstrapModal`, `createBootstrapOffcanvas`, `createBootstrapPopover`, `createBootstrapScrollspy`, `createBootstrapTab`, `createBootstrapToast`, or `createBootstrapTooltip`. A factory takes Bootstrap's host element and typed options and returns the host's live component. The registry is keyed by host element and plugin, so one element can host several plugins, and the data API and the factories share each entry: a factory called on a host that a click already initialized returns the component that click created. `VeneerRegistryInterface.settle` settles each factory call against that entry. Ownership follows the creator: a scope destroys the components its data API or boot created, while a factory-created component lives until its own `destroy` call. A route admits by trigger ownership: the scope that owns the trigger creates each missing host the route resolves, wherever the host sits, and borrows an existing one; boot admits each trigger that its selector matches the same way. A subtree scope that opens a body-level modal owns that modal and destroys it with the subtree scope, even though the modal is outside its root. On a shared host, markup keys configure every family that reads them; typed options configure one family. A call whose options are omitted or empty returns the existing component. A call with options replaces a component the boot or the data API built from markup alone, whatever its creator: it destroys that component and builds one from the options. The settling creator owns the replacement, and the incumbent leaves its creator through its own release. A later call returns the configured component and ignores its options. When the build of a factory call or a settlement throws, the registry destroys the component that this build registered, and the host is free for the next call; the `leaves no component of a build that fails in $door, and builds afterward` case pins this rule. Each Bootstrap component class also has `getInstance`, which returns the live component of a host or selector or `null`, and `getOrCreateInstance`, which creates a missing one. Where Bootstrap returns an object without an element for a missing host, `getOrCreateInstance` throws `COMPONENT_ELEMENT`. Each family proof pins this rule in its `replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime` case, and the `settles retained, configured, replaced, and destroyed lifetimes` case pins settlement; see the [registry proofs](../tests/src/browser/VeneerRegistry.test.ts). The `creates an inner-subtree host from an outer trigger and leaves it with the outer scope` and `replaces a markup-built incumbent of another scope through explicit settlement and owns the replacement` cases pin route admission and settlement across scopes; see the [boot and registry proofs](../tests/src/browser/Veneer.test.ts).
+Create or reach a component with its plugin's factory: `createBootstrapAlert`, `createBootstrapButton`, `createBootstrapCarousel`, `createBootstrapCollapse`, `createBootstrapDropdown`, `createBootstrapModal`, `createBootstrapOffcanvas`, `createBootstrapPopover`, `createBootstrapScrollspy`, `createBootstrapTab`, `createBootstrapToast`, or `createBootstrapTooltip`. A factory takes Bootstrap's host element and typed options and returns the host's live component. The registry is keyed by host element and plugin, so one element can host several plugins, and the data API and the factories share each entry: a factory called on a host that a click already initialized returns the component that click created. `VeneerRegistryInterface.settle` settles each factory call against that entry. Ownership follows the creator: a scope destroys the components its data API or boot created, while a factory-created component lives until its own `dispose` call. A route admits by trigger ownership: the scope that owns the trigger creates each missing host the route resolves, wherever the host sits, and borrows an existing one; boot admits each trigger that its selector matches the same way. A subtree scope that opens a body-level modal owns that modal and destroys it with the subtree scope, even though the modal is outside its root. On a shared host, markup keys configure every family that reads them; typed options configure one family. A call whose options are omitted or empty returns the existing component. A call with options replaces a component the boot or the data API built from markup alone, whatever its creator: it destroys that component and builds one from the options. The settling creator owns the replacement, and the incumbent leaves its creator through its own release. A later call returns the configured component and ignores its options. When the build of a factory call or a settlement throws, the registry destroys the component that this build registered, and the host is free for the next call; the `leaves no component of a build that fails in $door, and builds afterward` case pins this rule. Each Bootstrap component class also has `getInstance`, which returns the live component of a host or selector or `null`, and `getOrCreateInstance`, which creates a missing one. Where Bootstrap returns an object without an element for a missing host, `getOrCreateInstance` throws `COMPONENT_ELEMENT`. Each family proof pins this rule in its `replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime` case, and the `settles retained, configured, replaced, and destroyed lifetimes` case pins settlement; see the [registry proofs](../tests/src/browser/VeneerRegistry.test.ts). The `creates an inner-subtree host from an outer trigger and leaves it with the outer scope` and `replaces a markup-built incumbent of another scope through explicit settlement and owns the replacement` cases pin route admission and settlement across scopes; see the [boot and registry proofs](../tests/src/browser/Veneer.test.ts).
 
 The `BootstrapPopover` class extends `BootstrapTooltip`, as Bootstrap's `Popover` extends its `Tooltip`, and `BootstrapPopoverInterface` extends `BootstrapTooltipInterface`. Each plugin guard refuses the other class, and `getInstance` and `getOrCreateInstance` of each class find only its own component. A delegated child has its parent's class and belongs to its delegator's creator. The child receives the parent's non-default options, any offset supplied through markup or options even when it equals the default, its resolved container and delay, no selector, no trigger listeners, and no hooks. Child markup supplies the other options; a parent hook receives each bubbling child event once. The class contract cases prove the factory types, guards, registry separation, and independent disposal on one host; see the [tip proofs](../tests/src/browser/bootstrap/BootstrapTooltip.test.ts).
 
@@ -1900,7 +1907,9 @@ Tooltip, Popover, and `sanitizeMarkup` write their markup through that one polic
 
 For an interactive tip inside a modal or offcanvas focus trap, set `container` to an element inside that trap so the tip's controls can receive focus. Factory ownership does not protect a tip from its container becoming hidden: scope teardown hides an owned modal without a hide event, so a factory tip can retain its panel and description ID. Dispose of the tips inside a container before you destroy the scope that owns it; the `pins factory tip teardown before its container scope: %s` case in the [tip proofs](../tests/src/browser/bootstrap/BootstrapTooltip.test.ts) pins the teardown limit and that order.
 
-Every component carries the `ComponentInterface` members `element`, `destroyed`, and `destroy`.
+Every component carries the `ComponentInterface` member `element`. A Bootstrap component ends
+through `dispose()` and reports it through `isDisposed()`. A Veneer engine ends through `destroy()`
+and reports it through `destroyed`.
 A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks
 live select ownership after `context.own` inside the rollback boundary. An engine that
 delegates anatomy to a dependency binding whose checks depend on options validates through that
@@ -1909,8 +1918,11 @@ selects model rendering, and Form delegates to `@orkestrel/form`. A registered e
 registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator.
 A later failure tears down partial resources and rethrows the original error even when cleanup throws.
 Construction dispatches no event except Form and Table's first render, Time's first `change` and
-its `error` for an unparseable value, and Toaster's `admit` and its child's `show` for toasts
-present in markup; the child's `shown` also fires synchronously without animation.
+its `error` for an unparseable value, Clock's first `tick`, Timer's `end` for a deadline that has
+passed, Overflow's `change` when its first fit folds an item, and Toaster's `admit` and its child's
+`show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
+A listener that you add after the factory returns misses these events; pass a hook in the `on`
+option to receive the engine's own.
 See `dispatches markup admission and child show before construction returns` in
 the [Toaster proofs](../tests/src/browser/VeneerToaster.test.ts).
 A Veneer getter reads a field for committed state the engine computes and projects: Splitter's
@@ -1954,11 +1966,11 @@ Bootstrap's markup input comes first: `parseBootstrapInput` parses `data-bs-conf
 
 The plugin families share these mechanics. `awaitTransition` waits on the element's own CSS transitions from `getAnimations()`, ignores descendant transitions, and resolves on the first own `transitionend`, on cancellation, at its bound of the first computed duration plus delay plus 5 ms, or on abort. Native completion follows `transitionend` ordering rather than `Animation.finished` fulfillment, so sibling lifecycle events follow Bootstrap's order. The helper waits for that padded bound when the element runs no transition (Bootstrap's sheet removes transitions under reduced motion), has no reduced-motion branch, and dispatches no synthetic `transitionend`. When your own code awaits it, check your abort signal before the next write, because an aborted wait still resolves. `BootstrapBackdrop` owns a backdrop node and its transitions. `BootstrapTrap` owns the document's focus wrapping exclusively: the last activated trap whose container is connected wraps the focus, the earlier traps wait, and a release affects only its owner, so the trap activated before it wraps the focus again. `VeneerHold` counts owners of individual attributes, class tokens, and inline properties; the first acquisition records the value and the final release restores it. `BootstrapLock` owns a `VeneerHold` and retains only scrollbar measurements, compensation targets, and participating locks. Joining locks acquire the recorded footprint without measuring or writing. The tip title follows the last-tip rule and reads the live `data-bs-original-title` on restoration. The `aria-describedby` and `anchor-name` lists keep per-owner tokens. The sheet owns overlay stacking; the engine adds no overlay stack. `BootstrapModal` removes `body.modal-open` on close, while destroy removes it only when no shown modal remains. `renderTip(document,options)` returns a detached tip root with sanitized template and content, moves element content under HTML mode, reads it as text otherwise, and removes falsy slots. `BootstrapTooltip` supplies the panel of the tooltip and of the popover. See the [input and transition proofs](../tests/src/browser/helpers.test.ts), [backdrop proofs](../tests/src/browser/bootstrap/BootstrapBackdrop.test.ts), [focus trap proofs](../tests/src/browser/bootstrap/BootstrapTrap.test.ts), [scroll-lock proofs](../tests/src/browser/bootstrap/BootstrapLock.test.ts), and [template proofs](../tests/src/browser/helpers.test.ts).
 
-The browser entry requires Chromium 153 or later, the floor that the user's ruling of 2026-10-06 on decision D-10 sets. The proofs of the 0.0.1 tree run on Chromium 161.0.8219.4, the build that Playwright 1.66.1 installs; the readings this guide cites at Chromium 141 and 153 are dated readings of earlier trees, and a reading of the 0.0.1 tree at the floor is unverified. A page that enforces Trusted Types (`require-trusted-types-for 'script'`) shows a Tooltip or a Popover when its `trusted-types` list names the policy `veneer`. No reading ran of the other engines under that policy. It requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The caller's `@orkestrel/form` document calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
+The browser entry requires Chromium 153 or later. The proofs of the 0.0.1 tree run on Chromium 161.0.8219.4, the build that Playwright 1.66.1 installs; the readings this guide cites at Chromium 141 and 153 are dated readings of earlier trees, and a reading of the 0.0.1 tree at the floor is unverified. A page that enforces Trusted Types (`require-trusted-types-for 'script'`) shows a Tooltip or a Popover when its `trusted-types` list names the policy `veneer`. No reading ran of the other engines under that policy. The entry requires CSS anchor positioning, `Array.prototype.findLast`, event listeners bound to an `AbortSignal`, Invoker Commands, `Element.moveBefore`, and `Promise.withResolvers`. The copy button, fullscreen toggle, and keep-screen-on toggle resolve each button's host through the Invoker Commands `commandForElement` property, and the table column sort relocates its rows through `moveBefore`. The caller's `@orkestrel/form` document calls `Promise.withResolvers` when it is constructed. The engine carries no fallback for these readers. The sortable list reads `commandForElement` and calls `moveBefore` only when the platform provides each, with the fallbacks that § Sortable list states. Supported browsers provide `PointerEvent` and `scrollTo`; the engine omits the touch-event swipe branch and Bootstrap's `scrollTop` fallback for smooth scrolling.
 
 Run one copy of the browser entry per document. Independent entry copies do not share registries, holds, or traps. Placement names avoid the names inline `anchor-name` declarations carry, in any property spelling, and read a computed style only for an inline declaration that uses a substitution function such as `var()`, so a name that only a stylesheet declares is not reserved. `VeneerRegistry.settle` writes a single tip's title back when it destroys that tip and migrates the title again when it constructs the replacement; the final state equals Bootstrap. See `avoids document anchor names allocated by another entry copy`, `reserves inline anchor names without scanning stylesheet names`, `reserves an inline anchor name supplied through a custom property`, and `reserves an inline anchor with CSS property spelling: %s` in the [placement proofs](../tests/src/browser/bootstrap/BootstrapPlacement.test.ts) and `restores and migrates a single replacement tip title with Bootstrap final state` in the [browser composition proofs](../tests/src/browser/integration.test.ts).
 
-`BootstrapPlacement` replaces Popper for the dropdown's dynamic menu, the tooltip, and the popover, and positions in the ordinary layer without a `popover` attribute. An inline `anchor-name` hides a stylesheet `anchor-name` on the same element. Chromium resolves both names in a comma-separated list: the `anchors a dropdown and tooltip through both comma-separated names` proof measures a 100 × 40 px anchor at (120, 180), an 80 × 30 px menu at (120, 220), and a 60 × 20 px tooltip at (140, 160); removing either name unanchors only its panel. It pairs a unique `anchor-name` with `position-anchor`, maps the requested placement to a logical `position-area`, compiles same-axis fallbacks to `position-try-fallbacks` keywords, and writes the offset as a margin. A perpendicular keyword fallback swaps a 120 × 80 px box to 80 × 120 px, as the `measures the perpendicular keyword dimension swap warrant for constructed rules` case measures, so a perpendicular fallback compiles to a named rule in a constructed stylesheet that keeps the box's dimensions. After layout, `BootstrapPlacement` reads the resolved side back, writes it to `data-popper-placement`, positions the arrow at an edge-clamped anchor-relative coordinate, and runs a bounded correction for the boundary, tether, and clipping shifts that anchor positioning does not supply. `update` requests one correction after the next frame; captured scroll, resize, and observed size changes request it as well, and a scroll burst rewrites no unchanged placement. `destroy` restores the inline declarations and the placement attribute it replaced, cancels a correction task pending after its requested frame, and leaves the placement idle. `BootstrapPlacement` positions every panel it anchors with `position: fixed`, which departs from Bootstrap under a clipping ancestor. After the toggle scrolls out of a plain `overflow: auto` scroller's box, the dropdown menu's center stays hit-testable where Bootstrap's menu is clipped, and a clipping ancestor with a `transform` value clips both menus, as the `measures the fixed dropdown menu escaping a plain scroller clip that clips the Bootstrap menu, with both clipped under a transformed ancestor` case measures. The static dropdown path, `display: 'static'` or a menu in a `.navbar`, keeps `data-bs-popper="static"` and the sheet's positioning. The population cases measure every floating and arrow box within 1 px of Popper's under Bootstrap 5.3.8, across dropdown parents and alignments in both directions, tooltip and popover sides and edges, and scroll, resize, and transform motion; see the [placement proofs](../tests/src/browser/bootstrap/BootstrapPlacement.test.ts) and the [placement helper proofs](../tests/src/browser/helpers.test.ts).
+`BootstrapPlacement` replaces Popper for the dropdown's dynamic menu, the tooltip, and the popover, and positions in the ordinary layer without a `popover` attribute. An inline `anchor-name` hides a stylesheet `anchor-name` on the same element. Chromium resolves both names in a comma-separated list: the `anchors a dropdown and tooltip through both comma-separated names` proof measures a 100 × 40 px anchor at (120, 180), an 80 × 30 px menu at (120, 220), and a 60 × 20 px tooltip at (140, 160); removing either name unanchors only its panel. It pairs a unique `anchor-name` with `position-anchor`, maps the requested placement to a logical `position-area`, compiles same-axis fallbacks to `position-try-fallbacks` keywords, and writes the offset as a margin. A perpendicular keyword fallback swaps a 120 × 80 px box to 80 × 120 px, as the `measures the perpendicular keyword dimension swap warrant for constructed rules` case measures, so a perpendicular fallback compiles to a named rule in a constructed stylesheet that keeps the box's dimensions. After layout, `BootstrapPlacement` reads the resolved side back, writes it to `data-popper-placement`, positions the arrow at an edge-clamped anchor-relative coordinate, and runs a bounded correction for the boundary, tether, and clipping shifts that anchor positioning does not supply. `update` requests one correction after the next frame; captured scroll, resize, and observed size changes request it as well, and a scroll burst rewrites no unchanged placement. `dispose` restores the inline declarations and the placement attribute it replaced, cancels a correction task pending after its requested frame, and leaves the placement idle. `BootstrapPlacement` positions every panel it anchors with `position: fixed`, which departs from Bootstrap under a clipping ancestor. After the toggle scrolls out of a plain `overflow: auto` scroller's box, the dropdown menu's center stays hit-testable where Bootstrap's menu is clipped, and a clipping ancestor with a `transform` value clips both menus, as the `measures the fixed dropdown menu escaping a plain scroller clip that clips the Bootstrap menu, with both clipped under a transformed ancestor` case measures. The static dropdown path, `display: 'static'` or a menu in a `.navbar`, keeps `data-bs-popper="static"` and the sheet's positioning. The population cases measure every floating and arrow box within 1 px of Popper's under Bootstrap 5.3.8, across dropdown parents and alignments in both directions, tooltip and popover sides and edges, and scroll, resize, and transform motion; see the [placement proofs](../tests/src/browser/bootstrap/BootstrapPlacement.test.ts) and the [placement helper proofs](../tests/src/browser/helpers.test.ts).
 
 Every family proof runs Bootstrap 5.3.8's own engine as the oracle. `bootstrap.bundle.js` loads with Bootstrap's sheet and the fixture markup in a same-origin child frame, so its document listeners and registry never see the test document, and the engine runs on identical markup in the test document. One scenario drives both through the same steps: clicks, keys, focus, hover, Tab traversal, scroll, resize, and method calls. At each checkpoint the recorder drains pending mutations and records every class and attribute write with its before and after values, every added and removed node with its parent, each element's tag, classes, attributes, and scroll position, the settled focus, and each event in the fixed `ORACLE_EVENTS` list in `tests/setupBrowser.ts` with its host, `cancelable`, `defaultPrevented`, and legacy payload. A generated ID compares by the relationship that references it, and a style attribute compares by property. That fixed event list bounds the instrument. The floating cases add rendered boxes. The tooltip and popover proofs compare placement through the placement departure rows rather than style readings. The harness proves the comparison with Bootstrap against a second Bootstrap frame, and an extra transient class write, a dropped event, an orphan row, and a row with a wrong value each fail it; see the [oracle harness proofs](../tests/setupBrowser.test.ts). The browser composition proofs then drive every plugin on one page through one document scope without an oracle.
 
@@ -1977,7 +1989,7 @@ Call `isFixed` on an Offcanvas to choose between opening the panel and reading i
 on each call, is `fixed`. A responsive `offcanvas-lg` panel returns `true` below `lg` and `false` from
 `lg`, in every phase and under a hidden ancestor, and a detached panel returns `false`. The method
 reports neither visibility, `aria-modal`, the backdrop, nor the focus trap. The resize listener on
-the panel's own window hides a shown responsive panel once `modal` reads `false`. The
+the panel's own window hides a shown responsive panel after `isFixed` returns `false`. The
 `reads drawer presentation at 390 and 991 and inline presentation at 992 and 1280, in every phase and after destroy`
 and `holds drawer presentation under a hidden ancestor and reads no drawer once detached` cases
 pin the readings. The
@@ -2405,8 +2417,9 @@ Start a page that holds a form, a table, a copy button, a two-press confirmation
 control from this markup and this module. The module imports `@orkestrel/form` and `@orkestrel/table`
 beside Veneer, so declare all three:
 
-````sh
+```sh
 npm install @orkestrel/veneer @orkestrel/form @orkestrel/table
+```
 
 ```text
 <main class="container py-4">
@@ -2448,7 +2461,7 @@ npm install @orkestrel/veneer @orkestrel/form @orkestrel/table
 		</tbody>
 	</table>
 </main>
-````
+```
 
 ```ts
 import { createForm } from '@orkestrel/form'
@@ -2547,13 +2560,14 @@ The packed-consumer proof compiles the module and drives the page in Chromium; s
 
 ### Use an engine inside a framework component
 
-Construct an engine in the component's mount hook, on the element the framework rendered, and call
-`destroy()` in the unmount hook. Follow these rules:
+Construct an engine in the component's mount hook, on the element the framework rendered. In the
+unmount hook, call `destroy()` of a Veneer engine or `dispose()` of a Bootstrap component. Follow
+these rules:
 
-- Pass the options one time, at construction. An engine does not watch its options record; destroy
+- Pass the options one time, at construction. An engine does not watch its options record; end
   the engine and construct another to change one.
-- When the framework swaps the element, destroy the engine on the old element and construct one on the
-  replacement. An engine stays with the element it was built on.
+- When the framework swaps the element, end the engine on the earlier element and construct one on
+  the replacement. An engine stays with the element it was built on.
 - Keep a framework binding off the classes, attributes, and child nodes the engine writes, because a
   later render can overwrite them.
 
@@ -2576,8 +2590,8 @@ export function mountPanes(element: HTMLElement): () => void {
 Each Veneer plugin factory takes `options = {}` and forwards that record to its constructor. On the
 boot path an option leaf resolves in one order: the engine default, then the plugin's option, then
 the host's markup, the last source winning. The Form, Splitter, Toaster, Intake, Attach, Drag, Tagger, Mode,
-Confirm, Copier, Clock, Timer, Tree, Password, Calendar, Player, Autocomplete, Palette, Menu, and Rove
-plugins lay the host's markup leaves over their own record before they construct, so a form host's `data-vn-reserved`, `data-vn-summary`, and `data-vn-feedback` beat the plugin's `reserved` and `binding` hosts, a splitter host's `data-vn-size`
+Confirm, Copier, Clock, Timer, Tree, Password, Calendar, Player, Autocomplete, Palette, Menu, Rove,
+Editor, Floater, and Interval plugins lay the host's markup leaves over their own record before they construct, so a form host's `data-vn-reserved`, `data-vn-summary`, and `data-vn-feedback` beat the plugin's `reserved` and `binding` hosts, a splitter host's `data-vn-size`
 beats the plugin's `size`, an intake host's `data-vn-limit-size` beats the plugin's `limit.size`, a
 mode host's `data-vn-mode` and `data-vn-mode-print` beat the plugin's `choice` and `print`, a
 button's `data-vn-confirm-kept` beats the plugin's `kept`, and a menu host's `data-vn-targets` and `data-vn-detached` beat the plugin's `targets` and `detached`;
@@ -2686,7 +2700,8 @@ base through `registry.context(basePlugin)`, so the originating creator owns it.
 use `resolveCollaborator(element, context, build)` with that pre-bound context: its `component`
 lookup delegates to the registry, and `build(context)` constructs only when no live base exists.
 The frozen `VeneerCollaborator<T>` record carries `component` and `owned`; destroy only a component
-whose record marks it owned. Check `destroyed` before each use. A borrowed base's owner can destroy
+whose record marks it owned. Before each use, check `isDisposed()` on a Bootstrap base and
+`destroyed` on a Veneer collaborator. A borrowed base's owner can destroy
 or replace it without notification; the composite never rebinds to that replacement. Table retains
 the resolved controller for each tracked panel until release. Subscribe to public DOM events with
 the composite's own lifetime; never call `settle` with options only to attach hooks.
@@ -2767,6 +2782,9 @@ An overlapping request on one component departs from Bootstrap 5.3.8 in these ca
   open, because the completed show clears the hide delay the leave armed.
 - **Tooltip and popover, during the hide fade.** A pointer that returns withholds the hidden event;
   when it leaves again before the tip shows, the engine removes the tip and then fires the event.
+  A `show` call that supersedes a `hide` keeps the later tip open, and the superseded hide emits no
+  `hidden.bs.tooltip` or `hidden.bs.popover`. With no trigger holding the tip, Bootstrap's queued
+  hide completion in `tooltip.js` removes the later tip and emits the event.
 - **Toaster.** When a hiding toast hands focus to the stack's host, that focus pauses no timer,
   because no person moved it there.
 
@@ -3206,8 +3224,8 @@ The entry runs Bootstrap plugins on Bootstrap's own markup, classes, and data at
 
 ## Native surfaces
 
-A Veneer-native engine has no Bootstrap departure; its contract is its subsection in Native surfaces
-under the `prose` consistency rule. A Veneer extension that changes stock behavior on Bootstrap markup
+A Veneer-native engine has no Bootstrap departure; its subsection in Native surfaces states its
+contract. A Veneer extension that changes stock behavior on Bootstrap markup
 records a row in Engine departures.
 
 ### File intake
@@ -3306,12 +3324,7 @@ See the [intake proofs](../tests/src/browser/VeneerIntake.test.ts),
 [accept parser proofs](../tests/src/browser/parsers.test.ts), and
 [engine leaf proofs](../tests/src/browser/helpers.test.ts). Picker changes, file drops, and file pastes in
 these source proofs use fixture-dispatched events with actual FileList and DataTransfer
-objects. Native chooser activation and operating-system drag are distinct integration proofs;
-the source suite does not claim them. Unreadable native file entries, the files-only fallback,
-and a declared Files transfer with no readable files are source-audited branches. Chromium's
-native HTML drag serialized a script-added File as text metadata rather than delivering a
-protected file entry, so that experiment did not establish null getAsFile behavior. Hidden-page
-hover clearing also awaits a genuine document visibility transition.
+objects.
 
 ### Retained file selection
 
@@ -3345,7 +3358,7 @@ count on the same host. The `readAttachMarkup` function reads the attribute.
 A write commits only when the input reads back the same File references in the same order.
 A refusal rewrites the previous list; when the input cannot hold that list either, the
 selection adopts what the input reads back, so it never displays a file the form would not
-send. A rewrite the input refuses after a picker change reports `error` with the `write` reason,
+send. A rewrite the input refuses after a picker change reports `refuse` with the `write` reason,
 as a refused removal or clear does. A File reference is an entry's identity: two files that share a name and a size stay two
 entries, and nothing is deduplicated. The `remove(file)` method removes the first entry that is
 that reference, and `clear()` empties both lists. Each returns false while the input is
@@ -3370,7 +3383,7 @@ focus, else to the first enabled `button` of the page whose `commandfor` names t
 `returns focus after the last row to a focusable input first, else to the first enabled browse button for the host`
 cases read. A removal while focus sits outside the row leaves focus where it is. The noncancelable `change`
 event carries the retained files after the input reads back a changed list. The noncancelable
-`error` event carries
+`refuse` event carries
 the refusal's `reason` (`limit`, `multiple`, or `write`), the proposed `files`, and the platform's
 thrown `error` when the assignment threw. Destruction removes the rows and releases listeners and
 the registry entry, and the input keeps its last committed files. An intake the selection
@@ -3382,8 +3395,8 @@ See the [retained selection proofs](../tests/src/browser/VeneerAttach.test.ts), 
 `keeps the displayed list equal to the submitted files across picker visits, refusals, vetoes, and drops`
 case reads the input's files and the form's `FormData` after each visit. Picker changes and
 drops there are fixture-dispatched events with real `FileList` and `DataTransfer` objects. No proof
-drives a retained selection through a native chooser or an operating-system drag. A
-write the platform throws on is a source-audited branch. The File drop section's Attachments form
+drives a retained selection through a native chooser or an operating-system drag, or a
+write the platform throws on. The File drop section's Attachments form
 is the reference consumer: a native `method="dialog"` form whose Submit reads the form's own
 `FormData`.
 
@@ -3516,7 +3529,7 @@ author mutations. See the [pane proofs](../tests/src/browser/VeneerSplitter.test
 [operating sheet proofs](../tests/src/styles/index.test.ts). The pane suite drives native
 keyboard and captured mouse input. Pointer cancellation and blur events are fixture-dispatched;
 lost capture, geometry changes, and disconnection use real browser operations. The document-hidden
-branch shares the same rollback path and awaits a genuine hidden-page transition proof.
+branch shares the same rollback path, and no proof drives it through a hidden page.
 
 ### Floater
 
@@ -4962,9 +4975,9 @@ repeated acknowledgement, reset, departure, reentrant teardown, and owned and bo
 [factory proofs](../tests/src/browser/factories.test.ts) cover identity.
 
 The Form state reference adds a Validation feedback figure and an Options and events figure beside
-the unsaved-changes form. The figure's form is a `form[data-form-validation]` that `Reference`
-binds through `createVeneerForm` over `CONTACT_SCHEMA`, with a `feedback` map from
-`[data-form-feedback]` destinations and a `render` hook that counts renders. A touched malformed
+the unsaved-changes form. The figure's form is a `form[data-form-validation]` that the `FormState` class
+binds through `createVeneerForm` with an `email` rule, `reserved: true`, and a `render` hook that
+counts renders. A touched malformed
 address takes `is-invalid` and shows its message, and a valid address clears both, as the
 `shows validation feedback on a touched field and clears it when the address is valid` journey
 reads and places as `form-state-invalid`.
@@ -5028,7 +5041,7 @@ After a successful write, the button reports the copy itself for `duration` mill
 2000 by default. Its label becomes `describe(undefined)`, `Copied` by default:
 `buildCopierIcon` puts a check in the box of the button's first icon, so an icon button keeps its size.
 `buildButtonLabel` keeps every other icon child and replaces the text, and an icon button whose name sits in
-a `visually-hidden` span takes the word in a new `visually-hidden` span.
+a `visually-hidden` span takes the word in a `visually-hidden` span of its own.
 `inferCopierPaint` trades a `btn-KEY` class for `btn-success`, and a `btn-outline-KEY` class or `btn-body` for
 `btn-outline-success`, so a fill stays a fill and an outline stays an outline; a button without a
 variant, such as a `dropdown-item`, keeps its paint. The button carries `data-vn-copier-copied`, and
@@ -5898,7 +5911,7 @@ it counts a host whose controller a crossing would construct. Drag recomputes at
 the host mounts, after each verified move on every participating host that has availability on,
 and on `refresh()`; a host that is constructed or mounts recomputes its group peers too, because a
 model-owned peer counts only a host that already has a controller. A peer that a crossing constructs
-takes the creator's availability, so the moved row reads its new host. A recomputation reads the
+takes the creator's availability, so the moved row reads the host it moved to. A recomputation reads the
 selection handler and, for a transfer command, the target peer's `refuse` handler, never calls `commit`, emits no event, writes no refusal word or drag paint, and constructs no peer. A selection change
 stays unreflected until the next recomputation, so an application that manages selection calls
 `refresh()` after each change. When a recomputation is about to disable the focused command, the
@@ -5999,7 +6012,7 @@ lies at or past the pointer along the host's inline direction, read from the rig
 host. A tie goes to the earlier DOM position: the earlier row for a pointer midway between two row
 centers, and the place before an item whose center the pointer is on. A pointer past every center
 of its row inserts after that row's last item. Drag measures every rectangle at each hover and
-drop and keeps none, so a resize during a gesture drops by the new geometry. DOM order stays the
+drop and keeps none, so a resize during a gesture drops by the geometry after the resize. DOM order stays the
 order: grid layout covers no masonry, no CSS `order` that differs from DOM order, and no vertical
 writing mode.
 
@@ -6200,7 +6213,7 @@ case pins in the [drag style proofs](../tests/src/styles/composables/drag.test.t
 a card in every look. No engine writes the attribute, and a Listbox frame that holds a hinted host
 keeps its own `data-vn-empty` row. The hint wraps inside the host at 320. An empty grouped host
 keeps a drop area one list item tall until it holds an item, and `--vn-drag-empty` stays the
-package hook for a height of its own; no class sets it yet (gap 85). A host without the attribute
+package hook for a height of its own; no class sets it. A host without the attribute
 paints as before. Assistive technology's reading of the generated text is unmeasured. The
 `shows an empty host its authored hint at 4.5:1 inside a dashed outline at 3:1, on the page and in a card, in $name`,
 `keeps a long hint inside its empty host at 320, wrapping it within the host`,
@@ -6403,9 +6416,8 @@ through `Input.dispatchMouseEvent` with `pointerType: 'pen'`, under Chromium 141
 `reorders by touch with start, move, and end while the source keeps its place` case reads the
 event order, the slot state, and the capture. The
 `keeps a pen tap and a touch tap within the slop as clicks on the grip with no session` case moves
-the touch tap one CSS pixel less than the slop and reads the click target. Under Chromium 153 that
-case passed in one module run and timed out waiting for the touch click in a later one, so its
-click delivery under Chromium 153 is unestablished. The
+the touch tap one CSS pixel less than the slop and reads the click target. Under Chromium 153 the
+delivery of that touch click is unverified. The
 `sets the slop at the touch click boundary of the browser in device-independent pixels` case reads
 the boundary in the top-level page, because the test runner scales the test frame. The `ends a touch session on touchCancel with moved false and releases the capture`,
 `ends a touch session on Escape and on a lost host capture with moved false`, and
@@ -6575,7 +6587,7 @@ first that holds the query in its text, then the first that its keywords match. 
 `activates the best match by the $rank and keeps the order of the rows` cases read each step.
 
 Write `data-vn-pinned` on an option that stays through every query, such as a row that creates a
-record. The filter never hides or paints it, and the count, the `describe` and `show` handlers, and
+record. The filter never hides or paints it, and the count, the `describe` and `when` handlers, and
 the status sentence leave it out, so it can show beside the empty row; movement and a commit reach
 it while it is enabled, and `automatic` activates it only when no enabled option matches. The `admit`
 option of a `VeneerListbox` you construct decides before the query reads an option: `true` lists it
@@ -6773,7 +6785,7 @@ and `stays above an open modal and offcanvas panel and stops Escape at its open 
 the commit, the tap, and the overlays; see the
 [autocomplete proofs](../tests/src/browser/VeneerAutocomplete.test.ts).
 
-A press moves the caret and opens nothing by default. Set `press: true`, or write `data-vn-pressable` on
+A press moves the caret and opens nothing by default. Set `pressable: true`, or write `data-vn-pressable` on
 the host, and a press on the closed field opens the matches of its text, or every option over an empty
 field. On a remote host, a press asks the source for a text that the rows do not answer. After the
 first query, that covers an empty field too. The
@@ -7265,8 +7277,8 @@ reads each palette; see the
 Compose `createVeneerMenuPlugin(options)` beside the Bootstrap plugins to boot each Dropdown toggle
 that carries `data-vn-menu`; a host inserted later waits for the scope's `start` or a constructor call. The toggle's
 `data-vn-targets` lists the ids of its targets, separated by spaces and resolved in the toggle's
-document, and the `context` option lists the target elements. The `data-vn-detached` attribute, or the
-`pointer` option, opens the menu at the point of the request; without it the menu opens at the
+document, and the `targets` option lists the target elements. The `data-vn-detached` attribute, or the
+`detached` option, opens the menu at the point of the request; without it the menu opens at the
 toggle. A booted host resolves each option as its default, no targets and `false`, then the plugin's
 option, then the host's attribute; a constructor call reads the default, then the host's attribute,
 then its own option. A toggle without a menu throws `DROPDOWN_MENU`. The following markup gives a
@@ -7288,7 +7300,7 @@ The menu borrows the live `BootstrapDropdown` on its toggle through the registry
 and registers it there, and the Dropdown keeps its own show, hide, placement, and keys. Each target
 takes one `contextmenu` listener. A secondary click, the Menu key, or Shift+F10 on a target cancels
 the browser's own menu and opens the Dropdown anchored on its toggle, where the toggle's own press
-places it; F10 alone opens nothing. With `pointer`, a secondary click opens the menu at the click, and
+places it; F10 alone opens nothing. With `detached`, a secondary click opens the menu at the click, and
 a second one moves the open menu to the later point; the Menu key and Shift+F10 open it at the
 origin, and a press on the toggle still opens it at the toggle. The
 `opens at the pointer of a secondary click, at the origin of the Menu key, and at its toggle on a press, with the pointer option`
@@ -7884,7 +7896,7 @@ input in either construction order, and discard text the person typed with its r
 the input touches the field once, and focus that moves from the select to the input touches
 nothing. A form bound directly through `createFormBinding` passes the select and the input in
 `presentations`, refreshes the combobox from its own `write` hook, and refreshes it again when the
-document clears, since a reset to an unchanged answer writes nothing. The
+document clears, because a reset to an unchanged answer writes nothing. The
 `shows a document fill and a reset to a changed answer in the input, %s`,
 `shows the label and clears the refusal on a reset to an unchanged answer, %s`,
 `touches the field once when focus leaves the input, %s`,
@@ -7935,8 +7947,8 @@ Put the list and
 input inside a `form-control tags` wrapper and give the input `tags-input`. The native select
 carries the name, labels, required constraint, and help references. The engine makes it visually
 hidden with `tabindex="-1"` and `aria-hidden="true"`, redirects focus to the input, and restores
-borrowed attributes on destruction. It never gives the select the `hidden` attribute. Native
-validation bubble anchoring remains gap 38.
+borrowed attributes on destruction. It never gives the select the `hidden` attribute. Where
+the browser shows the native validation bubble of the select is unverified.
 
 Enter adds the trimmed text, the listed option whose label it names, or the active suggestion.
 Backspace on an empty field removes the last
@@ -8028,7 +8040,7 @@ which the reference's plugin boots from markup.
 A press on the field opens the suggestions of its text, as an arrow key does.
 
 On a host carrying `data-vn-filter="none"`, typing at or past `min` (`data-vn-min`, default `0`)
-dispatches `query.vn.tagger` after `data-vn-debounce` with `{ query, signal }`; new text aborts
+dispatches `query.vn.tagger` after `data-vn-debounce` with `{ query, signal }`; later text aborts
 the prior signal. The page writes matching options into the listbox and clears `aria-busy`. Held
 values are concealed before the popup paints, so an answer whose rows are all held shows
 `data-vn-empty` alone and restores a row after its token leaves. Committing a token aborts any
@@ -8101,7 +8113,7 @@ stop. When the filter hides the row holding the tab stop, the stop moves to its 
 ancestor or to the first shown row, and the clear returns it to the row that held it before the
 filter when that row shows. The filter never moves focus. `reveal(node)` expands every ancestor of
 a row without moving focus or the tab stop, and under a filter it also writes the captured
-expansion, so the row shows once the filter clears. The
+expansion, so the row shows after the filter clears. The
 `shows each filter match with its ancestors and counts only the matched rows shown`,
 `keeps a collapse made during a filter after the clear and restores the rest of the reader expansion`,
 and `leaves no tab stop and moves no focus when a typed filter matches nothing` cases prove the
@@ -8144,7 +8156,7 @@ again at teardown, when Drag computes availability once more. A click on a grip 
 layout is refused: in reorder mode construction throws `TREE_LAYOUT` when the host's live Drag, or
 for a host with none its `data-vn-layout`, sets `grid`, and a Drag built later with a grid layout
 throws the same code. Pen input reaches the same path through Drag's pointer session, as the
-Escape case drives it; touch shares that session and its platform reading waits for S17. The
+Escape case drives it; touch shares that session, and its reading on a touch device is unverified. The
 `moves a branch by a real pointer drop with each Drag and Tree notification once, in order: $name`,
 `changes the level alone on a pointer drop inside a branch, keeping the order`,
 `refuses a pointer drop on the branch own descendant and past the depth cap`,
@@ -8523,6 +8535,11 @@ These engines take a step of their own under Vue:
 - **Form.** The document of a `VeneerForm` writes its value over a `value` that Vue binds on a
   control. Pass the first values in the `values` option of `createForm`, and read them from the
   document.
+- **Table.** Render the authored rows of a `VeneerTable` with `v-for` and a `key` on each row.
+  `@orkestrel/table` 0.0.28 gives a row that `v-for` inserts or moves the place that it takes in the
+  body: the row stands in the store before the next stored row that follows it there, or at the end
+  where no stored row follows it. Under a sort, the view stays sorted while the store takes that
+  order. A row that `v-for` appends or removes, and a cell that Vue edits, reach the document too.
 - **Alert.** Under `v-if`, prevent `close` and clear the state, so Vue removes the alert.
 - **Toast stack.** Vue puts the children of a native `template` element on the element and not in
   its content fragment, which the stack clones. Fill each `template` of the stack with `v-html`, as
@@ -9032,7 +9049,7 @@ Bootstrap declares an opacity below `1`; and when Bootstrap declares
 for each that outlines. A `focus` rule passes the reader when it declares only `outline-offset`
 and `outline-color`, when each value names a ring token, when each of its complex selectors names
 `:focus-visible`, and when no class it names belongs to a Bootstrap rule that declares an `outline`. The reader does not read whether Bootstrap
-draws that focus as a `box-shadow`; the two rows above pin the selector lists both ways instead. The
+draws that focus as a `box-shadow`; the two preceding rows pin the selector lists both ways instead. The
 `reads rules that name Bootstrap classes alone with their layer and condition, once each, beside opt-in, scoped, attribute, and bare controls`,
 `derives each rule its token, state, or motion admission and refuses a literal, a state selector that matches its class, an undeclared state paint, and a value other than none`,
 `admits a system color in a token that Bootstrap draws a border of the arrow with under forced colors, and refuses another color, a kept repaint, and a token that draws no border there`,
@@ -9348,7 +9365,7 @@ the preceding table with the partial files under each folder in both directions;
 
 § Listbox states the listbox selectors, the `--vn-listbox-height` property, and the listbox proofs,
 § Sortable list states the drag selectors, the `--vn-drag-*` properties, and the drag proofs,
-§ Table column sort states the sort mark and its proofs, § Level tab panes states the `level`
+§ Table presentation states the sort mark and its proofs, § Level tab panes states the `level`
 class and its proofs, § Viewport heights states the `svh-KEY` classes and their proofs,
 § Viewport caps states the `max-svh-KEY` classes and their proofs,
 § Contrast classes states the `contrast-check`, `contrast-field`, `contrast-outline`, `contrast-disabled`, `contrast-progress`, and `contrast-none` classes and their proofs,
@@ -9545,12 +9562,12 @@ variant no size that a theme retunes.
 
 Your overrides over the sheet resolve as the following table states:
 
-| Override                                                                     | Result                                                                                                                                                                                                                      | Proof                                                                                                                                                  |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| An unlayered normal rule at any specificity                                  | Wins over every rule the sheet writes                                                                                                                                                                                       | `lets an unlayered rule beat both faces (consumer position: %s)`                                                                                       |
-| A rule in a layer later in the order                                         | Wins over an earlier layer at any specificity                                                                                                                                                                               | `resolves the same cascade in all 6 sheet permutations`                                                                                                |
-| A Bootstrap utility on the same element and property                         | Wins over the sheet's declaration, because the utility is `!important` outside every layer; a sheet utility that is itself `!important` (D-4) wins back, because an important declaration in a layer beats an unlayered one | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility`                           |
-| An unlayered `--vn-drag-color` declaration on a host with a `drag-KEY` class | Wins over the class on the host and on every item without its own `data-bs-theme`; an item with its own `data-bs-theme` keeps the class's color                                                                             | `keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors` |
+| Override                                                                     | Result                                                                                                                                                                                                                | Proof                                                                                                                                                  |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An unlayered normal rule at any specificity                                  | Wins over every rule the sheet writes                                                                                                                                                                                 | `lets an unlayered rule beat both faces (consumer position: %s)`                                                                                       |
+| A rule in a layer later in the order                                         | Wins over an earlier layer at any specificity                                                                                                                                                                         | `resolves the same cascade in all 6 sheet permutations`                                                                                                |
+| A Bootstrap utility on the same element and property                         | Wins over the sheet's declaration, because the utility is `!important` outside every layer; a sheet utility that is itself `!important` wins back, because an important declaration in a layer beats an unlayered one | `dims the dragged item through the transition mixin, stops it under reduced motion, and yields to an author opacity utility`                           |
+| An unlayered `--vn-drag-color` declaration on a host with a `drag-KEY` class | Wins over the class on the host and on every item without its own `data-bs-theme`; an item with its own `data-bs-theme` keeps the class's color                                                                       | `keeps an unlisted class, an item class, nested hosts, a grouped neighbor, a background utility, and an author declaration on their documented colors` |
 
 ### Level tab panes
 
@@ -9855,7 +9872,7 @@ content determines the height. The following table lists them:
 | `max-svh-xxl-75`  | `utilities` | `xxl`      | `75svh`              |
 | `max-svh-xxl-100` | `utilities` | `xxl`      | `100svh`             |
 
-Tenet P7 in `.orkestrel/veneer/tenets.md` holds: under `lg`, cap a scroller only where the page
+Under `lg`, cap a scroller only where the page
 itself does not scroll. Where the page scrolls, take `max-svh-lg-KEY` with `overflow-y-lg-auto`, so
 the region keeps its natural height under `lg`. Give a region that scrolls and holds no control
 `tabindex="0"`, `role="region"`, and a name, as § Wide table shows, so a keyboard reaches it.
@@ -9896,7 +9913,7 @@ every control keeps the pack's own focus ring, which § Theme packs states for e
 
 Bootstrap draws an unchecked check box, radio, and switch with `--bs-border-color`, which reads
 1.30:1 on the light body, 1.89:1 on the dark one, 1.42:1 under One Half light, and 1.68:1 under
-One Half dark (library gap 41a, closed). Inside a `contrast-check` scope, each unchecked box draws that
+One Half dark. Inside a `contrast-check` scope, each unchecked box draws that
 boundary in `--bs-secondary-color`, the secondary text color, and the reading rises to 5.18:1 or
 better in the four looks. The rule skips every state that paints its own border: a checked box, an
 indeterminate check box, `is-valid`, `is-invalid`, and a valid or invalid box inside `was-validated`.
@@ -9911,7 +9928,7 @@ each other state keeps the paint it has without the scope; see the
 
 Add `contrast-field` to a page root or to any container to lift the rest boundary of a text control,
 a select, and an input group's addon. Bootstrap draws that boundary with `--bs-border-color`, under
-3:1 on the body, a card, and the tertiary and secondary surfaces in every look (library gap 41b).
+3:1 on the body, a card, and the tertiary and secondary surfaces in every look.
 Inside a `contrast-field` scope the rule paints `border-color` from `--bs-secondary-color` on
 `.form-control`, `.form-select`, and `.input-group-text`, which reads 3:1 or more against both the
 surface outside the field and the fill inside it. The rule skips each field that draws its own
@@ -9938,7 +9955,7 @@ case reads them with forced colors on; see the
 [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
 Add `contrast-disabled` to a page root or to any container to lift the ink of a disabled control
-that Bootstrap dims under 4.5:1 (library gap 18). Inside the scope a disabled solid or outline
+that Bootstrap dims under 4.5:1. Inside the scope a disabled solid or outline
 button, a link button, a toggle button behind a disabled input, a disabled check label, a disabled
 floating label, and a disabled item or option of a light dropdown menu take `--bs-secondary-color` as ink at
 full opacity, and a solid button and a toggle button take `--bs-secondary-bg` as fill, which with
@@ -9979,8 +9996,8 @@ cases read the two scopes together and a nested mode, and the
 case reads the neutral button; see the
 [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
-Add `contrast-progress` to a page root or to any container to lift a progress bar on its dark track
-(library gap 11). Bootstrap fills a `progress-bar` and a native `progress` with `--bs-primary`,
+Add `contrast-progress` to a page root or to any container to lift a progress bar on its dark track.
+Bootstrap fills a `progress-bar` and a native `progress` with `--bs-primary`,
 which reads under 3:1 on the dark track in the default and One Half packs. Inside the scope, in dark,
 a `progress-bar` in a `progress` or a `progress-stacked` fills from `--bs-primary-text-emphasis` and
 labels its value in `--bs-body-bg`, and a native `progress` fills from `--bs-primary-text-emphasis`,
@@ -10044,7 +10061,7 @@ the Contrast reference shows an unmarked group beside a `contrast-none` group.
 ### Carousel emphasis
 
 Add `carousel-body-emphasis` to a `carousel` whose slides wear the page's own body or tertiary
-surface (library gap 17). Bootstrap draws its overlaid chevrons and indicators in white, or in black
+surface. Bootstrap draws its overlaid chevrons and indicators in white, or in black
 under `carousel-dark` and the dark mode, which reads under 3:1 on a body-colored slide. The class
 paints each indicator's fill, the caption's text, and each chevron from `--bs-emphasis-color` on
 the element that wears it, so a nested `data-bs-theme` island paints its own mode's emphasis. It
@@ -10312,8 +10329,7 @@ end its growth with `max-lh-KEY`. Both count the field's padding and border, so 
 On a `form-control` itself, `max-lh-6` stops short of the sixth line by that padding and border. Add
 `resize-none`, because a drag of the handle writes a fixed height and the field stops growing.
 
-Keep the class off a table cell's field and off a `select`, as ideas 331 and 333 in
-`.orkestrel/veneer/ideas.md` rule: the declaration sizes the width of both by their value, and a cell
+Keep the class off a table cell's field and off a `select`: the declaration sizes the width of both by their value, and a cell
 that changes width moves its column. Give a `form-select` in a cell `min-w-max` instead, as
 § Viewport heights states. The `CLASS_NAMES.veneer.utilities.field.sizing.content` leaf names the
 class, and the Resize section's Growing textarea figure shows the field. The
@@ -11887,8 +11903,8 @@ case reads the mark and the accessibility tree; see the
 
 ### Titled offcanvas
 
-Add `offcanvas-titled` to a responsive `offcanvas-{bp}` panel to keep its title once the panel sits
-inline (library gap 46). From that breakpoint Bootstrap hides the panel's `offcanvas-header` and
+Add `offcanvas-titled` to a responsive `offcanvas-{bp}` panel to keep its title while the panel sits
+inline. From that breakpoint Bootstrap hides the panel's `offcanvas-header` and
 zeroes its body's padding. The class keeps the header shown, zeroes its inline and top padding so
 the title sits flush with the body, and hides the header's `btn-close`, because the panel is no
 longer a drawer there. Below the breakpoint, and without the class, the panel is stock. A body that
@@ -12044,7 +12060,7 @@ cases compare every computed value with and without `./styles`. See the
 ### List group rows
 
 Add `list-group-rows` to a `ul.list-group` whose `li` rows each wrap one `list-group-item` control,
-such as a labelled list of buttons (library gap 49). Bootstrap's sibling, edge, and flush rules key
+such as a labelled list of buttons. Bootstrap's sibling, edge, and flush rules key
 on items that are siblings, so they stop matching after an `li` wraps each item. Through the `li`,
 the class restores block display, the first and last radii, the collapsed top border between rows,
 the negative margin and top border of the active or current row, and the flush forms. Horizontal and numbered groups
@@ -13035,7 +13051,7 @@ these rules:
 7. **Content is exempt.** Keep the content of a control that names content: a tab, an option, an
    accordion header, a list row, a navigation or page link, or a person, format, or status in a menu.
 8. **Fixed names.** Name each recurring action one way across the application. Keep the resting word
-   and width of an armed confirmation with the `keep` option of `VeneerConfirm`, give the button the
+   and width of an armed confirmation with the `kept` option of `VeneerConfirm`, give the button the
    danger fill, and state in the status sentence beside it what the second press does.
 
 `readLabelFindings` in the [journey setup](../tests/setupBrowser.ts) reads each command of the whole
@@ -13099,9 +13115,9 @@ case reads in the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The 
 and `separates shell footer facts with vertical rules` cases read the opening; see the
 [factory proofs](../tests/app/browser/factories.test.ts).
 
-The page loads no app stylesheet. `Showcase.start` appends the built Bootstrap, styles, and themes
-sheets to the head as `style#veneer-bootstrap`, `style#veneer-styles`, and `style#veneer-themes`,
-in that order. Every class the app authors is a registry name: a `CLASS_NAMES.bootstrap` class, a
+The page loads no app stylesheet. `Showcase.start` appends the built Bootstrap, styles, themes, One
+Half, and High contrast sheets to the head as `style#veneer-bootstrap`, `style#veneer-styles`,
+`style#veneer-themes`, `style#veneer-onehalf`, and `style#veneer-highcontrast`, in that order. Every class the app authors is a registry name: a `CLASS_NAMES.bootstrap` class, a
 Veneer class such as `drag-primary`, `level`, or `contrast-check`, an `UNDECLARED_CLASS_NAMES`
 marker, which is the carousel's `slide` or, inside the State classes section alone, `hide` and
 `modal-open`, or an icon token. Authored markup carries no `style` attribute, and the shell's hooks are
@@ -13145,7 +13161,7 @@ section rows. Each arrival, by the rail, Go to, a typed hash, Back, or Forward, 
 group that holds the destination and leaves every other group as the reader left it. Search
 passes the field's value to the Tree's `filter`, which shows each matching row with its group and
 opens each group that holds a match; a blank field gives the groups back as they stood before the
-search. An arrival during a search opens its group through `reveal`, so the group stands open once
+search. An arrival during a search opens its group through `reveal`, so the group stands open after
 the field clears. The Tree retains ownership of disclosure and roving focus. The
 `boots with only the current Contents group open and opens the destination group on every route`
 case proves the disclosure in the [Showcase proofs](../tests/app/browser/Showcase.test.ts). Its Clear button sends `--clear` to the
@@ -13158,23 +13174,27 @@ The banner is `header[data-workbench-banner][data-vn-sticky].fixed-top.bg-body.b
 Bootstrap's fixed z-index of 1030 holds it above every sticky element, which Bootstrap stacks at 1020. `Showcase` composes `createVeneerSticky` on it as soon as the page mounts, so the root's
 `--vn-sticky-size` carries its rendered height, as § Sticky offset states. Its bar
 holds the skip link first, then the Overview brand link with the Bootstrap version pill from `xl`,
-the Primary navigation, the Color mode group with Light, Dark, and System, the Theme group
-with One Half, the Go to button from `md`, the Contents button below `xl`, and the visually hidden
-`Showcase state` status. Its only `.btn` elements are Light, Dark, System, One Half, Go to, and
-Contents. The toggles, Light, Dark, System, and One Half, wear the outline variant of the mode in
-force, `btn-outline-dark` or `btn-outline-light`, and each change of the mode repaints them. Go to
-and Contents wear `btn-body`. Below `lg` the banner has two rows: the brand and the buttons on the first, and the four Primary links, each a quarter of the width, on the second. From
+the Primary navigation, the Color mode group with Light, Dark, and System, the Theme menu, the Go
+to button from `md`, the Contents button below `xl`, and the visually hidden `Showcase state`
+status. Its only `.btn` elements are Light, Dark, System, the Theme menu toggle, Go to, and
+Contents. The three Color mode buttons alone wear the outline variant of the mode in force,
+`btn-outline-dark` or `btn-outline-light`, and each change of the mode repaints them. The Theme
+menu toggle, Go to, and Contents wear `btn-body`. Below `lg` the banner has two rows: the brand and the buttons on the first, and the four Primary links, each a quarter of the width, on the second. From
 `lg` it is one row. Under `sm`, each Color mode button shows its glyph alone, which § Label a command
 lists for light, dark, and system, and keeps its name in `aria-label` and an equal `title`, so both
 rows hold from 320 px, as the
 `keeps each mode button named on one row of the shell header, over one row of the areas that share its width, at %i px`
-case reads. The One Half button keeps its name
-and explains the pack to a reader who does not know it: the button takes `PACKS`' description, A
-second color palette that works with Light or Dark, as its `title` and as an `aria-describedby`
-sentence in a visually hidden `span` beside the group, because a sibling inside a button group would
-change which button Bootstrap rounds. The
+case reads. The Theme menu is a dropdown whose `btn-body` toggle is named `Theme:` and the applied
+pack, such as `Theme: Default`, in `aria-label` and an equal `title`; under `sm` the toggle shows
+its palette glyph and caret alone. The menu holds three items, Default, One Half, and High
+contrast, and the item of the applied pack carries `active` and `aria-pressed="true"`. Each item
+explains its choice to a reader who does not know the name. It takes a sentence as its `title` and
+as an `aria-describedby` sentence in a visually hidden `span` after the status line: The colors of
+Bootstrap for Default, A second color palette that works with Light or Dark for One Half, and Text
+on every surface at 7:1, with visible borders for High contrast. The
+`marks the applied theme item active and pressed in the Theme menu and names it on the toggle` and
 `explains the One Half pack to a reader who does not know the name, beside the button that selects it`
-case reads the description against the Color mode buttons, which carry none; see the
+cases read the menu and each description against the Color mode buttons, which carry none; see the
 [factory proofs](../tests/app/browser/factories.test.ts).
 
 The Primary navigation's Overview, Examples, Pages, and Reference links open `#overview`,
@@ -13344,15 +13364,18 @@ in force and stores nothing. The
 case reads each press. The served page loads its entry as a render-blocking module in the `head`, so
 its first frame carries the resolved mode. The built single-file showcase loads its entry as a plain
 module, so its first frame can precede the resolved mode, which gap 90 of the
-[library gaps](../.orkestrel/veneer/gaps.md) records. The body wears `bg-page`. The One Half button in the Theme group sets the root's
-`data-vn-theme` to `onehalf` and remembers it under the `veneer.workbench.pack` key; pressing it
-again removes the attribute and the key, and the page returns to Bootstrap's look. The two choices
-are independent: Dark keeps One Half, and One Half keeps the color mode. The status line reads
-`Light color mode` with Bootstrap's look and `Light color mode with the One Half theme` with One
-Half. A storage refusal leaves the current choice usable and adds
+[library gaps](../.orkestrel/veneer/gaps.md) records. The body wears `bg-page`. The One Half and High contrast items of the Theme menu set the root's
+`data-vn-theme` to `onehalf` or `highcontrast` and remember it under the `veneer.workbench.pack`
+key. The item of the applied pack changes nothing; Default is the way back: it removes the
+attribute and the key, and the page returns to Bootstrap's look. The two choices
+are independent: Dark keeps the pack, and a pack keeps the color mode. The status line reads
+`Light color mode` with Bootstrap's look, `Light color mode with the One Half theme` with One
+Half, and `Light color mode with the High contrast theme` with High contrast. A storage refusal
+leaves the choice in force usable and adds
 `This browser could not remember the choice.` An absent or unknown stored mode selects System, and an unknown
-stored theme selects Bootstrap's look. The showcase appends the Bootstrap, styles, themes, and
-One Half sheets in that order, so the pack retunes the root tokens, and the component paint tokens carry the
+stored theme selects Bootstrap's look. The showcase appends five sheets in this order: Bootstrap,
+styles, themes, One Half as `style#veneer-onehalf`, and High contrast as
+`style#veneer-highcontrast`. A pack therefore retunes the root tokens, and the component paint tokens carry the
 retuned fills into Bootstrap's buttons, tables, pills, and form states; see the
 [Theme packs](#theme-packs) section for the derivation and its bars. The
 `applies One Half beside either color mode and remembers each choice on its own` case reads both
@@ -13387,14 +13410,12 @@ The shell root `[data-workbench]` carries `contrast-check`, `contrast-field`, `c
 `contrast-disabled`, and `contrast-progress`, so every unchecked check box, radio, and switch and
 every text control, select, and addon at rest draws a boundary that reads 3:1 in light, dark, One
 Half light, and One Half dark, every disabled button, label, and menu item reads 4.5:1, every dark
-progress fill reads 3:1 on its track, and it leaves focus to the pack's own treatment (user rulings,
-2026-10-15 and 2026-11-25): a field shows its focus border and ring, a button or nav link its focus
+progress fill reads 3:1 on its track, and it leaves focus to the pack's own treatment: a field shows its focus border and ring, a button or nav link its focus
 shadow, a plain link the reset floor's outline, a Contents row the ring drawn inside the row (in
 the row's ink on the current section's primary fill), and a tag field such as the Mail recipients one ring and the
 focus border around the whole field, with none on the input inside it. No element of the
 workbench shows the browser's near-black outline, and a place that script focuses, such as a heading or the
-Launch confirmation, draws none. Bootstrap's translucent ring reads under the 3:1 that library gap 16
-names, which the ruling accepts for the default pack; no page and no Veneer class draws a solid,
+Launch confirmation, draws none. Bootstrap's translucent ring reads under 3:1, and the default pack keeps it; no page and no Veneer class draws a solid,
 dark, or contrast-stepped ring in its place, and One Half draws its own blue ring at 3:1.
 
 ### Working examples
@@ -13482,7 +13503,7 @@ Reset, and Details, with `btn-body`, as Settings draws Retry, Reload, Reset, Dis
 Cancel. Every button of these pages that confirms with a second press keeps its content
 and its width while it is armed, takes `btn-danger` in place of its resting class, and leaves the
 effect of the second press to the status sentence, "Press Discard again to drop your changes.": its
-page passes `keep: true`, so the button beside it stays under the pointer.
+page passes `kept: true`, so the button beside it stays under the pointer.
 
 Settings, the Workspace preferences task, borrows a Form document through its native binding. Form
 owns values, validation, touched and dirty state, reset, and submitted receipts; Settings owns
@@ -13515,8 +13536,8 @@ and unreadable-storage alerts keep the slot ahead of the summary, because Save c
 and the alert holds the one control that recovers; a failed save leaves Save available, so the next
 refused submission takes the slot. The
 `holds the %s alert over a listed refusal, because Save cannot stand in for its action` case reads
-the order. An action with nothing to do is disabled: Save once the saved preferences match the draft,
-and Discard once the draft matches them. Focus moves to the field the person was editing before a
+the order. An action with nothing to do is disabled: Save while the saved preferences match the draft,
+and Discard while the draft matches them. Focus moves to the field the person was editing before a
 control that holds it becomes disabled or leaves the slot, with `preventScroll`, so a phone's window
 stays on Save, as the
 `keeps Save in place and in view through a save, while focus returns to the field, at 390 px` case
@@ -13710,7 +13731,7 @@ case reads. Attach bounds the retained total to 10 through `createVeneerAttach` 
 keeps the native input's files equal to the held list across adds, removals, and Reset, and refuses
 a valid batch that would pass 10, saying to remove files or press Reset to make room, as the
 `keeps the file input equal to the held list after an add, a removal, and a clear` case reads. Every rejected batch
-adds no files and reports its validation issues. The status is the state line that `writeState` paints,
+adds no files and reports its validation issues. The status is the state line that `writeStatus` paints,
 stands under the pane bar, and takes the height of what it shows, so no sentence moves a button, as the
 `keeps the pane bar in place while the status under it changes its height, at %i px` case reads:
 danger for a refusal, warning while Reset is
@@ -14242,7 +14263,7 @@ while it shows, under the fixed accessible name and `title` Show password, with 
 state. Sign in and Register use native `required` and email constraints with
 named rule messages. Each blank field reports `Enter a value for this field.` once, beside its
 label in the summary. Their bindings set `defer: true`, so blur feedback waits through a footer
-press without canceling the button's native focus behavior. `reserve: true` holds each field's
+press without canceling the button's native focus behavior. `reserved: true` holds each field's
 feedback line, and `VeneerForm` holds each form's summary `hidden` until a refused submission, so a
 blur moves nothing, as the
 `keeps Sign in and Register stationary through an invalid email blur at %s` case reads. `Access`
@@ -14387,7 +14408,7 @@ so a shown toast covers an open overlay's controls. Mail, Dispatch, and Accounts
 holding: an open overlay pauses admission and timers while visible receipts remain. Mail places
 its Toaster at `z-1` and Dispatch and Accounts at `z-3`, below overlay controls, so a held receipt
 cannot cover the next drawer's Edit action.
-No page hides its receipts before opening an overlay (their adoption of library gap 24).
+No page hides its receipts before opening an overlay.
 The Dispatch, Mail, and Accounts toasts carry the `bg-body` class, because
 Bootstrap's toast surface resolves to an alpha of 0.85 and lets the footer and the pager show
 through its text. Their hosts carry no padding utility, so the sheet's safe-area padding holds. The
@@ -14512,7 +14533,8 @@ Two compositions hold every box still, as the following list states:
 
 The working line, the receipt, and the loading block share these lines, which show the pane at
 `index`, and every state line shares the lines after them, which write the words only when they
-change; the `showPane` and `writeState` functions in `app/browser/helpers.ts` hold them:
+change; the `showPane` and `writeText` functions of `@orkestrel/veneer/browser` hold them, and
+`writeStatus` writes the words, the tone, and the mark of a toned line together:
 
 ```ts
 for (const [position, pane] of [...level.children].entries())
@@ -16584,7 +16606,8 @@ grows the field to six lines, after which it scrolls.
 
 Scroll the log to its end when a question goes in, and leave the focus in the field; the `jump()`
 method of `VeneerFollow` moves the focus to the log. Give the clock its text from the page, because
-Relative time writes whole minutes, and give the date of the answer to `createVeneerTime`. Keep Ask
+one interval of the page drives the steps, the text, and the `datetime` value together; use
+`VeneerTimer` for a stopwatch that stands alone. Give the date of the answer to `createVeneerTime`. Keep Ask
 focusable with `aria-disabled` while an answer runs, and move the focus from Stop to Ask before
 `invisible` hides Stop. The
 `folds the last exchange to a line on Ask, streams, stops, and refreshes an answer in a fixed log, and grows the field to six lines`
@@ -17930,7 +17953,7 @@ link into the Marked stage output. Its Nav pills figure spies a second region wi
 section and so drives one navigation. Its Options and Events and state figures list the
 attributes, the event, and the class, and its Page contents figure is a static preview of
 the Article page's sticky contents. Below `lg` the regions take their natural height and the page scrolls, so
-no scroll sits inside the page's scroll (P7 in `.orkestrel/veneer/tenets.md`), the observer reads the viewport, and several
+no scroll sits inside the page's scroll, the observer reads the viewport, and several
 stages can sit in its band at once.
 
 ### JavaScript
@@ -17968,7 +17991,8 @@ The Getting started group opens with Stylesheets and Environments, the CSS facts
 JavaScript with Options, Events, and Commands, the engine contracts. Each section ends with a
 Related line whose links name reference sections.
 
-Stylesheets tables the four imports, `./bootstrap`, `./styles`, `./styles/themes`, and `./onehalf`, lists
+Stylesheets tables the five imports, `./bootstrap`, `./styles`, `./styles/themes`, `./onehalf`, and
+`./highcontrast`, lists
 the nine cascade layers in order, and shows an unclassed button whose rounded corners come from
 the `elements` layer over Reboot's square corners in the `bootstrap` layer. The
 `lists the layer order every loaded sheet declares and lets a later layer win over a more specific earlier rule`
@@ -18016,8 +18040,8 @@ browser journeys throw for a name whose first segment names neither. Build the p
 run, as the earlier fence shows, because the `Showcase` entity that the journeys mount imports the
 built Bootstrap sheet.
 
-No variant declares a theme pack. A case that reads One Half reads Bootstrap's look first, presses
-One Half in the banner's Theme group, and reads the pack under the variant's color mode; after each
+No variant declares a theme pack. A case that reads One Half reads Bootstrap's look first, chooses
+One Half in the banner's Theme menu, and reads the pack under the variant's color mode; after each
 case the journeys remove the `veneer.workbench.pack` key, so the next case opens under Bootstrap's
 look. Each variant therefore reads both looks in its own color mode.
 
