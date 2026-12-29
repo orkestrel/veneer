@@ -12712,8 +12712,9 @@ because a row lines up by its place and not by its words. Mark a feature that a 
 own row, with a glyph and a spoken word, and keep the row. The
 `CLASS_NAMES.veneer.components.list.group.subgrid` leaf names the class. The
 `stands each list row level with the same row of every card in the line, with the header over them and the footer under them, where a list with no class stands apart`
-and `holds ten rows between the header and the footer with no row over another` cases read the rows;
-see the [aligned list row proofs](../tests/src/styles/components/aligned.test.ts). The Pricing
+and
+`holds ten rows between the header and the footer with no row over another, where an eleventh row lies over its neighbor`
+cases read the rows; see the [aligned list row proofs](../tests/src/styles/components/aligned.test.ts). The Pricing
 reference lines up the features of three plans.
 
 ### Avatars

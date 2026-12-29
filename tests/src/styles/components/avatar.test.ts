@@ -294,4 +294,41 @@ describe('avatar components', () => {
 			}
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'melts the ring and the bg-body disc of a dot into another surface where --bs-body-bg holds its color and --bs-body-bg-rgb its three numbers, and leaves the disc without the twin or with a color in it, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack} class="p-3" style="background-color: #dbeafe">${[
+					'',
+					'--bs-body-bg: #dbeafe',
+					'--bs-body-bg: #dbeafe; --bs-body-bg-rgb: #dbeafe',
+					'--bs-body-bg: #dbeafe; --bs-body-bg-rgb: 219, 234, 254',
+				]
+					.map(
+						(tokens) =>
+							`<span class="${NAMES.ring} bg-body rounded-circle d-inline-flex p-1" style="${tokens}"></span>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const surface = readStyle(requireValue(fixture.firstElementChild), 'background-color')
+			expect(
+				Array.from(fixture.querySelectorAll(`.${NAMES.ring}`), (disc) => [
+					matchesColor(readStyle(disc, 'box-shadow').replace(/ 0px.*$/u, ''), surface),
+					matchesColor(readStyle(disc, 'background-color'), surface),
+				]),
+			).toEqual([
+				[false, false],
+				[true, false],
+				[true, false],
+				[true, true],
+			])
+		},
+	)
 })

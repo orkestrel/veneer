@@ -102,23 +102,27 @@ describe('aligned components', () => {
 		).toStrictEqual([])
 	})
 
-	it('holds ten rows between the header and the footer with no row over another', () => {
+	it('holds ten rows between the header and the footer with no row over another, where an eleventh row lies over its neighbor', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		const fixture = render(
-			`<div class="row row-cols-fit g-3"><div class="col"><div class="card card-subgrid"><div class="card-header">Team</div><ul class="list-group list-group-flush list-group-subgrid">${'<li class="list-group-item">Lane</li>'.repeat(10)}</ul><div class="card-footer">Choose</div></div></div></div>`,
-		)
-		teardown.add(() => fixture.remove())
-		const parts = [...fixture.querySelectorAll('.card-header, li, .card-footer')].map((part) =>
-			part.getBoundingClientRect(),
-		)
-		expect(parts).toHaveLength(12)
-		expect(
-			parts
-				.slice(1)
-				.filter((box, index) => box.height < 20 || box.top < (parts[index]?.bottom ?? 0) - 1),
-		).toStrictEqual([])
+		const readings = [10, 11].map((count) => {
+			const fixture = render(
+				`<div class="row row-cols-fit g-3"><div class="col"><div class="card card-subgrid"><div class="card-header">Team</div><ul class="list-group list-group-flush list-group-subgrid">${Array.from({ length: count }, (_, index) => `<li class="list-group-item">Lane ${index + 1}</li>`).join('')}</ul><div class="card-footer">Choose</div></div></div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const parts = [...fixture.querySelectorAll('.card-header, li, .card-footer')]
+			const boxes = parts.map((part) => part.getBoundingClientRect())
+			const strays = parts.slice(1).filter((_, index) => {
+				const box = boxes[index + 1]
+				return !box || box.height < 20 || box.top < (boxes[index]?.bottom ?? 0) - 1
+			})
+			return [parts.length, strays.map((part) => part.textContent)]
+		})
+		expect(readings).toStrictEqual([
+			[12, []],
+			[13, ['Lane 11']],
+		])
 	})
 })
