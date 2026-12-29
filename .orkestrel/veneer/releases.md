@@ -13,7 +13,6 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 
 | Package | Owes                     | Waits for                                                                                    |
 | ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| veneer  | 0.0.1, the first publish | The user's approval; the wave ended and its versions stand in the manifest (2026-12-29) |
-| scaffold | The versions of the wave of 2026-12-29, the catalog row of Veneer, the 60 s limit of the whole-tree case in `tests/policy.test.ts`, which veneer holds as drift, and a longer limit than 20 s for `enforces the workspace policy laws` there, which reads 19 s on a busy machine | The first publish of veneer, then the user's approval |
+| scaffold | The versions of the wave of 2026-12-29, the catalog row of Veneer, the 60 s limit of the whole-tree case in `tests/policy.test.ts`, which veneer holds as drift, and a longer limit than 20 s for `enforces the workspace policy laws` there, which reads 19 s on a busy machine | The user, who releases scaffold in another system (told on 2026-12-29): prepare no release of it here |
 
-Veneer 0.0.1 holds the versions of the wave that ended on 2026-12-29: `contract` 0.0.34, `form` 0.0.36, and `table` 0.0.29 as runtime dependencies. `scaffold` stays at 0.0.180, which npm serves on the versions before the wave; it runs the checks of veneer and ships in no install of it.
+npm serves veneer 0.0.1 from commit `ddcea12df` since 2026-12-29. It holds the versions of the wave that ended on 2026-12-29: `contract` 0.0.34, `form` 0.0.36, and `table` 0.0.29 as runtime dependencies. `scaffold` stays at 0.0.180, which npm serves on the versions before the wave; it runs the checks of veneer and ships in no install of it.
