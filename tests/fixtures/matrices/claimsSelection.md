@@ -94,7 +94,7 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-68  | s6ed80c49a5eb | "Before a row that stands a part over"             | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-69  | s5aff56e201cd | "Before a row that shows a set, follow"            | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-70  | s32df0aa94ee3 | "col-BREAKPOINT-N, d-BREAKPOINT-none"              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-502 | s71de5836ed39 | "container, container-BREAKPOINT, container-fluid" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-525 | s71de5836ed39 | "container, container-BREAKPOINT, container-fluid" | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-74  | s4a8cbaec10e2 | "pane, row-cols-pane-md-3, row-cols-fit"           | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-76  | s2af4ad6fae74 | "row, col, col-auto, col-N, order-N, offset-N"     | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-78  | sb0a172162c20 | "g-N, gx-N, gy-N"                                  | direction |      |       |      |          | Advice. | holds |       |
@@ -275,14 +275,14 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | id                  | statement     | lead                                      | role      | home | proof | rows | evidence | why     | state | today |
 | ------------------- | ------------- | ----------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
 | claimsSelection-372 | s04a7cc880248 | "Before a row that shows a set, follow"   | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-507 | sda1b8fe60c6d | "Before a row that takes a value from"    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-526 | sda1b8fe60c6d | "Before a row that takes a value from"    | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-373 | s8123f97b6be9 | "display-5, lead, btn btn-primary btn-lg" | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-375 | sd7e02ce10a6d | "container, py-5, row row-cols-md-3 g-4"  | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-377 | s3443fa89d9dd | "bento, bento-tall, bento-wide"           | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-379 | sdccc60ad1b56 | "figure, blockquote, blockquote-footer"   | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-381 | sf46ed2f87fb3 | "card-subgrid, list-group-subgrid"        | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-383 | s04a15ba28857 | "list-group beside a card, sticky-lg-top" | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-508 | s92ce7efcb64c | "form-control with type=email"            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-527 | s92ce7efcb64c | "form-control with type=email"            | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-387 | s16d036823bec | "createVeneerTime"                        | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-389 | sa28c61ed32cf | "h1, btn btn-primary, command=--copy"     | direction |      |       |      |          | Advice. | holds |       |
 
@@ -293,9 +293,9 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-391 | s36848f1d2d5e | "text-bg-KEY"                                                              | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-393 | s0be5cc9b7e86 | "link-KEY, link-body-emphasis"                                             | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-395 | sf36595656c49 | "link-external, link-visited"                                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-509 | s06a6bbbbc746 | "--bs-focus-ring-width"                                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-528 | s06a6bbbbc746 | "--bs-focus-ring-width"                                                    | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-399 | sec2ebc345f5c | "icon-link, icon-link-hover"                                               | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-510 | sa0033b6894f9 | "fixed-top, fixed-bottom, sticky-BREAKPOINT-top, sticky-BREAKPOINT-bottom" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-529 | sa0033b6894f9 | "fixed-top, fixed-bottom, sticky-BREAKPOINT-top, sticky-BREAKPOINT-bottom" | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-403 | s3e7b2a590c68 | "createVeneerSticky, sticky-offset, sticky-target"                         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-405 | s30e563ebdf24 | "ratio ratio-16x9"                                                         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-407 | s87fc39399478 | "vstack, hstack, gap-N"                                                    | direction |      |       |      |          | Advice. | holds |       |
@@ -327,7 +327,7 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-449 | s9813a8290aa8 | "mw-measure"                                                  | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-451 | sf3f7a51ddece | "mb-3, mb-4, row g-3"                                         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-453 | s0f3833589b5f | "p-N, m-N, mb-N"                                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-503 | s954417c4b75d | "text-end, text-center, fw-semibold, text-nowrap, text-break" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-530 | s954417c4b75d | "text-end, text-center, fw-semibold, text-nowrap, text-break" | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-457 | s6ce8f72c825c | "align-middle, align-top, align-baseline"                     | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-459 | sd53424c328ee | "invisible, visible"                                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-461 | s14329a01ec81 | "z-N, z-n1"                                                   | direction |      |       |      |          | Advice. | holds |       |
@@ -337,10 +337,10 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | id                  | statement     | lead                                                 | role      | home | proof | rows | evidence | why     | state | today |
 | ------------------- | ------------- | ---------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
 | claimsSelection-463 | s745b3a88fa35 | "createVeneerCopierPlugin, command=--copy"           | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-511 | s5a1e9745362b | "createVeneerFullscreenPlugin, command=--fullscreen" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-531 | s5a1e9745362b | "createVeneerFullscreenPlugin, command=--fullscreen" | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-467 | seefeacce37cf | "d-print-none, d-print-block"                        | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-469 | sae93357428a9 | "paper, paper-links, break-before-page"              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-512 | s543d12f1d383 | "createVeneerWakePlugin, command=--wake"             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-532 | s543d12f1d383 | "createVeneerWakePlugin, command=--wake"             | direction |      |       |      |          | Advice. | holds |       |
 
 ## Screens
 
@@ -360,4 +360,4 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-494 | s546c4223862f | "createVeneerTable, offcanvas-end, createVeneerForm"         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-496 | s25cf10a5040b | "navbar, card-subgrid, accordion"                            | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-498 | s98070874707e | "nav-tabs, tab-content level, createVeneerForm"              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-505 | s0035abb7d911 | "mw-measure, createBootstrapScrollspy, command=--copy"       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-533 | s0035abb7d911 | "mw-measure, createBootstrapScrollspy, command=--copy"       | direction |      |       |      |          | Advice. | holds |       |
