@@ -88,11 +88,22 @@ describe('VeneerOverflow', () => {
 	})
 
 	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
-		const root = render(TABS)
+		const root = render(TABS.replace('width: 320px', 'width: 60px'))
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const more = requireValue(host.querySelector<HTMLElement>('[data-vn-overflow-more]'))
+		const authored = more.cloneNode()
+		const toggle = requireValue(more.querySelector('#overflow-more'))
+		const button = toggle.cloneNode(true)
 		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
 		const { hold } = overflow
 		try {
+			expect([
+				more.hidden,
+				toggle.classList.contains('active'),
+				toggle.getAttribute('aria-current'),
+			]).toStrictEqual([false, true, 'true'])
+			hold.release()
+			expect([more.cloneNode(), toggle]).toStrictEqual([authored, button])
 			hold.attributes.acquire(host, 'data-export-proof')
 			host.setAttribute('data-export-proof', 'held')
 			overflow.destroy()
@@ -263,6 +274,9 @@ describe('VeneerOverflow', () => {
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
 		const authored = host.outerHTML
 		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+		const menus = createRecorder<readonly [readonly string[]]>()
+		// The event of the first fit follows the moves it reports.
+		root.addEventListener('change.vn.overflow', () => menus.handler(readOverflow(host).menu))
 		const overflow = createVeneerOverflowPlugin({ on: { change: changes.handler } }).create(
 			host,
 			new VeneerRegistry(document),
@@ -270,8 +284,31 @@ describe('VeneerOverflow', () => {
 		try {
 			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
 			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2])
+			expect(menus.calls).toStrictEqual([[['Drivers', 'Claims']]])
 			overflow.destroy()
 			expect([overflow.destroyed, host.outerHTML]).toStrictEqual([true, authored])
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports the count of the first fit, and the count after the page removes a folded item', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 200px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const claims = requireValue(host.querySelector('#overflow-claims')?.closest('li'))
+		const changes = createRecorder<readonly [count: number, menu: readonly string[]]>()
+		const overflow = createVeneerOverflowPlugin({
+			on: { change: (event) => changes.handler(event.detail.count, readOverflow(host).menu) },
+		}).create(host, new VeneerRegistry(document))
+		try {
+			claims.remove()
+			await waitForFrame()
+			await waitForFrame()
+			expect(changes.calls).toStrictEqual([
+				[3, ['Lanes', 'Drivers', 'Claims']],
+				[2, ['Lanes', 'Drivers']],
+			])
 		} finally {
 			overflow.destroy()
 			root.remove()
@@ -292,6 +329,47 @@ describe('VeneerOverflow', () => {
 				}),
 			).toStrictEqual(['OVERFLOW_ANATOMY', 'OVERFLOW_ANATOMY', 'OVERFLOW_ANATOMY'])
 		} finally {
+			root.remove()
+		}
+	})
+
+	it('refuses an option of another name or form with OVERFLOW_OPTIONS and leaves the row as it stands', () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const authored = host.outerHTML
+		try {
+			for (const options of [{ on: 'change' }, { count: 2 }])
+				expect(
+					attempt(() =>
+						Reflect.apply(createVeneerOverflowPlugin, undefined, [options]).create(
+							host,
+							new VeneerRegistry(document),
+						),
+					),
+				).toMatchObject({ success: false, error: { code: 'OVERFLOW_OPTIONS' } })
+			expect(host.outerHTML).toBe(authored)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('folds the children in front of More alone, and never one that stands after it', async () => {
+		const root = render(TABS)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const seal = document.createElement('li')
+		seal.className = 'nav-item'
+		seal.innerHTML = '<button type="button" class="nav-link overflow-item">Seal</button>'
+		host.append(seal)
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		try {
+			await resizeOverflow(frame, 70)
+			expect([readOverflow(host).row, readOverflow(host).menu]).toStrictEqual([
+				['Seal'],
+				['Parcels', 'Lanes', 'Drivers', 'Claims'],
+			])
+		} finally {
+			overflow.destroy()
 			root.remove()
 		}
 	})
@@ -496,8 +574,14 @@ describe('VeneerOverflow', () => {
 				['Share', 'Seal'],
 			])
 			requireValue(root.querySelector<HTMLElement>('#overflow-print')).focus()
-			await pressKeys('{End}')
-			expect(readRove(host)).toStrictEqual({ focus: 'More', stops: ['More'], open: [] })
+			for (const [key, focus] of [
+				['ArrowRight', 'More'],
+				['ArrowLeft', 'Print'],
+				['End', 'More'],
+			] as const) {
+				await pressKeys(`{${key}}`)
+				expect(readRove(host)).toStrictEqual({ focus, stops: [focus], open: [] })
+			}
 			await resizeOverflow(frame, 400)
 			expect([readRove(host), seal.className]).toStrictEqual([
 				{ focus: 'Seal', stops: ['Seal'], open: [] },

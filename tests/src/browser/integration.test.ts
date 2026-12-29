@@ -12398,6 +12398,7 @@ describe('decision matrix parity', () => {
 						document.activeElement !== node && document.activeElement?.textContent === text,
 				)
 				expect(tree.current).toBe(document.activeElement)
+				expect(clicks.count).toBe(subject.key === 'Enter' && subject.disabled === false ? 1 : 0)
 				return {
 					subject,
 					observed: {
@@ -12963,7 +12964,11 @@ describe('decision matrix parity', () => {
 			arrival.remove()
 			const changes = createRecorder<readonly [unknown]>()
 			const tree = new VeneerTree(host, ...contexts, {
-				on: { change: changes.handler, request: ({ detail }) => detail.respond([child]) },
+				on: {
+					change: changes.handler,
+					check: changes.handler,
+					request: ({ detail }) => detail.respond([child]),
+				},
 			})
 			try {
 				requireValue(TREE_LATERS[String(subject.later)])(tree, rows, boxes, above)
@@ -12989,7 +12994,7 @@ describe('decision matrix parity', () => {
 					observed: {
 						child: requireValue(children[String(subject.later)]),
 						parent: mark === null ? 'withdrawn' : mark === read ? 'follows' : mark,
-						tells: changes.count === 0 ? 'nothing' : 'change',
+						tells: changes.count === 0 ? 'nothing' : 'event',
 					},
 				})
 			} finally {
@@ -13755,7 +13760,11 @@ describe('browser composition', () => {
 				const [name, value] = requireValue(OVERFLOW_MARKS[String(subject.says)])
 				link.setAttribute(name, value)
 				await waitForFrame()
-				marks.push({ subject, observed: { mark: readOverflow(host).more } })
+				const mark = readOverflow(host).more
+				expect(host.querySelector('.dropdown-toggle')?.getAttribute('aria-current')).toBe(
+					mark === 'current' ? 'true' : null,
+				)
+				marks.push({ subject, observed: { mark } })
 			} finally {
 				overflow.destroy()
 				root.remove()
