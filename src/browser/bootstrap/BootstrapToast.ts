@@ -48,7 +48,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 	#unbind: (() => void) | undefined
 
 	/**
-	 * Resolves markup options and binds hooks and interaction listeners.
+	 * Resolves markup options and binds hooks, overlay dismissal listeners, and interaction listeners.
 	 * @param element - Bootstrap toast host.
 	 * @param context - Context for lookup and ownership of this kind.
 	 * @param options - Typed leaves overriding markup.
@@ -64,7 +64,12 @@ export class BootstrapToast implements BootstrapToastInterface {
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_TOAST_EVENTS, options.on)
 		if (this.#options.overlay)
-			for (const name of [BOOTSTRAP_MODAL_EVENTS.show, BOOTSTRAP_OFFCANVAS_EVENTS.show])
+			for (const name of [
+				BOOTSTRAP_MODAL_EVENTS.show,
+				BOOTSTRAP_MODAL_EVENTS.shown,
+				BOOTSTRAP_OFFCANVAS_EVENTS.show,
+				BOOTSTRAP_OFFCANVAS_EVENTS.shown,
+			])
 				element.ownerDocument.addEventListener(
 					name,
 					(event) => {
@@ -164,12 +169,14 @@ export class BootstrapToast implements BootstrapToastInterface {
 		} else this.#open()
 	}
 
-	/** Writes Bootstrap's hide sequence after its vetoable event. Ignores a second call during a hide transition, and supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
+	/** Writes Bootstrap's hide sequence after its vetoable event. Ignores a second call during a hide transition or after a hide listener already ran one, and supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
 	hide(): void {
 		if (this.isDisposed() || !this.isShown() || this.phase === 'hiding') return
 		if (
 			emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hide).defaultPrevented ||
-			this.isDisposed()
+			this.isDisposed() ||
+			!this.isShown() ||
+			new Set(this.#waits.values()).has('hiding')
 		)
 			return
 		this.#clear()

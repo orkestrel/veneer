@@ -2844,6 +2844,92 @@ describe('Combobox', () => {
 		},
 	)
 
+	it.each([
+		{
+			place: 'a detached form',
+			order: 'form first',
+			mount: (form: HTMLFormElement) => {
+				form.remove()
+				return () => undefined
+			},
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Choose a port.' },
+				})
+				const combobox = createVeneerCombobox(host)
+				return { adapter, combobox }
+			},
+		},
+		{
+			place: 'a detached form',
+			order: 'combobox first',
+			mount: (form: HTMLFormElement) => {
+				form.remove()
+				return () => undefined
+			},
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const combobox = createVeneerCombobox(host)
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Choose a port.' },
+				})
+				return { adapter, combobox }
+			},
+		},
+		{
+			place: 'a shadow root',
+			order: 'form first',
+			mount: (form: HTMLFormElement) => {
+				const shell = document.body.appendChild(document.createElement('div'))
+				shell.attachShadow({ mode: 'open' }).append(form)
+				return () => shell.remove()
+			},
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Choose a port.' },
+				})
+				const combobox = createVeneerCombobox(host)
+				return { adapter, combobox }
+			},
+		},
+		{
+			place: 'a shadow root',
+			order: 'combobox first',
+			mount: (form: HTMLFormElement) => {
+				const shell = document.body.appendChild(document.createElement('div'))
+				shell.attachShadow({ mode: 'open' }).append(form)
+				return () => shell.remove()
+			},
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const combobox = createVeneerCombobox(host)
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Choose a port.' },
+				})
+				return { adapter, combobox }
+			},
+		},
+	])('aligns the required shortfall message in $place when built $order', ({ mount, build }) => {
+		const fixture = renderComboboxFixture({ form: true, required: true })
+		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+		const unmount = mount(form)
+		const { adapter, combobox } = build(fixture.host, form)
+		try {
+			expect(fixture.control.validationMessage).toBe('Choose a port.')
+			expect([fixture.input.validity.customError, fixture.input.validationMessage]).toStrictEqual([
+				true,
+				fixture.control.validationMessage,
+			])
+		} finally {
+			combobox.destroy()
+			adapter.destroy()
+			unmount()
+			fixture.root.remove()
+		}
+	})
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back combobox hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {

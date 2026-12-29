@@ -61,6 +61,7 @@ import {
 	compareOptionSteps,
 	describeOptionValue,
 } from '../../setupBrowser.js'
+import type { OptionFault } from '@orkestrel/contract'
 import { attempt, isArray, isFunction, isObject, isRecord } from '@orkestrel/contract'
 import { isFormBindingError } from '@orkestrel/form/browser'
 import {
@@ -8886,5 +8887,59 @@ describe('writeStatus', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('counts a control inside a disabled fieldset as disabled with aria true and enabled with aria false', () => {
+		const root = render(
+			'<fieldset disabled><button type="button">Send</button><input type="text"></fieldset>',
+		)
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		try {
+			expect([
+				matchesDisabledElement(button, true),
+				matchesDisabledElement(input, true),
+				matchesDisabledElement(button),
+				matchesDisabledElement(button, false),
+				matchesDisabledElement(input, false),
+			]).toStrictEqual([true, true, false, false, false])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('hands non-record hooks to bindEventMap and admits undefined in bindListboxQuery', () => {
+		const host = document.createElement('div')
+		const faults = createRecorder<readonly [OptionFault]>()
+		for (const value of [42, null, true]) {
+			const error = captureError(() =>
+				Reflect.apply(browser.bindListboxQuery, undefined, [
+					host,
+					browser.VENEER_COMBOBOX_EVENTS,
+					value,
+					(fault: OptionFault) => {
+						faults.handler(fault)
+						return new Error(fault.reason)
+					},
+				]),
+			)
+			expect(error).toBeInstanceOf(Error)
+		}
+		expect(faults.calls).toStrictEqual([
+			[{ reason: 'record', path: ['on'], received: 42 }],
+			[{ reason: 'record', path: ['on'], received: null }],
+			[{ reason: 'record', path: ['on'], received: true }],
+		])
+		const allowed = browser.bindListboxQuery(
+			host,
+			browser.VENEER_COMBOBOX_EVENTS,
+			undefined,
+			(fault: OptionFault) => {
+				faults.handler(fault)
+				return new Error(fault.reason)
+			},
+		)
+		expect(faults.count).toBe(3)
+		allowed.unbind()
 	})
 })

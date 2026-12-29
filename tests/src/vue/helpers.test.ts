@@ -2391,4 +2391,87 @@ describe('useEngineValue', () => {
 			root.remove()
 		}
 	})
+
+	it('writes nothing after another hand disposes, destroys, or replaces the engine on the same host', async () => {
+		const reads = createRecorder<readonly [string]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const modal = useEngine(useTemplateRef<HTMLElement>('modal'), (element) =>
+					createBootstrapModal(element),
+				)
+				const timer = useEngine(useTemplateRef<HTMLElement>('timer'), (element) =>
+					createVeneerTimer(element, { duration: 1000 }),
+				)
+				const selfEnd = useEngine(useTemplateRef<HTMLElement>('selfEnd'), (element) =>
+					createBootstrapModal(element, { backdrop: false }),
+				)
+				const selfSteps = Object.freeze([
+					() => 'initial',
+					(engine: ReturnType<typeof createBootstrapModal>) => {
+						engine.dispose()
+						return 'stale'
+					},
+				])
+				const selfCount = createRecorder<readonly [number]>()
+				return {
+					modal,
+					timer,
+					selfEnd,
+					modalValue: useEngineValue(modal, [BOOTSTRAP_MODAL_EVENTS.shown], (engine) => {
+						reads.handler('modal')
+						return `${reads.count}:${String(engine.isShown())}`
+					}),
+					timerValue: useEngineValue(timer, [VENEER_TIMER_EVENTS.start], (engine) => {
+						reads.handler('timer')
+						return `${reads.count}:${engine.phase}`
+					}),
+					selfValue: useEngineValue(selfEnd, [BOOTSTRAP_MODAL_EVENTS.shown], (engine) => {
+						selfCount.handler(1)
+						return requireValue(selfSteps[selfCount.count - 1])(engine)
+					}),
+				}
+			},
+			() =>
+				h('div', [
+					h('div', { ref: 'modal', class: 'modal', tabindex: '-1' }, [
+						h('div', { class: 'modal-dialog' }),
+					]),
+					h('div', { ref: 'timer', 'data-vn-timer': '' }),
+					h('div', { ref: 'selfEnd', class: 'modal', tabindex: '-1' }, [
+						h('div', { class: 'modal-dialog' }),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			const modal = requireValue(composed.modal.value)
+			const timer = requireValue(composed.timer.value)
+			const selfEnd = requireValue(composed.selfEnd.value)
+			const before = [
+				composed.modalValue.value,
+				composed.timerValue.value,
+				composed.selfValue.value,
+			]
+			expect(before).toStrictEqual(['1:false', '2:idle', 'initial'])
+			// Replace the markup-built modal on the same element and open the replacement.
+			const replacement = createBootstrapModal(modal.element, { backdrop: false })
+			expect(modal.isDisposed()).toBe(true)
+			replacement.show()
+			await waitForCondition('replacement modal opens', () => replacement.phase === 'shown')
+			// Destroy the timer directly and dispatch its event on the host.
+			timer.destroy()
+			timer.element.dispatchEvent(new Event(VENEER_TIMER_EVENTS.start))
+			// Let a later read dispose its own engine without unmounting the Vue scope.
+			selfEnd.element.dispatchEvent(new Event(BOOTSTRAP_MODAL_EVENTS.shown))
+			expect([
+				composed.modalValue.value,
+				composed.timerValue.value,
+				composed.selfValue.value,
+			]).toStrictEqual(before)
+			expect(errors.calls).toStrictEqual([])
+			replacement.dispose()
+		} finally {
+			unmount()
+		}
+	})
 })

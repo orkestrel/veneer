@@ -1669,7 +1669,7 @@ export function bindEventMap<TMap>(
  * @param element - Event host.
  * @param map - Hook-to-wire-name map containing `query`.
  * @param hooks - Typed component hook object, whose hooks are each read one time; a rejecting `query` hook rejects the returned query callback.
- * @param refuse - Builds the error of a hook that {@link bindEventMap} refuses.
+ * @param refuse - Builds the error of a non-record or hook value that {@link bindEventMap} refuses.
  * @returns An idempotent teardown function and the `query` callback for `VeneerListbox`.
  * @throws Thrown for each value that `refuse` builds an error for.
  * @example
@@ -1684,14 +1684,14 @@ export function bindListboxQuery<TMap extends { readonly query: CustomEvent<Vene
 	unbind: () => void
 	query: NonNullable<VeneerListboxOptions['query']>
 }> {
-	const read = hooks === undefined ? undefined : { ...hooks }
-	const ask = read?.query
+	const read: ComponentHooks<TMap> | undefined = isRecord(hooks) ? { ...hooks } : hooks
+	const ask = isRecord(read) ? read.query : undefined
 	const answers = new WeakMap<Event, unknown>()
 	// The event map drops what a hook returns, so the `query` hook takes a binding of its own.
 	const unbind = bindEventMap<TMap>(
 		element,
 		map,
-		read === undefined || !isFunction(ask) ? read : { ...read, query: undefined },
+		isRecord(read) && isFunction(ask) ? { ...read, query: undefined } : read,
 		refuse,
 	)
 	const controller = new AbortController()
@@ -2210,7 +2210,7 @@ export function supportsTouch(document: Document): boolean {
 /**
  * Checks whether a DOM candidate has Bootstrap's disabled state.
  * @param value - Candidate DOM value.
- * @param aria - If true, includes aria-disabled for engine routes; if false, keeps Bootstrap's reading.
+ * @param aria - If true, includes `aria-disabled` and `:disabled` for engine routes; if false, keeps Bootstrap's reading.
  * @returns True if missing, not an element, or disabled; false otherwise.
  * @example
  * matchesDisabledElement(document.body) // false
@@ -2218,7 +2218,8 @@ export function supportsTouch(document: Document): boolean {
 export function matchesDisabledElement(value: Element, aria = false): boolean {
 	try {
 		if (!isRealmElement(value)) return true
-		if (aria && value.getAttribute('aria-disabled') === 'true') return true
+		if (aria && (value.getAttribute('aria-disabled') === 'true' || value.matches(':disabled')))
+			return true
 		if (value.classList.contains(CLASS_NAMES.bootstrap.components.disabled)) return true
 		if ('disabled' in value && isBoolean(value.disabled)) return value.disabled
 		return value.hasAttribute('disabled') && value.getAttribute('disabled') !== 'false'

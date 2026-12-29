@@ -1,6 +1,8 @@
 import { compareToast } from '../../../setupBrowser.js'
 import type { OracleStep } from '../../../setupBrowser.js'
 import {
+	createBootstrapModal,
+	createBootstrapOffcanvas,
 	createBootstrapPlugins,
 	createBootstrapToastPlugin,
 	VeneerRegistry,
@@ -1096,6 +1098,75 @@ describe('Toast', () => {
 			}
 		} finally {
 			toast.dispose()
+			root.remove()
+		}
+	})
+
+	it.each([true, false])(
+		'emits hidden.bs.toast one time when a hide listener calls hide again with animation=%s',
+		async (animation) => {
+			const root = render(
+				`<div class="toast${animation ? ' fade' : ''}" data-bs-animation="${String(animation)}" data-bs-autohide="false"></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('.toast'))
+			const hidden = createRecorder<readonly [string]>()
+			const reenter = createRecorder<readonly [number]>()
+			const toast = createBootstrapToast(host)
+			host.addEventListener('hidden.bs.toast', () => hidden.handler('hidden'))
+			host.addEventListener(
+				'hide.bs.toast',
+				() => {
+					reenter.handler(1)
+					toast.hide()
+				},
+				{ once: true },
+			)
+			try {
+				toast.show()
+				await waitForCondition('toast is shown', () => toast.phase === 'shown')
+				toast.hide()
+				await waitForCondition('toast is hidden', () => toast.phase === 'hidden')
+				await waitForDelay(200)
+				expect(reenter.count).toBe(1)
+				expect(hidden.calls).toStrictEqual([['hidden']])
+			} finally {
+				toast.dispose()
+				root.remove()
+			}
+		},
+	)
+
+	it('hides an overlay toast at shown.bs.modal for a detached modal and at shown.bs.offcanvas while shown', async () => {
+		const root = render(
+			'<div class="toast" data-bs-animation="false" data-bs-autohide="false"></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('.toast'))
+		const modalElement = document.createElement('div')
+		modalElement.className = 'modal'
+		modalElement.innerHTML = '<div class="modal-dialog"><div class="modal-content"></div></div>'
+		const offcanvasElement = document.createElement('div')
+		offcanvasElement.className = 'offcanvas offcanvas-start'
+		const toast = createBootstrapToast(host, { overlay: true })
+		const modal = createBootstrapModal(modalElement, { backdrop: false })
+		const offcanvas = createBootstrapOffcanvas(offcanvasElement, { backdrop: false })
+		try {
+			toast.show()
+			expect([modalElement.isConnected, toast.isShown()]).toStrictEqual([false, true])
+			modal.show()
+			await waitForCondition('detached modal opens', () => modal.phase === 'shown')
+			expect([modalElement.isConnected, toast.isShown()]).toStrictEqual([true, false])
+			modal.hide()
+			await waitForCondition('modal closes', () => modal.phase === 'hidden')
+			toast.show()
+			document.body.append(offcanvasElement)
+			offcanvasElement.dispatchEvent(new Event('shown.bs.offcanvas', { bubbles: true }))
+			expect(toast.isShown()).toBe(false)
+		} finally {
+			toast.dispose()
+			modal.dispose()
+			offcanvas.dispose()
+			modalElement.remove()
+			offcanvasElement.remove()
 			root.remove()
 		}
 	})

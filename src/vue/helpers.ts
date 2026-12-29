@@ -1,7 +1,7 @@
 import type { ShallowRef } from 'vue'
 import type { ComponentContract, VeneerInterface } from '@src/browser'
 import type { EngineHost } from './types.js'
-import { destroyComponent } from '@src/browser'
+import { destroyComponent, matchesDestroyedComponent } from '@src/browser'
 import {
 	computed,
 	getCurrentScope,
@@ -110,8 +110,8 @@ export function useEngine<
  * readonly at run time. An error of the first `read` reaches the error handler of Vue, and the
  * listeners stay bound so a later event reads again. An error of a later `read` reaches the page as
  * from any listener. A hook in `options.on` runs before the ref changes. An engine that other code
- * ends dispatches no event, so the ref keeps the last value. End an engine by removing its host,
- * never by its own `destroy()` or `dispose()`.
+ * ends dispatches no event, and any later event on the host writes nothing, so the ref keeps the
+ * last value. End an engine by removing its host, never by its own `destroy()` or `dispose()`.
  *
  * @param engine - Ref that `useEngine` returned.
  * @param events - Names of the events that change the value.
@@ -135,7 +135,7 @@ export function useEngineValue<TEngine extends ComponentContract, TValue>(
 	watch(
 		engine,
 		(current, _previous, onCleanup) => {
-			if (current === undefined) return
+			if (current === undefined || matchesDestroyedComponent(current)) return
 			const lifetime = new AbortController()
 			onCleanup(() => {
 				lifetime.abort()
@@ -145,16 +145,18 @@ export function useEngineValue<TEngine extends ComponentContract, TValue>(
 				current.element.addEventListener(
 					event,
 					() => {
+						if (matchesDestroyedComponent(current)) return
 						const answer = read(current)
 						// A `read` that ends its engine leaves no value behind.
-						if (!lifetime.signal.aborted) value.value = answer
+						if (!lifetime.signal.aborted && !matchesDestroyedComponent(current))
+							value.value = answer
 					},
 					{ signal: lifetime.signal },
 				)
 			}
 			const answer = read(current)
 			// A `read` that ends its engine leaves no value behind.
-			if (!lifetime.signal.aborted) value.value = answer
+			if (!lifetime.signal.aborted && !matchesDestroyedComponent(current)) value.value = answer
 		},
 		// The value and the engine change together, so no render sees one without the other.
 		{ immediate: true, flush: 'sync' },
