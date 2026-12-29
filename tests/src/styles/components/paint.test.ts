@@ -188,6 +188,8 @@ describe('paint components', () => {
 			'.was-validated .form-control:invalid, .form-control.is-invalid',
 			'.was-validated .form-select:valid:not([multiple]):not([size]), .was-validated .form-select:valid:not([multiple])[size="1"], .form-select.is-valid:not([multiple]):not([size]), .form-select.is-valid:not([multiple])[size="1"]',
 			'.was-validated .form-select:invalid:not([multiple]):not([size]), .was-validated .form-select:invalid:not([multiple])[size="1"], .form-select.is-invalid:not([multiple]):not([size]), .form-select.is-invalid:not([multiple])[size="1"]',
+			'[class~="carousel-control-prev"]:focus-visible, [class~="carousel-control-next"]:focus-visible',
+			'[class~="form-control-plaintext"]:focus-visible',
 		]
 		expect(readings).toEqual([
 			{
@@ -1114,6 +1116,174 @@ describe('paint components', () => {
 			expect(properties.map((property) => readStyle(fieldset, property))).toStrictEqual(
 				properties.map((property) => readStyle(reference, property)),
 			)
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'draws the focus ring of a plain readonly form-control on a keyboard-focused readonly form-control-flush and keeps rest readonly and disabled looks, in $name',
+		async (look) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const theme = look.pack ? ' data-vn-theme="onehalf"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${theme} class="bg-body text-body p-3"><button type="button" data-start>Start</button><input class="form-control form-control-flush" readonly value="Berth 4" aria-label="Flush readonly" data-subject="flush"><input class="form-control" readonly value="Berth 4" aria-label="Plain readonly" data-subject="plain"><input class="form-control form-control-flush" readonly value="Berth 4" aria-label="Rest readonly" data-subject="rest"><input class="form-control form-control-flush" disabled value="Berth 4" aria-label="Disabled flush" data-subject="disabled"></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const start = requireValue(fixture.querySelector<HTMLElement>('[data-start]'))
+			const flush = requireValue(fixture.querySelector<HTMLInputElement>('[data-subject="flush"]'))
+			const plain = requireValue(fixture.querySelector<HTMLInputElement>('[data-subject="plain"]'))
+			const rest = requireValue(fixture.querySelector<HTMLInputElement>('[data-subject="rest"]'))
+			const disabled = requireValue(
+				fixture.querySelector<HTMLInputElement>('[data-subject="disabled"]'),
+			)
+			start.focus()
+			await userEvent.tab()
+			await waitForAnimations(flush)
+			expect(document.activeElement).toBe(flush)
+			expect(flush.matches(':focus-visible')).toBe(true)
+			const flushFocus = [
+				readStyle(flush, 'box-shadow'),
+				readStyle(flush, 'outline-style'),
+				readStyle(flush, 'border-top-color'),
+				readStyle(flush, 'border-top-left-radius'),
+			]
+			await userEvent.tab()
+			await waitForAnimations(plain)
+			expect(document.activeElement).toBe(plain)
+			expect(plain.matches(':focus-visible')).toBe(true)
+			const plainFocus = [
+				readStyle(plain, 'box-shadow'),
+				readStyle(plain, 'outline-style'),
+				readStyle(plain, 'border-top-color'),
+				readStyle(plain, 'border-top-left-radius'),
+			]
+			expect(flushFocus[0], `${look.name} flush shadow`).not.toBe('none')
+			expect(flushFocus, `${look.name} flush focus`).toStrictEqual(plainFocus)
+			for (const control of [rest, disabled]) {
+				expect(readStyle(control, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+				expect(readStyle(control, 'border-bottom-color')).toBe('rgba(0, 0, 0, 0)')
+				expect(readStyle(control, 'border-top-left-radius')).toBe('0px')
+				expect(readStyle(control, 'box-shadow')).toBe('none')
+			}
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'draws the inset focus ring of the pack on keyboard-focused carousel arrows inside the carousel box, and draws none at rest or on a pointer click, in $name',
+		async (look) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(() => releasePointer())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const theme = look.pack ? ' data-vn-theme="onehalf"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${theme} class="bg-body text-body p-3"><button type="button" data-start>Start</button><div class="carousel slide" data-subject="carousel"><div class="carousel-inner"><div class="carousel-item active"><div class="p-5">Slide</div></div></div><button class="carousel-control-prev" type="button" data-subject="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous</span></button><button class="carousel-control-next" type="button" data-subject="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next</span></button></div><input class="form-control" aria-label="Reference" data-subject="plain"></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const start = requireValue(fixture.querySelector<HTMLElement>('[data-start]'))
+			const carousel = requireValue(fixture.querySelector<HTMLElement>('[data-subject="carousel"]'))
+			const inner = requireValue(carousel.querySelector<HTMLElement>('.carousel-inner'))
+			const prev = requireValue(fixture.querySelector<HTMLButtonElement>('[data-subject="prev"]'))
+			const next = requireValue(fixture.querySelector<HTMLButtonElement>('[data-subject="next"]'))
+			const plain = requireValue(fixture.querySelector<HTMLInputElement>('[data-subject="plain"]'))
+			expect(readStyle(carousel, 'overflow')).toBe('visible')
+			expect(readStyle(inner, 'overflow')).toBe('hidden')
+			for (const arrow of [prev, next]) {
+				expect(readStyle(arrow, 'box-shadow')).toBe('none')
+				expect(readStyle(arrow, 'outline-style')).toBe('none')
+			}
+			await userEvent.click(prev)
+			await waitForAnimations(prev)
+			expect(prev.matches(':focus')).toBe(true)
+			expect(prev.matches(':focus-visible')).toBe(false)
+			expect(readStyle(prev, 'box-shadow')).toBe('none')
+			expect(readStyle(prev, 'outline-style')).toBe('none')
+			await releasePointer()
+			start.focus()
+			const frame = carousel.getBoundingClientRect()
+			const arrows: Array<{
+				readonly name: string
+				readonly shadow: string
+				readonly outline: string
+				readonly inside: boolean
+				readonly flushEdge: boolean
+			}> = []
+			const targets: ReadonlyArray<readonly [string, HTMLButtonElement]> = [
+				['prev', prev],
+				['next', next],
+			]
+			for (const [name, arrow] of targets) {
+				await userEvent.tab()
+				await waitForAnimations(arrow)
+				expect(document.activeElement).toBe(arrow)
+				expect(arrow.matches(':focus-visible')).toBe(true)
+				const box = arrow.getBoundingClientRect()
+				arrows.push({
+					name,
+					shadow: readStyle(arrow, 'box-shadow'),
+					outline: readStyle(arrow, 'outline-style'),
+					inside:
+						box.left >= frame.left &&
+						box.right <= frame.right &&
+						box.top >= frame.top &&
+						box.bottom <= frame.bottom,
+					flushEdge: name === 'prev' ? box.left === frame.left : box.right === frame.right,
+				})
+			}
+			await userEvent.tab()
+			await waitForAnimations(plain)
+			const expected = `${readStyle(plain, 'box-shadow')} inset`
+			expect(arrows, `${look.name} carousel arrows`).toStrictEqual([
+				{ name: 'prev', shadow: expected, outline: 'none', inside: true, flushEdge: true },
+				{ name: 'next', shadow: expected, outline: 'none', inside: true, flushEdge: true },
+			])
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'draws the focus ring of the pack on a keyboard-focused form-control-plaintext, and draws none at rest, in $name',
+		async (look) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const theme = look.pack ? ' data-vn-theme="onehalf"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${theme} class="bg-body text-body p-3"><button type="button" data-start>Start</button><input class="form-control-plaintext" readonly value="Kiel" aria-label="Plaintext port" data-subject="plaintext"><input class="form-control" readonly value="Kiel" aria-label="Plain port" data-subject="plain"></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const start = requireValue(fixture.querySelector<HTMLElement>('[data-start]'))
+			const plaintext = requireValue(
+				fixture.querySelector<HTMLInputElement>('[data-subject="plaintext"]'),
+			)
+			const plain = requireValue(fixture.querySelector<HTMLInputElement>('[data-subject="plain"]'))
+			expect(readStyle(plaintext, 'box-shadow')).toBe('none')
+			expect(readStyle(plaintext, 'outline-style')).toBe('none')
+			start.focus()
+			await userEvent.tab()
+			await waitForAnimations(plaintext)
+			expect(document.activeElement).toBe(plaintext)
+			expect(plaintext.matches(':focus-visible')).toBe(true)
+			const plaintextFocus = [
+				readStyle(plaintext, 'box-shadow'),
+				readStyle(plaintext, 'outline-style'),
+			]
+			await userEvent.tab()
+			await waitForAnimations(plain)
+			expect(document.activeElement).toBe(plain)
+			expect(plain.matches(':focus-visible')).toBe(true)
+			const plainFocus = [readStyle(plain, 'box-shadow'), readStyle(plain, 'outline-style')]
+			expect(plaintextFocus[0], `${look.name} plaintext shadow`).not.toBe('none')
+			expect(plaintextFocus, `${look.name} plaintext focus`).toStrictEqual(plainFocus)
 		},
 	)
 })
