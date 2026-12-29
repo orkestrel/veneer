@@ -1,3 +1,4 @@
+import type { VeneerIntervalOptions } from '@src/browser'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import { attempt } from '@orkestrel/contract'
@@ -11,12 +12,15 @@ import {
 } from '@orkestrel/test'
 import {
 	adoptSheet,
+	matchesColor,
 	readProtocolPoint,
 	readStyle,
 	readToken,
+	releaseMedia,
 	releasePointer,
 	render,
 	sendProtocol,
+	stageMedia,
 } from '@orkestrel/test/browser'
 import {
 	VeneerInterval,
@@ -34,6 +38,7 @@ import {
 	dragIntervalMouse,
 	dragMouse,
 	exerciseConstructionRollback,
+	pressIntervalMouse,
 	pressMouse,
 	probeIntervalReload,
 	releaseMouse,
@@ -46,6 +51,7 @@ describe('VeneerInterval', () => {
 	afterEach(async () => {
 		await teardown.destroy()
 		await releasePointer()
+		await releaseMedia()
 	})
 
 	// Proves interval-1.
@@ -239,10 +245,9 @@ describe('VeneerInterval', () => {
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end)).toBe('60')
 		// Native allowed reset restores the authored default values (20 and 80) and updates the fill.
 		nativeForm.reset()
-		await waitForCondition(
-			'native reset reread settles',
-			() => interval.low === 20 && interval.high === 80,
-		)
+		expect([interval.low, interval.high]).toStrictEqual([40, 60])
+		await waitForDelay(0)
+		expect([interval.low, interval.high]).toStrictEqual([20, 80])
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe('20')
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end)).toBe('80')
 		expect(events.count).toBe(0)
@@ -255,8 +260,15 @@ describe('VeneerInterval', () => {
 		})
 		const adapter = createVeneerForm(nativeForm, { document })
 		teardown.add(() => adapter.destroy())
+		expect([low.value, high.value, events.count]).toStrictEqual(['30', '70', 0])
+		expect([interval.low, interval.high]).toStrictEqual([20, 80])
 		interval.refresh()
 		expect([interval.low, interval.high]).toStrictEqual([30, 70])
+		document.fill({ low: 35, high: 65 })
+		expect([low.value, high.value, interval.low, interval.high]).toStrictEqual(['35', '65', 30, 70])
+		interval.refresh()
+		expect([interval.low, interval.high, events.count]).toStrictEqual([35, 65, 0])
+		expect(document.values).toStrictEqual({ low: 35, high: 65 })
 		low.value = '45'
 		low.dispatchEvent(new Event('input', { bubbles: true }))
 		expect(interval.low).toBe(45)
@@ -294,12 +306,189 @@ describe('VeneerInterval', () => {
 		// Refresh with high below min + gap: low takes min (40) and high rises to min + gap (50).
 		low.value = '45'
 		high.value = '45'
+		expect([interval.low, interval.high]).toStrictEqual([50, 60])
 		interval.refresh()
 		expect([interval.low, interval.high]).toStrictEqual([40, 50])
 		expect([low.value, high.value]).toStrictEqual(['40', '50'])
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe('0')
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end)).toBe('16.666667')
+		// Refresh with low past high: high (70) holds, low yields to 70 - 10 = 60.
+		low.value = '90'
+		high.value = '70'
+		interval.refresh()
+		expect([interval.low, interval.high]).toStrictEqual([60, 70])
+		expect([low.value, high.value]).toStrictEqual(['60', '70'])
+		// Refresh with low under high but over high - gap: high (70) holds, low yields to 60.
+		low.value = '65'
+		interval.refresh()
+		expect([interval.low, interval.high]).toStrictEqual([60, 70])
+		expect(low.value).toBe('60')
 		expect(events.count).toBe(0)
+	})
+
+	it('keeps the limits of the start at a refresh and reads changed ones at a second start', () => {
+		const { root, host, low, high } = renderIntervalFixture({ low: 20, high: 60 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const end = ATTRIBUTE_NAMES.veneer.interval.end
+		for (const input of [low, high]) input.max = '80'
+		interval.refresh()
+		expect([interval.high, host.getAttribute(end)]).toStrictEqual([60, '60'])
+		interval.destroy()
+		const second = createVeneerInterval(host)
+		teardown.add(() => second.destroy())
+		expect([second.high, host.getAttribute(end)]).toStrictEqual([60, '75'])
+	})
+
+	it('reads an absent min, max, and step as 0, 100, and 1', () => {
+		const names = ATTRIBUTE_NAMES.veneer.interval
+		const markup =
+			'<div data-vn-interval><input type="range" value="25" aria-label="Lowest" /><input type="range" value="75" aria-label="Highest" /></div>'
+		const [bare, wide, over, split] = [{}, { gap: 100 }, { gap: 101 }, { gap: 1.5 }].map(
+			(options) => {
+				const root = render(markup)
+				teardown.add(() => root.remove())
+				const host = requireValue(root.querySelector<HTMLElement>(`[${names.host}]`))
+				const result = attempt(() => createVeneerInterval(host, options))
+				teardown.add(() => (result.success ? result.value.destroy() : undefined))
+				return [result.success, host.getAttribute(names.start), host.getAttribute(names.end)]
+			},
+		)
+		expect([bare, wide, over, split]).toStrictEqual([
+			[true, '25', '75'],
+			[true, '0', '100'],
+			[false, null, null],
+			[false, null, null],
+		])
+	})
+
+	it('hands the held pair to listeners on the input, the host, and the form, and to the form data', () => {
+		const { root, form, host, low, high } = renderIntervalFixture({
+			low: 20,
+			high: 60,
+			gap: 10,
+			form: true,
+		})
+		teardown.add(() => root.remove())
+		const nativeForm = requireValue(form)
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const early = createRecorder<readonly [string, number, number]>()
+		const seen = createRecorder<readonly [string, number, number, number, number]>()
+		for (const type of ['input', 'change']) {
+			nativeForm.addEventListener(
+				type,
+				() => early.handler(type, low.valueAsNumber, high.valueAsNumber),
+				{ capture: true },
+			)
+			for (const target of [low, high, host, nativeForm])
+				target.addEventListener(type, () =>
+					seen.handler(type, low.valueAsNumber, high.valueAsNumber, interval.low, interval.high),
+				)
+		}
+		low.value = '90'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		high.value = '30'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		high.value = '95'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		high.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(early.calls).toStrictEqual([
+			['input', 90, 60],
+			['change', 50, 60],
+			['input', 50, 30],
+			['input', 50, 95],
+			['change', 50, 95],
+		])
+		expect(seen.calls).toStrictEqual(
+			[
+				['input', 50, 60, 50, 60],
+				['change', 50, 60, 50, 60],
+				['input', 50, 95, 50, 95],
+				['change', 50, 95, 50, 95],
+			].flatMap((entry) => [entry, entry, entry]),
+		)
+		expect(Array.from(new FormData(nativeForm))).toStrictEqual([
+			['low', '50'],
+			['high', '95'],
+		])
+		low.disabled = true
+		expect(Array.from(new FormData(nativeForm))).toStrictEqual([['high', '95']])
+	})
+
+	it('lets both thumbs stand on one value at a gap of 0 and keeps one step between them at a gap of one step', () => {
+		const pairs = [0, 5].map((gap) => {
+			const { root, host, low } = renderIntervalFixture({ step: '5', low: 20, high: 60, gap })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			low.value = '60'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			return [interval.low, interval.high]
+		})
+		expect(pairs).toStrictEqual([
+			[60, 60],
+			[55, 60],
+		])
+	})
+
+	it('stops a dragged thumb at a disabled one on either end and mutes the fill', async () => {
+		for (const text of [bootstrap, styles]) teardown.add(adoptSheet(text).release)
+		const enabled = renderIntervalFixture({ low: 20, high: 60 })
+		teardown.add(() => enabled.root.remove())
+		const live = createVeneerInterval(enabled.host)
+		teardown.add(() => live.destroy())
+		const fill = readStyle(enabled.host, 'border-top-color', '::after')
+		live.destroy()
+		enabled.root.remove()
+		for (const { disabled, from, to, pair } of [
+			{ disabled: 'high', from: 20, to: 90, pair: [60, 60] },
+			{ disabled: 'low', from: 60, to: 5, pair: [20, 20] },
+		] as const) {
+			const { root, host, low, high } = renderIntervalFixture({ low: 20, high: 60, disabled })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			expect(
+				matchesColor(
+					readStyle(host, 'border-top-color', '::after'),
+					readToken(host, '--bs-secondary-color'),
+				),
+			).toBe(true)
+			expect(readStyle(host, 'border-top-color', '::after')).not.toBe(fill)
+			const box = host.getBoundingClientRect()
+			await dragIntervalMouse(
+				host,
+				{ x: computeIntervalX(box.width, from, 'ltr'), y: box.height / 2 },
+				{ x: computeIntervalX(box.width, to, 'ltr'), y: box.height / 2 },
+				8,
+			)
+			expect([interval.low, interval.high]).toStrictEqual(pair)
+			expect([low.valueAsNumber, high.valueAsNumber]).toStrictEqual(pair)
+		}
+	})
+
+	it('holds the host and both inputs at 2.75rem under a coarse pointer and the low value at the start of the line', async () => {
+		for (const text of [bootstrap, styles]) teardown.add(adoptSheet(text).release)
+		await stageMedia({ pointer: 'coarse' })
+		for (const { dir, near } of [
+			{ dir: 'ltr', near: true },
+			{ dir: 'rtl', near: false },
+		] as const) {
+			const { root, host, low, high } = renderIntervalFixture({ low: 10, high: 40, dir })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			for (const element of [host, low, high]) expect(readStyle(element, 'height')).toBe('44px')
+			const left = Number.parseFloat(readStyle(host, 'left', '::after'))
+			const right = Number.parseFloat(readStyle(host, 'right', '::after'))
+			expect(left < right).toBe(near)
+			const box = host.getBoundingClientRect()
+			await pressIntervalMouse(host, { x: computeIntervalX(box.width, 5, dir), y: box.height / 2 })
+			expect([interval.low, interval.high]).toStrictEqual([5, 40])
+		}
 	})
 
 	it('writes nothing for a form reset that is still waiting when the engine is destroyed', async () => {
@@ -315,7 +504,7 @@ describe('VeneerInterval', () => {
 
 	// Proves interval-8.
 	it('restores authored attributes and lets values pass without holding after destroy', () => {
-		const { root, host, low } = renderIntervalFixture({
+		const { root, host, low, high } = renderIntervalFixture({
 			min: 0,
 			max: 100,
 			low: 20,
@@ -326,8 +515,11 @@ describe('VeneerInterval', () => {
 		const interval = createVeneerInterval(host)
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe('20')
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end)).toBe('60')
+		low.value = '35'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
 		interval.destroy()
 		expect(interval.destroyed).toBe(true)
+		expect([low.value, high.value]).toStrictEqual(['35', '60'])
 		expect(host.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe(false)
 		expect(host.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.end)).toBe(false)
 		const seen = createRecorder<readonly [string]>()
@@ -336,6 +528,9 @@ describe('VeneerInterval', () => {
 		low.dispatchEvent(new Event('input', { bubbles: true }))
 		expect(low.value).toBe('90')
 		expect(seen.calls).toStrictEqual([['90']])
+		high.value = '10'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		expect([low.value, high.value]).toStrictEqual(['90', '10'])
 		// Calling refresh after destroy does nothing and writes no attributes.
 		interval.refresh()
 		expect(host.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe(false)
@@ -409,6 +604,13 @@ describe('VeneerInterval', () => {
 			'<div data-vn-interval><input type="range" /><input type="range" /><span>Extra</span></div>',
 			'<div data-vn-interval class="range-vertical"><input type="range" /><input type="range" /></div>',
 			'<div data-vn-interval><input type="range" class="range-vertical" /><input type="range" /></div>',
+			'<div data-vn-interval><input type="range" /><input type="range" class="range-vertical" /></div>',
+			'<div data-vn-interval><input type="range" min="least" /><input type="range" min="least" /></div>',
+			'<div data-vn-interval><input type="range" max="most" /><input type="range" max="most" /></div>',
+			'<div data-vn-interval><input type="range" step="fine" /><input type="range" step="fine" /></div>',
+			'<div data-vn-interval><input type="range" step="0" /><input type="range" step="0" /></div>',
+			'<div data-vn-interval><input type="range" step="-1" /><input type="range" step="-1" /></div>',
+			'<div data-vn-interval><input type="range" min="60" max="50" /><input type="range" min="60" max="50" /></div>',
 			'<div data-vn-interval><input type="range" min="0" max="100" /><input type="range" min="10" max="100" /></div>',
 			'<div data-vn-interval><input type="range" min="0" max="100" /><input type="range" min="0" max="80" /></div>',
 			'<div data-vn-interval><input type="range" min="0" max="100" step="1" /><input type="range" min="0" max="100" step="5" /></div>',
@@ -428,7 +630,13 @@ describe('VeneerInterval', () => {
 				'INTERVAL_ANATOMY',
 			)
 		}
-		const badOptions = [{ gap: -5 }, { gap: 70 }, { gap: 3 }, { gap: Number.NaN }]
+		const badOptions: readonly VeneerIntervalOptions[] = [
+			{ gap: -5 },
+			{ gap: 70 },
+			{ gap: 3 },
+			{ gap: Number.NaN },
+			JSON.parse('{ "gaps": 5 }'),
+		]
 		for (const options of badOptions) {
 			const { root, host } = renderIntervalFixture({ min: 40, max: 100, step: '5' })
 			teardown.add(() => root.remove())
@@ -438,16 +646,29 @@ describe('VeneerInterval', () => {
 				'INTERVAL_OPTIONS',
 			)
 		}
-		const badMarkupGap = renderIntervalFixture({ min: 40, max: 100, step: '5' })
-		teardown.add(() => badMarkupGap.root.remove())
-		badMarkupGap.host.setAttribute(ATTRIBUTE_NAMES.veneer.interval.gap, 'three')
-		const markupResult = attempt(() => createVeneerInterval(badMarkupGap.host))
-		expect(markupResult.success).toBe(false)
-		expect(
-			!markupResult.success && isVeneerError(markupResult.error)
-				? markupResult.error.code
-				: undefined,
-		).toBe('INTERVAL_OPTIONS')
+		for (const gap of ['three', '-5', '70', '3']) {
+			const badMarkupGap = renderIntervalFixture({ min: 40, max: 100, step: '5' })
+			teardown.add(() => badMarkupGap.root.remove())
+			badMarkupGap.host.setAttribute(ATTRIBUTE_NAMES.veneer.interval.gap, gap)
+			const markupResult = attempt(() => createVeneerInterval(badMarkupGap.host))
+			expect(markupResult.success).toBe(false)
+			expect(
+				!markupResult.success && isVeneerError(markupResult.error)
+					? markupResult.error.code
+					: undefined,
+			).toBe('INTERVAL_OPTIONS')
+		}
+		for (const { step, gap } of [
+			{ step: '5', gap: 0 },
+			{ step: '5', gap: 60 },
+			{ step: 'any', gap: 3.3 },
+		]) {
+			const { root, host } = renderIntervalFixture({ min: 40, max: 100, step, gap })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			expect(interval.high - interval.low).toBeGreaterThanOrEqual(gap)
+		}
 	})
 
 	// Proves Unknown 2: a real pointer drag past high holds the thumb in the capture listener so target, form, and VeneerForm listeners all read the held value.

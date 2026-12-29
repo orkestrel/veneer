@@ -4890,14 +4890,14 @@ and borrow where the handler returns a document. On the boot path, the host's `d
 direct `createVeneerForm` call keeps its options over the host markup, as the
 `lets host data-vn-summary and data-vn-feedback beat plugin binding options on boot while direct factory options win over host markup`
 case pins. The plugin defers a `FormError` or a `FormBindingError` from construction, so a refused
-form stays unbound and unreported until its next interaction. A host that is not a native form throws
-`FORM_HOST`. When `readFormDocument` refuses unreadable markup (such as no named controls, a `month` or
-`week` input, mixed controls under one name, or a nameless control with a native constraint),
-`VeneerForm` wraps the cause in a `VeneerError` coded `FORM_MARKUP`; invalid options (such as a
-`rules` key that names no read field or an invalid leaf of `binding` checked by
-`isFormBindingOptions`) throw `FORM_OPTIONS`. A factory call throws `FORM_MARKUP` or `FORM_OPTIONS`,
-and a plugin reports either one time per host through `reportError`, leaving the form unbound with
-its native checks intact, as the
+form stays unbound until an interaction at which it can bind, and no `error` event of the window
+reports it. A host that is not a native form throws `FORM_HOST`. When `readFormDocument` refuses
+unreadable markup (such as no named controls, a `month` or `week` input, mixed controls under one
+name, or a nameless control with a native constraint), `VeneerForm` wraps the cause in a
+`VeneerError` coded `FORM_MARKUP`; invalid options (such as a `rules` key that names no read field or
+an invalid leaf of `binding` checked by `isFormBindingOptions`) throw `FORM_OPTIONS`. A factory call
+throws `FORM_MARKUP` or `FORM_OPTIONS`, and a plugin reports either one time per host through
+`reportError`, leaving the form unbound with its native checks intact, as the
 `boots markup forms without a document, borrows where the handler returns one, and reports refused markup once per host leaving native checks intact`,
 `reports FORM_OPTIONS once per host on bad plugin rules or bad binding leaves without deferring or repeating on routed events`,
 `refuses invalid markup with FORM_MARKUP carrying the cause, refuses unknown rules keys with FORM_OPTIONS, and ignores messages and rules beside a borrowed document`,
