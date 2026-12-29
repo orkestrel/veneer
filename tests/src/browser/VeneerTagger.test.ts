@@ -106,7 +106,7 @@ describe('Tagger', () => {
 		}
 	})
 
-	it('carries the committed tokens as a record in each change event', () => {
+	it('carries the committed tokens as a record in each change event', async () => {
 		const fixture = renderTagsFixture()
 		const changes = createRecorder<readonly [entry.VeneerTaggerEventMap['change']]>()
 		const tagger = entry.createVeneerTagger(fixture.host, { on: { change: changes.handler } })
@@ -114,8 +114,291 @@ describe('Tagger', () => {
 			tagger.add('crew@example.test')
 			expect(changes.calls[0]?.[0].detail).toStrictEqual({ tokens: tagger.tokens })
 			expect(Object.isFrozen(changes.calls[0]?.[0].detail.tokens)).toBe(true)
+			expect(tagger.remove('desk@example.test')).toBe(true)
+			fixture.input.focus()
+			await userEvent.keyboard('pilot@example.test{Enter}')
+			await userEvent.keyboard('{Backspace}')
+			expect(
+				changes.calls.map(([{ detail }]) => detail.tokens.map(({ value }) => value)),
+			).toStrictEqual([
+				['desk@example.test', 'crew@example.test'],
+				['crew@example.test'],
+				['crew@example.test', 'pilot@example.test'],
+				['crew@example.test'],
+			])
 		} finally {
 			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('calls each listener of on for its own event alone', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ debounce: 0 })
+		const calls = createRecorder<readonly [string, string]>()
+		const tagger = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: ({ type }) => calls.handler('query', type),
+				change: ({ type }) => calls.handler('change', type),
+				state: ({ type }) => calls.handler('state', type),
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('h')
+			await waitForCondition('the text is asked', () =>
+				calls.calls.some(([hook]) => hook === 'query'),
+			)
+			await waitForCondition('the state reports', () =>
+				calls.calls.some(([hook]) => hook === 'state'),
+			)
+			expect(tagger.add('Harborline')).toBe(true)
+			expect(
+				[...new Set(calls.calls.map((call) => call.join(' ')))].toSorted((left, right) =>
+					left.localeCompare(right, 'en'),
+				),
+			).toStrictEqual(['change change.vn.tagger', 'query query.vn.tagger', 'state state.vn.tagger'])
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('returns the authored values and text, closes the list, and fires no change after refresh() and a form reset', async () => {
+		const fixture = renderStatusFixture({ held: ['booked'] })
+		fixture.input.defaultValue = 'cust'
+		const changes = createRecorder<readonly [Event]>()
+		const tagger = entry.createVeneerTagger(fixture.host, { on: { change: changes.handler } })
+		try {
+			expect(tagger.add('transit')).toBe(true)
+			expect(tagger.remove('booked')).toBe(true)
+			expect(changes.count).toBe(2)
+			fixture.input.focus()
+			await userEvent.keyboard('del')
+			expect(tagger.shown).toBe(true)
+			fixture.root.reset()
+			// The sentence follows the engine's own reset task, which the closed list can precede.
+			await waitForCondition(
+				'the reset is said',
+				() => fixture.root.querySelector('[data-vn-status]')?.textContent === 'Tags reset.',
+			)
+			expect(tagger.shown).toBe(false)
+			expect(tagger.tokens.map(({ value }) => value)).toStrictEqual(['booked'])
+			expect(fixture.input.value).toBe('cust')
+			requireValue(fixture.control.options[0]).selected = false
+			tagger.refresh()
+			expect(tagger.tokens).toStrictEqual([])
+			expect(fixture.host.querySelectorAll('li')).toHaveLength(0)
+			expect(changes.count).toBe(2)
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('words each sentence and remove label by describe, from the reason, the label or the query, the count, and the limit', async () => {
+		const fixture = renderStatusFixture({ strict: true })
+		const notices: entry.VeneerTaggerNotice[] = []
+		const tagger = entry.createVeneerTagger(fixture.host, {
+			limit: 2,
+			describe: (notice) => {
+				notices.push(notice)
+				return `${notice.reason}.`
+			},
+		})
+		const status = requireValue(fixture.root.querySelector('[data-vn-status]'))
+		try {
+			tagger.add('Booked')
+			tagger.add('Booked')
+			tagger.add('docked')
+			tagger.add('Customs')
+			tagger.add('Delayed')
+			tagger.remove('customs')
+			expect(fixture.host.querySelector('.chip-remove')?.getAttribute('aria-label')).toBe('label.')
+			await waitForCondition(
+				'the batch is said',
+				() => status.textContent === 'duplicate. unlisted. add. limit. remove.',
+			)
+			fixture.input.focus()
+			await userEvent.keyboard('del')
+			await waitForCondition('the count is said', () => status.textContent === 'suggestions.')
+			fixture.root.reset()
+			await waitForCondition('the reset is said', () => status.textContent === 'reset.')
+			expect(notices.filter(({ reason }) => reason !== 'label')).toStrictEqual([
+				{ reason: 'add', label: 'Booked', count: 1, limit: 2 },
+				{ reason: 'duplicate', label: 'Booked', count: 1, limit: 2 },
+				{ reason: 'unlisted', label: 'docked', count: 1, limit: 2 },
+				{ reason: 'add', label: 'Customs', count: 2, limit: 2 },
+				{ reason: 'limit', label: 'Delayed', count: 2, limit: 2 },
+				{ reason: 'remove', label: 'Customs', count: 1, limit: 2 },
+				{ reason: 'suggestions', query: 'del', count: 1, limit: 2 },
+				{ reason: 'reset', count: 0, limit: 2 },
+			])
+			expect(notices[0]).toStrictEqual({ reason: 'label', label: 'Booked', count: 1 })
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('says a change to a screen reader alone, and shows a refusal under the field until the next key or input', async () => {
+		const fixture = renderStatusFixture()
+		const tagger = entry.createVeneerTagger(fixture.host)
+		const status = requireValue(fixture.root.querySelector<HTMLElement>('[data-vn-status]'))
+		const hidden = 'visually-hidden'
+		try {
+			fixture.input.focus()
+			tagger.add('Booked')
+			await waitForCondition('the change is said', () => status.textContent === 'Added Booked.')
+			expect([status.classList.contains(hidden), status.ariaLive]).toStrictEqual([true, 'polite'])
+			tagger.remove('booked')
+			await waitForCondition('the removal is said', () => status.textContent === 'Removed Booked.')
+			expect([status.classList.contains(hidden), status.ariaLive]).toStrictEqual([true, 'polite'])
+			tagger.add('Booked')
+			await waitForCondition('the return is said', () => status.textContent === 'Added Booked.')
+			for (const next of [
+				createKeyboardEvent('keydown', { key: 'Shift' }),
+				new InputEvent('input', { bubbles: true }),
+			]) {
+				tagger.add('Booked')
+				await waitForCondition(
+					'the refusal shows',
+					() =>
+						status.textContent === 'Booked is already added.' && !status.classList.contains(hidden),
+				)
+				expect(status.checkVisibility()).toBe(true)
+				expect(status.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+					requireValue(fixture.host.querySelector('.tags')).getBoundingClientRect().bottom,
+				)
+				fixture.input.dispatchEvent(next)
+				expect(status.classList.contains(hidden)).toBe(true)
+			}
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('lists no option and asks nothing under the least characters', async () => {
+		const local = renderStatusFixture()
+		const remote = lifecycle.renderRemoteTaggerFixture({ debounce: 0 })
+		const queries = createRecorder<readonly [string]>()
+		const fields = [local, remote].map(({ host }) =>
+			entry.createVeneerTagger(host, {
+				min: 2,
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			}),
+		)
+		try {
+			local.input.focus()
+			await userEvent.keyboard('d')
+			expect(readListboxOptions(local.listbox)).toStrictEqual([])
+			await userEvent.keyboard('e')
+			expect(readListboxOptions(local.listbox)).toStrictEqual(['Delayed'])
+			remote.input.focus()
+			await userEvent.keyboard('h')
+			// Absence window: a query of no delay waits one task.
+			await waitForDelay(30)
+			expect(queries.count).toBe(0)
+			await userEvent.keyboard('a')
+			await waitForCondition('the least text is asked', () => queries.count === 1)
+			expect(queries.calls).toStrictEqual([['ha']])
+		} finally {
+			for (const field of fields) field.destroy()
+			local.root.remove()
+			remote.root.remove()
+		}
+	})
+
+	it.each<{
+		readonly fault: string
+		readonly write: (fixture: ReturnType<typeof renderTagsFixture>) => void
+	}>([
+		{ fault: 'no marker', write: ({ host }) => host.removeAttribute('data-vn-tagger') },
+		{ fault: 'no select', write: ({ control }) => control.remove() },
+		{ fault: 'two selects', write: ({ control }) => control.after(control.cloneNode(true)) },
+		{ fault: 'a select of one value', write: ({ control }) => control.removeAttribute('multiple') },
+		{ fault: 'no token list', write: ({ host }) => host.querySelector('ul')?.remove() },
+		{
+			fault: 'an unmarked token list',
+			write: ({ host }) => host.querySelector('ul')?.removeAttribute('data-vn-tokens'),
+		},
+		{
+			fault: 'a filled token list',
+			write: ({ host }) => host.querySelector('ul')?.append(document.createElement('li')),
+		},
+		{
+			fault: 'a token list of another element',
+			write: ({ host }) => {
+				const list = document.createElement('div')
+				list.setAttribute('data-vn-tokens', '')
+				host.querySelector('ul')?.replaceWith(list)
+			},
+		},
+	])('reports TAGGER_CONTROL for a host with $fault', ({ write }) => {
+		const fixture = renderTagsFixture()
+		try {
+			write(fixture)
+			expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'TAGGER_CONTROL' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
+	it.each<{
+		readonly fault: string
+		readonly write: (fixture: ReturnType<typeof renderTagsFixture>) => void
+	}>([
+		{ fault: 'a frame in flow', write: ({ frame }) => frame.removeAttribute('popover') },
+		{ fault: 'the select in its frame', write: ({ frame, control }) => frame.append(control) },
+		{
+			fault: 'the token list in its frame',
+			write: ({ frame, host }) => frame.append(...host.querySelectorAll('ul')),
+		},
+		{ fault: 'an input group around it', write: ({ root }) => root.classList.add('input-group') },
+	])('reports TAGGER_PRESENTATION for a host with $fault', ({ write }) => {
+		const fixture = renderTagsFixture()
+		try {
+			write(fixture)
+			expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'TAGGER_PRESENTATION' }),
+			)
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses a limit that is no whole number from 0, an option it does not take, and a value of another form with TAGGER_OPTIONS', () => {
+		const fixture = renderTagsFixture()
+		try {
+			for (const text of [
+				'{"limit":-1}',
+				'{"limit":1.5}',
+				'{"limit":"2"}',
+				'{"delay":80}',
+				'{"strict":"yes"}',
+				'{"min":"two"}',
+				'{"min":null}',
+				'{"min":true}',
+				'{"render":"span"}',
+				'{"describe":"none"}',
+				'{"on":true}',
+			])
+				expect(() => entry.createVeneerTagger(fixture.host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'TAGGER_OPTIONS' }),
+				)
+			for (const text of ['', 'two', '-1', '1.5']) {
+				fixture.host.setAttribute('data-vn-limit', text)
+				expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
+					expect.objectContaining({ code: 'TAGGER_OPTIONS' }),
+				)
+			}
+			fixture.host.setAttribute('data-vn-limit', '0')
+			const tagger = entry.createVeneerTagger(fixture.host, JSON.parse('{"strict":true,"min":2}'))
+			expect(tagger.destroyed).toBe(false)
+			tagger.destroy()
+		} finally {
 			fixture.root.remove()
 		}
 	})
@@ -129,7 +412,17 @@ describe('Tagger', () => {
 			expect([bounded.add('two@example.test'), bounded.tokens.length]).toStrictEqual([false, 1])
 			const wider = entry.createVeneerTagger(fixture.host, { limit: 2 })
 			expect([wider.add('two@example.test'), wider.tokens.length]).toStrictEqual([true, 2])
+			for (const { value } of wider.tokens) wider.remove(value)
 			wider.destroy()
+			for (const [text, options] of [
+				['0', {}],
+				['5', { limit: 0 }],
+			] as const) {
+				fixture.host.setAttribute('data-vn-limit', text)
+				const shut = entry.createVeneerTagger(fixture.host, options)
+				expect([shut.add('one@example.test'), shut.tokens.length]).toStrictEqual([false, 0])
+				shut.destroy()
+			}
 			for (const malformed of ['', 'two', '-1', '1.5']) {
 				fixture.host.setAttribute('data-vn-limit', malformed)
 				expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
@@ -164,9 +457,17 @@ describe('Tagger', () => {
 		try {
 			const choices = requireValue(tagger.choices)
 			expect(choices.input).toBe(tagger.input)
+			expect(tagger.input).toBe(fixture.input)
+			expect(tagger.control).toBe(fixture.control)
+			expect(tagger.listbox).toBe(fixture.frame.querySelector('[role="listbox"]'))
+			expect(tagger.shown).toBe(false)
 			fixture.input.value = 'Operations'
 			expect(tagger.show()).toBe(true)
 			expect(choices.shown).toBe(true)
+			expect(lifecycle.readPaintedOptions(tagger.listbox)).toStrictEqual(['Operations'])
+			expect([tagger.shown, tagger.hide(), tagger.shown]).toStrictEqual([true, true, false])
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+			expect(tagger.show()).toBe(true)
 			expect(choices.filter('Operations')).toBe(1)
 			const option = requireValue(
 				fixture.frame.querySelector<HTMLElement>('[role="option"]:not([hidden])'),
@@ -204,7 +505,7 @@ describe('Tagger', () => {
 		try {
 			const output = fixture.root.querySelector('[data-vn-status]')
 			const field = fixture.host.querySelector('.form-control')
-			expect(output).not.toBeNull()
+			expect(output?.localName).toBe('output')
 			expect(output?.previousElementSibling).toBe(fixture.host)
 			expect(fixture.host.contains(output)).toBe(false)
 			expect(output?.getAttribute('aria-live')).toBe('polite')
@@ -336,6 +637,13 @@ describe('Tagger', () => {
 					button.getAttribute('aria-label'),
 				),
 			).toEqual(['Remove Earlier recipient', 'Remove Harbor desk'])
+			expect(
+				Array.from(
+					fixture.host.querySelectorAll('[data-vn-tokens] > .chip'),
+					(chip) => chip.querySelectorAll('.chip-remove').length,
+				),
+			).toEqual([1, 1])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['earlier', 'desk@example.test'])
 			for (const button of fixture.host.querySelectorAll('.chip-remove')) {
 				expect(button.className).toBe('btn-close chip-remove')
 				expect(button.textContent).toBe('')
@@ -446,6 +754,13 @@ describe('Tagger', () => {
 			expect((await readAccessibilityNode(button.element())).name).toBe('Remove Harbor desk')
 			fixture.control.focus()
 			expect(document.activeElement).toBe(fixture.input)
+			expect(tags.add('crew@example.test')).toBe(true)
+			tags.destroy()
+			expect(fixture.root.querySelectorAll('[data-vn-tokens] > *, output')).toHaveLength(0)
+			expect(Array.from(fixture.control.selectedOptions, ({ value }) => value)).toEqual([
+				'desk@example.test',
+				'crew@example.test',
+			])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -528,6 +843,27 @@ describe('Tagger', () => {
 			expect(document.activeElement).toBe(fixture.input)
 			expect(tags.add('crew@example.test')).toBe(true)
 			expect(fixture.control.checkValidity()).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves text that nobody entered out of the form after focus leaves, until add() takes it', async () => {
+		const fixture = renderTagsFixture()
+		fixture.input.name = 'draft'
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('dock@example.test{Tab}')
+			expect(document.activeElement).not.toBe(fixture.input)
+			expect(fixture.input.value).toBe('dock@example.test')
+			expect(Array.from(new FormData(fixture.root))).toEqual([['recipients', 'desk@example.test']])
+			expect(tags.add(fixture.input.value)).toBe(true)
+			expect(Array.from(new FormData(fixture.root))).toEqual([
+				['recipients', 'desk@example.test'],
+				['recipients', 'dock@example.test'],
+			])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -1269,10 +1605,20 @@ describe('Tagger listed values and chosen options', () => {
 			})
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
 			expect(events.calls[0]?.[0]).toBe(event)
+			await userEvent.keyboard('{ArrowDown}')
+			await waitForCondition(
+				'the active option reports',
+				() => hooks.calls.at(-1)?.[0].detail.current === fixture.option('customs'),
+			)
+			await userEvent.keyboard('del')
+			await waitForCondition('the count reports', () => hooks.calls.at(-1)?.[0].detail.count === 1)
+			// Absence window: the last report of the typed text settles.
+			await waitForDelay(30)
+			const reported = hooks.count
 			tags.hide()
 			tags.destroy()
 			await waitForDelay(30)
-			expect(hooks.count).toBe(1)
+			expect(hooks.count).toBe(reported)
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -2094,6 +2440,8 @@ describe('Tagger sources', () => {
 				() => queries.calls.at(-1)?.[0].detail.query === 'Spot carrier',
 			)
 			const busySignal = requireValue(queries.calls.at(-1)?.[0].detail.signal)
+			// An option that carries the label takes no text before the answer.
+			fixture.listbox.append(lifecycle.buildRemoteOption('SPOT', 'Spot carrier'))
 			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
 			await userEvent.keyboard('{Enter}')
 			expect(tags.tokens).toStrictEqual([{ value: 'Spot carrier', label: 'Spot carrier' }])
@@ -2369,18 +2717,6 @@ describe('Tagger sources', () => {
 		} finally {
 			tags.destroy()
 			booted.destroy()
-			fixture.root.remove()
-		}
-	})
-
-	it('refuses a non-number min option with TAGGER_OPTIONS', () => {
-		const fixture = lifecycle.renderRemoteTaggerFixture()
-		try {
-			for (const bad of ['two', null, true])
-				expect(() =>
-					Reflect.apply(entry.createVeneerTagger, undefined, [fixture.host, { min: bad }]),
-				).toThrow(expect.objectContaining({ code: 'TAGGER_OPTIONS' }))
-		} finally {
 			fixture.root.remove()
 		}
 	})

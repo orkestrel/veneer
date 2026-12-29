@@ -412,29 +412,29 @@ host
 </div>
 ```
 
-| Part                  | On                                    | Written by | Meaning                                                               |
-| --------------------- | ------------------------------------- | ---------- | --------------------------------------------------------------------- |
-| `data-vn-recent`      | A `role="group"` in the listbox       | You        | Receives copies of the last choices; hides while the field holds text |
-| `data-vn-stay`        | An option                             | You        | Runs while the palette stays open                                     |
-| `data-vn-confirm`     | An option                             | You        | Runs on its second press, with no `VeneerConfirm`                     |
-| `data-vn-page`        | A container of options in the listbox | You        | Names a page, hidden until it opens                                   |
-| `data-vn-opens`       | An option                             | You        | Opens the page of that name                                           |
-| `data-vn-placeholder` | A page                                | You        | The field's placeholder while the page is open                        |
-| `data-vn-query`       | An element in an option               | You        | Receives the typed text, and puts it in the `select` detail           |
-| `data-vn-more`        | An option with `data-vn-pinned`       | You        | Shows only while `limit` holds matches back                           |
-| `data-vn-armed`       | An option                             | Engine     | Waits for its second press                                            |
-| `data-vn-slow`        | The host                              | Engine     | A query passed `delay`                                                |
-| `tabindex="-1"`       | Each option                           | Engine     | Tab moves between the field and Close                                 |
-| `aria-keyshortcuts`   | The input                             | Engine     | The keys of `shortcut`                                                |
+| Part                  | On                                    | Written by | Meaning                                                                                                                                                                     |
+| --------------------- | ------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-recent`      | A `role="group"` in the listbox       | You        | Receives copies of the last choices, except of an option in a page, or with `data-vn-opens`, `data-vn-more`, or a `data-vn-query` element; hides while the field holds text |
+| `data-vn-stay`        | An option                             | You        | Runs while the palette stays open                                                                                                                                           |
+| `data-vn-confirm`     | An option                             | You        | Runs on its second press, with no `VeneerConfirm`                                                                                                                           |
+| `data-vn-page`        | A container of options in the listbox | You        | Names a page, hidden until it opens                                                                                                                                         |
+| `data-vn-opens`       | An option                             | You        | Opens the page of that name, with no `click` on the option                                                                                                                  |
+| `data-vn-placeholder` | A page                                | You        | The field's placeholder while the page is open, unless `open()` names another                                                                                               |
+| `data-vn-query`       | An element in an option               | You        | Receives the typed text, and puts it in the `select` detail                                                                                                                 |
+| `data-vn-more`        | An option with `data-vn-pinned`       | You        | Shows only while `limit` holds matches back                                                                                                                                 |
+| `data-vn-armed`       | An option                             | Engine     | Waits for its second press                                                                                                                                                  |
+| `data-vn-slow`        | The host                              | Engine     | A running query passed `delay`                                                                                                                                              |
+| `tabindex="-1"`       | Each option                           | Engine     | Tab moves between the field and Close                                                                                                                                       |
+| `aria-keyshortcuts`   | The input                             | Engine     | The keys of `shortcut`                                                                                                                                                      |
 
-| Option     | Attribute          | Default                    | Effect                                                                                     |
-| ---------- | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------ |
-| `shortcut` | `data-vn-shortcut` | none                       | One letter or digit; Control or Meta with it opens and closes the palette                  |
-| `limit`    | `data-vn-limit`    | `Infinity`                 | Most matches that show                                                                     |
-| `delay`    | none               | `150`                      | Milliseconds before a running query shows                                                  |
-| `recent`   | none               | `{ limit: 5, values: [] }` | Most recent rows, and the `data-vn-value` of each row to start with, the last choice first |
-| `describe` | none               | `describeListboxCount`     | Returns the status sentence from `(count, query, disabled, more)`                          |
-| `on`       | none               | none                       | Listeners `query`, `select`, `state`                                                       |
+| Option     | Attribute          | Default                    | Effect                                                                                                                                                                                             |
+| ---------- | ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shortcut` | `data-vn-shortcut` | none                       | One letter or digit; Control or Meta with it opens and closes the palette; it does nothing while another modal dialog shows; it does nothing while an element without the palette fills the screen |
+| `limit`    | `data-vn-limit`    | `Infinity`                 | Most matches that show                                                                                                                                                                             |
+| `delay`    | none               | `150`                      | Milliseconds before a running query shows                                                                                                                                                          |
+| `recent`   | none               | `{ limit: 5, values: [] }` | Most recent rows, and the `data-vn-value` of each row to start with, the last choice first                                                                                                         |
+| `describe` | none               | `describeListboxCount`     | Returns the status sentence from `(count, query, disabled, more)`                                                                                                                                  |
+| `on`       | none               | none                       | Listeners `query`, `select`, `state`                                                                                                                                                               |
 
 | Member                               | Returns                               | Effect                                                           |
 | ------------------------------------ | ------------------------------------- | ---------------------------------------------------------------- |
@@ -455,18 +455,19 @@ host
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PALETTE_MODAL`        | The host is no `modal`                                                                                                                                  |
 | `PALETTE_MARKER`       | The host lacks `data-vn-palette`                                                                                                                        |
-| `PALETTE_PRESENTATION` | The frame carries `popover`                                                                                                                             |
+| `PALETTE_PRESENTATION` | The frame carries `popover="manual"`                                                                                                                    |
 | `PALETTE_KEY`          | `shortcut` is not one letter or digit, or another live palette holds it; a plugin reports it as a window `error` and starts the palette without the key |
 | `PALETTE_OPTIONS`      | An option stands in no `Option` row, or its value is of another form than its row states                                                                |
 
 - Compose `createVeneerPalettePlugin()` after `createBootstrapPlugins()` in one scope.
-- Leave `n`, `t`, and `w` out of `shortcut`: the browser keeps them.
-- Do the work in the option's own `click`: a link navigates, a `button` with `command` and `commandfor` runs its command, and any other option takes your listener. Where the choice closes the palette, the `click` runs after the close and after the focus returned to the opener: move the focus in that `click`, never in `hidden.bs.modal`, which fires before that return. For a link to a part of the page, move no focus: give that part `tabindex="-1"`, and the browser focuses it after the `click`.
+- Leave `n`, `t`, and `w` out of `shortcut`.
+- Do the work in the option's own `click`: a link navigates; a `button` with `command` and `commandfor` runs its command; any other option without `data-vn-opens` takes your listener. Where the choice closes the palette, the `click` runs after the close and after the focus returned to the opener: move the focus in that `click`, never in `hidden.bs.modal`. For a link to a part of the page, move no focus: give that part `tabindex="-1"`, and the browser focuses it after the `click`.
 - In `select.vn.palette`, refuse a choice, read `secondary` or `query`, and store the values of `recent`.
+- For a link without `data-vn-confirm`, expect no `select.vn.palette` from a press under Control, Meta, or Shift: the browser opens the link.
 - Name a page with `aria-label` or `aria-labelledby` on its `data-vn-page` container.
 - For typed text, give the page an option with `data-vn-pinned` that holds a `data-vn-query` element.
-- Where a source answers, put a `spinner-border spinner-border-sm flex-shrink-0` with `aria-hidden="true"` between the glyph and the input: the engine shows one of the two.
-- For a phone, keep the button of the fence: a phone has no key.
+- Where a source answers, put a `spinner-border spinner-border-sm flex-shrink-0` with `aria-hidden="true"` between the glyph and the input: the spinner takes the place of the glyph after a query runs past `delay`, until the answer.
+- For a phone, keep the button of the fence.
 - After `destroy()`, expect the recent copies and the page label gone. Call `dispose()` on a modal that your script constructed before the palette: the engine ends only the modal that it constructed.
 
 ## VeneerTagger
@@ -518,19 +519,19 @@ host
 <p class="form-text mb-0" id="recipients-hint">Press Enter to add an address.</p>
 ```
 
-| Part             | On                         | Written by | Meaning                                                                                       |
-| ---------------- | -------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| `data-vn-tokens` | An empty `ul`              | You        | Receives one `chip` with a remove button for each chosen value                                |
-| `data-vn-status` | An `output` after the host | Engine     | Says each change to a screen reader, and shows a refusal under the field until the next input |
+| Part             | On                         | Written by | Meaning                                                                                              |
+| ---------------- | -------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| `data-vn-tokens` | An empty `ul`              | You        | Receives one `chip` with a remove button for each chosen value                                       |
+| `data-vn-status` | An `output` after the host | Engine     | Says each change to a screen reader, and shows a refusal under the field until the next key or input |
 
-| Option     | Attribute                     | Default                | Effect                                                                                                                                                                                   |
-| ---------- | ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `limit`    | `data-vn-limit`               | none                   | Most values, a whole number from `0`                                                                                                                                                     |
-| `strict`   | `data-vn-strict`, by presence | `false`                | Refuses a value that no option of the listbox carries                                                                                                                                    |
-| `min`      | `data-vn-min`                 | `0`                    | Fewest characters that list a match or send a query                                                                                                                                      |
-| `render`   | none                          | none                   | Returns the `Node` that a `chip` shows before its remove button, from `{ value, label }`; without it, the `chip` shows the label                                                         |
-| `describe` | none                          | `describeTaggerNotice` | Returns every sentence and remove label from `{ reason, label, query, count, limit }`; `reason` is `add`, `remove`, `duplicate`, `limit`, `unlisted`, `suggestions`, `reset`, or `label` |
-| `on`       | none                          | none                   | Listeners `query`, `change`, `state`                                                                                                                                                     |
+| Option     | Attribute                     | Default                | Effect                                                                                                                                                                                                                      |
+| ---------- | ----------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `limit`    | `data-vn-limit`               | none                   | Most values, a whole number from `0`                                                                                                                                                                                        |
+| `strict`   | `data-vn-strict`, by presence | `false`                | Refuses a value that no option of the listbox carries, or that only an option with `aria-disabled="true"` or your own `hidden` carries                                                                                      |
+| `min`      | `data-vn-min`                 | `0`                    | Fewest characters that list a match or send a query                                                                                                                                                                         |
+| `render`   | none                          | none                   | Returns the `Node` that a `chip` shows before its remove button, from `{ value, label }`; without it, the `chip` shows the label                                                                                            |
+| `describe` | none                          | `describeTaggerNotice` | Returns each sentence of the `data-vn-status` output and each remove label from `{ reason, label, query, count, limit }`; `reason` is `add`, `remove`, `duplicate`, `limit`, `unlisted`, `suggestions`, `reset`, or `label` |
+| `on`       | none                          | none                   | Listeners `query`, `change`, `state`                                                                                                                                                                                        |
 
 | Member                        | Returns                               | Effect                                                     |
 | ----------------------------- | ------------------------------------- | ---------------------------------------------------------- |
@@ -553,17 +554,19 @@ host
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `TAGGER_CONTROL`      | The host lacks `data-vn-tagger`, one `select` with `multiple`, or an empty `ul` with `data-vn-tokens`                                            |
 | `TAGGER_PARENT`       | The host has no parent node                                                                                                                      |
-| `TAGGER_PRESENTATION` | The frame lacks `popover="manual"`, stands in an `input-group`, or holds the select or the token list                                            |
+| `TAGGER_PRESENTATION` | The frame lacks `popover`, the frame holds the select or the token list, or the host stands in an `input-group`                                  |
 | `TAGGER_OPTIONS`      | `limit` or `data-vn-limit` is no whole number from `0`, an option stands in no `Option` row, or its value is of another form than its row states |
 
 - Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input.
-- Write each suggestion as an option of the listbox, with its value in `data-vn-value`. For options from a source, answer `query.vn.tagger` by § VeneerListbox: the chosen values stay over each answer, and an option whose value the field holds stays hidden.
+- Write each suggestion as an option of the listbox, with its value in `data-vn-value`. For options from a source, answer `query.vn.tagger` by § VeneerListbox: the chosen values stay over each answer; an option whose value the field holds stays hidden.
 - Write no status line and no `chip` of your own.
-- For an action in a chip, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Keep no state in that `Node`: the engine calls `render` one time for each chip, and again, for another `Node`, after the option takes another label.
-- Leave refused text in the field for the reader to correct. Of a pasted list, the engine keeps the refused values alone there.
+- For an action in a chip, put a `button` in the `Node` from `render`: the engine removes on its own remove button alone, so your `button` keeps its press and its keys; the engine writes `disabled` on that remove button alone, so your `button` keeps its own. Keep no state in that `Node`: the engine calls `render` one time for each chip, and again, for another `Node`, after the option takes another label.
+- Leave refused text in the field. The engine splits a pasted text at each `,`, `;`, and line break, adds each value, and keeps each refused value in the field, except a duplicate.
+- Expect a text that names one listed option by its label, typed or through `add()`, to take the `data-vn-value` of that option; while a query runs, the text is its own value.
+- Expect text left in the field to stay out of the form: where it must count, call `add(input.value)` before the submit.
 - In the `select`, write an `option` for each chosen value alone: the engine adds one for a value that it takes.
 - React to a change in `change.vn.tagger` alone, never again after your own `add()` or `remove()`.
 - After your script writes `selected` on an option, call `refresh()`.
 - Refuse `--clear` on this input: remove a value by `remove(value)`.
-- After a form reset, expect the authored `selected` values, an empty text, and a closed list. Redraw what depends on the values in a `reset` listener, one task later.
+- After a form reset, expect the authored `selected` values, the authored text, and a closed list. Redraw what depends on the values in a `reset` listener, one task later.
 - After `destroy()`, expect the chips and the status `output` gone, and the select to keep the chosen values.
