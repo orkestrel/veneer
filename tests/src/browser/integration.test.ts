@@ -14962,6 +14962,9 @@ describe('browser composition', () => {
 				const opener = requireValue(root.querySelector<HTMLElement>('#end-opener'))
 				const toggle = requireValue(root.querySelector<HTMLElement>('#end-toggle'))
 				const heard = createRecorder<readonly [string]>()
+				// A toast returns a keyboard focus alone, and an earlier case can leave the page to the pointer.
+				opener.focus()
+				await pressKeys('{Tab}')
 				opener.focus()
 				const component = show(host, opener)
 				const dropdown = createBootstrapDropdown(toggle)
@@ -15073,6 +15076,9 @@ describe('browser composition', () => {
 				const opener = requireValue(root.querySelector<HTMLElement>('#end-opener'))
 				const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 				const focused: unknown[] = []
+				// A toast returns a keyboard focus alone, and an earlier case can leave the page to the pointer.
+				opener.focus()
+				await pressKeys('{Tab}')
 				opener.focus()
 				// The page listens before the opener is pressed, so its listener runs first.
 				host.addEventListener(`hidden.bs.${family}`, () => {
