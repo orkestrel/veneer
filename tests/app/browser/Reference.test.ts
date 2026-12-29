@@ -127,7 +127,11 @@ const LANE_PRESSES: ReadonlyArray<(parent: HTMLElement, leaf: HTMLElement) => Pr
 	() => pressKeys(' '),
 	() => pressKeys('{ArrowDown}{ArrowDown} '),
 	(parent) => userEvent.click(parent),
-	(_parent, leaf) => tapTouch(leaf),
+	(_parent, leaf) => {
+		// A click can stop the smooth scroll of a key press before the row stands on the screen.
+		leaf.scrollIntoView({ behavior: 'instant', block: 'center' })
+		return tapTouch(leaf)
+	},
 	(parent) => tapTouch(parent),
 	(parent) => tapTouch(parent),
 ]
