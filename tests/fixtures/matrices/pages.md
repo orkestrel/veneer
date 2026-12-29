@@ -43,6 +43,7 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 | outcome  | outcome   | the visible Yard, Shipment, or Settings result                                                                                    |
 | focus    | outcome   | where focus stands after the action, or blank                                                                                     |
 | sentence | outcome   | the sentence shown on the page for a Shipment or Settings act                                                                     |
+| proof    | outcome   | the title of the test case that drives the row                                                                                    |
 
 ## One list
 
@@ -76,12 +77,12 @@ A blank `mode` is the claim: the badge says the same in both modes.
 
 ## Sign in
 
-| id       | page    | path                                                           | text   | caret | why                                                                                                            | state | today |
-| -------- | ------- | -------------------------------------------------------------- | ------ | ----- | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| pages-14 | sign-in | reveal                                                         | shown  | kept  | Pressing the reveal button shows the password text and keeps the caret and selection range in place.           | holds |       |
-| pages-15 | sign-in | blur                                                           | hidden |       | Leaving a revealed password field hides the text after the engine duration expires.                            | holds |       |
-| pages-16 | sign-in | submit                                                         | hidden |       | Submitting any Sign in or Register form hides revealed password text before form listeners read the values.    | holds |       |
-| pages-17 | sign-in | locked \| expired \| sign-out \| link \| back \| change \| tab | hidden |       | Locking, expiring, signing out, navigating away, stepping back, or switching tabs returns passwords to hidden. | holds |       |
+| id       | page    | path                                                           | text   | caret | proof                                                                                                   | why                                                                                                            | state | today |
+| -------- | ------- | -------------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| pages-14 | sign-in | reveal                                                         | shown  | kept  | keeps the caret and selection when revealing and hiding a Sign in password                              | Pressing the reveal button shows the password text and keeps the caret and selection range in place.           | holds |       |
+| pages-15 | sign-in | blur                                                           | hidden |       | hides a revealed password after focus leaves and before a refused submission reads the form             | Leaving a revealed password field hides the text after the engine duration expires.                            | holds |       |
+| pages-16 | sign-in | submit                                                         | hidden |       | hides a revealed password after focus leaves and before a refused submission reads the form             | Submitting any Sign in or Register form hides revealed password text before form listeners read the values.    | holds |       |
+| pages-17 | sign-in | locked \| expired \| sign-out \| link \| back \| change \| tab | hidden |       | returns every password to hidden text across locked, ended, sign-out, link, change, and tab transitions | Locking, expiring, signing out, navigating away, stepping back, or switching tabs returns passwords to hidden. | holds |       |
 
 ## Yard
 

@@ -2746,7 +2746,6 @@ describe('VeneerToaster', () => {
 		}
 	})
 
-	// Proves toaster-70, toaster-71, and toaster-72.
 	it('keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page', async () => {
 		const root = render(
 			'<button type="button">Origin</button><p>Text</p><div data-vn-toaster data-vn-shortcut="j"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button">Undo</button></div></div>',
@@ -2832,7 +2831,6 @@ describe('VeneerToaster', () => {
 		},
 	)
 
-	// Proves toaster-74.
 	it('keeps the element the shortcut returns to when a dialog that a toast opened closes', async () => {
 		const root = render(
 			'<input><div data-vn-toaster data-vn-shortcut="j"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button" data-bs-toggle="modal" data-bs-target="#details">Details</button></div></div><div class="modal" id="details" tabindex="-1" aria-label="Export"><div class="modal-dialog"><div class="modal-content"><button type="button" data-bs-dismiss="modal">Close</button></div></div></div>',
@@ -2912,7 +2910,6 @@ describe('VeneerToaster', () => {
 		},
 	)
 
-	// Proves toaster-73.
 	it.each([
 		{ name: 'its own control', template: 'result', control: 'Open' },
 		{ name: 'the next toast', template: 'note', control: 'Undo' },

@@ -1055,7 +1055,6 @@ describe('Resizer', () => {
 		).toBeUndefined()
 	})
 
-	// Proves resizer-44 and resizer-45.
 	it('grows forward with a hidden last header cell and changes nothing without throwing when every header cell is hidden', async () => {
 		const { host, table, cells, separators } = renderResizerFixture()
 		host.style.paddingLeft = '16px'
@@ -1083,7 +1082,6 @@ describe('Resizer', () => {
 		}
 	})
 
-	// Proves resizer-46 and resizer-47.
 	it('trades width across a hidden middle header cell and keeps a column with no rendered partner unchanged', () => {
 		const { host, table, cells } = renderResizerFixture()
 		requireValue(cells[1]).classList.add('d-none')
@@ -1114,7 +1112,6 @@ describe('Resizer', () => {
 		}
 	})
 
-	// Proves resizer-50.
 	it('refuses every request on held widths after each later column is hidden and leaves the hidden cells their widths', async () => {
 		const { host, table, cells, separators } = renderResizerFixture()
 		const resizer = createVeneerResizer(table)
@@ -1139,7 +1136,6 @@ describe('Resizer', () => {
 		}
 	})
 
-	// Proves resizer-52.
 	it.each([
 		{ name: 'its minimum', widths: [200, 100], key: 'Home', size: 0, inside: 75 },
 		{ name: 'its maximum', widths: [100, 200], key: 'End', size: 100, inside: 25 },
@@ -1182,7 +1178,6 @@ describe('Resizer', () => {
 		},
 	)
 
-	// Proves resizer-53.
 	it('announces the present measure on each separator after a resize that changes nothing or that a listener refuses', () => {
 		const { host, table, cells, separators } = renderResizerFixture()
 		host.style.width = '400px'
@@ -1247,7 +1242,6 @@ describe('Resizer', () => {
 		}
 	})
 
-	// Proves resizer-48.
 	it('resizes columns of a table whose inline min-width exceeds its container and restores that min-width', () => {
 		const { host, table, cells } = renderResizerFixture()
 		host.style.width = '360px'
@@ -1266,7 +1260,6 @@ describe('Resizer', () => {
 		}
 	})
 
-	// Proves resizer-49.
 	it('refuses a header whose earlier row spans into the last row with RESIZER_ANATOMY', () => {
 		const { host, table } = renderResizerFixture()
 		try {

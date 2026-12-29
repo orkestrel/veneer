@@ -64,6 +64,7 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 | answer   | outcome   | what the control and the document both hold after the change: chosen                                                                                                                                                                                                   |
 | pick     | condition | what the intake of an attach host that holds a file does with a pick, while a page listener of `input` writes a line: accepts or refuses                                                                                                                               |
 | keeps    | outcome   | what the input, the list, and the document hold after the pick: both for the held file and the picked one, or held                                                                                                                                                     |
+| proof    | outcome   | the title of the test case that drives the row                                                                                                                                                                                                                         |
 
 ## Feedback
 
@@ -179,24 +180,24 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 
 ## Outside refusal focus
 
-| id      | seat   | focus         | why                                                                                                                  | state | today |
-| ------- | ------ | ------------- | -------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| form-63 | submit | first-refused | When focus sits on the submit control, the binding moves focus to the first refused field, through reveal if hidden. | holds |       |
-| form-64 | body   | first-refused | When focus sits on the document body, the binding moves focus to the first refused field.                            | holds |       |
-| form-65 | field  | kept          | When focus moved to another field, the binding leaves focus there.                                                   | holds |       |
+| id      | seat   | focus         | proof                                                                             | why                                                                                                                  | state | today |
+| ------- | ------ | ------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| form-63 | submit | first-refused | moves focus from the submit control to the first field refused outside the schema | When focus sits on the submit control, the binding moves focus to the first refused field, through reveal if hidden. | holds |       |
+| form-64 | body   | first-refused | moves focus from the document body to the first field refused outside the schema  | When focus sits on the document body, the binding moves focus to the first refused field.                            | holds |       |
+| form-65 | field  | kept          | leaves focus on another field during an outside refusal                           | When focus moved to another field, the binding leaves focus there.                                                   | holds |       |
 
 ## Early choice
 
-| id      | choice                               | answer | why                                                                                              | state | today |
-| ------- | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------ | ----- | ----- |
-| form-77 | checkbox \| radio \| select \| range | chosen | A choice stands and reaches the document although the page changes before the document reads it. | holds |       |
+| id      | choice                               | answer | proof                                                                                                | why                                                                                              | state | today |
+| ------- | ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----- | ----- |
+| form-77 | checkbox \| radio \| select \| range | chosen | keeps the choice that a person makes in $name where a page listener of the input event writes a line | A choice stands and reaches the document although the page changes before the document reads it. | holds |       |
 
 ## Picked file
 
-| id      | pick    | keeps | why                                                                                      | state | today |
-| ------- | ------- | ----- | ---------------------------------------------------------------------------------------- | ----- | ----- |
-| form-78 | accepts | both  | A picked file joins the held one although the page changes before the document reads it. | holds |       |
-| form-79 | refuses | held  | A pick that the intake refuses leaves the held file alone.                               | holds |       |
+| id      | pick    | keeps | proof                                                                                                                          | why                                                                                      | state | today |
+| ------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| form-78 | accepts | both  | keeps a bound form equal to the list after a pick that the intake $name where a page listener of the input event writes a line | A picked file joins the held one although the page changes before the document reads it. | holds |       |
+| form-79 | refuses | held  | keeps a bound form equal to the list after a pick that the intake $name where a page listener of the input event writes a line | A pick that the intake refuses leaves the held file alone.                               | holds |       |
 
 ## Refusal event
 

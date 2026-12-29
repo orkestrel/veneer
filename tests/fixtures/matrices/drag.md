@@ -47,6 +47,7 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 | layout    | condition | grid or linear                                                                                           |
 | hidden    | condition | middle, last, all-others, origin, row-end, held-row, own-place, head, held-item, or key-step             |
 | placement | outcome   | joins-row, last-shown, cleared, row-start, unchanged, leading, or moves                                  |
+| proof     | outcome   | the title of the test case that drives the row                                                           |
 
 ## Lifecycle transitions
 
@@ -153,25 +154,25 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 
 ## Reported reason
 
-| id      | route             | end                    | reason   | why                                                                                                  | state | today |
-| ------- | ----------------- | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------- | ----- | ----- |
-| drag-68 |                   | refused                | sentence | The last host's refusal sentence travels on the end detail for every route.                          | holds |       |
-| drag-69 | native \| pointer | home \| away \| escape | absent   | A drag that leaves a refusing host, ends over no host, or stops at Escape carries no refusal reason. | holds |       |
-| drag-70 |                   | moved \| interrupted   | absent   | A moved or interrupted step carries no refusal reason.                                               | holds |       |
-| drag-71 | key \| command    | home \| away \| escape | fail     | A key or command runs in one step, so it never leaves a refusing host or stops at Escape.            | holds |       |
+| id      | route             | end                    | reason   | proof                                                                                                                          | why                                                                                                  | state | today |
+| ------- | ----------------- | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ----- | ----- |
+| drag-68 |                   | refused                | sentence | reports the refusal sentence on end.vn.drag for native, pointer, key, and command refusals without asking refuse an extra time | The last host's refusal sentence travels on the end detail for every route.                          | holds |       |
+| drag-69 | native \| pointer | home \| away \| escape | absent   | reports reason undefined after leaving a refusing host for home, outside, or Escape, and on moved or interrupted outcomes      | A drag that leaves a refusing host, ends over no host, or stops at Escape carries no refusal reason. | holds |       |
+| drag-70 |                   | moved \| interrupted   | absent   | reports reason undefined after leaving a refusing host for home, outside, or Escape, and on moved or interrupted outcomes      | A moved or interrupted step carries no refusal reason.                                               | holds |       |
+| drag-71 | key \| command    | home \| away \| escape | fail     |                                                                                                                                | A key or command runs in one step, so it never leaves a refusing host or stops at Escape.            | holds |       |
 
 ## Hidden items
 
-| id      | layout | hidden     | placement  | why                                                                                     | state | today |
-| ------- | ------ | ---------- | ---------- | --------------------------------------------------------------------------------------- | ----- | ----- |
-| drag-72 | grid   | middle     | joins-row  | A hidden tile leaves its rendered row unbroken for drops and row keys.                  | holds |       |
-| drag-73 | linear | last       | last-shown | A linear drop past hidden trailing items marks the trailing edge of the last shown row. | holds |       |
-| drag-74 | linear | all-others | cleared    | When every other item is hidden, no insertion line shows.                               | holds |       |
-| drag-75 | linear | origin     | last-shown | A hidden item's empty rectangle takes no slot in a reversed list or one scrolled away.  | holds |       |
-| drag-76 | grid   | row-end    | last-shown | A row ends at its last tile that stays, not at a hidden tile before a held one.         | holds |       |
-| drag-77 | grid   | all-others | cleared    | When every other tile is hidden, no insertion line shows.                               | holds |       |
-| drag-78 | grid   | held-row   | row-start  | A row of held tiles alone ends at its first tile, before a hidden tile between them.    | holds |       |
-| drag-79 |        | own-place  | unchanged  | A drop that keeps the order of the shown items moves nothing and marks nothing.         | holds |       |
-| drag-80 | grid   | head       | leading    | A slot with only hidden tiles before it marks the leading edge of the next shown tile.  | holds |       |
-| drag-81 |        | held-item  | moves      | An item that showed at the start still moves when the page hides it during its drag.    | holds |       |
-| drag-82 |        | key-step   | moves      | A key step past a hidden item moves the item in the document, so the next step goes on. | holds |       |
+| id      | layout | hidden     | placement  | proof                                                                                                                         | why                                                                                     | state | today |
+| ------- | ------ | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----- | ----- |
+| drag-72 | grid   | middle     | joins-row  | keeps a grid row unbroken around a hidden middle tile for pointer drops and Alt+ArrowDown                                     | A hidden tile leaves its rendered row unbroken for drops and row keys.                  | holds |       |
+| drag-73 | linear | last       | last-shown | marks the trailing edge of the last shown item past hidden trailing items and clears the line when every other item is hidden | A linear drop past hidden trailing items marks the trailing edge of the last shown row. | holds |       |
+| drag-74 | linear | all-others | cleared    | marks the trailing edge of the last shown item past hidden trailing items and clears the line when every other item is hidden | When every other item is hidden, no insertion line shows.                               | holds |       |
+| drag-75 | linear | origin     | last-shown | marks the trailing edge of the last shown item of an RTL row past a hidden item and drops after both                          | A hidden item's empty rectangle takes no slot in a reversed list or one scrolled away.  | holds |       |
+| drag-76 | grid   | row-end    | last-shown | marks the last tile that stays in a grid row before a hidden tile and a held one, and drops after it                          | A row ends at its last tile that stays, not at a hidden tile before a held one.         | holds |       |
+| drag-77 | grid   | all-others | cleared    | writes no insertion line in $name whose every other item is hidden                                                            | When every other tile is hidden, no insertion line shows.                               | holds |       |
+| drag-78 | grid   | held-row   | row-start  | ends a grid row of held tiles alone at its first tile before a hidden tile between them                                       | A row of held tiles alone ends at its first tile, before a hidden tile between them.    | holds |       |
+| drag-79 |        | own-place  | unchanged  | moves nothing and marks nothing for $name dropped in its own place                                                            | A drop that keeps the order of the shown items moves nothing and marks nothing.         | holds |       |
+| drag-80 | grid   | head       | leading    | marks the leading edge of the tile that a drop of two tiles moves past when a hidden tile leads the grid                      | A slot with only hidden tiles before it marks the leading edge of the next shown tile.  | holds |       |
+| drag-81 |        | held-item  | moves      | moves an item that the page hides while the drag holds it                                                                     | An item that showed at the start still moves when the page hides it during its drag.    | holds |       |
+| drag-82 |        | key-step   | moves      | steps an item past a hidden one with each key press                                                                           | A key step past a hidden item moves the item in the document, so the next step goes on. | holds |       |

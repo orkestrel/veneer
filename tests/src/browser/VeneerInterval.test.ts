@@ -817,7 +817,6 @@ describe('VeneerInterval', () => {
 		expect(second.low).toBe(6.25)
 	})
 
-	// Proves interval-14 and interval-15.
 	it('preserves the prior committed value across refresh inside an input listener so change passes only when the snapped value differs', () => {
 		const { root, host, low, high } = renderIntervalFixture({
 			min: 0,
@@ -951,7 +950,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-21.
 	it('passes the closing change of a gesture that returned to its first value before a refresh inside the input listener moved it', () => {
 		const { root, host, low } = renderIntervalFixture({ step: '1', low: 50, high: 90 })
 		teardown.add(() => root.remove())
@@ -972,7 +970,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([['60']])
 	})
 
-	// Proves interval-22.
 	it('keeps the first value of an open gesture across a refresh in a later task', async () => {
 		const { root, host, low } = renderIntervalFixture({ step: '1', low: 50, high: 90 })
 		teardown.add(() => root.remove())
@@ -992,7 +989,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([['60']])
 	})
 
-	// Proves interval-23.
 	it.each([
 		{ name: 'a press on the low input', thumb: 'low', event: new PointerEvent('pointerdown') },
 		{ name: 'a press on the high input', thumb: 'high', event: new PointerEvent('pointerdown') },
@@ -1019,7 +1015,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-24.
 	it('passes the closing change of a gesture whose key repeats after the value moved', () => {
 		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1037,7 +1032,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([['30']])
 	})
 
-	// Proves interval-25.
 	it('ends an open gesture at a form reset so a later refresh commits the values it settles', async () => {
 		const { root, form, host, low } = renderIntervalFixture({
 			step: '1',
@@ -1062,7 +1056,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([['20']])
 	})
 
-	// Proves interval-26 and interval-27.
 	it.each([
 		{ name: 'a key on the same input', thumb: 'low', event: new KeyboardEvent('keydown') },
 		{ name: 'a key on the other input', thumb: 'high', event: new KeyboardEvent('keydown') },
@@ -1095,7 +1088,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-26.
 	it('passes the closing change of a real mouse drag with a key pressed while the button is down', async () => {
 		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1117,7 +1109,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([[String(interval.low)]])
 	})
 
-	// Proves interval-31.
 	it.each([
 		{ name: 'low', closes: ['low', 'high'], told: ['low:30', 'high:70'] },
 		{ name: 'high', closes: ['high', 'low'], told: ['high:70', 'low:30'] },
@@ -1147,7 +1138,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-31.
 	it('passes the closing change of each thumb of a real two-finger drag', async () => {
 		const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1188,7 +1178,6 @@ describe('VeneerInterval', () => {
 		}
 	})
 
-	// Proves interval-32.
 	it('commits a value that a refresh settles on one thumb while the gesture of the other is open', () => {
 		const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1242,7 +1231,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-23 and interval-28.
 	it.each([
 		{
 			name: 'a key after the release of the pointer',
@@ -1282,7 +1270,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-34.
 	it('passes the closing change of a drag during which the page finishes its load, and commits the restored value of the thumb at rest', () => {
 		const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1305,7 +1292,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([['low:30'], ['high:80']])
 	})
 
-	// Proves interval-37.
 	it('passes the closing change of a real mouse drag that starts before construction and during which the page finishes its load', async () => {
 		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1324,7 +1310,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([[String(interval.low)]])
 	})
 
-	// Proves interval-38.
 	it.each([
 		{ name: 'nothing', drop: 0, interrupt: () => undefined },
 		{
@@ -1357,7 +1342,6 @@ describe('VeneerInterval', () => {
 		},
 	)
 
-	// Proves interval-38.
 	it('passes the change of a real finger press that moved the value before construction', async () => {
 		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
 		teardown.add(() => root.remove())
@@ -1418,7 +1402,6 @@ describe('VeneerInterval', () => {
 		expect(changes.calls).toStrictEqual([['20']])
 	})
 
-	// Proves interval-35 and interval-36.
 	it.each([
 		{ name: 'finishes its load with no pointer down', held: [], persisted: false },
 		{ name: 'returns from the back-forward cache', held: [1], persisted: true },

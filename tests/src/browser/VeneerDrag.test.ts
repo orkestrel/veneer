@@ -6248,7 +6248,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-72.
 	it('keeps a grid row unbroken around a hidden middle tile for pointer drops and Alt+ArrowDown', async () => {
 		const markup = `<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:270px;display:flex;flex-wrap:wrap;gap:10px"><div draggable="true" tabindex="0" style="width:80px;height:60px">A</div><div draggable="true" hidden style="width:80px;height:60px">H</div><div draggable="true" tabindex="0" style="width:80px;height:60px">B</div><div draggable="true" tabindex="0" style="width:80px;height:60px">C</div><div draggable="true" tabindex="0" style="width:80px;height:60px">D</div><div draggable="true" tabindex="0" style="width:80px;height:60px">E</div></div>`
 		const dropRoot = render(markup)
@@ -6297,7 +6296,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-73 and drag-74.
 	it('marks the trailing edge of the last shown item past hidden trailing items and clears the line when every other item is hidden', async () => {
 		const trailingRoot = render(
 			'<div data-vn-drag style="position:fixed;top:20px;left:20px;width:240px"><div draggable="true" style="height:40px">Alpha</div><div draggable="true" style="height:40px">Beta</div><div draggable="true" hidden style="height:40px">Gamma</div><div draggable="true" hidden style="height:40px">Delta</div></div>',
@@ -6338,7 +6336,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-75.
 	it('marks the trailing edge of the last shown item of an RTL row past a hidden item and drops after both', async () => {
 		const root = render(
 			'<div data-vn-drag style="position:fixed;top:20px;left:20px;width:300px;display:flex;direction:rtl"><div draggable="true" style="width:80px;height:40px">Alpha</div><div draggable="true" style="width:80px;height:40px">Beta</div><div draggable="true" hidden>Gamma</div></div>',
@@ -6370,7 +6367,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-76.
 	it('marks the last tile that stays in a grid row before a hidden tile and a held one, and drops after it', async () => {
 		const root = render(
 			`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:170px;display:flex;flex-wrap:wrap;gap:10px">${['A', 'H', 'B', 'C', 'D'].map((name) => `<div draggable="true"${name === 'H' ? ' hidden' : ''} style="width:80px;height:60px">${name}</div>`).join('')}</div>`,
@@ -6405,7 +6401,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-79.
 	it.each([
 		{
 			name: 'a grid tile after a hidden one',
@@ -6482,7 +6477,6 @@ describe('VeneerDrag', () => {
 		},
 	)
 
-	// Proves drag-80.
 	it('marks the leading edge of the tile that a drop of two tiles moves past when a hidden tile leads the grid', async () => {
 		const root = render(
 			`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:80px">${['hidden', 'X', 'B', 'Y'].map((name) => `<div draggable="true"${name === 'hidden' ? ' hidden' : ''} style="height:60px">${name}</div>`).join('')}</div>`,
@@ -6515,7 +6509,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-81.
 	it('moves an item that the page hides while the drag holds it', async () => {
 		const root = render(
 			`<div data-vn-drag style="position:fixed;top:20px;left:20px;width:80px;height:180px">${['A', 'B', 'C'].map((name) => `<div draggable="true" style="height:60px">${name}</div>`).join('')}</div>`,
@@ -6544,7 +6537,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-82.
 	it('steps an item past a hidden one with each key press', async () => {
 		const root = render(
 			`<div data-vn-drag>${['A', 'hidden', 'B'].map((name) => `<div draggable="true" tabindex="0"${name === 'hidden' ? ' hidden' : ''} style="height:40px">${name}</div>`).join('')}</div>`,
@@ -6566,7 +6558,6 @@ describe('VeneerDrag', () => {
 		}
 	})
 
-	// Proves drag-74 and drag-77.
 	it.each([
 		{ name: 'an RTL row', layout: 'linear', style: 'display:flex;direction:rtl' },
 		{ name: 'a grid', layout: 'grid', style: 'display:flex;flex-wrap:wrap' },

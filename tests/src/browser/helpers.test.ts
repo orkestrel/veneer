@@ -5706,7 +5706,6 @@ describe('helpers', () => {
 		).toEqual({ index: 1, edge: 'right' })
 	})
 
-	// Proves drag-78.
 	it('ends a grid row of held tiles alone at its first tile before a hidden tile between them', () => {
 		const boxes = [
 			{ top: 0, left: 0, width: 80, height: 60 },
@@ -6332,7 +6331,6 @@ describe('file and pane engine leaves', () => {
 		expect(computeResizerSizes([50, 50, 0], [10, 10, 0], 1, 30)).toEqual([50, 50, 0])
 	})
 
-	// Proves resizer-51.
 	it.each([-1, -5, 0.5, 3, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
 		'names no partner and moves no width for the column index %s',
 		(column) => {
@@ -6343,7 +6341,6 @@ describe('file and pane engine leaves', () => {
 		},
 	)
 
-	// Proves resizer-51.
 	it('moves no width for a size that is not a number and clamps an infinite one', () => {
 		const sizes = computeResizerSizes([30, 50, 20], [10, 10, 10], 0, Number.NaN)
 		expect(sizes).toEqual([30, 50, 20])

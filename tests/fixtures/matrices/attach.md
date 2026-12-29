@@ -42,6 +42,7 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 | submitted | outcome   | matched where the native input and, where bound, the form document hold the retained files one task later, or parted                                                                                                                                                                                                                                   |
 | signals   | outcome   | one where a listener of `input` on the native field hears one event of the engine, or nothing                                                                                                                                                                                                                                                          |
 | reports   | outcome   | one where a listener of `change.vn.attach` hears one event, or nothing                                                                                                                                                                                                                                                                                 |
+| proof     | outcome   | the title of the test case that drives the row                                                                                                                                                                                                                                                                                                         |
 
 ## Batches
 
@@ -96,11 +97,11 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Focus heirs
 
-| id        | input     | browse             | heir   | why                                                                                             | state | today |
-| --------- | --------- | ------------------ | ------ | ----------------------------------------------------------------------------------------------- | ----- | ----- |
-| attach-27 | focusable |                    | input  | A focusable native input takes the focus first.                                                 | holds |       |
-| attach-28 | hidden    | enabled            | browse | A hidden input yields to the first enabled `--browse` button whose `commandfor` names the host. | holds |       |
-| attach-29 | hidden    | disabled \| absent | page   | Without a focusable input or an enabled `--browse` button, focus falls to the page.             | holds |       |
+| id        | input     | browse             | heir   | proof                                                                                                             | why                                                                                             | state | today |
+| --------- | --------- | ------------------ | ------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----- | ----- |
+| attach-27 | focusable |                    | input  | returns focus after the last row to a focusable input first, else to the first enabled browse button for the host | A focusable native input takes the focus first.                                                 | holds |       |
+| attach-28 | hidden    | enabled            | browse | returns focus after the last row to a focusable input first, else to the first enabled browse button for the host | A hidden input yields to the first enabled `--browse` button whose `commandfor` names the host. | holds |       |
+| attach-29 | hidden    | disabled \| absent | page   | returns focus after the last row to a focusable input first, else to the first enabled browse button for the host | Without a focusable input or an enabled `--browse` button, focus falls to the page.             | holds |       |
 
 ## Form binding
 

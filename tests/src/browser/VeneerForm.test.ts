@@ -5223,7 +5223,6 @@ describe('VeneerForm', () => {
 		])
 	})
 
-	// Proves form-77.
 	it.each([
 		{
 			name: 'a checkbox',

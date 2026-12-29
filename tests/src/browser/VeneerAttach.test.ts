@@ -1508,7 +1508,6 @@ describe('Attach', () => {
 		}
 	})
 
-	// Proves form-78 and form-79.
 	it.each([
 		{ name: 'accepts', file: 'fresh.txt', kept: ['held.txt', 'fresh.txt'], told: [] },
 		{ name: 'refuses', file: 'refused.pdf', kept: ['held.txt'], told: ['format'] },
