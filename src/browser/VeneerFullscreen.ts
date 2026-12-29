@@ -51,7 +51,9 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#observed = this.active
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_FULLSCREEN_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_FULLSCREEN_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerFullscreen', 'FULLSCREEN_OPTIONS'),
+			)
 			const signal = this.#lifetime.signal
 			element.ownerDocument.addEventListener('fullscreenchange', () => this.#change(), { signal })
 			element.ownerDocument.addEventListener('fullscreenerror', (event) => this.#error(event), {

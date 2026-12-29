@@ -35,6 +35,7 @@ import type {
 	createBootstrapTabPlugin,
 	createBootstrapToastPlugin,
 	PluginInterface,
+	VeneerComponentInterface,
 	VeneerAutocompleteInterface,
 	VeneerComboboxInterface,
 	VeneerConfirmInterface,
@@ -120,7 +121,8 @@ import {
 	startNativeDrag,
 	startTouchDrag,
 } from '../../setupBrowser.js'
-import { STRING_LIMIT } from '@orkestrel/contract'
+import { attempt, isFunction, STRING_LIMIT } from '@orkestrel/contract'
+import * as engines from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
@@ -376,6 +378,180 @@ describe('plugin factories', () => {
 			} finally {
 				bare.destroy()
 				root.remove()
+			}
+		},
+	)
+
+	it.each([
+		[
+			'VeneerAttach',
+			engines.VENEER_ATTACH_EVENTS,
+			'<div data-vn-intake="hooked-files" data-vn-attach><input type="file" id="hooked-files" multiple><ul data-vn-files></ul></div>',
+		],
+		[
+			'VeneerAutocomplete',
+			engines.VENEER_AUTOCOMPLETE_EVENTS,
+			'<div data-vn-autocomplete><input type="text" autocomplete="off"><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports"><div role="option">Gdynia</div></div></div></div>',
+		],
+		['VeneerCalendar', engines.VENEER_CALENDAR_EVENTS, '<div data-vn-calendar></div>'],
+		['VeneerClock', engines.VENEER_CLOCK_EVENTS, '<time data-vn-clock></time>'],
+		[
+			'VeneerCombobox',
+			engines.VENEER_COMBOBOX_EVENTS,
+			'<div data-vn-combobox><select><option>Gdynia</option></select><input type="text" autocomplete="off" hidden><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports"></div><p data-vn-empty>No port</p></div></div>',
+		],
+		[
+			'VeneerConfirm',
+			engines.VENEER_CONFIRM_EVENTS,
+			'<button type="button" data-vn-confirm>Remove</button>',
+		],
+		['VeneerCopier', engines.VENEER_COPIER_EVENTS, '<code>REF-2041</code>'],
+		[
+			'VeneerDrag',
+			engines.VENEER_DRAG_EVENTS,
+			'<ul class="list-group" data-vn-drag><li class="list-group-item">Gdynia</li></ul>',
+		],
+		[
+			'VeneerEditor',
+			engines.VENEER_EDITOR_EVENTS,
+			'<div data-vn-editor><div data-vn-editor-region></div></div>',
+		],
+		[
+			'VeneerFloater',
+			engines.VENEER_FLOATER_EVENTS,
+			'<div style="position:absolute" data-vn-floater><button type="button" data-vn-grip>Move tools</button><div role="toolbar" aria-label="Tools"></div></div>',
+		],
+		[
+			'VeneerFollow',
+			engines.VENEER_FOLLOW_EVENTS,
+			'<div data-vn-follow><p>Loaded</p><span data-vn-follow-end></span></div>',
+		],
+		[
+			'VeneerForm',
+			engines.VENEER_FORM_EVENTS,
+			'<form data-vn-form><input name="port" aria-label="Port"></form>',
+		],
+		['VeneerFullscreen', engines.VENEER_FULLSCREEN_EVENTS, '<section>Map</section>'],
+		[
+			'VeneerIntake',
+			engines.VENEER_INTAKE_EVENTS,
+			'<div data-vn-intake="hooked-file"><input type="file" id="hooked-file"></div>',
+		],
+		['VeneerMode', engines.VENEER_MODE_EVENTS, '<section data-bs-theme="light">Map</section>'],
+		[
+			'VeneerOverflow',
+			engines.VENEER_OVERFLOW_EVENTS,
+			'<ul class="nav" data-vn-overflow><li class="nav-item">Map</li><li class="nav-item dropdown" data-vn-overflow-more><button type="button" data-bs-toggle="dropdown">More</button><ul class="dropdown-menu"></ul></li></ul>',
+		],
+		[
+			'VeneerPalette',
+			engines.VENEER_PALETTE_EVENTS,
+			'<div class="modal" tabindex="-1" data-vn-palette><input type="text" autocomplete="off"><div class="dropdown-menu"><div role="listbox" aria-label="Actions"><div role="option">Copy</div></div><p data-vn-empty>No action</p></div></div>',
+		],
+		[
+			'VeneerPassword',
+			engines.VENEER_PASSWORD_EVENTS,
+			'<div data-vn-password><input type="password"></div>',
+		],
+		[
+			'VeneerPlayer',
+			engines.VENEER_PLAYER_EVENTS,
+			'<section data-vn-player><audio></audio></section>',
+		],
+		['VeneerPopout', engines.VENEER_POPOUT_EVENTS, '<section>Map</section>'],
+		[
+			'VeneerResizer',
+			engines.VENEER_RESIZER_EVENTS,
+			'<table data-vn-resizer><thead><tr><th>Port<span data-vn-separator aria-label="Port width"></span></th><th>Berth</th></tr></thead></table>',
+		],
+		[
+			'VeneerSplitter',
+			engines.VENEER_SPLITTER_EVENTS,
+			'<div data-vn-splitter><div id="hooked-pane" data-vn-pane="primary"></div><div data-vn-separator aria-label="Ports size"></div><div data-vn-pane="secondary"></div></div>',
+		],
+		[
+			'VeneerTable',
+			engines.VENEER_TABLE_EVENTS,
+			'<table data-vn-table><thead><tr><th>Port</th></tr></thead><tbody><tr><td>Gdynia</td></tr></tbody></table>',
+		],
+		[
+			'VeneerTagger',
+			engines.VENEER_TAGGER_EVENTS,
+			'<div data-vn-tagger><select multiple></select><div class="form-control tags"><ul data-vn-tokens aria-label="Ports"></ul><input type="text" autocomplete="off"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Ports"></div><p data-vn-empty>No port</p></div></div>',
+		],
+		['VeneerTime', engines.VENEER_TIME_EVENTS, '<time datetime="2027-03-08T09:00Z"></time>'],
+		['VeneerTimer', engines.VENEER_TIMER_EVENTS, '<div data-vn-timer></div>'],
+		['VeneerToaster', engines.VENEER_TOASTER_EVENTS, '<div data-vn-toaster></div>'],
+		[
+			'VeneerTree',
+			engines.VENEER_TREE_EVENTS,
+			'<div role="tree" aria-label="Ports" data-vn-tree><div role="treeitem" aria-level="1">Gdynia</div></div>',
+		],
+		['VeneerWake', engines.VENEER_WAKE_EVENTS, '<section>Map</section>'],
+		[
+			'VeneerWizard',
+			engines.VENEER_WIZARD_EVENTS,
+			'<form data-vn-wizard><fieldset data-vn-wizard-step><legend>Port</legend></fieldset></form>',
+		],
+	] as const)(
+		'refuses a key of on that names no event of %s, and a listener that is no function, with its options code, from the factory and from the plugin, and reads each listener one time',
+		(engine, events, markup) => {
+			const names = Object.keys(events)
+			const reads = createRecorder<readonly [string]>()
+			const registry = new VeneerRegistry(document)
+			const on = {}
+			for (const name of names)
+				Object.defineProperty(on, name, { enumerable: true, get: () => reads.handler(name) })
+			const refusals: readonly unknown[] = [
+				'changed',
+				{ changed: reads.handler },
+				{ toString: reads.handler },
+				...names.flatMap((name) => [{ [name]: 5 }, { [name]: null }]),
+			]
+			// VeneerOverflow alone has no factory of its own.
+			const doors = [`create${engine}Plugin`, `create${engine}`].filter((name) =>
+				isFunction(Reflect.get(engines, name)),
+			)
+			for (const door of doors) {
+				const root = render(markup)
+				const host = requireValue(root.querySelector<HTMLElement>(':scope > *'))
+				const sources = [...root.querySelectorAll<HTMLTableElement>('[data-vn-table]')].map(
+					(table) => createAdapterTableDocument(table),
+				)
+				const written = root.innerHTML
+				const resolvers = sources.map((source) => () => source)
+				const plugin: PluginInterface<VeneerComponentInterface> = Reflect.apply(
+					Reflect.get(engines, `create${engine}Plugin`),
+					undefined,
+					resolvers,
+				)
+				const lead = door.endsWith('Plugin') ? resolvers : [host, ...sources]
+				try {
+					for (const refusal of refusals) {
+						const result = attempt(() => {
+							const made = Reflect.apply(Reflect.get(engines, door), undefined, [
+								...lead,
+								{ on: refusal },
+							])
+							return door.endsWith('Plugin') ? made.create(host, registry) : made
+						})
+						expect(result).toMatchObject({
+							success: false,
+							error: { code: `${engine.slice('Veneer'.length).toUpperCase()}_OPTIONS` },
+						})
+						expect(root.innerHTML).toBe(written)
+						expect(registry.component(plugin, host)).toBeUndefined()
+					}
+					reads.clear()
+					const made = Reflect.apply(Reflect.get(engines, door), undefined, [...lead, { on }])
+					expect(door.endsWith('Plugin') ? made.create(host, registry) : made).toBe(
+						registry.component(plugin, host),
+					)
+					expect(reads.calls.flat().toSorted()).toStrictEqual(names.toSorted())
+				} finally {
+					registry.component(plugin, host)?.destroy()
+					root.remove()
+				}
 			}
 		},
 	)

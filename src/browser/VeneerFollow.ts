@@ -61,7 +61,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#anchored = element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.anchored)
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerFollow', 'FOLLOW_OPTIONS'),
+			)
 			this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.follow.anchored)
 			if (!element.hasAttribute('tabindex')) {
 				this.#hold.attributes.acquire(element, 'tabindex')

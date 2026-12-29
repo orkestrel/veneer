@@ -100,7 +100,9 @@ export class VeneerCopier implements VeneerCopierInterface {
 		)
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerCopier', 'COPIER_OPTIONS'),
+			)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error

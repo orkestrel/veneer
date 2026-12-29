@@ -45,7 +45,9 @@ export class VeneerTime implements VeneerTimeInterface {
 		this.#context = context
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_TIME_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerTime', 'TIME_OPTIONS'),
+			)
 			element.ownerDocument.addEventListener(
 				'visibilitychange',
 				() => {

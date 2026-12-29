@@ -77,6 +77,7 @@ Read the sources of an option in this order; the last source that sets it wins.
 ## Listen to events
 
 - Key a hook of the `on` option by the first word of the event: `on: { change }` hears `change.vn.splitter`. In TypeScript, take `on` first: it types `event.detail`.
+- Give `on` of a Veneer engine a function under each key, and no key but the `Listeners` of the card: the engine refuses any other with its `*_OPTIONS` code.
 - Pass `on` in the first factory call for a host: the engine binds its hooks at construction alone, and releases them at its teardown.
 - For many hosts, listen on an ancestor: `NAME.vn.ENGINE` fires on the host and bubbles, as `change.vn.mode` does. Where hosts nest, compare `event.target` with the host.
 - Call `preventDefault()` only on an event whose card reads `Yes` under `Cancelable`.

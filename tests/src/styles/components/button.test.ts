@@ -3,7 +3,17 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_button.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import stateMatrix from '../../../fixtures/matrices/state.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	readColorContrast,
@@ -229,6 +239,83 @@ describe('button components', () => {
 		},
 	)
 
+	it('shows a spinner as state.md rules for each host, attribute, value, and place of the spinner, with and without forced colors', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('state', stateMatrix),
+			(row) => row.section === 'Spinner',
+		)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const hosts: Readonly<Record<string, readonly [name: string, state: string]>> = {
+			button: ['button', 'type="button" class="btn btn-body"'],
+			a: ['a', 'href="#load" class="btn btn-body"'],
+			'role-button': ['span', 'role="button" class="btn btn-body"'],
+			form: ['form', 'class="d-flex"'],
+			row: ['div', 'class="d-flex"'],
+			region: ['section', 'class="d-flex" aria-label="Loads"'],
+		}
+		const values: Readonly<Record<string, string>> = { off: 'false', on: 'true', other: 'mixed' }
+		const cases: MatrixCase[] = []
+		for (const forced of ['off', 'active']) {
+			await stageMedia({ forced: forced === 'active' })
+			// A style rule reads the attribute alone, so one source stands for each part that writes it.
+			const axes = {
+				source: ['page'],
+				host: Object.keys(hosts),
+				part: ['spinner-border', 'spinner-grow'],
+				mode: ['light', 'dark'],
+				forced: [forced],
+			}
+			for (const subject of [
+				...buildMatrixSubjects({ ...axes, attribute: ['aria-busy'], value: Object.keys(values) }),
+				...buildMatrixSubjects({
+					...axes,
+					attribute: ['aria-pressed', 'aria-expanded'],
+					value: ['off', 'on'],
+				}),
+				...buildMatrixSubjects({ ...axes, attribute: ['unset'], value: ['absent'] }),
+				...buildMatrixSubjects({
+					...axes,
+					attribute: ['aria-busy'],
+					value: ['off', 'on'],
+					part: ['nested-spinner'],
+				}),
+			]) {
+				const [name, state] = requireValue(hosts[String(subject.host)])
+				const spinner = `<span class="${subject.part === 'spinner-grow' ? 'spinner-grow' : 'spinner-border'}" aria-hidden="true" data-spinner></span>`
+				const content = subject.part === 'nested-spinner' ? `<span>${spinner}</span>` : spinner
+				const value = `${subject.attribute}="${values[String(subject.value)]}"`
+				const [stated, twin] = [subject.attribute === 'unset' ? '' : value, ''].map((attribute) => {
+					const fixture = render(
+						`<div data-bs-theme="${subject.mode}"><${name} ${state} ${attribute} data-host>${content}<span>Load</span></${name}></div>`,
+					)
+					const part = requireValue(fixture.querySelector<HTMLElement>('[data-spinner]'))
+					const host = requireValue(fixture.querySelector<HTMLElement>('[data-host]'))
+					const shown = readStyle(part, 'visibility')
+					const box = [host, part].map(({ offsetWidth, offsetHeight }) => [
+						offsetWidth,
+						offsetHeight,
+					])
+					fixture.remove()
+					return { shown, box: box.join() }
+				})
+				cases.push({
+					subject,
+					observed: {
+						spinner: requireValue(stated).shown,
+						box: requireValue(stated).box === requireValue(twin).box ? 'held' : 'moved',
+					},
+				})
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'state-4', 'spinner', 'hidden'), cases),
+		).not.toHaveLength(0)
+	})
+
 	it('hides and shows a direct-child spinner from aria-busy without shifting its box under forced colors', async () => {
 		for (const text of [bootstrap, styles, themes]) {
 			const adopted = adoptSheet(text)
@@ -242,12 +329,12 @@ describe('button components', () => {
 			fixture.querySelector<HTMLElement>('[data-spinner-host="button-border"]'),
 		)
 		const spinner = requireValue(host.querySelector<HTMLElement>('.spinner-border'))
-		const rest = spinner.getBoundingClientRect()
+		// The offset box leaves out the turn of the animation, which a bounding box takes in.
+		const rest = [spinner.offsetWidth, spinner.offsetHeight]
 		expect(readStyle(spinner, 'visibility')).toBe('hidden')
 		host.setAttribute('aria-busy', 'true')
 		await waitForPaint()
-		const busy = spinner.getBoundingClientRect()
 		expect(readStyle(spinner, 'visibility')).toBe('visible')
-		expect([busy.width, busy.height]).toEqual([rest.width, rest.height])
+		expect([spinner.offsetWidth, spinner.offsetHeight]).toEqual(rest)
 	})
 })

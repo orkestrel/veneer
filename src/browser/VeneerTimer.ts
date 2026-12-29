@@ -88,7 +88,9 @@ export class VeneerTimer implements VeneerTimerInterface {
 		this.#length = duration ?? (instant === undefined ? undefined : instant - Date.now())
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_TIMER_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_TIMER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerTimer', 'TIMER_OPTIONS'),
+			)
 			element.ownerDocument.addEventListener('visibilitychange', () => this.#tick(), {
 				signal: this.#lifetime.signal,
 			})

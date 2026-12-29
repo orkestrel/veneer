@@ -3,7 +3,18 @@ import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_tile.scss?inline'
-import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
+import tileMatrix from '../../../fixtures/matrices/tile.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+	waitForCondition,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
@@ -64,6 +75,21 @@ const SCOPE_MARKUP = [
 	'<label class="card tile px-3 py-2" data-tile="card-dis"><input class="form-check-input" type="checkbox" checked disabled>Card disabled</label>',
 	'</div>',
 ].join('')
+
+// The colors that tile.md names, each on a part that forced colors leave as written.
+const TILE_COLORS = Object.entries({
+	subtle: 'var(--bs-primary-bg-subtle)',
+	primary: 'var(--bs-primary)',
+	lifted: 'var(--bs-secondary-color)',
+	paper: 'var(--bs-body-bg)',
+	danger: 'var(--bs-form-invalid-border-color)',
+	highlight: 'Highlight',
+})
+	.map(
+		([name, color]) =>
+			`<i data-color="${name}" style="color: ${color}; forced-color-adjust: none"></i>`,
+	)
+	.join('')
 
 describe('tile component', () => {
 	afterEach(async () => {
@@ -322,6 +348,249 @@ describe('tile component', () => {
 			rtlPad -
 			rtlCheck
 		expect(rtlGap).toBeCloseTo(8, 0)
+	})
+
+	it('paints a tile as tile.md rules for each control, structure, phase, mode, contrast scope, and forced colors', async () => {
+		const matrix = parseMatrix('tile', tileMatrix)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		teardown.add(async () => {
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		})
+		const phases = ['unchecked', 'checked', 'checked-disabled']
+		const paints: MatrixCase[] = []
+		const scopes: MatrixCase[] = []
+		for (const [contrast, forced] of [
+			['plain', 'off'],
+			['plain', 'active'],
+			['field', 'off'],
+			['outline', 'off'],
+			['disabled', 'off'],
+			['more', 'off'],
+		] as const) {
+			await stageMedia({ motion: false, forced: forced === 'active' })
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [
+					{ name: 'prefers-reduced-motion', value: 'reduce' },
+					{ name: 'forced-colors', value: forced === 'active' ? 'active' : 'none' },
+					{ name: 'prefers-contrast', value: contrast === 'more' ? 'more' : 'no-preference' },
+				],
+			})
+			await waitForCondition(
+				'the page reads the contrast preference',
+				() => matchMedia('(prefers-contrast: more)').matches === (contrast === 'more'),
+			)
+			const axes = {
+				control: CONTROLS,
+				phase: contrast === 'plain' ? [...phases, 'hover', 'focus-visible', 'disabled'] : phases,
+				mode: ['light', 'dark'],
+				contrast: [contrast],
+				forced: [forced],
+			}
+			for (const subject of [
+				...buildMatrixSubjects({ ...axes, structure: ['after'], variant: ['btn-body'] }),
+				...buildMatrixSubjects({ ...axes, structure: ['around'], variant: ['card'] }),
+				...buildMatrixSubjects({
+					...axes,
+					phase: forced === 'off' ? phases : [],
+					structure: ['after'],
+					variant: ['btn-outline'],
+				}),
+			]) {
+				const rest = ['unchecked', 'disabled'].includes(String(subject.phase))
+				const [state, plain] = [
+					`${rest ? '' : ' checked'}${String(subject.phase).endsWith('disabled') ? ' disabled' : ''}`,
+					'',
+				].map((value, index) =>
+					subject.structure === 'after'
+						? `<input type="${subject.control}" class="btn-check" id="ruled-${index}"${value}><label class="btn ${subject.variant === 'btn-body' ? 'btn-body' : 'btn-outline-secondary'} tile" for="ruled-${index}" data-tile><span>Load</span></label>`
+						: `<label class="card tile px-3 py-2" data-tile><input type="${subject.control}" class="form-check-input"${value}><span>Load</span></label>`,
+				)
+				const fixture = render(
+					`<div data-bs-theme="${subject.mode}" class="bg-body text-body p-3"><button type="button">Start</button><div${contrast === 'plain' || contrast === 'more' ? '' : ` class="contrast-${contrast}"`}>${state}</div><div class="contrast-none">${requireValue(plain).replace(' tile"', '"')}${requireValue(plain)}</div>${TILE_COLORS}</div>`,
+				)
+				const [tile, bare, twin] = fixture.querySelectorAll<HTMLElement>('[data-tile]')
+				requireValue(fixture.querySelector('button')).focus()
+				await (subject.phase === 'hover'
+					? userEvent.hover(requireValue(tile))
+					: subject.phase === 'focus-visible'
+						? pressKeys('{Tab}')
+						: waitForPaint())
+				const label = requireValue(tile)
+				expect([
+					label.matches(':hover'),
+					requireValue(fixture.querySelector('input')).matches(':focus-visible'),
+				]).toStrictEqual([subject.phase === 'hover', subject.phase === 'focus-visible'])
+				const colors = Object.fromEntries(
+					Array.from(fixture.querySelectorAll<HTMLElement>('[data-color]'), (color) => [
+						requireValue(color.dataset.color),
+						readStyle(color, 'color'),
+					]),
+				)
+				const fill = readStyle(label, 'background-color')
+				const edge = readStyle(label, 'border-top-color')
+				const ink = readStyle(label, 'color')
+				const drawn = getComputedStyle(label, '::before')
+				const observed = {
+					fill:
+						fill === colors.subtle
+							? 'subtle'
+							: fill === colors.highlight
+								? 'highlight'
+								: forced === 'active'
+									? 'system'
+									: fill === readStyle(requireValue(bare), 'background-color')
+										? 'rest'
+										: ink === colors.paper
+											? 'inverted'
+											: fill,
+					edge:
+						edge === fill && edge !== colors.highlight && ink === colors.paper
+							? 'inverted'
+							: edge === readStyle(requireValue(bare), 'border-top-color')
+								? 'rest'
+								: // An outline tile lifts its edge to the ink of its words.
+									(['primary', 'lifted', 'highlight'].find((name) => colors[name] === edge) ??
+									(edge === ink ? 'lifted' : edge)),
+				}
+				const words = [label, requireValue(twin)].map(
+					(part) =>
+						requireValue(part.querySelector('span')).getBoundingClientRect().left -
+						part.getBoundingClientRect().left,
+				)
+				paints.push({
+					subject,
+					observed: {
+						...observed,
+						check:
+							drawn.content === 'none'
+								? 'absent'
+								: drawn.visibility === 'visible' && drawn.forcedColorAdjust === 'none'
+									? 'forced'
+									: drawn.visibility,
+						shift: words[0] === words[1] ? 'zero' : requireValue(words[0]),
+					},
+				})
+				scopes.push({ subject, observed })
+				await userEvent.unhover(label)
+				fixture.remove()
+			}
+		}
+		for (const [section, cases, planted, key] of [
+			[
+				'Paint and check',
+				paints.filter(
+					({ subject }) => subject.contrast === 'plain' && subject.variant !== 'btn-outline',
+				),
+				'tile-2',
+				'check',
+			],
+			[
+				'Contrast scopes',
+				scopes.filter(
+					({ subject }) => subject.contrast !== 'plain' || subject.variant === 'btn-outline',
+				),
+				'tile-19',
+				'fill',
+			],
+		] as const) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			expect(scanMatrixCases(rows, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(rows, planted, key, 'highlight'), cases),
+			).not.toHaveLength(0)
+		}
+	})
+
+	it('places the check of a tile, and writes the edge of a refused one, as tile.md rules for each structure, layout, direction, scope, and refusal', async () => {
+		const matrix = parseMatrix('tile', tileMatrix)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ motion: false })
+		const places = buildMatrixSubjects({
+			structure: ['after', 'around'],
+			layout: ['inline', 'flex-gap'],
+			dir: ['ltr', 'rtl'],
+		}).map((subject): MatrixCase => {
+			const flow = subject.layout === 'inline' ? '' : 'd-flex align-items-start gap-2 '
+			const [checked, rest] = [' checked', ''].map((state, index) => {
+				const fixture = render(
+					`<div dir="${subject.dir}">${
+						subject.structure === 'after'
+							? `<input type="checkbox" class="btn-check" id="placed-${index}"${state}><label class="btn btn-body ${flow}tile" for="placed-${index}" data-tile><span>Load</span></label>`
+							: `<label class="card ${flow}tile px-3 py-2" data-tile><input type="checkbox" class="form-check-input"${state}><span>Load</span></label>`
+					}</div>`,
+				)
+				teardown.add(() => fixture.remove())
+				const tile = requireValue(fixture.querySelector<HTMLElement>('[data-tile]'))
+				const box = tile.getBoundingClientRect()
+				const words = requireValue(tile.querySelector('span')).getBoundingClientRect()
+				const drawn = getComputedStyle(tile, '::before')
+				const edge = ['padding-inline-start', 'border-inline-start-width'].map((property) =>
+					Number.parseFloat(readStyle(tile, property)),
+				)
+				return {
+					drawn: drawn.content !== 'none',
+					// The part of the line between the start edge of the content and the words.
+					lead:
+						(subject.dir === 'ltr' ? words.left - box.left : box.right - words.right) -
+						edge.reduce((sum, size) => sum + size, 0),
+					mark: Number.parseFloat(drawn.inlineSize),
+					gap: Number.parseFloat(readStyle(tile, 'column-gap')),
+				}
+			})
+			const { drawn, lead, mark, gap } = requireValue(checked)
+			return {
+				subject,
+				observed: {
+					gap: !drawn ? 'control' : Math.abs(lead - mark - gap) < 1 ? 'single' : lead,
+					side: !drawn ? 'control' : lead > mark ? 'start' : 'end',
+					shift: lead === requireValue(rest).lead ? 'zero' : lead,
+				},
+			}
+		})
+		const marks = buildMatrixSubjects({
+			structure: ['after', 'around'],
+			contrast: ['plain', 'field'],
+			refusal: ['class', 'validated', 'absent'],
+		}).map((subject): MatrixCase => {
+			const [refused, rest] = [subject.refusal, 'absent'].map((refusal, index) => {
+				const name = refusal === 'class' ? ' is-invalid' : ''
+				const fixture = render(
+					`<form class="${subject.contrast === 'field' ? 'contrast-field ' : ''}${refusal === 'validated' ? 'was-validated' : ''}">${
+						subject.structure === 'after'
+							? `<input type="checkbox" class="btn-check${name}" id="refused-${index}" required><label class="btn btn-body tile" for="refused-${index}" data-tile>Load</label>`
+							: `<label class="card tile px-3 py-2" data-tile><input type="checkbox" class="form-check-input${name}" required>Load</label>`
+					}${TILE_COLORS}</form>`,
+				)
+				teardown.add(() => fixture.remove())
+				return {
+					edge: readStyle(requireValue(fixture.querySelector('[data-tile]')), 'border-top-color'),
+					danger: readStyle(requireValue(fixture.querySelector('[data-color="danger"]')), 'color'),
+				}
+			})
+			const { edge, danger } = requireValue(refused)
+			return {
+				subject,
+				observed: {
+					mark: edge === danger ? 'danger' : edge === requireValue(rest).edge ? 'nothing' : edge,
+				},
+			}
+		})
+		for (const [section, cases, planted, key] of [
+			['Layout and direction', places, 'tile-23', 'side'],
+			['Refusal', marks, 'tile-30', 'mark'],
+		] as const) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === section)
+			expect(scanMatrixCases(rows, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(rows, planted, key, 'nothing'), cases),
+			).not.toHaveLength(0)
+		}
 	})
 
 	it('resolves contrast scopes and prefers-contrast: more against tile surfaces and borders', async () => {

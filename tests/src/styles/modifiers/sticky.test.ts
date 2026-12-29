@@ -1,5 +1,6 @@
 import composable from '../../../../src/styles/composables/_sticky.scss?inline'
 import partial from '../../../../src/styles/modifiers/_sticky.scss?inline'
+import overflow from '../../../../src/styles/utilities/_overflow.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
@@ -15,9 +16,69 @@ const BELOW = [
 	{ property: 'z-index', value: '1020', important: false },
 	{ property: 'max-height', value: `calc(100svh - ${SIZE})`, important: false },
 ]
+const BREAKPOINTS = [
+	['sm', 576],
+	['md', 768],
+	['lg', 992],
+	['xl', 1200],
+	['xxl', 1400],
+] as const
 
 describe('sticky modifiers', () => {
 	afterEach(() => teardown.destroy())
+
+	it.each(BREAKPOINTS)(
+		'keeps the height of the page banner off a part in a region that scrolls from %s up, and on it under that width',
+		async (breakpoint, width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const root = document.documentElement
+			const prior = root.getAttribute('style')
+			const sheets = [composable, overflow, partial].map((text) => adoptSheet(text))
+			teardown.add(async () => {
+				if (prior === null) root.removeAttribute('style')
+				else root.setAttribute('style', prior)
+				for (const adopted of sheets) adopted.release()
+				await page.viewport(original.width, original.height)
+			})
+			root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, '43px')
+			const { overflow: classes } = CLASS_NAMES.veneer.utilities
+			const regions = [
+				classes[breakpoint].auto,
+				classes[breakpoint].scroll,
+				classes[breakpoint].y.auto,
+				classes[breakpoint].y.scroll,
+			]
+			const fixture = render(
+				regions
+					.map(
+						(region) =>
+							`<div class="${region}"><div class="sticky-below"></div><div class="progress-scroll"></div></div>`,
+					)
+					.join(''),
+			)
+			teardown.add(() => fixture.remove())
+			const parts = [...fixture.querySelectorAll<HTMLElement>('.sticky-below, .progress-scroll')]
+			const readings: Array<readonly string[]> = []
+			for (const wide of [width - 1, width]) {
+				await page.viewport(wide, 800)
+				readings.push([
+					...new Set(
+						parts.map((part) =>
+							getComputedStyle(part).getPropertyValue(TOKEN_NAMES.veneer.sticky.size),
+						),
+					),
+					...new Set(
+						[...fixture.querySelectorAll('.sticky-below')].map((part) => readStyle(part, 'top')),
+					),
+				])
+			}
+			expect(parts).toHaveLength(8)
+			expect(readings).toStrictEqual([
+				['43px', '43px'],
+				['0px', '0px'],
+			])
+		},
+	)
 
 	it('writes the sticky partial in one modifiers block with a below class at every breakpoint, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer modifiers', '@layer bootstrap')
@@ -37,15 +98,7 @@ describe('sticky modifiers', () => {
 		const { sticky } = CLASS_NAMES.veneer.modifiers
 		const rules = [
 			{ selector: `.${sticky.below}`, context: '', declarations: BELOW },
-			...(
-				[
-					['sm', 576],
-					['md', 768],
-					['lg', 992],
-					['xl', 1200],
-					['xxl', 1400],
-				] as const
-			).map(([breakpoint, width]) => ({
+			...BREAKPOINTS.map(([breakpoint, width]) => ({
 				selector: `.${sticky[breakpoint].below}`,
 				context: `@media (min-width: ${width}px)`,
 				declarations: BELOW,
@@ -68,6 +121,13 @@ describe('sticky modifiers', () => {
 					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
 				],
 			},
+			...BREAKPOINTS.map(([breakpoint, width]) => ({
+				selector: `:where([class~="overflow-${breakpoint}-auto"], [class~="overflow-y-${breakpoint}-auto"], [class~="overflow-${breakpoint}-scroll"], [class~="overflow-y-${breakpoint}-scroll"]) > *`,
+				context: `@media (min-width: ${width}px)`,
+				declarations: [
+					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
+				],
+			})),
 		]
 		expect(readings).toEqual([
 			{

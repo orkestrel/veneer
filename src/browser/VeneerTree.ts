@@ -165,7 +165,9 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#check = resolved.checkable
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerTree', 'TREE_OPTIONS'),
+			)
 			// The marker states the reorder mode while this Tree lasts, so the host's Drag takes the
 			// structural pointer path for exactly a reorder-mode tree.
 			this.#set(

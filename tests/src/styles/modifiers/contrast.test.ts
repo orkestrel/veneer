@@ -5,7 +5,18 @@ import themes from '../../../../dist/src/onehalf/index.css?raw'
 import liveOneHalf from '../../../../src/onehalf/index.scss?inline'
 import liveHighContrast from '../../../../src/highcontrast/index.scss?inline'
 import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
-import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
+import formMatrix from '../../../fixtures/matrices/form.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+	waitForCondition,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	driveHold,
@@ -2223,6 +2234,73 @@ describe('contrast modifiers', () => {
 			}
 		},
 	)
+
+	it('inks a feedback line as form.md rules for each kind, scope, and pack, in both modes on each surface', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Feedback ink',
+		)
+		for (const text of [bootstrap, styles, partial, liveOneHalf, liveHighContrast]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		teardown.add(async () => {
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+		})
+		const classes: Readonly<Record<string, string>> = { field: FIELD, excluded: NONE }
+		const inks: Readonly<Record<string, readonly [emphasis: string, stock: string]>> = {
+			invalid: ['--bs-danger-text-emphasis', '--bs-form-invalid-color'],
+			valid: ['--bs-success-text-emphasis', '--bs-form-valid-color'],
+		}
+		const cases: MatrixCase[] = []
+		for (const preference of ['no-preference', 'more']) {
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: preference }],
+			})
+			await waitForCondition(
+				'the page reads the contrast preference',
+				() => matchMedia('(prefers-contrast: more)').matches === (preference === 'more'),
+			)
+			for (const subject of buildMatrixSubjects({
+				feedback: Object.keys(inks),
+				scope: preference === 'more' ? ['more', 'excluded'] : ['field', 'excluded', 'plain'],
+				pack: ['default', 'onehalf', 'highcontrast'],
+			})) {
+				const fixture = render(
+					['light', 'dark']
+						.flatMap((mode) =>
+							['bg-body', 'bg-body-tertiary', 'bg-page'].map(
+								(surface) =>
+									`<div data-bs-theme="${mode}"${subject.pack === 'default' ? '' : ` data-vn-theme="${subject.pack}"`}><div class="${classes[String(subject.scope)] ?? ''}"><div class="${surface} p-2"><div class="${subject.feedback}-feedback d-block" data-line>Refused</div></div></div></div>`,
+							),
+						)
+						.join(''),
+				)
+				const [emphasis, stock] = requireValue(inks[String(subject.feedback)])
+				const lines = [...fixture.querySelectorAll('[data-line]')]
+				const ink = [
+					['emphasis', emphasis],
+					['bootstrap', stock],
+				].find(([, token]) =>
+					lines.every((line) =>
+						matchesColor(readStyle(line, 'color'), readToken(line, requireValue(token))),
+					),
+				)
+				cases.push({
+					subject,
+					observed: {
+						ink: ink?.[0] ?? 'mixed',
+						bar: lines.every((line) => readContrast(line) >= 4.5) ? 'held' : 'stock',
+					},
+				})
+				fixture.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'form-62', 'bar', 'held'), cases),
+		).not.toHaveLength(0)
+	})
 
 	it.each([
 		{ name: 'light', mode: 'light', pack: '' },

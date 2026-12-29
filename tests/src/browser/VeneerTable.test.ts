@@ -633,24 +633,31 @@ describe('VeneerTable', () => {
 		}
 	})
 
-	it('reports a refused cell, a refused control, and a failed row, detail, or describe function, and a failure of the first draw to the hook of the binding alone', async () => {
+	it('reports a refused cell, a refused control, and a failed row, detail, or describe function, and a failure of each draw one time to the hook of the binding and to its own, the first draw included', async () => {
 		for (const binding of LOAD_FAILURES) {
 			const root = render(LOADS)
 			const host = requireValue(root.querySelector('table'))
 			const { schema, rows } = readTable(host)
 			host.tBodies[0]?.replaceChildren()
 			const model = createGrid(schema, { rows })
-			const first = createRecorder<readonly [unknown]>()
+			const native = createRecorder<readonly [unknown]>()
 			const errors = createRecorder<readonly [VeneerTableEventMap['error']]>()
+			const renders = createRecorder<readonly [VeneerTableEventMap['render']]>()
 			model.expansion.expand('NL-3')
 			const adapter = createVeneerTable(host, model, {
-				binding: { row: () => undefined, ...binding, on: { error: first.handler } },
-				on: { error: errors.handler },
+				binding: { row: () => undefined, ...binding, on: { error: native.handler } },
+				on: { error: errors.handler, render: renders.handler },
 			})
 			try {
-				expect([first.calls, errors.count]).toStrictEqual([[[LOAD_FAILURE]], 0])
-				adapter.binding.refresh()
+				expect(native.calls).toStrictEqual([[LOAD_FAILURE]])
 				expect(errors.calls.map(([event]) => event.detail.error)).toStrictEqual([LOAD_FAILURE])
+				adapter.binding.refresh()
+				expect(native.calls).toStrictEqual([[LOAD_FAILURE], [LOAD_FAILURE]])
+				expect(errors.calls.map(([event]) => event.detail.error)).toStrictEqual([
+					LOAD_FAILURE,
+					LOAD_FAILURE,
+				])
+				expect(renders.count).toBe(0)
 			} finally {
 				adapter.destroy()
 				model.destroy()

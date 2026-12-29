@@ -183,7 +183,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#policy = new VeneerMarkupPolicy(this.#realm)
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_EDITOR_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_EDITOR_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerEditor', 'EDITOR_OPTIONS'),
+			)
 			this.#hold.attributes.acquire(region, names.empty)
 			this.#value = this.#clean(this.#control?.value || region.innerHTML)
 			this.#write(this.#value)

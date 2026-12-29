@@ -219,6 +219,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				element,
 				VENEER_PALETTE_EVENTS,
 				resolved.on,
+				(fault) => buildVeneerError(fault, 'VeneerPalette', 'PALETTE_OPTIONS'),
 			)
 			this.#unbind = remote.unbind
 			element.addEventListener(

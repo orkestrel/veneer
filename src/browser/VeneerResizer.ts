@@ -84,7 +84,9 @@ export class VeneerResizer implements VeneerResizerInterface {
 		this.#options = resolved
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_RESIZER_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_RESIZER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerResizer', 'RESIZER_OPTIONS'),
+			)
 			// A focusable separator is a range control, which a browser reads into its cell's name from
 			// content, so a cell with no authored name keeps the name its text gives it.
 			for (const separator of this.#anatomy.separators.values()) {

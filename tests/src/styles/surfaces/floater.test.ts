@@ -2,7 +2,17 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/surfaces/_floater.scss?inline'
 import controlSheet from '../../../../src/styles/elements/_controls.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import floaterMatrix from '../../../fixtures/matrices/floater.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
@@ -404,6 +414,45 @@ describe('floater surfaces', () => {
 		expect(Math.max(...buttonBoxes.map((box) => box.right))).toBeLessThanOrEqual(
 			hostBox.right + 0.6,
 		)
+	})
+
+	it('places and caps a floater as floater.md rules for each position, with and without a page banner', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('floater', floaterMatrix),
+			(row) => row.section === 'Fixed top',
+		)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const cases = buildMatrixSubjects({
+			position: ['fixed', 'absolute'],
+			sticky: ['set', 'unset'],
+		}).map((subject): MatrixCase => {
+			const [host, twin] = [subject.sticky === 'set' ? '--vn-sticky-size: 60px' : '', ''].map(
+				(style) => {
+					const fixture = render(
+						`<div class="position-relative" style="height: 300px; ${style}"><div class="position-${subject.position}" data-vn-floater data-vn-place="top-start" style="width: 100px; height: 900px; --vn-floater-gap: 10px"></div></div>`,
+					)
+					teardown.add(() => fixture.remove())
+					const element = requireValue(fixture.querySelector<HTMLElement>('[data-vn-floater]'))
+					return { top: element.offsetTop, cap: element.offsetHeight }
+				},
+			)
+			const { top, cap } = requireValue(host)
+			const rest = requireValue(twin)
+			return {
+				subject,
+				observed: {
+					top: { 0: 'base', 60: 'offset' }[top - rest.top] ?? top,
+					cap: { 0: 'base', 60: 'reduced' }[rest.cap - cap] ?? cap,
+				},
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'floater-65', 'top', 'offset'), cases),
+		).toHaveLength(2)
 	})
 
 	it('adds --vn-sticky-size to the top inset and subtracts it from max-block-size on fixed floaters alone', async () => {

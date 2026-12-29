@@ -40,6 +40,7 @@ import type {
 	VeneerTimerEventMap,
 	VeneerTimerInterface,
 	VeneerTimerOptions,
+	VeneerCalendarEventMap,
 	VeneerCalendarInterface,
 	VeneerToasterInterface,
 	VeneerToasterSeverity,
@@ -72,6 +73,7 @@ import {
 	parkPointer,
 	pressKeys,
 	readProtocolPoint,
+	readStyle,
 	releaseMedia,
 	releaseTouch,
 	render,
@@ -163,6 +165,8 @@ import {
 	createBootstrapScrollspy,
 	createBootstrapTab,
 	createBootstrapToast,
+	createBootstrapToastPlugin,
+	createVeneerToasterPlugin,
 	createBootstrapTooltip,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError } from '@src/core'
@@ -2237,6 +2241,195 @@ const PROOF_PICKS: ReadonlyArray<readonly [string, (option: HTMLElement) => Prom
 
 const TABLE_MOTION = '<style>.collapsing{transition-duration:60ms!important}</style>'
 
+// Each act of form.md on a form with a summary: the values of its required field, whether its binding
+// waits for a blur, and the act itself.
+const SUMMARY_ACTS: Readonly<
+	Record<
+		string,
+		{
+			readonly values: readonly string[]
+			readonly defer?: boolean
+			readonly act: (
+				adapter: VeneerFormInterface,
+				host: HTMLFormElement,
+				receipts: readonly FormSubmission[],
+			) => void
+		}
+	>
+> = {
+	blur: {
+		values: ['', 'Dispatch'],
+		act: (_adapter, host) => {
+			for (const field of host.querySelectorAll('input')) field.focus()
+			requireValue(host.querySelector('button')).focus()
+		},
+	},
+	'defer-blur': {
+		values: ['', 'Dispatch'],
+		defer: true,
+		act: (_adapter, host) => {
+			for (const field of host.querySelectorAll('input')) field.focus()
+			requireValue(host.querySelector('button')).focus()
+		},
+	},
+	submit: { values: ['', 'Dispatch'], act: (_adapter, host) => host.requestSubmit() },
+	'defer-submit': {
+		values: ['', 'Dispatch'],
+		defer: true,
+		act: (_adapter, host) => host.requestSubmit(),
+	},
+	'server-refuse': {
+		values: ['Dispatch'],
+		act: ({ document: model }, host, receipts) => {
+			host.requestSubmit()
+			model.abort(requireValue(receipts[0]))
+			model.invalidate('title', 'Already registered.')
+		},
+	},
+	'server-accept': {
+		values: ['Dispatch'],
+		act: ({ document: model }, host, receipts) => {
+			host.requestSubmit()
+			model.accept(requireValue(receipts[0]))
+		},
+	},
+	'server-abort': {
+		values: ['Dispatch'],
+		act: ({ document: model }, host, receipts) => {
+			host.requestSubmit()
+			model.abort(requireValue(receipts[0]))
+		},
+	},
+	'edit-after-settle': {
+		values: ['Dispatch'],
+		act: ({ document: model }, host, receipts) => {
+			host.requestSubmit()
+			model.accept(requireValue(receipts[0]))
+			model.fill('title', '')
+		},
+	},
+	duplicate: {
+		values: ['Dispatch'],
+		act: (_adapter, host) => {
+			host.requestSubmit()
+			host.requestSubmit()
+		},
+	},
+	clear: {
+		values: [''],
+		act: ({ document: model }, host) => {
+			host.requestSubmit()
+			model.clear()
+		},
+	},
+	reset: {
+		values: [''],
+		act: (_adapter, host) => {
+			host.requestSubmit()
+			host.reset()
+		},
+	},
+	'blur-after-clear': {
+		values: [''],
+		act: ({ document: model }, host) => {
+			host.requestSubmit()
+			model.clear()
+			for (const field of host.querySelectorAll('input')) field.focus()
+			requireValue(host.querySelector('button')).focus()
+		},
+	},
+	destroy: {
+		values: ['', 'Dispatch'],
+		act: (adapter, host) => {
+			host.requestSubmit()
+			adapter.destroy()
+		},
+	},
+}
+
+// Each container of splitter.md that takes the box of the separator away, and gives it back.
+const DORMANT_SURFACES: Readonly<Record<string, (separator: HTMLElement, away: boolean) => void>> =
+	{
+		'd-none': (separator, away) => {
+			separator.style.display = away ? 'none' : ''
+		},
+		'hidden-host': (separator, away) => {
+			requireValue(separator.parentElement).style.display = away ? 'none' : 'flex'
+		},
+		'closed-details': (separator, away) => {
+			requireValue(separator.closest('details')).open = !away
+		},
+		'hidden-tab': (separator, away) => {
+			requireValue(separator.closest<HTMLElement>('.tab-pane')).style.display = away
+				? 'none'
+				: 'block'
+		},
+	}
+
+// The write that changes nothing of an option, then each change that renders its row again.
+const OPTION_CHANGES: Readonly<Record<string, (option: HTMLOptionElement) => void>> = {
+	unchanged: (option) => option.setAttribute('value', option.value),
+	value: (option) => option.setAttribute('value', 'gdy'),
+	label: (option) => option.setAttribute('label', 'Port of Gdynia'),
+	text: (option) => {
+		option.textContent = 'Port of Gdynia'
+	},
+	disabled: (option) => {
+		option.disabled = true
+	},
+	hidden: (option) => {
+		option.hidden = true
+	},
+	order: (option) => requireValue(option.parentElement).append(option),
+}
+
+// Each part names its place and how it opened.
+const TABLE_PARTS = `
+	<section>
+		<table data-table-key="load">
+			<thead><tr><th data-table-column="load" data-table-cell="text">Load</th></tr></thead>
+			<tbody></tbody>
+			<tfoot><tr><td data-part="table hidden" data-vn-empty hidden>None</td><td data-part="table shown" data-vn-empty>None</td></tr></tfoot>
+		</table>
+		<p data-part="scope hidden" data-vn-empty hidden>None</p><p data-part="scope shown" data-vn-empty>None</p>
+		<table><tbody><tr><td data-part="nested hidden" data-vn-empty hidden>None</td><td data-part="nested shown" data-vn-empty>None</td></tr></tbody></table>
+		<div><div role="listbox" aria-label="Docks"><p data-part="foreign hidden" data-vn-empty hidden>None</p></div><p data-part="foreign shown" data-vn-empty>None</p></div>
+		<div><div role="listbox" aria-label="Ports"><p data-part="foreign shown" data-vn-empty>None</p></div><p data-part="foreign hidden" data-vn-empty hidden>None</p></div>
+	</section>
+	<p data-part="apart hidden" data-vn-empty hidden>None</p><p data-part="apart shown" data-vn-empty>None</p>`
+
+const TABLE_COUNTS: Readonly<Record<string, (table: VeneerTableInterface) => void>> = {
+	zero: ({ document: model }) => model.rows.remove(),
+	rows: () => undefined,
+	past: ({ document: model }) => model.pagination.move(5),
+	destroyed: (table) => {
+		table.document.rows.remove()
+		table.binding.refresh()
+		table.destroy()
+	},
+}
+
+const TABLE_SCROLLERS: Readonly<Record<string, string>> = {
+	block: 'height: 120px; width: 180px; overflow: auto',
+	document: '',
+	plain: 'height: 2400px; width: 180px; overflow: auto',
+}
+
+const TABLE_CAUSES: Readonly<Record<string, (table: VeneerTableInterface) => void>> = {
+	first: () => undefined,
+	page: ({ document: model }) => model.pagination.move(2),
+	filter: ({ document: model }) =>
+		model.filter.set({ column: 'load', operator: 'contains', text: 'NL-1' }),
+	order: ({ document: model }) => model.sort.set({ column: 'load', direction: 'descending' }),
+	same: ({ document: model }) => model.pagination.move(1),
+	edit: ({ document: model }) => model.rows.update({ load: 'NL-10', port: 'Gdynia' }),
+	select: ({ document: model }) => model.selection.toggle('NL-10'),
+	destroy: (table) => {
+		table.destroy()
+		table.document.pagination.move(2)
+	},
+}
+
 const CONFIRM_STEPS: Readonly<Record<string, (confirm: VeneerConfirmInterface) => unknown>> = {
 	press: ({ element }) =>
 		element.dispatchEvent(
@@ -2417,6 +2610,24 @@ const CALENDAR_HANDLERS: Readonly<
 	prevents: (_calendar, event) => event.preventDefault(),
 	clears: (calendar) => calendar.clear(),
 	destroys: (calendar) => calendar.destroy(),
+}
+
+const CALENDAR_SOURCES: Readonly<
+	Record<string, (calendar: VeneerCalendarInterface, day: string) => unknown>
+> = {
+	press: ({ element }, day) => findCalendarDay(element, day).click(),
+	key: async ({ element }, day) => {
+		findCalendarDay(element, day).focus()
+		await pressKeys('{Enter}')
+	},
+	call: (calendar, day) => calendar.select(day),
+	'bad text': (calendar) => calendar.select('15 March 2027'),
+	'prevented select': (calendar, day) => {
+		calendar.element.addEventListener(VENEER_CALENDAR_EVENTS.select, (event) =>
+			event.preventDefault(),
+		)
+		calendar.select(day)
+	},
 }
 
 const CALENDAR_REDRAWS: Readonly<
@@ -4872,6 +5083,115 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('keeps or closes an open combobox list as combobox.md rules for each change of an option', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Option mutations',
+		)
+		const cases: MatrixCase[] = []
+		for (const [name, change] of Object.entries(OPTION_CHANGES)) {
+			const mutation = name === 'unchanged' ? name : 'changed'
+			const { root, host, control, input } = renderComboboxFixture()
+			const combobox = createVeneerCombobox(host)
+			try {
+				input.focus()
+				input.value = 'gd'
+				input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				input.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown' }))
+				const active = requireValue(combobox.current)
+				change(requireValue(control.querySelector<HTMLOptionElement>('option[value="gdynia"]')))
+				// Absence window: the observer of the select runs after the write; 50 ms covers a late close.
+				await waitForDelay(50)
+				const kept = combobox.shown && combobox.current === active && input.value === 'gd'
+				cases.push({
+					subject: { mutation },
+					observed: { open: kept ? 'kept' : combobox.shown ? 'moved' : 'closed' },
+				})
+			} finally {
+				combobox.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'combobox-65', 'open', 'kept'), cases),
+		).toHaveLength(Object.keys(OPTION_CHANGES).length - 1)
+	})
+
+	it('writes the custom validity of a combobox input as combobox.md rules for each select, refusal, and order of the engines', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('combobox', comboboxMatrix),
+			(row) => row.section === 'Constraint validity',
+		)
+		const message = 'Choose a port from the list.'
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			select: ['required-empty', 'required-chosen', 'optional', 'disabled'],
+			refused: [true, false],
+			order: ['combobox-first', 'form-first'],
+		})) {
+			const { root, host, control, input } = renderComboboxFixture({
+				form: true,
+				required: String(subject.select).startsWith('required'),
+				...(subject.select === 'required-chosen' ? { value: 'kiel' } : {}),
+			})
+			const form = requireValue(root instanceof HTMLFormElement ? root : undefined)
+			const makers = ['combobox-first', 'form-first']
+			const ready = subject.order === 'form-first' ? makers.toReversed() : makers
+			const engines: Array<{ destroy(): void }> = []
+			// The form writes its own words on the select, and the input takes the ones that stand at a read.
+			const given = new Set<string>()
+			try {
+				const fault = captureError(() => {
+					for (const maker of ready) {
+						engines.push(
+							maker === 'form-first'
+								? createVeneerForm(form, { guarded: false })
+								: createVeneerCombobox(host, { message }),
+						)
+						given.add(control.validationMessage)
+					}
+				})
+				for (const field of [input].filter(() => subject.refused === true)) {
+					field.focus()
+					field.value = 'Paris'
+					field.blur()
+				}
+				control.disabled = subject.select === 'disabled'
+				await waitForCondition(
+					'the input mirrors the state of the select',
+					() => input.disabled === control.disabled,
+				)
+				const absent = !input.required && !input.hasAttribute('required')
+				// A disabled input reports no message, so the reading enables it.
+				input.disabled = false
+				const words = input.validity.customError ? input.validationMessage : ''
+				cases.push({
+					subject,
+					observed: {
+						attribute: absent ? 'absent' : 'present',
+						custom:
+							words === ''
+								? 'empty'
+								: words === message
+									? 'refusal'
+									: given.has(words)
+										? 'select'
+										: words,
+						binds: fault === undefined ? 'yes' : 'no',
+					},
+				})
+			} finally {
+				for (const engine of engines) engine.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'combobox-66', 'custom', 'empty'), cases),
+		).toHaveLength(2)
+	})
+
 	it('answers the calls combobox.md rules inside each event of a combobox commit', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('combobox', comboboxMatrix),
@@ -7024,6 +7344,113 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('names the reason of a release as toaster.md rules for each cause, with and without swipes', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Release reasons',
+		)
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			cause: ['timer', 'dismiss', 'call', 'escape', 'swipe', 'clear'],
+			swipe: [true, false],
+		})) {
+			const root = render(
+				`<div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false" ${subject.cause === 'timer' ? 'data-bs-delay="20"' : 'data-bs-autohide="false"'}><button type="button" data-bs-dismiss="toast">Close</button></div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const button = requireValue(root.querySelector('button'))
+			const node = requireValue(root.querySelector<HTMLElement>('.toast'))
+			const reasons = createRecorder<readonly [string]>()
+			const plugin = createVeneerToasterPlugin({
+				swipeable: subject.swipe === true,
+				on: { release: ({ detail }) => reasons.handler(detail.reason) },
+			})
+			const scope = createVeneer(root, { plugins: [plugin, createBootstrapToastPlugin()] })
+			const stack = requireValue(new VeneerRegistry(document).component(plugin, host))
+			const pen = { pointerType: 'pen', pointerId: 7, isPrimary: true }
+			const acts: Readonly<Record<string, readonly Event[]>> = {
+				dismiss: [new MouseEvent('click', { bubbles: true, cancelable: true })],
+				escape: [createKeyboardEvent('keydown', { key: 'Escape' })],
+				swipe: [
+					createPointerEvent('pointerdown', { ...pen, clientX: 40 }),
+					createPointerEvent('pointerup', { ...pen, clientX: 200 }),
+				],
+			}
+			try {
+				button.focus()
+				for (const event of acts[String(subject.cause)] ?? [])
+					(subject.cause === 'swipe' ? node : button).dispatchEvent(event)
+				for (const toast of [stack.toasts.get(node)].filter(() => subject.cause === 'call'))
+					toast?.hide()
+				for (const part of [stack].filter(() => subject.cause === 'clear')) part.clear()
+				button.blur()
+				await waitForDelay(100)
+				cases.push({ subject, observed: { reason: reasons.calls[0]?.[0] ?? 'unsent' } })
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		}
+		await releaseTouch()
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'toaster-45', 'reason', 'clear'), cases),
+		).toHaveLength(4)
+	})
+
+	it('speaks each part of a toast as toaster.md rules, and nothing of a silent one', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Speech',
+		)
+		const parts: Readonly<Record<string, string>> = {
+			title: '<p data-vn-toast-title>Manifest</p>',
+			body: '<p data-vn-toast-text>Manifest</p>',
+			control: '<button type="button">Manifest</button>',
+			small: '<small>Manifest</small>',
+			hidden: '<i aria-hidden="true">Manifest</i>',
+		}
+		const stacks = buildMatrixSubjects({
+			part: Object.keys(parts),
+			silent: [true, false],
+		}).map((subject) => {
+			const root = render(
+				`<div data-vn-toaster><div class="toast"${subject.silent === true ? ' data-vn-silent' : ''} data-bs-animation="false" data-bs-autohide="false"><div class="toast-body">${parts[String(subject.part)]}</div></div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const words = createRecorder<readonly [string]>()
+			const observer = new MutationObserver(() =>
+				words.handler(host.querySelector('output')?.textContent ?? ''),
+			)
+			observer.observe(host, { childList: true, subtree: true })
+			return { subject, root, words, observer, stack: createVeneerToaster(host) }
+		})
+		try {
+			await waitForCondition('a channel speaks a title', () =>
+				requireValue(stacks[1]).words.calls.some(([text]) => text !== ''),
+			)
+			// Absence window: a channel speaks within a frame of the show, so 300 ms covers a late text.
+			await waitForDelay(300)
+			const cases = stacks.map(({ subject, words }): MatrixCase => ({
+				subject,
+				observed: {
+					spoken: words.calls.some(([text]) => text.includes('Manifest')) ? 'yes' : 'no',
+				},
+			}))
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(matrix, 'toaster-50', 'spoken', 'no'), cases),
+			).toHaveLength(2)
+		} finally {
+			for (const { stack, observer, root } of stacks) {
+				observer.disconnect()
+				stack.destroy()
+				root.remove()
+			}
+		}
+	})
+
 	it('answers a push as toaster.md rules for every template, severity, and key', () => {
 		const matrix = parseMatrix('toaster', toasterMatrix)
 		const pushes: MatrixCase[] = []
@@ -7428,6 +7855,72 @@ describe('decision matrix parity', () => {
 			}
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers a press and each key on a button of a tagger chip as tagger.md rules, with and without a neighbor', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tagger', taggerMatrix),
+			(row) => row.section === 'Chip controls',
+		)
+		const keys = ['Enter', 'Space', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Escape']
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			button: ['remove', 'page'],
+			input: ['press', ...keys],
+			neighbor: [true, false],
+		})) {
+			const fixture = renderStatusFixture({ held: ['booked', 'transit'] })
+			const field = createVeneerTagger(fixture.host, {
+				render: ({ label }) =>
+					Object.assign(document.createElement('button'), { type: 'button', textContent: label }),
+			})
+			const answers = createRecorder<readonly [boolean]>()
+			const stop = new AbortController()
+			const name = subject.input === 'press' ? 'click' : 'keydown'
+			fixture.root.addEventListener(name, (event) => answers.handler(event.defaultPrevented), stop)
+			try {
+				const chips = [...fixture.host.querySelectorAll('[data-vn-tokens] > li')]
+				// The neighbor of a left arrow stands before its chip, and of each other input after it.
+				const first = (subject.input === 'ArrowLeft') !== subject.neighbor
+				const [chip, other] = first ? chips : chips.toReversed()
+				const [button, next] = [chip, other].map((item) =>
+					requireValue(
+						requireValue(item).querySelector<HTMLButtonElement>(
+							subject.button === 'page' ? 'button:not(.chip-remove)' : '.chip-remove',
+						),
+					),
+				)
+				requireValue(button).focus()
+				await (subject.input === 'press'
+					? userEvent.click(requireValue(button))
+					: userEvent.keyboard(subject.input === 'Space' ? ' ' : `{${subject.input}}`))
+				await waitForDelay(0)
+				const focused = document.activeElement
+				cases.push({
+					subject,
+					observed: {
+						chip: field.tokens.length === 2 ? 'kept' : 'removed',
+						focus:
+							focused === button
+								? 'kept'
+								: focused === next
+									? 'neighbor'
+									: focused === fixture.input
+										? 'input'
+										: String(focused?.tagName),
+						event: requireValue(answers.calls[0])[0] ? 'prevented' : 'kept',
+					},
+				})
+			} finally {
+				stop.abort()
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'tagger-35', 'focus', 'neighbor'), cases),
+		).toHaveLength(2)
 	})
 
 	it('answers the calls tagger.md rules inside each event of a tagger commit', () => {
@@ -8362,6 +8855,73 @@ describe('decision matrix parity', () => {
 		).toContain('drag-35')
 	})
 
+	it('enables a drag button and asks the rule as drag.md rules for each availability, step, and rule', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Availability',
+		)
+		const steps: Readonly<Record<string, string>> = {
+			own: '--next',
+			edge: '--previous',
+			peer: '--forward',
+		}
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			limited: [true, false],
+			authored: ['enabled', 'disabled'],
+			step: Object.keys(steps),
+			rule: ['absent', 'admits', 'refuses'],
+		})) {
+			const root = renderDragGroup()
+			const button = requireValue(
+				root.querySelector<HTMLButtonElement>(
+					`[aria-label="Desk lamp ${steps[String(subject.step)]}"]`,
+				),
+			)
+			// The one button that stays is the one that a question of the rule can come from.
+			for (const other of root.querySelectorAll('button[command]'))
+				for (const part of [other].filter((item) => item !== button)) part.remove()
+			button.disabled = subject.authored === 'disabled'
+			const asks = createRecorder<readonly []>()
+			const limited = subject.limited === true
+			const paint = Array.from(root.querySelectorAll('ul'), ({ className }) => className)
+			const drags = Array.from(root.querySelectorAll<HTMLElement>('ul'), (host) =>
+				subject.rule === 'absent'
+					? createVeneerDrag(host, { limited })
+					: createVeneerDrag(host, {
+							limited,
+							refuse: () => {
+								asks.handler()
+								return subject.rule === 'refuses' ? 'The dock is full.' : undefined
+							},
+						}),
+			)
+			try {
+				asks.clear()
+				for (const drag of drags) drag.refresh()
+				await waitForDelay(20)
+				const words = Array.from(root.querySelectorAll('output'), ({ value }) => value).join('')
+				const painted = Array.from(root.querySelectorAll('ul'), ({ className }) => className)
+				cases.push({
+					subject,
+					observed: {
+						button: button.disabled ? 'disabled' : 'enabled',
+						reads: asks.count === 0 ? 'no' : 'yes',
+						notice:
+							words === '' && painted.join() === paint.join() ? 'nothing' : words + painted.join(),
+					},
+				})
+			} finally {
+				for (const drag of drags) drag.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'drag-67', 'button', 'enabled'), cases),
+		).toHaveLength(1)
+	})
+
 	it('ends a drag step as drag.md rules when a listener interferes', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('drag', dragMatrix),
@@ -8625,6 +9185,77 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('keeps a splitter as splitter.md rules at each step while each container takes its box away', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('splitter', splitterMatrix),
+			(row) => row.section === 'Dormant',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			surface: Object.keys(DORMANT_SURFACES),
+			step: ['construct', 'vanish', 'request', 'appear', 'destroy'],
+		})) {
+			const { host, separator } = renderSplitterFixture()
+			const root = render(
+				'<details open><summary>Panes</summary><div class="tab-pane"></div></details>',
+			)
+			requireValue(root.querySelector('.tab-pane')).append(host)
+			const stage = requireValue(DORMANT_SURFACES[String(subject.surface)])
+			const events = createRecorder<readonly [Event]>()
+			stage(separator, true)
+			const authored = host.outerHTML
+			stage(separator, subject.step !== 'vanish')
+			const splitter = createVeneerSplitter(host, {
+				size: 35,
+				collapsible: true,
+				on: {
+					start: events.handler,
+					resize: events.handler,
+					change: events.handler,
+					end: events.handler,
+				},
+			})
+			try {
+				stage(separator, subject.step !== 'appear')
+				await waitForCondition(
+					'the splitter reads the box of its separator',
+					() => separator.hasAttribute('role') === (subject.step === 'appear'),
+				)
+				const asks = [splitter].filter(() => subject.step === 'request')
+				const answers = asks.flatMap((part) => [part.resize(60), part.collapse(), part.expand()])
+				for (const event of asks.flatMap(() => [
+					createKeyboardEvent('keydown', { key: 'ArrowRight' }),
+					createPointerEvent('pointerdown', { pointerId: 14, button: 0, isPrimary: true }),
+				]))
+					separator.dispatchEvent(event)
+				for (const part of [splitter].filter(() => subject.step === 'destroy')) part.destroy()
+				await waitForFrame()
+				const held = [splitter.size, splitter.collapsed, splitter.captured].join()
+				cases.push({
+					subject,
+					observed: {
+						markup:
+							host.outerHTML === authored
+								? 'authored'
+								: host.style.getPropertyValue('--vn-splitter-size') === '35' &&
+									  separator.getAttribute('aria-valuenow') === '35'
+									? 'projected'
+									: 'changed',
+						kept: held === '35,false,false' && !answers.includes(true) ? 'retained' : held,
+						notice: events.count === 0 ? 'silent' : events.count,
+					},
+				})
+			} finally {
+				splitter.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'splitter-43', 'markup', 'authored'), cases),
+		).toHaveLength(4)
+	})
+
 	it('moves a splitter pane along the travel splitter.md rules', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('splitter', splitterMatrix),
@@ -8869,6 +9500,44 @@ describe('decision matrix parity', () => {
 			}
 		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('answers a press of a browse button as intake.md rules for each command, button, and state of the input', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('intake', intakeMatrix),
+			(row) => row.section === 'Browse command',
+		)
+		const cases = buildMatrixSubjects({
+			command: ['browse', 'other'],
+			trigger: ['enabled', 'aria-disabled'],
+			input: ['enabled', 'disabled', 'fieldset', 'detached', 'destroyed'],
+		}).map((subject): MatrixCase => {
+			const { host, input } = renderIntakeFixture()
+			host.id = 'intake-ruled'
+			const root = render(
+				`<fieldset></fieldset><button type="button" commandfor="intake-ruled" command="--${subject.command}"${subject.trigger === 'enabled' ? '' : ' aria-disabled="true"'}>Browse</button>`,
+			)
+			const fieldset = requireValue(root.querySelector('fieldset'))
+			fieldset.append(host)
+			const clicks = createRecorder<readonly [Event]>()
+			input.addEventListener('click', (event) => {
+				event.preventDefault()
+				clicks.handler(event)
+			})
+			const intake = createVeneerIntake(host)
+			input.disabled = subject.input === 'disabled'
+			fieldset.disabled = subject.input === 'fieldset'
+			for (const part of [input].filter(() => subject.input === 'detached')) part.remove()
+			for (const part of [intake].filter(() => subject.input === 'destroyed')) part.destroy()
+			requireValue(root.querySelector('button')).click()
+			intake.destroy()
+			root.remove()
+			return { subject, observed: { chooser: clicks.count === 0 ? 'nothing' : 'opened' } }
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'intake-44', 'chooser', 'nothing'), cases),
+		).toHaveLength(1)
 	})
 
 	it('leads each intake refusal with the reason intake.md rules, by picker and by drop', () => {
@@ -10065,6 +10734,242 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('shows the form summary, and tells it to each listener, as form.md rules after each act', async () => {
+		const parsed = parseMatrix('form', formMatrix)
+		const summaries: MatrixCase[] = []
+		const orders: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			act: Object.keys(SUMMARY_ACTS),
+			authored: ['hidden', 'shown', 'level'],
+		})) {
+			const { values, defer, act } = requireValue(SUMMARY_ACTS[String(subject.act)])
+			for (const value of values) {
+				const aside = `<div${subject.authored === 'level' ? ' class="tab-pane d-lg-block"' : ''} data-list${subject.authored === 'shown' ? '' : ' hidden'}></div>`
+				const root = render(
+					`<form><input name="title"><button type="button">Next</button></form><div${subject.authored === 'level' ? ' class="tab-content level"' : ''}>${aside}</div>`,
+				)
+				const host = requireValue(root.querySelector('form'))
+				const summary = requireValue(root.querySelector<HTMLElement>('[data-list]'))
+				const authored = summary.hidden === true
+				const model = createForm({
+					fields: [{ name: 'title', control: 'text', default: value, rule: { required: true } }],
+				})
+				const receipts: FormSubmission[] = []
+				// Each listener keeps what the summary showed at each render that lists a fault.
+				const reads: Readonly<Record<string, boolean[]>> = { binding: [], adapter: [] }
+				const adapter = createVeneerForm(host, {
+					document: model,
+					guarded: false,
+					binding: {
+						summary,
+						...(defer === true ? { defer } : {}),
+						on: {
+							submit: (receipt) => receipts.push(receipt),
+							error: () => undefined,
+							render: () => {
+								const items = [...summary.querySelectorAll('li')]
+								reads.binding?.push(...items.slice(0, 1).map(() => !summary.hidden))
+							},
+						},
+					},
+					on: {
+						render: () => {
+							const items = [...summary.querySelectorAll('li')]
+							reads.adapter?.push(...items.slice(0, 1).map(() => !summary.hidden))
+						},
+					},
+				})
+				try {
+					act(adapter, host, receipts)
+					// A reset reads its fields in the task after it.
+					await waitForDelay(0)
+					const shown = !summary.hidden
+					const listed = summary.querySelectorAll('li').length > 0
+					summaries.push({
+						subject: { ...subject, list: listed ? 'items' : 'empty' },
+						observed: {
+							summary:
+								subject.act === 'destroy' && shown !== authored
+									? 'authored'
+									: shown
+										? 'shown'
+										: 'hidden',
+						},
+					})
+					// An order shows only where the act turns the summary from hidden to shown.
+					for (const listener of shown ? ['binding', 'adapter'] : [])
+						orders.push({
+							subject: { listener, act: requireValue(subject.act) },
+							observed: { reads: reads[listener]?.[0] === shown ? 'after' : 'before' },
+						})
+				} finally {
+					adapter.destroy()
+					model.destroy()
+					root.remove()
+				}
+			}
+		}
+		for (const [section, cases, planted, key] of [
+			['Summary', summaries, 'form-26', 'summary'],
+			[
+				'Render order',
+				orders.filter(({ subject }) => ['submit', 'server-refuse'].includes(String(subject.act))),
+				'form-33',
+				'reads',
+			],
+		] as const) {
+			const matrix = filterMatrixRows(parsed, (row) => row.section === section)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(matrix, planted, key, 'hidden'), cases),
+			).not.toHaveLength(0)
+		}
+		expect(orders).not.toHaveLength(0)
+	})
+
+	it('fills and restores a feedback host as form.md rules for each sentence, document, fault, and state of the engine', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Feedback host sentence',
+		)
+		const sentence = 'Enter a code like NP-12.'
+		const schema = 'The code has four letters.'
+		const own = 'The code is taken.'
+		// The named rule alone, and the same rule beside a custom one.
+		const rules = [undefined, own].map((words) => ({
+			minimum: 4,
+			custom: () => words ?? true,
+		}))
+		const spoken = 'The browser refuses the code.'
+		const faults: Readonly<
+			Record<
+				string,
+				{ readonly value: string; readonly custom?: boolean; readonly native?: boolean }
+			>
+		> = {
+			idle: { value: 'NPQR' },
+			rule: { value: 'NP' },
+			native: { value: 'npqr' },
+			'rule-and-native': { value: 'np' },
+			'custom-or-invalidate': { value: 'NPQR', custom: true },
+			'rule-plus-custom': { value: 'NP', custom: true },
+			'custom-validity': { value: 'NPQR', native: true },
+		}
+		const refused = Object.keys(faults).filter((field) => field !== 'idle')
+		const cases = [
+			...buildMatrixSubjects({ host: ['sentence'], engine: ['absent'], document: ['absent'] }),
+			...buildMatrixSubjects({
+				host: ['sentence'],
+				engine: ['live'],
+				document: ['read'],
+				field: Object.keys(faults),
+			}),
+			...buildMatrixSubjects({ host: ['sentence'], engine: ['live'], document: ['passed'] }),
+			...buildMatrixSubjects({
+				host: ['empty'],
+				engine: ['live'],
+				document: ['passed-message'],
+				field: ['rule', 'native', 'rule-and-native'],
+			}),
+			...buildMatrixSubjects({
+				host: ['empty'],
+				engine: ['live'],
+				document: ['read', 'passed'],
+				field: refused,
+			}),
+			...buildMatrixSubjects({
+				host: ['sentence'],
+				engine: ['ended'],
+				document: ['read'],
+				field: refused,
+			}),
+		].map((subject): MatrixCase => {
+			const fault = requireValue(faults[String(subject.field ?? 'idle')])
+			const root = render(
+				`<style>.invalid-feedback { display: none } .d-block { display: block }</style><form><input name="code" pattern="[A-Z]*" value="${fault.value}"><div class="invalid-feedback" data-vn-feedback="code">${subject.host === 'sentence' ? sentence : ''}</div></form>`,
+			)
+			const form = requireValue(root.querySelector('form'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-feedback]'))
+			const input = requireValue(root.querySelector('input'))
+			const nodes = [...host.childNodes]
+			const rule = requireValue(rules[fault.custom === true ? 1 : 0])
+			const passed = String(subject.document).startsWith('passed')
+			const models = [
+				createForm({
+					fields: [
+						{
+							name: 'code',
+							control: 'text',
+							default: fault.value,
+							rule,
+							...(subject.document === 'passed-message' ? { message: schema } : {}),
+						},
+					],
+				}),
+			]
+			input.setCustomValidity(fault.native === true ? spoken : '')
+			const live: VeneerFormInterface[] = []
+			const thrown = captureError(() => {
+				for (const document of subject.engine === 'absent' ? [] : models)
+					live.push(
+						createVeneerForm(form, {
+							guarded: false,
+							...(passed ? { document } : { rules: { code: rule } }),
+						}),
+					)
+			})
+			for (const target of subject.field === 'idle' ? [] : live.map(() => form))
+				target.requestSubmit()
+			for (const adapter of subject.engine === 'ended' ? live : []) adapter.destroy()
+			const same =
+				host.childNodes.length === nodes.length &&
+				nodes.every((node, index) => host.childNodes[index] === node)
+			const span = host.querySelector<HTMLElement>('[data-form-feedback]')
+			const visible = readStyle(host, 'display') !== 'none' && span?.hidden === false
+			const text = visible ? (span?.textContent ?? '') : ''
+			const words: Readonly<Record<string, string>> = {
+				[sentence]: 'sentence-one-time',
+				[schema]: 'schema-sentence-one-time',
+				[own]: 'own-words',
+				[`${sentence}\n${own}`]: 'sentence-then-own',
+				[spoken]: 'custom-validity',
+				'': 'hidden-or-reserved',
+			}
+			const observed = {
+				holds: same
+					? thrown !== undefined
+						? 'authored-untouched'
+						: subject.engine === 'ended'
+							? 'restored'
+							: 'authored'
+					: host.childNodes.length === 1 && host.firstChild === span
+						? visible
+							? 'span'
+							: 'hidden-span'
+						: 'mixed',
+				words: same
+					? thrown === undefined
+						? readStyle(host, 'display') === 'none'
+							? 'hidden-by-class'
+							: 'shown'
+						: isVeneerError(thrown) && thrown.code === 'FORM_OPTIONS'
+							? 'throw-options'
+							: 'throws'
+					: subject.host === 'empty' && ![sentence, schema, ''].includes(text)
+						? 'rule-or-default'
+						: (words[text] ?? text),
+			}
+			for (const adapter of live) adapter.destroy()
+			for (const model of models) model.destroy()
+			root.remove()
+			return { subject, observed }
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'form-52', 'words', 'own-words'), cases),
+		).toHaveLength(1)
+	})
+
 	it('reserves the form feedback line as form.md rules', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('form', formMatrix),
@@ -10454,6 +11359,118 @@ describe('decision matrix parity', () => {
 				adapter.destroy()
 				model.destroy()
 				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('shows the empty parts that table.md rules for each place and each count of rows', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Empty parts',
+		)
+		const cases: MatrixCase[] = []
+		for (const count of Object.keys(TABLE_COUNTS)) {
+			const root = render(TABLE_PARTS)
+			const model = createGrid(
+				{ key: 'load', columns: [{ key: 'load', cell: 'text' }] },
+				{ limit: 2, rows: [{ load: 'NL-1' }, { load: 'NL-2' }, { load: 'NL-3' }] },
+			)
+			const adapter = createVeneerTable(requireValue(root.querySelector('table')), model, {
+				binding: {
+					scope: requireValue(root.querySelector('section')),
+					row: (element, row) => {
+						const cell = element.cells[0] ?? element.insertCell()
+						cell.textContent = String(row.load)
+					},
+				},
+			})
+			try {
+				requireValue(TABLE_COUNTS[count])(adapter)
+				adapter.binding.refresh()
+				for (const part of root.querySelectorAll<HTMLElement>('[data-part]')) {
+					const [place, authored] = requireValue(part.dataset.part).split(' ')
+					cases.push({
+						subject: { place: requireValue(place), count, authored: requireValue(authored) },
+						observed: { empty: part.hidden ? 'hidden' : 'shown' },
+					})
+				}
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(48)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('scrolls the table back as table.md rules for each cause of a draw and each scroller', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Scroll rewind',
+		)
+		const cases = buildMatrixSubjects({
+			cause: Object.keys(TABLE_CAUSES),
+			scroller: Object.keys(TABLE_SCROLLERS),
+		}).map((subject): MatrixCase => {
+			const frame = requireValue(TABLE_SCROLLERS[String(subject.scroller)])
+			const root = render(
+				`<div style="${frame}"><div style="height: 260px">Loads</div><table style="width: 4000px"><thead><tr><th><button type="button">Load</button></th></tr></thead><tbody></tbody></table></div><div style="height: 4000px">Yard</div>`,
+			)
+			const host = requireValue(root.querySelector('table'))
+			const button = requireValue(root.querySelector('button'))
+			const model = createGrid(
+				{
+					key: 'load',
+					columns: [
+						{ key: 'load', cell: 'text' },
+						{ key: 'port', cell: 'text' },
+					],
+				},
+				{
+					limit: 12,
+					rows: Array.from({ length: 24 }, (_, index) => ({
+						load: `NL-${10 + index}`,
+						port: 'Oslo',
+					})),
+				},
+			)
+			const box = requireValue(root.querySelector('div'))
+			const page = document.documentElement
+			const surface = subject.scroller === 'block' ? box : page
+			// The plain box scrolls inline alone, so its block offset is the one of the page.
+			const line = subject.scroller === 'document' ? page : box
+			button.focus({ preventScroll: true })
+			// The first draw reads the offsets that stood before the engine.
+			surface.scrollTo({ top: 100, behavior: 'instant' })
+			line.scrollTo({ top: line.scrollTop, left: 24, behavior: 'instant' })
+			const adapter = createVeneerTable(host, model, {
+				binding: {
+					row: (element, row) => {
+						const cell = element.cells[0] ?? element.insertCell()
+						cell.style.height = '32px'
+						cell.textContent = `${String(row.load)} ${String(row.port)}`
+					},
+				},
+			})
+			try {
+				expect([surface.scrollTop, line.scrollLeft]).toStrictEqual([100, 24])
+				requireValue(TABLE_CAUSES[String(subject.cause)])(adapter)
+				adapter.binding.refresh()
+				return {
+					subject,
+					observed: {
+						block: surface.scrollTop === 100 ? 'kept' : surface.scrollTop === 0 ? 'zero' : 'moved',
+						inline: line.scrollLeft === 24 ? 'kept' : 'moved',
+						focus: document.activeElement === button ? 'kept' : 'moved',
+					},
+				}
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+				page.scrollTo({ top: 0, left: 0, behavior: 'instant' })
 			}
 		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
@@ -11191,6 +12208,48 @@ describe('decision matrix parity', () => {
 		} finally {
 			calendar.destroy()
 		}
+	})
+
+	it('reports a refused choice as calendar.md rules for a press, a key, a call, bad text, and a prevented select', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'Refusal event',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({ source: ['press', 'key', 'call'], event: ['refused', 'across'] }),
+			{ source: 'bad text', event: 'refused' },
+			{ source: 'prevented select', event: 'earlier' },
+		]) {
+			const host = document.createElement('div')
+			document.body.append(host)
+			const refusals = createRecorder<readonly [VeneerCalendarEventMap['refuse']]>()
+			const calendar = createVeneerCalendar(host, {
+				month: '2027-03',
+				ranged: true,
+				// The day after the refused one is refused too, so a range meets two.
+				refuse: (day) => day === CALENDAR_DAYS.refused || day === '2027-03-16',
+				on: { refuse: refusals.handler },
+			})
+			try {
+				calendar.select(requireValue(CALENDAR_DAYS.same))
+				const day = requireValue(CALENDAR_DAYS[String(subject.event)])
+				await requireValue(CALENDAR_SOURCES[String(subject.source)])(calendar, day)
+				const days = refusals.calls.map(([{ detail }]) => detail.day)
+				cases.push({
+					subject,
+					observed: {
+						refuse:
+							days.join(' ') === CALENDAR_DAYS.refused ? 'refuse' : days.join(' ') || 'nothing',
+					},
+				})
+				expect(calendar.value).toStrictEqual({ start: '2027-03-10', end: '2027-03-10' })
+			} finally {
+				calendar.destroy()
+				host.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('shows the step, and reports the events, that wizard.md rules for each press, jump, and show handler', async () => {

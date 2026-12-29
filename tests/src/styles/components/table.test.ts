@@ -3,7 +3,17 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_table.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import tableMatrix from '../../../fixtures/matrices/table.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import { adoptSheet, parseCSSColor, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -120,6 +130,50 @@ describe('table components', () => {
 			expect([line.position, line.borderLeftWidth]).toStrictEqual(['absolute', '1px'])
 		},
 	)
+
+	it('folds a table as table.md rules for each group that holds the empty part, shown and hidden', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('table', tableMatrix),
+			(row) => row.section === 'Empty fold',
+		)
+		const adopted = adoptSheet(partial)
+		teardown.add(() => adopted.release())
+		const cases = buildMatrixSubjects({
+			holder: ['tbody', 'tfoot', 'absent'],
+			visible: [true, false],
+		}).map((subject): MatrixCase => {
+			const hidden = subject.visible === true ? '' : ' hidden'
+			const empty =
+				subject.holder === 'absent'
+					? ''
+					: `<${subject.holder} data-vn-empty${hidden}><tr><td>No loads</td></tr></${subject.holder}>`
+			const fixture = render(
+				`<div style="height: 240px"><table><caption>Loads</caption><thead><tr><th>Load</th></tr></thead><tbody><tr><td>NL-4108</td></tr></tbody>${empty}</table></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const table = requireValue(fixture.querySelector('table'))
+			const caption = requireValue(table.caption)
+			const drops = [table.tHead, table.tBodies[0]].map(
+				(group) => readStyle(requireValue(group), 'display') === 'none',
+			)
+			const filled = table.offsetHeight - caption.offsetHeight >= 240
+			return {
+				subject,
+				observed: {
+					fold: [...drops, filled].every(Boolean)
+						? 'folded'
+						: [...drops, filled].some(Boolean)
+							? 'partly'
+							: 'open',
+					caption: caption.offsetHeight > 0 ? 'shown' : 'hidden',
+				},
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'table-37', 'fold', 'folded'), cases),
+		).toHaveLength(2)
+	})
 
 	it('folds thead and data tbody when an empty tbody or tfoot is visible, fills its container height, keeps caption and colgroup while dropping hidden-group cell widths, and restores normal layout when hidden', () => {
 		for (const text of [bootstrap, styles, partial, themes, onehalf]) {

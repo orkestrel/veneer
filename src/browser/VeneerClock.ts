@@ -65,7 +65,9 @@ export class VeneerClock implements VeneerClockInterface {
 		this.#context = context
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_CLOCK_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_CLOCK_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerClock', 'CLOCK_OPTIONS'),
+			)
 			element.ownerDocument.addEventListener(
 				'visibilitychange',
 				() => {

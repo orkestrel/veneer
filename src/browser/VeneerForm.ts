@@ -152,7 +152,9 @@ export class VeneerForm implements VeneerFormInterface {
 				this.#authored.set(host, [...host.childNodes])
 				host.replaceChildren()
 			}
-			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerForm', 'FORM_OPTIONS'),
+			)
 			// Track submit attempts and server refusals before the binding's own listeners run.
 			element.addEventListener(
 				'submit',

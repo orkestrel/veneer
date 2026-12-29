@@ -53,4 +53,20 @@
 		> * {
 		--vn-sticky-size: 0px;
 	}
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				:where(
+						[class~='overflow-#{$breakpoint}-auto'],
+						[class~='overflow-y-#{$breakpoint}-auto'],
+						[class~='overflow-#{$breakpoint}-scroll'],
+						[class~='overflow-y-#{$breakpoint}-scroll']
+					)
+					> * {
+					--vn-sticky-size: 0px;
+				}
+			}
+		}
+	}
 }

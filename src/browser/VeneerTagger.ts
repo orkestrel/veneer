@@ -161,7 +161,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#options = resolved
 		try {
 			context.own(this)
-			const remote = bindListboxQuery(element, VENEER_TAGGER_EVENTS, resolved.on)
+			const remote = bindListboxQuery(element, VENEER_TAGGER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerTagger', 'TAGGER_OPTIONS'),
+			)
 			this.#unbind = remote.unbind
 			const { input, frame } = anatomy
 			const document = element.ownerDocument

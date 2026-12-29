@@ -62,6 +62,7 @@ import {
 	scanClaimRoles,
 	scanClaimStatements,
 	collectPartHomes,
+	collectUndrivenRows,
 	collectUnprovenRows,
 	findStaleExamples,
 	inspectSkillAssertions,
@@ -191,6 +192,16 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			expect(scanMatrix(matrix)).toStrictEqual([])
 		},
 	)
+
+	it('finds a case that reads each row that holds, beside a planted row that none reads', () => {
+		const matrices = MATRIX_SCOPES.map((scope) => readMatrix(MATRIX_ROOT, scope))
+		expect(collectUndrivenRows(matrices).join(' ')).toBe('')
+		const table = requireValue(matrices.find(({ scope }) => scope === 'table'))
+		const planted = { ...requireValue(table.rows[0]), id: 'table-999', section: 'Planted rows' }
+		expect(collectUndrivenRows([{ ...table, rows: [...table.rows, planted] }])).toStrictEqual([
+			'table-999',
+		])
+	})
 
 	it('proves listbox.md transitions, key guards, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'listbox')

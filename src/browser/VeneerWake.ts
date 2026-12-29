@@ -46,7 +46,9 @@ export class VeneerWake implements VeneerWakeInterface {
 		this.#context = context
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_WAKE_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_WAKE_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerWake', 'WAKE_OPTIONS'),
+			)
 			element.ownerDocument.addEventListener(
 				'visibilitychange',
 				() => {

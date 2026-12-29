@@ -4,9 +4,21 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_tabs.scss?inline'
 import scriptless from '../../../../src/styles/utilities/_scriptless.scss?inline'
-import { createTeardown, requireValue, waitForEvent } from '@orkestrel/test'
+import stateMatrix from '../../../fixtures/matrices/state.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+	waitForEvent,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
+	readName,
 	readStyle,
 	releaseMedia,
 	render,
@@ -48,6 +60,25 @@ const STATE_MARKUP = [
 	'<form aria-busy="true" data-state-control="form"><div class="tab-content level"><div class="tab-pane active">Form one</div><div class="tab-pane">Form two</div></div></form>',
 	'</div>',
 ].join('')
+
+// Each host of state.md: its element and its attributes.
+const STATE_HOSTS: Readonly<Record<string, readonly [name: string, state: string]>> = {
+	button: ['button', 'type="button" class="btn btn-body"'],
+	a: ['a', 'href="#load" class="btn btn-body"'],
+	'role-button': ['span', 'role="button" class="btn btn-body"'],
+	form: ['form', 'class="d-flex"'],
+	row: ['div', 'class="d-flex"'],
+	region: ['section', 'class="d-flex" aria-label="Loads"'],
+}
+const STATE_CONTROLS = ['button', 'a', 'role-button']
+const STATE_ATTRIBUTES = ['aria-busy', 'aria-pressed', 'aria-expanded']
+// The values of the one attribute, and of the two that `two` stands for.
+const STATE_VALUES: Readonly<Record<string, readonly [one: string, other: string]>> = {
+	off: ['false', 'false'],
+	on: ['true', 'true'],
+	other: ['mixed', 'mixed'],
+	mixed: ['true', 'false'],
+}
 
 describe('tabs components', () => {
 	afterEach(async () => {
@@ -428,6 +459,205 @@ describe('tabs components', () => {
 				readStyle(pane, 'visibility'),
 			),
 		).toEqual(['hidden', 'hidden'])
+	})
+
+	it('shows the pane of a control as state.md rules for each attribute, value, content, and authored pane, with and without script and forced colors', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('state', stateMatrix),
+			(row) => row.section === 'Control level',
+		)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const cases: MatrixCase[] = []
+		for (const [forced, script] of [
+			['off', 'on'],
+			['active', 'on'],
+			['off', 'absent'],
+			['active', 'absent'],
+		] as const) {
+			await stageMedia({ forced: forced === 'active' })
+			// The page without script takes each rule that the style sheet keeps for it.
+			const plain = adoptSheet(
+				script === 'on' ? '' : scriptless.replace('@media (scripting: none)', '@media all'),
+			)
+			// A style rule reads the attribute alone, so one source stands for each part that writes it.
+			const axes = {
+				source: ['page'],
+				host: STATE_CONTROLS,
+				part: ['level'],
+				authored: ['absent', 'first', 'second'],
+				mode: ['light', 'dark'],
+				forced: [forced],
+				script: [script],
+			}
+			for (const subject of [
+				...buildMatrixSubjects({
+					...axes,
+					attribute: ['aria-busy'],
+					value: ['off', 'other', 'on'],
+					content: ['words', 'glyph'],
+				}),
+				...buildMatrixSubjects({
+					...axes,
+					attribute: ['aria-pressed', 'aria-expanded'],
+					value: ['off', 'other', 'on'],
+					content: ['glyph'],
+				}),
+				...buildMatrixSubjects({
+					...axes,
+					attribute: ['two'],
+					value: ['off', 'on', 'mixed'],
+					content: ['glyph'],
+				}),
+			]) {
+				const [name, state] = requireValue(STATE_HOSTS[String(subject.host)])
+				const attributes =
+					subject.attribute === 'two' ? ['aria-busy', 'aria-expanded'] : [subject.attribute]
+				const values = requireValue(STATE_VALUES[String(subject.value)])
+				const other = values.includes('true') ? 'false' : 'true'
+				const panes = ['first', 'second'].map(
+					(pane, index) =>
+						`<span class="tab-pane${subject.authored === pane ? ' active' : ''}">${subject.content === 'words' ? ['Save', 'Saving work'][index] : GLYPH}</span>`,
+				)
+				const content =
+					subject.content === 'words'
+						? `<span class="tab-content level">${panes.join('')}</span>`
+						: `<span class="tab-content level" aria-hidden="true">${panes.join('')}</span><span>Pin</span>`
+				const [stated, twin] = [values, [other, other]].map((written) => {
+					const fixture = render(
+						`<div data-bs-theme="${subject.mode}"><${name} ${state} ${attributes.map((attribute, index) => `${attribute}="${written[index]}"`).join(' ')} data-host>${content}</${name}></div>`,
+					)
+					const host = requireValue(fixture.querySelector<HTMLElement>('[data-host]'))
+					const reading = {
+						shown: ['first', 'second']
+							.filter(
+								(_pane, index) =>
+									readStyle(
+										requireValue(host.querySelectorAll('.tab-pane')[index]),
+										'visibility',
+									) === 'visible',
+							)
+							.join(),
+						name: readName(host),
+						box: [host.offsetWidth, host.offsetHeight].join(),
+					}
+					fixture.remove()
+					return reading
+				})
+				const reading = requireValue(stated)
+				const rest = requireValue(twin)
+				cases.push({
+					subject,
+					observed: {
+						shown: reading.shown,
+						name: reading.name === rest.name ? 'stable' : 'updates',
+						box: reading.box === rest.box ? 'held' : 'moved',
+					},
+				})
+			}
+			plain.release()
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'state-6', 'shown', 'first'), cases),
+		).not.toHaveLength(0)
+	})
+
+	it('leaves a level on its authored pane as state.md rules for each other host, unstated control, and nested level, with and without script', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('state', stateMatrix),
+			(row) => row.section === 'Untouched levels',
+		)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const cases = ['on', 'absent'].flatMap((script) => {
+			const plain = adoptSheet(
+				script === 'on' ? '' : scriptless.replace('@media (scripting: none)', '@media all'),
+			)
+			const authored = ['absent', 'first', 'second']
+			const hosts = Object.keys(STATE_HOSTS)
+			const readings = [
+				...buildMatrixSubjects({
+					attribute: ['unset'],
+					value: ['absent'],
+					host: hosts,
+					part: ['level', 'nested-level'],
+					authored,
+					script: [script],
+				}),
+				...buildMatrixSubjects({
+					attribute: STATE_ATTRIBUTES,
+					value: ['off', 'on'],
+					host: hosts.filter((host) => !STATE_CONTROLS.includes(host)),
+					part: ['level'],
+					authored,
+					script: [script],
+				}),
+				...buildMatrixSubjects({
+					attribute: STATE_ATTRIBUTES,
+					value: ['off', 'on'],
+					host: hosts,
+					part: ['nested-level'],
+					authored,
+					script: [script],
+				}),
+				...buildMatrixSubjects({
+					attribute: ['two'],
+					value: ['off', 'on', 'mixed'],
+					host: hosts,
+					part: ['nested-level'],
+					authored,
+					script: [script],
+				}),
+			].map((subject): MatrixCase => {
+				const [name, state] = requireValue(STATE_HOSTS[String(subject.host)])
+				const values = STATE_VALUES[String(subject.value)] ?? []
+				const attributes =
+					subject.attribute === 'two' ? ['aria-busy', 'aria-expanded'] : [subject.attribute]
+				const written = values
+					.slice(0, attributes.length)
+					.map((value, index) => `${attributes[index]}="${value}"`)
+				const panes = ['first', 'second'].map(
+					(pane) =>
+						`<span class="tab-pane${subject.authored === pane ? ' active' : ''}">${pane}</span>`,
+				)
+				const level = `<span class="tab-content level">${panes.join('')}</span>`
+				const content = subject.part === 'level' ? level : `<span>${level}</span>`
+				const [reading, twin] = [written.join(' '), ''].map((attribute) => {
+					const fixture = render(
+						`<div><${name} ${state} ${attribute} data-host>${content}</${name}></div>`,
+					)
+					const host = requireValue(fixture.querySelector<HTMLElement>('[data-host]'))
+					const shown = [...host.querySelectorAll('.tab-pane')].filter(
+						(pane) => readStyle(pane, 'visibility') === 'visible',
+					)
+					const box = [host.offsetWidth, host.offsetHeight].join()
+					fixture.remove()
+					return { shown: shown.map((pane) => pane.textContent).join(), box }
+				})
+				const { shown, box } = requireValue(reading)
+				return {
+					subject,
+					observed: {
+						shown:
+							shown === (subject.authored === 'absent' ? '' : subject.authored)
+								? 'authored'
+								: shown,
+						box: box === requireValue(twin).box ? 'held' : 'moved',
+					},
+				}
+			})
+			plain.release()
+			return readings
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'state-14', 'shown', 'first'), cases),
+		).not.toHaveLength(0)
 	})
 
 	it('shows the resting pane of a stated control on a page without script, beside a tabpanel level that scriptless unstacks', async () => {

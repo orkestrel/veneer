@@ -117,7 +117,9 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			context.own(this)
 			VeneerIntake.#inputs.set(input, this)
 			VeneerIntake.#hosts.set(element, this)
-			this.#unbind = bindEventMap(element, VENEER_INTAKE_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_INTAKE_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerIntake', 'INTAKE_OPTIONS'),
+			)
 			const listenerOptions = { signal: this.#lifetime.signal }
 			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
 			input.addEventListener('change', () => this.#change(), listenerOptions)
