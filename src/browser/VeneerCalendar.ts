@@ -25,6 +25,7 @@ import {
 	bindEventMap,
 	describeCalendarCount,
 	emitVeneerEvent,
+	matchesDisabledElement,
 	readCalendarMarks,
 	readCalendarMarkup,
 	readLanguage,
@@ -438,6 +439,12 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	}
 
 	#invoke(event: Event): void {
+		if (
+			'source' in event &&
+			isRealmElement(event.source) &&
+			matchesDisabledElement(event.source, true)
+		)
+			return
 		const command = 'command' in event && isString(event.command) ? event.command : ''
 		const months = VeneerCalendar.#commands.get(command)
 		if (months === undefined) return

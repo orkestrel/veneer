@@ -981,6 +981,9 @@ describe('engine contexts and routing', () => {
 			expect(
 				() => new BootstrapButton(second, context, { on: { toggle: rejected.handler } }),
 			).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
+			expect(() => scope.start(second)).toThrow(
+				expect.objectContaining({ code: 'VENEER_DESTROYED' }),
+			)
 			expect(second.getAttribute('aria-pressed')).toBeNull()
 			expect(context.component(second)).toBeUndefined()
 			const independent = createBootstrapButton(second)
@@ -1541,7 +1544,16 @@ describe('engine contexts and routing', () => {
 				undefined,
 			])
 			expect(scope.destroyed).toBe(false)
-			expect(() => scope.destroy()).not.toThrow()
+			// A destroy reports each failure as a stop does.
+			for (const host of hosts) host.dataset.notice = 'throws'
+			scope.start(section)
+			expect(captureError(() => scope.destroy())).toMatchObject({
+				code: 'VENEER_DESTROY',
+				context: {
+					errors: [new Error('Stop boundary failure'), new Error('Stop boundary failure')],
+				},
+			})
+			expect(scope.destroyed).toBe(true)
 		} finally {
 			scope.destroy()
 			root.remove()

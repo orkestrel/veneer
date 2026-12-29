@@ -3165,13 +3165,14 @@ describe('Tooltip oracle', () => {
 	it('reports TIP_HIDDEN through the browser error contract', () => {
 		const trigger = document.createElement('button')
 		trigger.style.display = 'none'
-		const component = createBootstrapTooltip(trigger)
-		try {
-			const failure = captureError(() => component.show())
-			expect(failure).toMatchObject({ name: 'VeneerError', code: 'TIP_HIDDEN' })
-			expect(isVeneerError(failure) && failure.code).toBe('TIP_HIDDEN')
-		} finally {
-			component.dispose()
+		for (const component of [createBootstrapTooltip(trigger), createBootstrapPopover(trigger)]) {
+			try {
+				const failure = captureError(() => component.show())
+				expect(failure).toMatchObject({ name: 'VeneerError', code: 'TIP_HIDDEN' })
+				expect(isVeneerError(failure) && failure.code).toBe('TIP_HIDDEN')
+			} finally {
+				component.dispose()
+			}
 		}
 	})
 	it.each([

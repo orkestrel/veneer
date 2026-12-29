@@ -334,6 +334,40 @@ describe('VeneerPlayer', () => {
 		},
 	)
 
+	it('answers each of its five commands from a button that names its host', async () => {
+		const root = render(
+			`${FIXTURE}<button commandfor="tones" command="--captions">Captions</button>`,
+		)
+		teardown.add(() => root.remove())
+		const host = requireValue(root.querySelector('section'))
+		const player = createVeneerPlayer(host)
+		teardown.add(() => player.destroy())
+		teardown.add(() => player.media.pause())
+		const track = player.media.addTextTrack('captions')
+		track.mode = 'disabled'
+		expect(player.active).toBe(false)
+		for (const [press, state] of [
+			['[data-outside]', 'false,false,false,first'],
+			['[command="--captions"]', 'false,false,true,first'],
+			['[command="--mute"]', 'false,true,true,first'],
+			['[command="--next"]', 'false,true,true,middle'],
+			['[command="--previous"]', 'false,true,true,first'],
+			['[command="--play"]', 'true,true,true,first'],
+		] as const) {
+			await userEvent.click(requireValue(root.querySelector(press)))
+			await waitForCondition(
+				`${press} answers`,
+				() =>
+					[
+						player.active,
+						player.media.muted,
+						track.mode !== 'disabled',
+						host.querySelector('[aria-current="true"]')?.getAttribute('data-name'),
+					].join() === state,
+			)
+		}
+	})
+
 	it('holds the previous and next buttons at the ends of the list, and the captions button of a media with no caption track', async () => {
 		const root = render(FIXTURE.replaceAll('--play', '--captions'))
 		teardown.add(() => root.remove())

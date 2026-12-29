@@ -67,9 +67,7 @@ import type {
 	VeneerRoveInterface,
 	VeneerOverflowInterface,
 	VeneerEditorInterface,
-	createVeneerFollowPlugin,
 	createVeneerStickyPlugin,
-	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
 	createVeneerResizerPlugin,
 	createVeneerSplitterPlugin,
@@ -77,7 +75,6 @@ import type {
 	createVeneerIntervalPlugin,
 	createVeneerTaggerPlugin,
 	createVeneerToasterPlugin,
-	createVeneerTreePlugin,
 } from '@src/browser'
 import { FormError } from '@orkestrel/form'
 import {
@@ -182,6 +179,9 @@ import {
 	createBootstrapModalPlugin,
 	createVeneerPalettePlugin,
 	createVeneerComboboxPlugin,
+	createVeneerFollowPlugin,
+	createVeneerIntakePlugin,
+	createVeneerTreePlugin,
 	destroyComponent,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -220,7 +220,163 @@ const DRAG_REFUSAL_ACTIONS = new Map<
 	['missing host', ({ button }) => button.setAttribute('commandfor', 'absent-command-host')],
 ])
 
+// Each engine that answers a command: the plugin, a page with one button, and the event of the answer.
+const COMMAND_ENGINES: ReadonlyArray<
+	readonly [engine: string, create: () => PluginInterface, event: string, markup: string]
+> = [
+	[
+		'copier',
+		createVeneerCopierPlugin,
+		'copy.vn.copier',
+		'<p id="command-target">Bay 4</p><button type="button" command="--copy" commandfor="command-target">Run</button>',
+	],
+	[
+		'autocomplete',
+		createVeneerAutocompletePlugin,
+		'input',
+		'<input id="command-target" aria-label="Lane" value="Newark"><button type="button" command="--clear" commandfor="command-target">Run</button>',
+	],
+	[
+		'follow',
+		createVeneerFollowPlugin,
+		'follow.vn.follow',
+		'<div id="command-target" data-vn-follow style="height:80px;overflow:auto"><p style="height:300px">Loaded</p><div data-vn-follow-end></div></div><button type="button" command="--follow" commandfor="command-target">Run</button>',
+	],
+	[
+		'fullscreen',
+		createVeneerFullscreenPlugin,
+		'enter.vn.fullscreen',
+		'<section id="command-target">Yard map</section><button type="button" command="--fullscreen" commandfor="command-target">Run</button>',
+	],
+	[
+		'popout',
+		createVeneerPopoutPlugin,
+		'enter.vn.popout',
+		'<video id="command-target"></video><button type="button" command="--popout" commandfor="command-target">Run</button>',
+	],
+	[
+		'wake',
+		createVeneerWakePlugin,
+		'acquire.vn.wake',
+		'<section id="command-target">Departures</section><button type="button" command="--wake" commandfor="command-target">Run</button>',
+	],
+	[
+		'mode',
+		createVeneerModePlugin,
+		'change.vn.mode',
+		'<section id="command-target">Yard map</section><button type="button" command="--mode" commandfor="command-target" value="dark">Run</button>',
+	],
+	[
+		'drag',
+		createVeneerDragPlugin,
+		'move.vn.drag',
+		'<ul id="command-target" data-vn-drag aria-label="Stops"><li>Newark <button type="button" command="--next" commandfor="command-target">Run</button></li><li>Boston</li></ul>',
+	],
+	[
+		'tree from outside',
+		createVeneerTreePlugin,
+		'move.vn.tree',
+		'<div id="command-target" role="tree" aria-label="Stops" data-vn-tree data-vn-reorder><div role="treeitem" aria-level="1">Newark</div><div role="treeitem" aria-level="1">Boston</div></div><button type="button" command="--next" commandfor="command-target">Run</button>',
+	],
+	[
+		'tree from a row',
+		createVeneerTreePlugin,
+		'move.vn.tree',
+		'<div id="command-target" role="tree" aria-label="Stops" data-vn-tree data-vn-reorder><div role="treeitem" aria-level="1">Newark <button type="button" command="--next" commandfor="command-target">Run</button></div><div role="treeitem" aria-level="1">Boston</div></div>',
+	],
+	[
+		'calendar',
+		createVeneerCalendarPlugin,
+		'view.vn.calendar',
+		'<div id="command-target" data-vn-calendar></div><button type="button" command="--next" commandfor="command-target">Run</button>',
+	],
+	[
+		'wizard',
+		createVeneerWizardPlugin,
+		'show.vn.wizard',
+		'<form id="command-target" data-vn-wizard><fieldset data-vn-wizard-step><legend>Route</legend></fieldset><fieldset data-vn-wizard-step><legend>Load</legend></fieldset><button type="button" command="--next" commandfor="command-target">Run</button></form>',
+	],
+	[
+		'player',
+		createVeneerPlayerPlugin,
+		'play.vn.player',
+		`<section id="command-target" data-vn-player><audio src="${buildSilence(1)}"></audio><button type="button" command="--play" commandfor="command-target">Run</button></section>`,
+	],
+	[
+		'password',
+		createVeneerPasswordPlugin,
+		'state.vn.password',
+		'<div id="command-target" data-vn-password><input type="password" aria-label="Password"><button type="button" command="--reveal" commandfor="command-target">Run</button></div>',
+	],
+	[
+		'intake',
+		createVeneerIntakePlugin,
+		'click',
+		'<div id="command-target" data-vn-intake="command-files"><input type="file" id="command-files" aria-label="Files"></div><button type="button" command="--browse" commandfor="command-target">Run</button>',
+	],
+	[
+		'editor',
+		createVeneerEditorPlugin,
+		'command.vn.editor',
+		'<div id="command-target" data-vn-editor><button type="button" command="--heading" commandfor="command-target">Run</button><div contenteditable="true" role="textbox" aria-label="Note" aria-multiline="true" data-vn-editor-region><p>Yard</p></div></div>',
+	],
+]
+
 describe('plugin factories', () => {
+	it.each(COMMAND_ENGINES)(
+		'answers a command press with the engine of its target alone, and refuses one from a button that aria-disabled or the class disabled turns off and that keeps the focus: %s',
+		async (_engine, create, name, markup) => {
+			const root = render(markup)
+			const button = requireValue(root.querySelector('button'))
+			const target = requireValue(root.querySelector('#command-target'))
+			const heard = createRecorder<readonly [Event]>()
+			// The answer goes no further where the page can cancel it, so no dialog and no window opens.
+			target.addEventListener(name, (event) => event.preventDefault())
+			target.addEventListener(name, heard.handler)
+			const bare = createVeneer(root, { plugins: createBootstrapPlugins() })
+			try {
+				button.focus()
+				await pressKeys('{Enter}')
+				await waitForDelay(50)
+				expect(heard.count).toBe(0)
+				bare.destroy()
+
+				const scope = createVeneer(root, { plugins: [create()] })
+				try {
+					// A log opens at its end, so the reader leaves it before the press.
+					await waitForDelay(50)
+					target.scrollTo({ top: 0, behavior: 'instant' })
+					await waitForDelay(50)
+					const started = heard.count
+					// A tree takes the focus of its row at its start.
+					button.focus()
+					for (const [attribute, value] of [
+						['aria-disabled', 'true'],
+						['class', 'disabled'],
+					] as const) {
+						button.setAttribute(attribute, value)
+						await pressKeys('{Enter}')
+						await waitForDelay(50)
+						expect([attribute, heard.count, document.activeElement === button]).toStrictEqual([
+							attribute,
+							started,
+							true,
+						])
+						button.removeAttribute(attribute)
+					}
+
+					await pressKeys('{Enter}')
+					await waitForCondition('the engine answers', () => heard.count > started)
+				} finally {
+					scope.destroy()
+				}
+			} finally {
+				bare.destroy()
+				root.remove()
+			}
+		},
+	)
+
 	it('refuses an aria-disabled plain clear command before emitting input', () => {
 		const root = render(
 			'<input id="restricted-clear-input" value="Retained"><button type="button" command="--clear" commandfor="restricted-clear-input" aria-disabled="true">Clear</button>',
@@ -2165,6 +2321,14 @@ describe('plugin factories', () => {
 			events.clear()
 			await userEvent.click(backward)
 			expect(events.count).toBe(0)
+			for (const [command, order] of [
+				['--first', ['Desk lamp', 'Trail boots', 'Gift wrap']],
+				['--last', ['Trail boots', 'Gift wrap', 'Desk lamp']],
+				['--previous', ['Trail boots', 'Desk lamp', 'Gift wrap']],
+			] as const) {
+				await userEvent.click(requireValue(lamp.querySelector(`[command="${command}"]`)))
+				expect(readDragNames(source)).toEqual(order)
+			}
 		} finally {
 			scope.destroy()
 			root.remove()
@@ -3647,6 +3811,27 @@ describe('plugin factories', () => {
 			window.removeEventListener('error', listener, { capture: true })
 			root.remove()
 		}
+	})
+
+	it('takes no option in a Bootstrap plugin beside boot in the one of a Popover and of a Tooltip', () => {
+		expectTypeOf<
+			| Parameters<typeof createBootstrapAlertPlugin>
+			| Parameters<typeof createBootstrapButtonPlugin>
+			| Parameters<typeof createBootstrapCarouselPlugin>
+			| Parameters<typeof createBootstrapCollapsePlugin>
+			| Parameters<typeof createBootstrapDropdownPlugin>
+			| Parameters<typeof createBootstrapModalPlugin>
+			| Parameters<typeof createBootstrapOffcanvasPlugin>
+			| Parameters<typeof createBootstrapScrollspyPlugin>
+			| Parameters<typeof createBootstrapTabPlugin>
+			| Parameters<typeof createBootstrapToastPlugin>
+		>().toEqualTypeOf<[]>()
+		expectTypeOf(createBootstrapPopoverPlugin)
+			.parameter(0)
+			.toEqualTypeOf<{ readonly boot?: boolean } | undefined>()
+		expectTypeOf(createBootstrapTooltipPlugin)
+			.parameter(0)
+			.toEqualTypeOf<{ readonly boot?: boolean } | undefined>()
 	})
 
 	it('exposes each custom plugin through its public engine interface', () => {

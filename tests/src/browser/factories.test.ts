@@ -1,9 +1,11 @@
+import type { VeneerModeEventMap, VeneerSplitterEventMap } from '@src/browser'
 import {
 	createAdapterFormDocument,
 	createAdapterTableDocument,
 	renderListboxFixture,
 	renderPaletteFixture,
 	renderComboboxFixture,
+	renderSplitterFixture,
 } from '../../setupBrowser.js'
 import { createRecorder, waitForCondition, requireValue } from '@orkestrel/test'
 import { build, render } from '@orkestrel/test/browser'
@@ -97,8 +99,9 @@ import {
 	VeneerCombobox,
 	createVeneerCombobox,
 	createVeneerComboboxPlugin,
+	createVeneerSplitter,
 } from '@src/browser'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('engine boot factory', () => {
 	it.each([false, true])(
@@ -471,6 +474,62 @@ describe('factories', () => {
 		const replacement = createVeneerFullscreen(host)
 		expect(replacement).not.toBe(configured)
 		replacement.destroy()
+	})
+
+	it('hears an event by the hooks of the first factory call alone, on the host and past it, until the teardown', () => {
+		const root = render('<section id="inner">Rates</section>')
+		const inner = requireValue(root.querySelector<HTMLElement>('#inner'))
+		const { host } = renderSplitterFixture()
+		root.append(host)
+		const scope = createVeneer(root)
+		const first = createRecorder<readonly [string]>()
+		const later = createRecorder<readonly [Event]>()
+		const past = createRecorder<readonly [string, EventTarget | null]>()
+		for (const name of ['change.vn.splitter', 'change.vn.mode'])
+			root.addEventListener(name, (event) => past.handler(event.type, event.target))
+		const splitter = createVeneerSplitter(host, {
+			on: {
+				change: (event) => {
+					expectTypeOf(event.detail).toEqualTypeOf<VeneerSplitterEventMap['change']['detail']>()
+					first.handler(`${event.type} ${event.detail.to}`)
+				},
+			},
+		})
+		const mode = createVeneerMode(inner, {
+			choice: 'light',
+			on: {
+				change: (event) => {
+					expectTypeOf(event.detail).toEqualTypeOf<VeneerModeEventMap['change']['detail']>()
+					first.handler(`${event.type} ${event.detail.mode}`)
+				},
+			},
+		})
+		try {
+			expect(createVeneerSplitter(host, { on: { change: later.handler } })).toBe(splitter)
+			expect(createVeneerMode(inner, { on: { change: later.handler } })).toBe(mode)
+			expect(createVeneerMode(inner).mode).toBe('light')
+			splitter.resize(60)
+			mode.select('dark')
+			expect(first.calls).toStrictEqual([['change.vn.splitter 60'], ['change.vn.mode dark']])
+			expect(past.calls).toStrictEqual([
+				['change.vn.splitter', host],
+				['change.vn.mode', inner],
+			])
+			const lifetimes = [splitter, mode, scope]
+			expect(lifetimes.map(({ destroyed }) => destroyed)).toStrictEqual([false, false, false])
+			splitter.destroy()
+			mode.destroy()
+			scope.destroy()
+			expect(lifetimes.map(({ destroyed }) => destroyed)).toStrictEqual([true, true, true])
+			host.dispatchEvent(new CustomEvent('change.vn.splitter', { detail: { to: 70 } }))
+			inner.dispatchEvent(new CustomEvent('change.vn.mode', { detail: { mode: 'light' } }))
+			expect([first.count, later.count]).toStrictEqual([2, 0])
+		} finally {
+			scope.destroy()
+			splitter.destroy()
+			mode.destroy()
+			root.remove()
+		}
 	})
 
 	it('settles one configured color mode lifetime and replaces it after destruction', () => {

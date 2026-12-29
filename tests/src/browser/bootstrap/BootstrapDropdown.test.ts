@@ -1416,6 +1416,26 @@ describe('Dropdown oracle', () => {
 			oracle.destroy()
 		}
 	})
+	it('leaves an open menu open at a dispose, and closed at a hide before it', () => {
+		const readings = [false, true].map((hidden) => {
+			const fixture = buildDropdown()
+			document.body.append(fixture.element)
+			const component = createBootstrapDropdown(fixture.toggle)
+			try {
+				component.show()
+				component[hidden ? 'hide' : 'update']()
+				component.dispose()
+				return [fixture.menu.checkVisibility(), fixture.toggle.getAttribute('aria-expanded')]
+			} finally {
+				component.dispose()
+				fixture.element.remove()
+			}
+		})
+		expect(readings).toStrictEqual([
+			[true, 'true'],
+			[false, 'false'],
+		])
+	})
 	it('reports DROPDOWN_MENU through the browser error contract', () => {
 		const fixture = buildDropdown()
 		fixture.menu.remove()
