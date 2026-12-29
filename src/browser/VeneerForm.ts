@@ -240,7 +240,7 @@ export class VeneerForm implements VeneerFormInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases presentation and binding resources, returns each feedback host its authored content, and destroys a document read from markup after the binding; a borrowed one stays. */
+	/** Releases presentation and binding resources, returns each feedback host its authored content, refreshes each live combobox, and destroys a document read from markup after the binding; a borrowed one stays. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#receipt = undefined
@@ -265,6 +265,11 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#release(),
 			() => restoreVeneerProperties(Array.from(this.#projections.values()).flat()),
 			() => this.#projections.clear(),
+			() => {
+				if (this.#binding === undefined) return
+				for (const element of this.#element.elements)
+					if (isFormControl(element)) this.#combobox(element)?.refresh()
+			},
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
 		])

@@ -2744,7 +2744,7 @@ replacement keeps its identity. See the [registry proofs](../tests/src/browser/V
 
 ### Engine departures
 
-Restricted engine routes and command routes include `aria-disabled="true"` in their disabled
+Restricted engine routes and command routes include `aria-disabled="true"` and `:disabled` in their disabled
 reading. Ordinary application listeners still receive clicks and native commands. Direct component
 methods and unrestricted Bootstrap routes retain their own contracts; the engine installs no
 scope-wide click guard.
@@ -2794,7 +2794,7 @@ An overlapping request on one component departs from Bootstrap 5.3.8 in these ca
   completed, so no late `shown.bs.offcanvas` or `hidden.bs.offcanvas` event fires.
 - **Toast.** A `show` that a later `hide` superseded emits no `shown.bs.toast`, a `hide` that a
   later `show` superseded emits no `hidden.bs.toast`, and a second `hide` during a hide transition
-  does nothing; the later request decides the end state.
+  or inside a `hide.bs.toast` listener does nothing; the later request decides the end state.
 - **Tooltip and popover, during the show fade.** A pointer that leaves and returns keeps the tip
   open, because the completed show clears the hide delay the leave armed.
 - **Tooltip and popover, during the hide fade.** A pointer that returns withholds the hidden event;
@@ -2824,7 +2824,7 @@ The following table records deliberate differences between Bootstrap’s JavaScr
 | helpers:aria-disabled                     | $::retained                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An aria-disabled trigger on a restricted route is refused: a dismiss trigger leaves its alert, toast, modal, or offcanvas intact, and a tab or offcanvas toggle changes nothing; application click listeners still run. | helpers.test.ts: records the aria-disabled restricted-route departure from Bootstrap                                                                                                |
 | tab:orphan                                | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A missing tablist is treated as an unavailable selection.                                                                                                                                                               | bootstrap/BootstrapTab.test.ts: refuses activation for the orphan toggle                                                                                                            |
 | tab:selector                              | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An invalid pane selector cannot identify a pane, so the engine refuses selection without reporting an error.                                                                                                            | bootstrap/BootstrapTab.test.ts: refuses activation for the selector toggle                                                                                                          |
-| toast:overlay-dismiss                     | $::shown                                                   | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | With overlay enabled, an unprevented document show.bs.modal or show.bs.offcanvas event hides the toast. The default retains Bootstrap behavior.                                                                         | bootstrap/BootstrapToast.test.ts: hides on document overlay show only when opted in and releases the listener                                                                       |
+| toast:overlay-dismiss                     | $::shown                                                   | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | With overlay enabled, an unprevented document show.bs.modal, shown.bs.modal, show.bs.offcanvas, or shown.bs.offcanvas event hides the toast. The default retains Bootstrap behavior.                                    | bootstrap/BootstrapToast.test.ts: hides on document overlay show only when opted in and releases the listener                                                                       |
 | toast:focus-return                        | $::returned                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | A key that closes a standalone toast returns the focus to the element that held it before the toast took it. Bootstrap leaves the focus on the body.                                                                    | bootstrap/BootstrapToast.test.ts: returns the focus to the element that held it when a key closes a toast without a stack                                                           |
 | toast:orphan-dismiss                      | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A dismiss trigger without a toast host resolves no component, so the engine ignores the click without reporting an exception.                                                                                           | bootstrap/BootstrapToast.test.ts: records orphan dismiss errors against Bootstrap                                                                                                   |
 | offcanvas:instance-less                   | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An unregistered shown panel does not block the target toggle.                                                                                                                                                           | bootstrap/BootstrapOffcanvas.test.ts: records a toggle beside an instance-less shown panel                                                                                          |
@@ -5005,8 +5005,8 @@ before `VeneerForm` projects, as the
 cases pin.
 The adapter presents each live combobox field to the binding, whether the combobox or the adapter
 was constructed first: the binding reads the combobox's input as its select's `presentations`
-entry, and the adapter refreshes the combobox when the binding writes its select and when the
-document clears. Authored `presentations` entries win over a combobox's, and an authored
+entry, and the adapter refreshes the combobox when the binding writes its select, when the
+document clears, and when the adapter is destroyed. Authored `presentations` entries win over a combobox's, and an authored
 `on.write` hook runs after the refresh, its throw reaching the binding's `error` handler, as the
 `refreshes a live combobox before the caller's write hook, routes the hook's throw to the binding error, and keeps an authored presentation`
 case pins. A failure of the binding, such as a value it cannot read or a projection that throws, reaches
@@ -5340,7 +5340,8 @@ specimen and keeps `overflow-auto svh-25`.
 
 Mark the part fixed over the page, such as a `fixed-top` banner, with `data-vn-sticky`, and load
 the styles sheet. `createVeneerSticky(banner)` measures the part's rendered height in the task that
-calls it — adding its computed `top` when its computed `position` is `fixed` or `sticky` and `top`
+calls it — adding its computed `top` (measured against the root's pre-start `--vn-sticky-size` so
+the engine's own write never enters it) when its computed `position` is `fixed` or `sticky` and `top`
 is set, so a `fixed-top` bar under `--vn-inset-top` clears the cutout while an unset `top`, a
 bottom-edge bar, or an in-flow part keeps its height alone — and writes the result on the root as
 `--vn-sticky-size`, then follows each size change through a `ResizeObserver`; `size` reports the
@@ -8047,7 +8048,8 @@ controls itself; any other canceled `reset` keeps the typed text. The `change` e
 and `pageshow` follows the value the browser restores on a return to the page. A reread that leaves the
 select's value unchanged keeps text the person typed, except after a reset. Call `refresh()` after a
 script writes `select.value` directly, or dispatch `change` on the select. Under a `VeneerForm`, the
-adapter calls `refresh()` when the binding writes the select and when the document clears, so a document fill and a form reset show in the
+adapter calls `refresh()` when the binding writes the select, when the document clears, and when the
+adapter is destroyed, so a document fill and a form reset show in the
 input in either construction order, and discard text the person typed with its refusal. Leaving
 the input touches the field once, and focus that moves from the select to the input touches
 nothing. A form bound directly through `createFormBinding` passes the select and the input in
@@ -8496,7 +8498,7 @@ event on the engine's host. Both composables follow these rules:
 - Write to neither ref. Both are readonly at run time, and a write leaves the value as it was.
 - End an engine by removing its host: with `v-if`, with another `key`, or with the unmount of its
   component. An engine that other code ends through `destroy()` or `dispose()` dispatches no event,
-  so the value ref keeps its last value.
+  and any later event on the host writes nothing, so the value ref keeps its last value.
 - Expect an engine to end with its host while a `Suspense` waits for another branch: a modal that
   shows then leaves no backdrop, no body style, and no focus trap, and a host that returns after the
   `Suspense` turns back builds another engine. A component of `KeepAlive` inside a `Suspense` that

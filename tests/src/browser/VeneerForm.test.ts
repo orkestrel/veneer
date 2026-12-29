@@ -5278,4 +5278,25 @@ describe('VeneerForm', () => {
 			}
 		},
 	)
+
+	it('reads the select shortfall message again after VeneerForm destroys before a live combobox', () => {
+		const fixture = renderComboboxFixture({ form: true, required: true })
+		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+		const native = fixture.control.validationMessage
+		const combobox = createVeneerCombobox(fixture.host)
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			messages: { required: 'Choose a port.' },
+		})
+		try {
+			expect(fixture.input.validationMessage).toBe('Choose a port.')
+			adapter.destroy()
+			expect(fixture.control.validationMessage).toBe(native)
+			expect(fixture.input.validationMessage).toBe(native)
+		} finally {
+			combobox.destroy()
+			adapter.destroy()
+			fixture.root.remove()
+		}
+	})
 })

@@ -13,7 +13,7 @@ interface PopoutState {
 	destroyed: boolean
 	lostAt: boolean
 	asked: boolean
-	closing: boolean
+	ends: boolean
 	listener: boolean
 }
 
@@ -30,7 +30,7 @@ const state: PopoutState = {
 	destroyed: false,
 	lostAt: false,
 	asked: false,
-	closing: false,
+	ends: false,
 	listener: false,
 }
 
@@ -108,14 +108,14 @@ export function dismiss(turn: 1 | 2): void {
 }
 
 export function closeVideo(): void {
-	if (state.destroyed || state.home || state.closing) return
-	state.closing = true
+	if (state.destroyed || state.home || state.ends) return
+	state.ends = true
 	state.listener = true
 }
 
 export function finishClose(outcome: 'leave' | 'settle' | 'reject'): void {
-	if (!state.closing) return
-	state.closing = false
+	if (!state.ends) return
+	state.ends = false
 	if (outcome === 'leave') {
 		land()
 		change()
@@ -124,7 +124,7 @@ export function finishClose(outcome: 'leave' | 'settle' | 'reject'): void {
 }
 
 export function leave(): void {
-	if (state.stay === 0 || state.framed || state.closing) return
+	if (state.stay === 0 || state.framed || state.ends) return
 	land()
 	change()
 }
@@ -170,5 +170,5 @@ export function projectsPlace(): boolean {
 }
 
 export function releasesCloseListener(): boolean {
-	return state.closing || !state.listener
+	return state.ends || !state.listener
 }

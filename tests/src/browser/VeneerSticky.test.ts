@@ -220,4 +220,61 @@ describe('sticky size', () => {
 		})
 		expect(readings).toStrictEqual(cases.map(([name, size]) => [name, size, `${size}px`]))
 	})
+
+	it('excludes its own written sticky size from sticky-below top and counts a pre-start root size across height changes', async () => {
+		const root = document.documentElement
+		root.style.removeProperty(NAME)
+		const sheets = [composable, modifiers].map((text) => adoptSheet(text))
+		teardown.add(() => {
+			for (const adopted of sheets) adopted.release()
+		})
+		const fixture = render(
+			`<div ${ATTRIBUTE_NAMES.veneer.sticky.host} class="sticky-below" style="height: 40px"></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const part = requireValue(fixture.querySelector<HTMLElement>('[data-vn-sticky]'))
+		const first = createVeneerSticky(part)
+		teardown.add(() => first.destroy())
+		const bare: Array<readonly [number, string]> = [[first.size, root.style.getPropertyValue(NAME)]]
+		for (const height of [60, 80, 40]) {
+			const prior = requireValue(bare.at(-1))[0]
+			part.style.height = `${height}px`
+			await waitForCondition(`sticky-below reacts to ${height}px`, () => first.size !== prior)
+			bare.push([first.size, root.style.getPropertyValue(NAME)])
+		}
+		expect(bare).toStrictEqual([
+			[40, '40px'],
+			[60, '60px'],
+			[80, '80px'],
+			[40, '40px'],
+		])
+		first.destroy()
+		expect(root.style.getPropertyValue(NAME)).toBe('')
+
+		// A value the page wrote on the root before the engine started counts on every measure.
+		root.style.setProperty(NAME, '12px')
+		part.style.height = '40px'
+		const second = createVeneerSticky(part)
+		teardown.add(() => second.destroy())
+		const offset: Array<readonly [number, string]> = [
+			[second.size, root.style.getPropertyValue(NAME)],
+		]
+		for (const height of [60, 80, 40]) {
+			const prior = requireValue(offset.at(-1))[0]
+			part.style.height = `${height}px`
+			await waitForCondition(
+				`sticky-below with pre-start value reacts to ${height}px`,
+				() => second.size !== prior,
+			)
+			offset.push([second.size, root.style.getPropertyValue(NAME)])
+		}
+		expect(offset).toStrictEqual([
+			[52, '52px'],
+			[72, '72px'],
+			[92, '92px'],
+			[52, '52px'],
+		])
+		second.destroy()
+		expect(root.style.getPropertyValue(NAME)).toBe('12px')
+	})
 })

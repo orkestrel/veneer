@@ -195,7 +195,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				signal: this.#lifetime.signal,
 			})
 			// The form writes its words by `setCustomValidity()`, which no mutation reports.
-			document.addEventListener(
+			element.getRootNode().addEventListener(
 				VENEER_FORM_EVENTS.render,
 				(event) => {
 					if (control.form !== null && event.target === control.form) this.#constrain()
