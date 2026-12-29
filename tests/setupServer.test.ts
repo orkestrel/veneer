@@ -78,9 +78,11 @@ import {
 	collectBaseOutcomes,
 	collectChainedTasks,
 	executeResolveScript,
+	indexRowFacts,
 	readMatrixDefaults,
 	readSelectionTasks,
 	scanChainedTasks,
+	scanRecipeReport,
 	scanSelectionTasks,
 	collectEventEmissions,
 	collectMethodParameters,
@@ -1370,6 +1372,7 @@ describe('chained skill matrix helpers', () => {
 			'| --- | --- | --- | --- | --- | --- |',
 			'| base-1 | alpha | box | Box fits alpha. | holds | |',
 			'| base-2 | beta | refused | Beta takes none. | holds | |',
+			'| base-3 | delta | crate | Crate fits delta. | holds | |',
 		].join('\n'),
 	)
 	const chainedFixture = parseMatrix(
@@ -1395,7 +1398,7 @@ describe('chained skill matrix helpers', () => {
 			'',
 			'| id | part | extra | task | why | state | today |',
 			'| --- | --- | --- | --- | --- | --- | --- |',
-			'| chain-1 | box | false | `Use a plain box` | Plain box. | holds | |',
+			'| chain-1 | box \\| crate | false | `Use a plain box` | Plain box. | holds | |',
 			'| chain-2 | box | true | `Use an extra box` | Extra box. | holds | |',
 		].join('\n'),
 	)
@@ -1449,7 +1452,7 @@ describe('chained skill matrix helpers', () => {
 
 	it('collects non-refused base outcomes and active chained tasks', () => {
 		expect(collectBaseOutcomes(baseFixture, chainedFixture)).toStrictEqual([
-			{ column: 'part', values: ['box'] },
+			{ column: 'part', values: ['box', 'crate'] },
 		])
 		expect(collectChainedTasks(chainedFixture)).toStrictEqual([
 			'Use a plain box',
@@ -1475,6 +1478,65 @@ describe('chained skill matrix helpers', () => {
 				joined,
 			).length,
 		).toBeGreaterThan(0)
+	})
+
+	it('indexes the facts of the first subject that reaches a chained row by each base outcome, or a refusal', () => {
+		expect([
+			...indexRowFacts(baseFixture, chainedFixture, 'part', {}, { extra: false }, [
+				{ kind: 'alpha' },
+				{ kind: 'alpha', extra: false },
+				{ kind: 'alpha', extra: true },
+				{ kind: 'delta' },
+				{ kind: 'beta' },
+				{ kind: 'gamma' },
+			]),
+		]).toStrictEqual([
+			['chain-1 box', ['kind=alpha']],
+			['chain-2 box', ['kind=alpha', 'extra=true']],
+			['chain-1 crate', ['kind=delta']],
+			['base-2 refused', ['kind=beta']],
+		])
+	})
+
+	it('reports a Take cell, a section, and a body that differ from the selection row', () => {
+		const rows = '| Class | Draws |\n| --- | --- |\n| `box` | A box |'
+		const fence = '```html\n<div class="box"></div>\n```'
+		const section = `- Keep it.\n\n${rows}\n| \`lid\` | A lid on a \`box\` |\n\n${fence}\n\n\`\`\`sh\n# lid\n\`\`\``
+		const files = {
+			'base.md': '# Base\n\n### Crate\n\nOne.\n\n### Barrel\n\nTwo.\n',
+			'sample.md': `# Sample\n\n## Open a box\n\n${section}\n\n## Next\n\nText.\n`,
+		}
+		const route = {
+			Take: '`box`',
+			Open: 'Base § Crate, § Barrel; `sample.md` § Open a box; Other § Card',
+		}
+		const head = 'task: Open a box (chain-1)\nassumed: extra=false\ntake: `box`\nopen: Other § Card'
+		const barrel = 'recipe: refs/base.md § Barrel\nTwo.'
+		const box = 'recipe: refs/sample.md § Open a box'
+		const cut = [head, barrel, `${box}\n${rows}\n\n${fence}`].join('\n\n')
+		expect(scanRecipeReport(cut, route, files)).toStrictEqual([])
+		expect(
+			scanRecipeReport([head, barrel, `${box}\n${section}`].join('\n\n'), route, files),
+		).toStrictEqual([])
+		expect(
+			[
+				cut.replace('take: `box`', 'take: `lid`'),
+				cut.replace('open: Other § Card', 'open: Other § Lid'),
+				cut.replace(barrel, `${barrel}\n\nrecipe: refs/base.md § Crate\nOne.`),
+				cut.replace(`${barrel}\n\n`, ''),
+				cut.replace(rows, `${rows}\n| \`lid\` | A lid on a \`box\` |`),
+				cut.replace(`\n\n${fence}`, ''),
+				cut.replace('Two.', ''),
+			].map((report) => scanRecipeReport(report, route, files)),
+		).toStrictEqual([
+			['ends in no "take: `box`"'],
+			['lacks Other § Card', 'adds Other § Lid'],
+			['adds base.md § Barrel'],
+			['lacks base.md § Crate or base.md § Barrel'],
+			['cuts sample.md § Open a box'],
+			['cuts sample.md § Open a box'],
+			['cuts base.md § Barrel'],
+		])
 	})
 
 	it('executes the resolve script on a pair and returns status 0 and status 3', () => {
