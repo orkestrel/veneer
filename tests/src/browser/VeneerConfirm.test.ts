@@ -429,8 +429,10 @@ describe('Confirm', () => {
 			button.focus()
 			await userEvent.keyboard('{Enter}')
 			expect(confirm.armed).toBe(true)
+			expect(button.hasAttribute('data-vn-armed')).toBe(true)
 			await userEvent.keyboard('{Escape}')
 			expect(confirm.armed).toBe(false)
+			expect(button.hasAttribute('data-vn-armed')).toBe(false)
 			expect(button.textContent).toBe('Remove')
 			expect(disarms.count).toBe(1)
 			expect(keys.calls.map(([event]) => event instanceof KeyboardEvent && event.key)).toEqual([

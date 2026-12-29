@@ -4,6 +4,7 @@ import themes from '../../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../../dist/src/onehalf/index.css?raw'
 import caretMatrix from '../../fixtures/matrices/caret.md?raw'
 import statusMatrix from '../../fixtures/matrices/status.md?raw'
+import proof from '../../../skills/enterprise-veneer/references/proof.md?raw'
 import type { MatrixCase } from '@orkestrel/test'
 import {
 	createRecorder,
@@ -40,7 +41,9 @@ import {
 	waitForAnimations,
 	waitForFrame,
 } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import {
+	UNDECLARED_CLASS_NAMES,
 	VENEER_LISTBOX_STATUS_DELAY,
 	createVeneer,
 	createVeneerAutocomplete,
@@ -66,6 +69,7 @@ import {
 	renderSurfaceLook,
 	renderTagsFixture,
 } from '../../setupBrowser.js'
+import { collectLeaves, readSkillFences } from '../../setup.js'
 import {
 	CARET_CONTROLS,
 	THEME_KEYS,
@@ -633,6 +637,54 @@ describe('design library integration', () => {
 		expect(readings).toStrictEqual(TOKEN_SCOPES.map((row) => [...row]))
 	})
 
+	it('reads each planted fault in its own list of the readPage fence of proof.md, and the classes that no sheet holds', async () => {
+		const sheet = document.createElement('style')
+		sheet.textContent = bootstrap + styles
+		document.head.append(sheet)
+		teardown.add(() => sheet.remove())
+		const fence = requireValue(readSkillFences(proof).find(({ language }) => language === 'ts'))
+		const address = URL.createObjectURL(new Blob([fence.code], { type: 'text/javascript' }))
+		teardown.add(() => URL.revokeObjectURL(address))
+		const { readPage }: { readonly readPage: () => string } = await import(
+			/* @vite-ignore */ address
+		)
+		const clean =
+			'<p>Dispatch</p><input class="form-control" aria-label="Vessel" autocomplete="off">'
+		const fixture = render(clean)
+		fixture.className = 'contrast-field'
+		teardown.add(() => fixture.remove())
+		const readings: Record<string, readonly string[]> = {}
+		for (const [fault, markup] of Object.entries({
+			none: '',
+			class: '<p class="mood">Gate</p>',
+			autocomplete: '<input class="form-control" aria-label="Port">',
+			width: '<div style="width: 300vw">Wide</div>',
+			region:
+				'<div style="height: 40px; overflow: auto"><div style="height: 60px; overflow: auto"><div style="height: 200px">Tall</div></div></div>',
+			ink: '<p style="color: #ddd; background: #fff">Pale</p>',
+		})) {
+			fixture.innerHTML = clean + markup
+			const lists: Readonly<Record<string, unknown>> = JSON.parse(readPage())
+			readings[fault] = Object.entries(lists)
+				.filter(([, value]) => value !== 0 && !(Array.isArray(value) && value.length === 0))
+				.map(([list]) => list)
+		}
+		expect(readings).toEqual({
+			none: [],
+			class: ['classes'],
+			autocomplete: ['fields'],
+			width: ['overflow'],
+			region: ['scrollers', 'nested'],
+			ink: ['faint'],
+		})
+		const names = [CLASS_NAMES, UNDECLARED_CLASS_NAMES].flatMap((tree) =>
+			collectLeaves(tree).map(([, name]) => name),
+		)
+		fixture.innerHTML = `<div hidden class="${names.join(' ')}"></div>`
+		const { classes }: { readonly classes: readonly string[] } = JSON.parse(readPage())
+		expect(new Set(classes)).toEqual(new Set(['hide', 'modal-open', 'slide']))
+	})
+
 	it('applies responsive svh scales only from each Bootstrap breakpoint', async () => {
 		teardown.add(() => page.viewport(1280, 720))
 		for (const [breakpoint, width] of [
@@ -655,10 +707,15 @@ describe('design library integration', () => {
 					await page.viewport(viewport, 800)
 					const natural = requireValue(fixture.lastElementChild).getBoundingClientRect().height
 					for (const [index, height] of [25, 50, 75, 100].entries()) {
-						const actual = requireValue(fixture.children[index]).getBoundingClientRect().height
-						expect(actual, `${breakpoint} ${viewport} ${height}`).toBe(
-							viewport < width ? natural : height * 8,
-						)
+						const part = requireValue(fixture.children[index])
+						// No item, one item, and more items than the part holds.
+						for (const count of [0, 1, 60]) {
+							part.innerHTML = '<div class="p-2">Natural</div>'.repeat(count)
+							expect(
+								part.getBoundingClientRect().height,
+								`${breakpoint} ${viewport} ${height} ${count}`,
+							).toBe(viewport < width ? natural * count : height * 8)
+						}
 					}
 				}
 			} finally {

@@ -177,6 +177,7 @@ describe('VeneerForm', () => {
 			await userEvent.type(input, ' newer')
 			expect(model.accept(receipt)).toBe(true)
 			expect(model.baseline.title).toBe(saved)
+			expect(input.value).toBe(`${saved} newer`)
 			expect(model.dirty).toBe(true)
 			expect(model.status).toBe('editing')
 			await userEvent.click(requireValue(host.querySelector('button')))
@@ -184,6 +185,10 @@ describe('VeneerForm', () => {
 			expect(model.dirty).toBe(false)
 			expect(clean.count).toBe(1)
 			await userEvent.type(input, ' unsaved')
+			const unsaved = input.value
+			await userEvent.click(requireValue(host.querySelector('button')))
+			model.abort(requireValue(receipts.calls[2]?.[0]))
+			expect([input.value, model.values.title, model.dirty]).toEqual([unsaved, unsaved, true])
 			await userEvent.click(requireValue(host.querySelector('button[type="reset"]')))
 			await waitForCondition('reset restores the acknowledged baseline', () => !model.dirty)
 			expect(input.value).toBe(model.baseline.title)

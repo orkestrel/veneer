@@ -2357,6 +2357,9 @@ describe('VeneerDrag', () => {
 			await userEvent.click(handle)
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 			expect(host.lastElementChild).toBe(first)
+			expect(document.activeElement).toBe(handle)
+			expect(host.nextElementSibling?.matches('output')).toBe(true)
+			expect(host.nextElementSibling?.textContent).toBe('Moved to position 2 of 2')
 			expect(first.classList.contains('disabled')).toBe(true)
 		} finally {
 			drag.destroy()

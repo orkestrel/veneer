@@ -29,6 +29,7 @@ import type {
 	VeneerIntakeEventMap,
 	VeneerIntakeInterface,
 	VeneerListboxInterface,
+	VeneerListboxQuery,
 	VeneerMenuInterface,
 	VeneerPaletteInterface,
 	VeneerPasswordInterface,
@@ -63,6 +64,7 @@ import {
 	waitForEvent,
 } from '@orkestrel/test'
 import {
+	adoptSheet,
 	build,
 	createDragEvent,
 	createKeyboardEvent,
@@ -71,9 +73,11 @@ import {
 	pressKeys,
 	readProtocolPoint,
 	releaseMedia,
+	releaseTouch,
 	render,
 	sendProtocol,
 	stageMedia,
+	tapTouch,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
@@ -166,6 +170,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page as browserPage, commands, server, userEvent } from 'vitest/browser'
 import {
 	BROWSER_PROOFS,
+	COMPONENT_WAIT,
 	buildButton,
 	buildDragHandlers,
 	buildDropdown,
@@ -208,6 +213,7 @@ import {
 	renderResizerFixture,
 	renderSplitterFixture,
 	renderStatusFixture,
+	renderTagsFixture,
 	renderTreeOutline,
 	VUE_ENGINES,
 	buildVueEngine,
@@ -2174,6 +2180,60 @@ const TABLE_VIEWS: Readonly<Record<string, (table: VeneerTableInterface) => void
 	},
 	destroyed: (table) => table.destroy(),
 }
+
+// Each field with a list: letters that leave one option, its value, and the letters of another option.
+const PROOF_LISTS = [
+	{
+		name: 'autocomplete',
+		letters: 'ham',
+		value: 'hamburg',
+		others: 'ki',
+		place: () => renderListboxFixture({ form: true }),
+		create: (
+			host: HTMLElement,
+			query?: (event: CustomEvent<VeneerListboxQuery>) => Promise<void>,
+		) => createVeneerAutocomplete(host, query ? { on: { query } } : {}),
+	},
+	{
+		name: 'combobox',
+		letters: 'ham',
+		value: 'hamburg',
+		others: 'ki',
+		place: () => renderComboboxFixture({ form: true }),
+		create: (
+			host: HTMLElement,
+			query?: (event: CustomEvent<VeneerListboxQuery>) => Promise<void>,
+		) => createVeneerCombobox(host, query ? { on: { query } } : {}),
+	},
+	{
+		name: 'tagger',
+		letters: 'oper',
+		value: 'ops@example.test',
+		others: 'cr',
+		place: () => renderTagsFixture(),
+		create: (
+			host: HTMLElement,
+			query?: (event: CustomEvent<VeneerListboxQuery>) => Promise<void>,
+		) => createVeneerTagger(host, query ? { on: { query } } : {}),
+	},
+]
+
+// The palette, which writes no field of a form, in its shown modal.
+const PROOF_PALETTE = {
+	name: 'palette',
+	letters: 'z',
+	place: () => renderPaletteFixture(),
+	create: (host: HTMLElement, query: (event: CustomEvent<VeneerListboxQuery>) => Promise<void>) => {
+		const palette = createVeneerPalette(host, { on: { query } })
+		palette.modal.show()
+		return palette
+	},
+}
+
+const PROOF_PICKS: ReadonlyArray<readonly [string, (option: HTMLElement) => Promise<void>]> = [
+	['press', (option) => userEvent.click(option)],
+	['tap', (option) => tapTouch(option, COMPONENT_WAIT)],
+]
 
 const TABLE_MOTION = '<style>.collapsing{transition-duration:60ms!important}</style>'
 
@@ -14489,6 +14549,267 @@ describe('browser composition', () => {
 			root.remove()
 		}
 	})
+
+	describe('the checks of proof.md', () => {
+		it('moves the focus into a modal, an offcanvas, and a dropdown by a key on its control, and returns it on Escape', async () => {
+			const root = render(
+				'<button id="proof-modal-opener" data-bs-toggle="modal" data-bs-target="#proof-modal">Open</button><div class="modal" id="proof-modal" tabindex="-1" aria-label="Proof"><div class="modal-dialog"><div class="modal-content"><button>Close</button></div></div></div><button id="proof-panel-opener" data-bs-toggle="offcanvas" data-bs-target="#proof-panel">Open</button><div class="offcanvas offcanvas-start" id="proof-panel" tabindex="-1" aria-label="Proof"><button>Close</button></div><div class="dropdown"><button id="proof-menu-toggle" data-bs-toggle="dropdown">Open</button><div class="dropdown-menu"><button class="dropdown-item" id="proof-item">First</button><button class="dropdown-item">Second</button></div></div>',
+			)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			try {
+				for (const { opener, key, inside } of [
+					{ opener: '#proof-modal-opener', key: '{Enter}', inside: '#proof-modal' },
+					{ opener: '#proof-panel-opener', key: '{Enter}', inside: '#proof-panel' },
+					{ opener: '#proof-menu-toggle', key: '{ArrowDown}', inside: '#proof-item' },
+				]) {
+					const control = requireValue(root.querySelector<HTMLElement>(opener))
+					control.focus()
+					await userEvent.keyboard(key)
+					await waitForCondition(
+						`the focus moves to ${inside}`,
+						() => document.activeElement === root.querySelector(inside),
+					)
+					await userEvent.keyboard('{Escape}')
+					await waitForCondition(
+						`the focus returns to ${opener}`,
+						() => document.activeElement === control,
+					)
+					expect(root.querySelector('.show')).toBeNull()
+				}
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		})
+
+		it('writes the value of each list field on Enter, and closes the list alone on Escape in an open modal', async () => {
+			for (const { name, letters, value, others, place, create } of PROOF_LISTS) {
+				const { element } = buildModal()
+				const { root, host, input } = place()
+				requireValue(element.querySelector('.modal-content')).append(root)
+				document.body.append(element)
+				const modal = createBootstrapModal(element)
+				const field = create(host)
+				try {
+					modal.show()
+					await waitForCondition(
+						`the ${name} stands in a shown modal`,
+						() => modal.phase === 'shown',
+					)
+					input.focus()
+					await userEvent.keyboard(`${letters}{ArrowDown}{Enter}`)
+					const form = requireValue(root instanceof HTMLFormElement ? root : undefined)
+					expect([...new FormData(form).values()]).toContain(value)
+					await userEvent.keyboard(`{Control>}a{/Control}${others}`)
+					expect([name, field.shown]).toEqual([name, true])
+					await userEvent.keyboard('{Escape}')
+					expect([name, field.shown, modal.phase]).toEqual([name, false, 'shown'])
+					expect(document.activeElement).toBe(input)
+				} finally {
+					field.destroy()
+					modal.dispose()
+					element.remove()
+				}
+			}
+		})
+
+		it('puts the option of each list field in the form by one press and by one tap, with the focus in the field', async () => {
+			const readings: string[] = []
+			for (const { name, letters, value, place, create } of PROOF_LISTS) {
+				for (const [way, pick] of PROOF_PICKS) {
+					const { root, host, input, frame } = place()
+					const form = requireValue(root instanceof HTMLFormElement ? root : undefined)
+					// Bootstrap's sheet alone hides an open popover, which the Veneer sheet shows.
+					const sheet = adoptSheet('.dropdown-menu:popover-open { display: block }')
+					const field = create(host)
+					try {
+						input.focus()
+						await userEvent.keyboard(letters)
+						expect([...new FormData(form).values()]).not.toContain(value)
+						await pick(requireValue(frame.querySelector<HTMLElement>(`[data-vn-value="${value}"]`)))
+						await waitForCondition(`the ${way} commits the ${name}`, () =>
+							[...new FormData(form).values()].includes(value),
+						)
+						readings.push(
+							`${name} ${way}: ${field.shown ? 'open' : 'closed'}, ${document.activeElement === input ? 'focused' : 'left'}`,
+						)
+					} finally {
+						await releaseTouch()
+						field.destroy()
+						sheet.release()
+						root.remove()
+					}
+				}
+			}
+			expect(readings).toEqual([
+				'autocomplete press: closed, focused',
+				'autocomplete tap: closed, focused',
+				'combobox press: closed, focused',
+				'combobox tap: closed, focused',
+				'tagger press: open, focused',
+				'tagger tap: open, focused',
+			])
+		})
+
+		it('aborts the running query of each list engine on destroy() and changes nothing on its late answer', async () => {
+			for (const { name, letters, place, create } of [...PROOF_LISTS, PROOF_PALETTE]) {
+				const { root, host, input, frame } = place()
+				host.setAttribute('data-vn-filter', 'none')
+				host.setAttribute('data-vn-debounce', '0')
+				const signals: AbortSignal[] = []
+				const answer = Promise.withResolvers<void>()
+				const field = create(host, ({ detail }) => {
+					signals.push(detail.signal)
+					return answer.promise
+				})
+				try {
+					input.focus()
+					await userEvent.keyboard(letters)
+					await waitForCondition(`the ${name} asks`, () => signals.length > 0)
+					expect([name, signals.at(-1)?.aborted]).toEqual([name, false])
+					field.destroy()
+					expect([name, signals.at(-1)?.aborted]).toEqual([name, true])
+					requireValue(frame.querySelector('[role="listbox"]')).innerHTML =
+						'<div role="option" class="dropdown-item">Late</div>'
+					host.setAttribute('aria-busy', 'false')
+					const before = [root.outerHTML, input.value]
+					answer.resolve()
+					await waitForDelay(60)
+					expect([root.outerHTML, input.value]).toEqual(before)
+					expect([name, frame.matches(':popover-open')]).toEqual([name, false])
+				} finally {
+					field.destroy()
+					root.remove()
+				}
+			}
+		})
+
+		it('gives a row of tabs, a VeneerRove, a VeneerTree, and a VeneerCalendar one Tab stop, and moves inside it by an arrow key', async () => {
+			for (const { markup, key } of [
+				{
+					markup:
+						'<div class="nav nav-tabs" role="tablist"><button class="nav-link active" role="tab" data-bs-toggle="tab" data-bs-target="#proof-one" aria-selected="true">One</button><button class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#proof-two" aria-selected="false">Two</button></div>',
+					key: '{ArrowRight}',
+				},
+				{
+					markup:
+						'<div role="toolbar" aria-label="Text" data-vn-rove><button>Bold</button><button>Italic</button></div>',
+					key: '{ArrowRight}',
+				},
+				{
+					markup:
+						'<div role="tree" aria-label="Folders" data-vn-tree><a role="treeitem" aria-level="1" href="#proof-first">First</a><a role="treeitem" aria-level="1" href="#proof-second">Second</a></div>',
+					key: '{ArrowDown}',
+				},
+				{ markup: '<div data-vn-calendar></div>', key: '{ArrowRight}' },
+			]) {
+				const root = render(
+					`<button>Before</button>${markup}<div class="tab-content"><div class="tab-pane active show" id="proof-one"></div><div class="tab-pane" id="proof-two"></div></div><button>After</button>`,
+				)
+				const part = requireValue(root.children[1])
+				const calendars = [...root.querySelectorAll<HTMLElement>('[data-vn-calendar]')].map(
+					(host) => createVeneerCalendar(host),
+				)
+				const scope = createVeneer(root, {
+					plugins: [
+						...createBootstrapPlugins(),
+						createVeneerRovePlugin(),
+						createVeneerTreePlugin(),
+					],
+				})
+				try {
+					root.querySelector('button')?.focus()
+					await userEvent.keyboard('{Tab}')
+					const stop = document.activeElement
+					expect([markup, part.contains(stop)]).toEqual([markup, true])
+					await userEvent.keyboard('{Tab}')
+					expect(document.activeElement).toBe(root.lastElementChild)
+					await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+					expect(document.activeElement).toBe(stop)
+					await userEvent.keyboard(key)
+					expect([markup, part.contains(document.activeElement)]).toEqual([markup, true])
+					expect(document.activeElement).not.toBe(stop)
+				} finally {
+					scope.destroy()
+					for (const calendar of calendars) calendar.destroy()
+					root.remove()
+				}
+			}
+		})
+
+		it('changes the aria-valuenow of the separator of a VeneerSplitter and of a VeneerResizer by an arrow key', async () => {
+			const panes = renderSplitterFixture()
+			const columns = renderResizerFixture()
+			const splitter = createVeneerSplitter(panes.host)
+			const resizer = createVeneerResizer(columns.table)
+			try {
+				for (const separator of [panes.separator, requireValue(columns.separators[0])]) {
+					const before = requireValue(separator.getAttribute('aria-valuenow') ?? undefined)
+					separator.focus()
+					await userEvent.keyboard('{ArrowRight}')
+					expect(Number(separator.getAttribute('aria-valuenow'))).toBeGreaterThan(Number(before))
+				}
+			} finally {
+				resizer.destroy()
+				splitter.destroy()
+				columns.host.remove()
+				panes.host.remove()
+			}
+		})
+
+		it('sends nothing from a form with an empty required field, focuses the field under its message, and acts on one press of the next button', async () => {
+			// The input stands in a part of its own, so Bootstrap's sibling rule leaves the message to the engine.
+			const root = render(
+				'<form data-vn-form aria-label="Vessel"><div><input class="form-control" name="vessel" aria-label="Vessel" required></div><div class="invalid-feedback" data-vn-feedback="vessel">Enter the name of the vessel.</div><button type="submit">Save</button><button type="button">Cancel</button></form>',
+			)
+			const host = requireValue(root.querySelector('form'))
+			const [save, cancel] = [...host.querySelectorAll('button')]
+			const words = requireValue(root.querySelector<HTMLElement>('.invalid-feedback'))
+			const sends = createRecorder<readonly [Event]>()
+			const presses = createRecorder<readonly [Event]>()
+			host.addEventListener('formdata', sends.handler)
+			host.addEventListener(VENEER_FORM_EVENTS.submit, sends.handler)
+			requireValue(cancel).addEventListener('click', presses.handler)
+			const form = createVeneerForm(host)
+			try {
+				expect(words.checkVisibility()).toBe(false)
+				await userEvent.click(requireValue(save))
+				expect(sends.count).toBe(0)
+				expect(document.activeElement).toBe(host.querySelector('input'))
+				expect(words.checkVisibility()).toBe(true)
+				expect(words.innerText).toBe('Enter the name of the vessel.')
+				await userEvent.click(requireValue(cancel))
+				expect(presses.count).toBe(1)
+			} finally {
+				form.destroy()
+				root.remove()
+			}
+		})
+
+		it('clears the page of an open modal when its scope is destroyed', async () => {
+			const root = render(
+				'<button data-bs-toggle="modal" data-bs-target="#proof-open">Open</button><div class="modal fade" id="proof-open" tabindex="-1" aria-label="Proof"><div class="modal-dialog"><div class="modal-content">Open</div></div></div>',
+			)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			try {
+				await userEvent.click(requireValue(root.querySelector('button')))
+				await waitForCondition(
+					'the modal shows',
+					() => document.querySelector('.modal-backdrop.show') !== null,
+				)
+				expect(document.body.classList.contains('modal-open')).toBe(true)
+				expect(document.body.style.overflow).toBe('hidden')
+				scope.destroy()
+				expect(document.querySelector('.modal-backdrop')).toBeNull()
+				expect(document.body.classList.contains('modal-open')).toBe(false)
+				expect(document.body.style.overflow).toBe('')
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		})
+	})
+
 	it('moves by the keys, stops at the ends, and takes the items that rove.md rules', () => {
 		const matrix = parseMatrix('rove', roveMatrix)
 		const keys = buildMatrixSubjects({
