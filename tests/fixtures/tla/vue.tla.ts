@@ -1,4 +1,4 @@
-// Traces: src/vue/helpers.ts:46-94
+// Traces: src/vue/helpers.ts:47-105
 interface VueState {
 	phase: 'created' | 'mounted' | 'unmounted'
 	active: boolean
@@ -39,6 +39,10 @@ function drop(): void {
 	state.held = 'none'
 	end()
 	state.enterQueued = true
+}
+
+function liveHost(): 'none' | 'first' | 'second' {
+	return state.phase === 'mounted' && state.active ? state.host : 'none'
 }
 
 export function render(node: 'none' | 'first' | 'second'): void {
@@ -102,7 +106,9 @@ export function flushLeave(): void {
 	if (state.held !== 'none' && next !== state.held) drop()
 }
 
-export function flushEnter(outcome: 'returns' | 'throws'): void {
+export function flushEnter(
+	outcome: 'returns' | 'throws' | 'unmounts' | 'leaves' | 'replaces',
+): void {
 	if (!state.enterQueued || state.suspense || state.refQueued) return
 	state.enterQueued = false
 	if (state.phase === 'unmounted') return
@@ -115,7 +121,27 @@ export function flushEnter(outcome: 'returns' | 'throws'): void {
 	state.enterQueued = true
 	if (state.calls < 2) state.calls += 1
 	if (outcome === 'throws') return
+	if (outcome === 'unmounts') {
+		state.phase = 'unmounted'
+		state.held = 'none'
+	}
+	if (outcome === 'leaves') {
+		state.node = 'none'
+		state.host = 'none'
+		state.calls = 0
+	}
+	if (outcome === 'replaces') {
+		const other = next === 'first' ? 'second' : 'first'
+		state.node = other
+		state.host = other
+		state.calls = 0
+	}
 	state.live[next] = true
+	if (liveHost() !== next) {
+		state.held = 'none'
+		state.live[next] = false
+		return
+	}
 	state.ref = next
 }
 
