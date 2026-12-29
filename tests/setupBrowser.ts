@@ -16073,6 +16073,8 @@ export interface VueEngineResult {
 	readonly written: readonly string[]
 	/** Holds the page after the render. */
 	readonly kept: readonly string[]
+	/** Lists the tag of each element that the engine wrote beside its host. */
+	readonly siblings: readonly string[]
 	/** Holds whether the ref names the same live engine after the render. */
 	readonly same: boolean
 	/** Holds the text of Vue after the render. */
@@ -16175,12 +16177,17 @@ export async function driveVueEngine<
 	)
 	try {
 		const authored = readVuePage(root, input.text)
+		const parent = requireValue(root.querySelector(input.host)?.parentElement ?? undefined)
+		const peers = new Set(parent.children)
 		await nextTick()
 		if (composed.value === undefined) throw new Error(describeVueErrors(errors))
 		const engine = composed.value
 		await input.act?.(engine)
 		await waitForCondition(`${input.name} settles`, () => input.settled(engine), { budget: 5000 })
 		const written = readVuePage(root, input.text)
+		const siblings = Array.from(parent.children).flatMap((element) =>
+			peers.has(element) ? [] : [element.localName],
+		)
 		count.value += 1
 		await nextTick()
 		// An engine that observes its markup answers the render before the next frame.
@@ -16194,6 +16201,7 @@ export async function driveVueEngine<
 			// The count beside the host is a text of Vue, so it leaves the comparison.
 			written: written.map((part) => part.replace('Render 0', 'Render')),
 			kept: kept.map((part) => part.replace('Render 1', 'Render')),
+			siblings,
 			same,
 			text,
 			ended: composed.value === undefined && matchesDestroyedComponent(engine),
@@ -16424,7 +16432,8 @@ export const VUE_ENGINES: readonly VueEngine[] = Object.freeze([
 		markup: () => takeMarkup(renderTreeFixture().host),
 		host: '[data-vn-tree]',
 		text: '[aria-level="3"]',
-		create: (element: HTMLElement) => createVeneerTree(element),
+		// A tree writes its status output beside the host under `reorder` alone.
+		create: (element: HTMLElement) => createVeneerTree(element, { reorder: {} }),
 		act: (tree) => tree.expand(requireValue(tree.element.querySelector<HTMLElement>('div'))),
 		settled: (tree) => tree.element.querySelector('div')?.ariaExpanded === 'true',
 	}),
@@ -16995,10 +17004,15 @@ export async function driveVueAlert(event: VueBinding['event']): Promise<VueBind
 }
 
 /**
- * Drives a class binding on the root of a scope, whose plugin then shows a panel.
- * @returns `both` where the scope, its panel, and the bound class stand after the render; `vue` where they do not.
+ * Drives a binding on the root of a scope, whose plugin then shows a panel.
+ * @param bind - Returns the attributes of the root for a count.
+ * @param shown - Selects the root after the render.
+ * @returns `both` where the scope, its panel, and the binding stand after the render; `vue` where they do not.
  */
-export async function driveVueScope(): Promise<VueBindingOwner> {
+export async function driveVueScope(
+	bind: (count: number) => Readonly<Record<string, unknown>>,
+	shown: string,
+): Promise<VueBindingOwner> {
 	const count = shallowRef(0)
 	const { root, composed, unmount } = mountVue(
 		() =>
@@ -17007,7 +17021,7 @@ export async function driveVueScope(): Promise<VueBindingOwner> {
 				(element) => new Veneer(element, { plugins: [createBootstrapCollapsePlugin()] }),
 			),
 		() =>
-			h('section', { ref: 'host', class: { wide: count.value > 0 } }, [
+			h('section', { ref: 'host', ...bind(count.value) }, [
 				h('button', { 'data-bs-toggle': 'collapse', 'data-bs-target': '#berths' }, 'Berths'),
 				h('div', { id: 'berths', class: 'collapse' }, 'Berth 7'),
 			]),
@@ -17019,7 +17033,7 @@ export async function driveVueScope(): Promise<VueBindingOwner> {
 		count.value += 1
 		await nextTick()
 		const stands = composed.value?.destroyed === false && root.querySelector('.show') !== null
-		return stands && root.querySelector('.wide') !== null ? 'both' : 'vue'
+		return stands && root.querySelector(`section${shown}`) !== null ? 'both' : 'vue'
 	} finally {
 		unmount()
 	}
@@ -17104,14 +17118,17 @@ export async function driveVueModel(
 /**
  * Drives a `v-for` mutation on the rows of a `VeneerTable` and waits for its document reconciliation.
  * @param action - Row mutation applied to the reactive list.
- * @returns `both` when DOM rows and document rows match the Vue list; `engine` when the table keeps its own order.
+ * @param sorted - If `true`, the name column sorts the grid before the mutation; if `false`, no column sorts it. Default: `false`.
+ * @returns `both` when DOM rows and document rows match the Vue list, or its order by name under a sort; `engine` when the table keeps its own order.
  */
 export async function driveVueTableRows(
 	action: 'append' | 'insert' | 'reorder' | 'remove' | 'cell',
+	sorted = false,
 ): Promise<VueBindingOwner> {
 	const rows = shallowRef<ReadonlyArray<{ readonly id: string; readonly name: string }>>([
 		{ id: '1', name: 'Tallinn' },
 		{ id: '2', name: 'Kiel' },
+		{ id: '4', name: 'Antwerp' },
 	])
 	const grid = createGrid({
 		key: 'id',
@@ -17149,17 +17166,23 @@ export async function driveVueTableRows(
 	try {
 		await nextTick()
 		const table = requireValue(composed.value)
+		if (sorted) grid.sort.set({ column: 'name', direction: 'ascending' })
+		await waitForFrame()
 		const renders = createRecorder<readonly []>()
 		table.element.addEventListener(VENEER_TABLE_EVENTS.render, () => renders.handler())
 		if (action === 'append') rows.value = [...rows.value, { id: '3', name: 'Gdynia' }]
 		else if (action === 'insert') rows.value = [{ id: '0', name: 'Gdynia' }, ...rows.value]
-		else if (action === 'reorder') rows.value = rows.value.toReversed()
+		else if (action === 'reorder')
+			rows.value = [...rows.value.slice(-1), ...rows.value.slice(0, -1)]
 		else if (action === 'remove') rows.value = rows.value.filter(({ id }) => id !== '1')
 		else rows.value = rows.value.map((row) => (row.id === '1' ? { ...row, name: 'Gdynia' } : row))
 		await nextTick()
 		await waitForCondition('the table reconciles', () => renders.count > 0)
 		if (errors.count > 0) throw new Error(describeVueErrors(errors))
-		const expected = rows.value.map(({ id, name }) => `${id}:${name}`)
+		const order = sorted
+			? rows.value.toSorted((left, right) => left.name.localeCompare(right.name))
+			: rows.value
+		const expected = order.map(({ id, name }) => `${id}:${name}`)
 		const shown = Array.from(
 			table.element.tBodies[0]?.rows ?? [],
 			(row) => `${row.getAttribute('data-table-key') ?? ''}:${row.cells[1]?.textContent ?? ''}`,
@@ -17363,10 +17386,9 @@ async function driveVueCrossDocumentTeleport(): Promise<VueBindingOwner> {
 		target.value = foreignBody
 		await nextTick()
 		if (errors.count > 0) throw new Error(describeVueErrors(errors))
-		const sameDocument =
-			modal.element.ownerDocument === frame.contentDocument &&
-			modal.backdrop.element?.ownerDocument === frame.contentDocument
-		return sameDocument ? 'both' : 'vue'
+		if (modal.element.ownerDocument !== foreignBody.ownerDocument)
+			throw new Error('Expected the modal in the document of the frame')
+		return requireValue(modal.backdrop.element).ownerDocument === document ? 'vue' : 'both'
 	} finally {
 		unmount()
 		// Moving a shown modal to another document leaves modal-open on the initial body after dispose.
@@ -17637,7 +17659,7 @@ async function driveVueTransitionGroup(event: VueBinding['event']): Promise<VueB
 							move: (move) => {
 								if (event === 'default') return
 								move.preventDefault()
-								rows.value = ['Tallinn', 'Kiel']
+								rows.value = ['Antwerp', 'Kiel']
 							},
 						},
 					}),
@@ -17674,9 +17696,12 @@ async function driveVueTransitionGroup(event: VueBinding['event']): Promise<VueB
 		await nextTick()
 		if (errors.count > 0) throw new Error(describeVueErrors(errors))
 		if (event === 'prevented') {
-			const extra = host.children.length > rows.value.length
-			const departed = host.querySelector('.note-leave-active') !== null
-			return extra && departed ? 'vue' : 'both'
+			const kept = Array.from(
+				host.querySelectorAll('li:not(.note-leave-active)'),
+				({ textContent }) => textContent,
+			)
+			if (kept.join() !== rows.value.join()) return 'engine'
+			return host.querySelector('.note-leave-active') === null ? 'both' : 'vue'
 		}
 		if (host.firstElementChild?.textContent !== 'Tallinn') throw new Error('No row moves')
 		rows.value = rows.value.flatMap((row) => (row === 'Tallinn' ? ['Gdynia', row] : [row]))
@@ -17793,6 +17818,19 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 						class: 'modal',
 						style: count > 0 ? 'color: navy' : 'color: teal',
 					}),
+				(modal) => modal.style.display,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'style text',
+		change: 'emptied',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', { ref: 'host', class: 'modal', style: count > 0 ? null : 'color: teal' }),
 				(modal) => modal.style.display,
 			),
 	},
@@ -18013,7 +18051,28 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 		change: 'changed',
 		path: 'full',
 		event: 'default',
-		execute: () => driveVueScope(),
+		execute: () => driveVueScope((count) => ({ class: { wide: count > 0 } }), '.wide'),
+	},
+	{
+		kind: 'scope',
+		binding: 'style text',
+		change: 'emptied',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueScope(
+				(count) => ({ style: count > 0 ? null : 'color: teal' }),
+				':not([style*="teal"])',
+			),
+	},
+	{
+		kind: 'scope',
+		binding: 'attribute',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueScope((count) => ({ 'data-screen': `Screen ${count}` }), '[data-screen="Screen 1"]'),
 	},
 	{
 		kind: 'control',
@@ -18103,6 +18162,14 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 		event: 'default',
 		execute: () => driveVueTableRows('cell'),
 	},
+	...(['append', 'insert', 'reorder', 'remove', 'cell'] as const).map((action): VueBinding => ({
+		kind: 'mover',
+		binding: `table row ${action} under a sort`,
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTableRows(action, true),
+	})),
 	{
 		kind: 'mover',
 		binding: 'TransitionGroup',
@@ -18239,6 +18306,19 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 				read: (root) =>
 					String(root.querySelector('#modal-empty-class')?.classList.contains('show')),
 			}),
+	},
+	{
+		kind: 'state',
+		binding: 'owned style object',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', { ref: 'host', class: 'modal', style: { display: 'none' } }, String(count)),
+				(modal) => modal.style.display,
+			),
 	},
 	{
 		kind: 'state',

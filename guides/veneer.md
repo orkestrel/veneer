@@ -8463,8 +8463,8 @@ to what `read` returns: it reads after `useEngine` builds the engine, and again 
 event on the engine's host. Both composables follow these rules:
 
 - Call each composable in `setup`, before the first `await`.
-- Pass every option in `create`. It runs one time for each element, and no reactive value that it
-  reads builds the engine again. To build an engine with other options, change the `key` of the host.
+- Pass every option in `create`. It runs one time for each element, and again at each activation
+  under `KeepAlive`, and no reactive value that it reads builds the engine again. To build an engine with other options, change the `key` of the host.
   `create` never unmounts its component. `create` never writes its host.
 - Read each ref as `undefined` while no engine lives: before Vue renders the host, while a `v-if`
   keeps the host out, and after the component unmounts.
@@ -8485,9 +8485,9 @@ event on the engine's host. Both composables follow these rules:
   error that a later `read` throws reaches the page as an error of any event listener does.
 
 The `builds after the render that the change of its getter host starts, so create reads the rendered rows`,
-`builds one time for each element, whatever create reads, and builds again for another key`,
+`builds one time for each element, whatever create reads, and builds again for another key and at each activation`,
 `hands an error of create to the error handler of Vue, and builds on the next host`,
-`sends an error of create to onErrorCaptured of a parent and then app.config.errorHandler unless onErrorCaptured returns false`,
+`sends an error of $origin to onErrorCaptured of a parent and then app.config.errorHandler unless onErrorCaptured returns false`,
 `leaves no backdrop, no body style, and no focus trap where the component unmounts while a modal is %s`,
 `ends a modal and drops its backdrop, body style, and focus trap while a Suspense branch waits, and after returning to the first branch`,
 `builds one engine when a getter host leaves and returns in one render, and rebuilds after a Suspense revert`,
@@ -8626,9 +8626,10 @@ A factory in `create` without options returns the engine that the scope built on
 factory with options ends that engine and builds another; in either case `useEngine` ends it with
 the host while the scope lives on. `useEngine` follows a host inside a `Teleport` and keeps its
 engine when the target changes; an engine that writes a sibling (`VeneerDrag`, `VeneerTagger`,
-`VeneerTree`, or `BootstrapOffcanvas`) needs one element around the host in the `Teleport`. Call `useEngine` one time for each host, and pass the ref to every other component that
+`VeneerTree` with `reorder`, or `BootstrapOffcanvas`) needs one element around the host in the
+`Teleport`. Call `useEngine` one time for each host, and pass the ref to every other component that
 reads the engine: two calls on one host hold one engine, and the first component that leaves ends it
-for both. The
+for both. Where the second call alone passes options, it ends the engine of the first. The
 `builds a scope whose plugins answer on the root, and ends the scope with the engines it built`,
 `reports VENEER_ROOT for a scope on a root that has one, and leaves the first scope alive`,
 `takes the engine that a scope built on the host first, and ends it while the scope lives on`, and
@@ -8656,31 +8657,32 @@ that a template can put on a node of an engine, whose write the page shows after
 `tests/fixtures/matrices/vue.md` rules. Keep each refused binding off the host and off each part
 that the engine writes, and put a conditional look on a wrapper or on a child:
 
-| Engine writes                            | Template binds                        | Render                        | Page shows                                                          | Rule    |
-| ---------------------------------------- | ------------------------------------- | ----------------------------- | ------------------------------------------------------------------- | ------- |
-| State on its nodes                       | Static `class`                        | Any                           | Both                                                                | Allowed |
-| State on its nodes                       | `:class`                              | Same value                    | Both                                                                | Allowed |
-| State on its nodes                       | `:class`                              | Changed value                 | Vue: the whole attribute, `show` included                           | Refused |
-| State on its nodes                       | `:class` on a wrapper                 | Any                           | Both                                                                | Allowed |
-| State on its nodes                       | `:style` with an object               | Same or changed value         | Both                                                                | Allowed |
-| State on its nodes                       | `:style` with an object or with text  | Emptied                       | Vue: the attribute is gone                                          | Refused |
-| State on its nodes                       | `:style` with text                    | Same value                    | Both                                                                | Allowed |
-| State on its nodes                       | `:style` with text                    | Changed value                 | Vue: every declaration                                              | Refused |
-| State on its nodes                       | `v-show`                              | Changed value                 | Vue: the directive owns `display`                                   | Refused |
-| State on its nodes                       | Bound attribute                       | Same value                    | Both                                                                | Allowed |
-| State on its nodes                       | Bound attribute                       | Changed value                 | Vue                                                                 | Refused |
-| State on its nodes                       | Static `value` in a render function   | Any                           | Vue, at every render                                                | Refused |
-| State on its nodes                       | Static `value` in a compiled template | Any                           | Both                                                                | Allowed |
-| State on its nodes                       | Bound `value`                         | Any                           | Vue, at every render                                                | Refused |
-| Rendered children, or an editable region | No child in the template              | Any                           | Both                                                                | Allowed |
-| Rendered children, or an editable region | Text or `v-html`                      | Same value                    | Both                                                                | Allowed |
-| Rendered children, or an editable region | Text or `v-html`                      | Changed value                 | Vue: every child                                                    | Refused |
-| Rendered children                        | `v-for` on the options of the select  | Changed list                  | Both                                                                | Allowed |
-| A borrowed form document                 | No `value` on the control             | Any                           | Both                                                                | Allowed |
-| A borrowed form document                 | Bound `value` or `v-model`            | Changed value                 | Vue, and the document takes it at its next read                     | Refused |
-| The place of its nodes                   | `v-for` or `v-if`                     | The event prevented           | Both                                                                | Allowed |
-| The place of its nodes                   | `v-for` or `v-if`                     | The event left to its default | Engine, and Vue places a later node wrong or the browser refuses it | Refused |
-| Nothing, on the root of a scope          | Any                                   | Any                           | Both                                                                | Allowed |
+| Engine writes                            | Template binds                                                            | Render                        | Page shows                                                          | Rule    |
+| ---------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------- | ------- |
+| State on its nodes                       | Static `class`                                                            | Any                           | Both                                                                | Allowed |
+| State on its nodes                       | `:class`                                                                  | Same value                    | Both                                                                | Allowed |
+| State on its nodes                       | `:class`                                                                  | Changed value                 | Vue: the whole attribute, `show` included                           | Refused |
+| State on its nodes                       | `:class` on a wrapper                                                     | Any                           | Both                                                                | Allowed |
+| State on its nodes                       | `:style` with an object that names no property of the engine              | Same or changed value         | Both                                                                | Allowed |
+| State on its nodes                       | `:style` with an object that names a property of the engine, as `display` | Same or changed value         | Vue                                                                 | Refused |
+| State on its nodes                       | `:style` with an object or with text                                      | Emptied                       | Vue: the attribute is gone                                          | Refused |
+| State on its nodes                       | `:style` with text                                                        | Same value                    | Both                                                                | Allowed |
+| State on its nodes                       | `:style` with text                                                        | Changed value                 | Vue: every declaration                                              | Refused |
+| State on its nodes                       | `v-show`                                                                  | Changed value                 | Vue: the directive owns `display`                                   | Refused |
+| State on its nodes                       | Bound attribute                                                           | Same value                    | Both                                                                | Allowed |
+| State on its nodes                       | Bound attribute                                                           | Changed value                 | Vue                                                                 | Refused |
+| State on its nodes                       | Static `value` in a render function                                       | Any                           | Vue, at every render                                                | Refused |
+| State on its nodes                       | Static `value` in a compiled template                                     | Any                           | Both                                                                | Allowed |
+| State on its nodes                       | Bound `value`                                                             | Any                           | Vue, at every render                                                | Refused |
+| Rendered children, or an editable region | No child in the template                                                  | Any                           | Both                                                                | Allowed |
+| Rendered children, or an editable region | Text or `v-html`                                                          | Same value                    | Both                                                                | Allowed |
+| Rendered children, or an editable region | Text or `v-html`                                                          | Changed value                 | Vue: every child                                                    | Refused |
+| Rendered children                        | `v-for` on the options of the select                                      | Changed list                  | Both                                                                | Allowed |
+| A borrowed form document                 | No `value` on the control                                                 | Any                           | Both                                                                | Allowed |
+| A borrowed form document                 | Bound `value` or `v-model`                                                | Changed value                 | Vue, and the document takes it at its next read                     | Refused |
+| The place of its nodes                   | `v-for` or `v-if`                                                         | The event prevented           | Both                                                                | Allowed |
+| The place of its nodes                   | `v-for` or `v-if`                                                         | The event left to its default | Engine, and Vue places a later node wrong or the browser refuses it | Refused |
+| Nothing, on the root of a scope          | Any                                                                       | Any                           | Both                                                                | Allowed |
 
 The `shows whose write a render leaves as vue.md rules: $kind, $binding, $change, $path, $event`
 case renders the binding of each row over a live engine, and the

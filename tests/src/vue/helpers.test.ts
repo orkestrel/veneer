@@ -1,4 +1,4 @@
-import type { ShallowRef } from 'vue'
+import type { ShallowRef, VNode } from 'vue'
 import {
 	createRecorder,
 	dropMatrixRow,
@@ -12,26 +12,38 @@ import {
 	waitForDelay,
 } from '@orkestrel/test'
 import { waitForFrame } from '@orkestrel/test/browser'
+import { createForm } from '@orkestrel/form'
 import * as browser from '@src/browser'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
+	BOOTSTRAP_MODAL_EVENTS,
+	VENEER_TIMER_EVENTS,
 	Veneer,
 	VeneerRegistry,
 	VeneerSticky,
+	createBootstrapAlertPlugin,
 	createBootstrapCollapse,
 	createBootstrapCollapsePlugin,
 	createBootstrapModal,
+	createBootstrapModalPlugin,
+	createBootstrapOffcanvas,
 	createBootstrapPopover,
 	createBootstrapPopoverPlugin,
+	createBootstrapToast,
+	createVeneer,
 	createVeneerCombobox,
 	createVeneerDrag,
+	createVeneerDragPlugin,
 	createVeneerEditor,
+	createVeneerForm,
 	createVeneerSticky,
 	createVeneerStickyPlugin,
+	createVeneerTimer,
 	createVeneerToaster,
 } from '@src/browser'
 import { useEngine, useEngineValue } from '@src/vue'
 import {
+	KeepAlive,
 	Suspense,
 	Teleport,
 	createApp,
@@ -57,6 +69,7 @@ import {
 	mountVue,
 	pressDrag,
 	readResidue,
+	recordWindowErrors,
 	walkVueHost,
 } from '../../setupBrowser.js'
 
@@ -101,8 +114,9 @@ describe('useEngine', () => {
 		}
 	})
 
-	it('builds one time for each element, whatever create reads, and builds again for another key', async () => {
+	it('builds one time for each element, whatever create reads, and builds again for another key and at each activation', async () => {
 		const label = shallowRef('Berth 7')
+		const shown = shallowRef(true)
 		const builds = createRecorder<readonly [string]>()
 		const { composed, unmount } = mountVue(
 			() =>
@@ -111,6 +125,7 @@ describe('useEngine', () => {
 					return createBootstrapCollapse(element, { toggle: false })
 				}),
 			() => h('div', { ref: 'host', key: label.value === 'Berth 9' ? 1 : 0, class: 'collapse' }),
+			() => shown.value,
 		)
 		try {
 			await nextTick()
@@ -122,6 +137,14 @@ describe('useEngine', () => {
 			await nextTick()
 			expect([first.isDisposed(), composed.value === first]).toStrictEqual([true, false])
 			expect(builds.calls).toStrictEqual([['Berth 7'], ['Berth 9']])
+			const second = requireValue(composed.value)
+			shown.value = false
+			await nextTick()
+			shown.value = true
+			await nextTick()
+			const third = requireValue(composed.value)
+			expect([third === second, third.element === second.element]).toStrictEqual([false, true])
+			expect(builds.calls).toStrictEqual([['Berth 7'], ['Berth 9'], ['Berth 9']])
 		} finally {
 			unmount()
 		}
@@ -184,6 +207,250 @@ describe('useEngine', () => {
 		} finally {
 			unmount()
 			scope.destroy()
+		}
+	})
+
+	it('ends the engine that a scope built on the host where create passes options, and builds another with them', async () => {
+		const plugin = createBootstrapPopoverPlugin({ boot: true })
+		const registry = new VeneerRegistry(document)
+		const scopes = createRecorder<readonly [Veneer, browser.BootstrapPopoverInterface]>()
+		const { composed, errors, unmount } = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => {
+					const scope = new Veneer(document, { plugins: [plugin] })
+					scopes.handler(scope, requireValue(registry.component(plugin, element)))
+					return createBootstrapPopover(element, { content: 'Berth 9', animation: false })
+				}),
+			() =>
+				h('button', {
+					ref: 'host',
+					type: 'button',
+					'data-bs-toggle': 'popover',
+					'data-bs-content': 'Berth 7',
+				}),
+		)
+		await nextTick()
+		const [scope, first] = requireValue(scopes.calls[0])
+		try {
+			const popover = requireValue(composed.value)
+			expect([popover === first, first.isDisposed()]).toStrictEqual([false, true])
+			popover.show()
+			expect(popover.tip?.querySelector('.popover-body')?.textContent).toBe('Berth 9')
+			unmount()
+			expect([popover.isDisposed(), scope.destroyed]).toStrictEqual([true, false])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+			scope.destroy()
+		}
+	})
+
+	it('leaves a host that Vue renders after the scope alone until start names its page in a post watcher', async () => {
+		const plugin = createBootstrapPopoverPlugin({ boot: true })
+		const screen = shallowRef('members')
+		const served = createRecorder<readonly [boolean]>()
+		const { errors, unmount } = mountVue(
+			() => {
+				const scope = useEngine(
+					useTemplateRef<HTMLElement>('host'),
+					(element) => new Veneer(element, { plugins: [plugin] }),
+				)
+				const page = useTemplateRef<HTMLElement>('page')
+				watch(
+					screen,
+					() => {
+						const button = requireValue(page.value?.querySelector('button') ?? undefined)
+						const registry = new VeneerRegistry(document)
+						served.handler(registry.component(plugin, button) !== undefined)
+						scope.value?.start(requireValue(page.value ?? undefined))
+						served.handler(registry.component(plugin, button) !== undefined)
+					},
+					{ flush: 'post' },
+				)
+			},
+			() =>
+				h('section', { ref: 'host' }, [
+					screen.value === 'members'
+						? null
+						: h('div', { ref: 'page' }, [
+								h('button', { type: 'button', 'data-bs-toggle': 'popover', title: 'Berth 7' }),
+							]),
+				]),
+		)
+		try {
+			await nextTick()
+			screen.value = 'board'
+			await nextTick()
+			expect(served.calls).toStrictEqual([[false], [true]])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+	})
+
+	it('builds the engine of a child ahead of a scope around it at the first mount, with no option of the plugin', async () => {
+		const plugin = createVeneerDragPlugin({ layout: 'grid' })
+		const drags =
+			createRecorder<
+				readonly [Readonly<ShallowRef<ReturnType<typeof createVeneerDrag> | undefined>>]
+			>()
+		const child = defineComponent({
+			setup: () => {
+				drags.handler(
+					useEngine(useTemplateRef<HTMLElement>('list'), (element) => createVeneerDrag(element)),
+				)
+				return () => h('ol', { ref: 'list', 'data-vn-drag': '' }, [h('li', 'Kiel')])
+			},
+		})
+		const { root, errors, unmount } = mountVue(
+			() =>
+				useEngine(
+					useTemplateRef<HTMLElement>('host'),
+					(element) => new Veneer(element, { plugins: [plugin] }),
+				),
+			() =>
+				h('section', { ref: 'host' }, [
+					h(child),
+					h('ol', { id: 'beside', 'data-vn-drag': '' }, [h('li', 'Tallinn')]),
+				]),
+		)
+		try {
+			await nextTick()
+			const drag = requireValue(requireValue(drags.calls[0])[0].value)
+			const registry = new VeneerRegistry(document)
+			const beside = requireValue(root.querySelector<HTMLElement>('#beside'))
+			expect(registry.component(plugin, beside)?.layout).toBe('grid')
+			expect(registry.component(plugin, drag.element)).toBe(drag)
+			expect(drag.layout).toBe('linear')
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+	})
+
+	it.for([
+		{
+			act: 'nothing',
+			leave: () => undefined,
+			left: { backdrop: true, overflow: 'hidden' },
+		},
+		{
+			act: 'stop',
+			leave: (scope: Veneer, page: HTMLElement) => scope.stop(page),
+			left: { backdrop: false, overflow: '' },
+		},
+	])(
+		'leaves the backdrop and the scroll lock of a modal that the scope opened where Vue removes it, unless a pre watcher calls stop: $act',
+		async ({ leave, left }) => {
+			const plugin = createBootstrapModalPlugin()
+			const screen = shallowRef('members')
+			const { root, errors, unmount } = mountVue(
+				() => {
+					const scope = useEngine(
+						useTemplateRef<HTMLElement>('host'),
+						(element) => new Veneer(element, { plugins: [plugin] }),
+					)
+					const page = useTemplateRef<HTMLElement>('page')
+					watch(
+						screen,
+						() => leave(requireValue(scope.value), requireValue(page.value ?? undefined)),
+						{ flush: 'pre' },
+					)
+				},
+				() =>
+					h('section', { ref: 'host' }, [
+						screen.value === 'members'
+							? h('div', { ref: 'page' }, [
+									h('button', { 'data-bs-toggle': 'modal', 'data-bs-target': '#invite' }, 'Invite'),
+									h('div', { id: 'invite', class: 'modal', tabindex: '-1' }, [
+										h('div', { class: 'modal-dialog' }, 'Berth 7'),
+									]),
+								])
+							: null,
+					]),
+			)
+			try {
+				await nextTick()
+				root.querySelector('button')?.click()
+				const host = requireValue(root.querySelector<HTMLElement>('#invite'))
+				const modal = requireValue(new VeneerRegistry(document).component(plugin, host))
+				await waitForCondition('the modal shows', () => modal.phase === 'shown')
+				screen.value = 'board'
+				await nextTick()
+				expect(host.isConnected).toBe(false)
+				// No event marks a late release, so the wait spans the frames in which one would come.
+				await waitForDelay(250)
+				expect({
+					backdrop: document.querySelector('.modal-backdrop') !== null,
+					overflow: document.body.style.overflow,
+				}).toStrictEqual(left)
+				unmount()
+				expect(document.querySelector('.modal-backdrop')).toBeNull()
+				expect(errors.calls).toStrictEqual([])
+			} finally {
+				unmount()
+			}
+		},
+	)
+
+	it.for([
+		{ target: '#overlays', served: true },
+		{ target: 'body', served: false },
+	])(
+		'serves a host that a Teleport puts inside its root, and none outside it: $target',
+		async ({ target, served }) => {
+			const { errors, unmount } = mountVue(
+				() =>
+					useEngine(
+						useTemplateRef<HTMLElement>('host'),
+						(element) => new Veneer(element, { plugins: [createBootstrapAlertPlugin()] }),
+					),
+				() =>
+					h('section', { ref: 'host' }, [
+						h(Teleport, { to: target, defer: true }, [
+							h('div', { id: 'notice', class: 'alert' }, [
+								h('button', { type: 'button', 'data-bs-dismiss': 'alert' }, 'Close'),
+							]),
+						]),
+						h('div', { id: 'overlays' }),
+					]),
+			)
+			try {
+				await nextTick()
+				const notice = requireValue(document.querySelector<HTMLElement>('#notice'))
+				const closes = createRecorder<readonly [Event]>()
+				notice.addEventListener('close.bs.alert', (event) => {
+					event.preventDefault()
+					closes.handler(event)
+				})
+				notice.querySelector('button')?.click()
+				expect(closes.count > 0).toBe(served)
+				expect(errors.calls).toStrictEqual([])
+			} finally {
+				unmount()
+			}
+		},
+	)
+
+	it('ends a scope of other code where create calls createVeneer on its root', async () => {
+		const scopes = createRecorder<readonly [Veneer]>()
+		const { composed, errors, unmount } = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => {
+					scopes.handler(new Veneer(element))
+					return createVeneer(element)
+				}),
+			() => h('section', { ref: 'host' }),
+		)
+		try {
+			await nextTick()
+			const [scope] = requireValue(scopes.calls[0])
+			expect([composed.value === scope, scope.destroyed]).toStrictEqual([true, false])
+			unmount()
+			expect(scope.destroyed).toBe(true)
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
 		}
 	})
 
@@ -278,6 +545,183 @@ describe('useEngine', () => {
 			unmount()
 		}
 	})
+
+	it.for([
+		{ earlier: {}, later: {}, shared: true },
+		{ earlier: { focus: false }, later: {}, shared: true },
+		{ earlier: { focus: false }, later: { focus: false }, shared: true },
+		{ earlier: {}, later: { focus: false }, shared: false },
+	])(
+		'shares one engine between two components until the first of them leaves, unless the later call alone passes options: $earlier, $later',
+		async ({ earlier, later, shared }) => {
+			const open = shallowRef(true)
+			const held =
+				createRecorder<
+					readonly [Readonly<ShallowRef<ReturnType<typeof createBootstrapModal> | undefined>>]
+				>()
+			const { composed, errors, unmount } = mountVue(
+				() => {
+					const host = useTemplateRef<HTMLElement>('host')
+					const child = defineComponent({
+						setup: () => {
+							held.handler(useEngine(host, (element) => createBootstrapModal(element, earlier)))
+							return () => h('p', 'Berth 7')
+						},
+					})
+					return {
+						child,
+						modal: useEngine(host, (element) => createBootstrapModal(element, later)),
+					}
+				},
+				({ child }) => [h('div', { ref: 'host', class: 'modal' }), open.value ? h(child) : null],
+			)
+			try {
+				await nextTick()
+				// Vue mounts the child first, so its call is the earlier one.
+				const [ref] = requireValue(held.calls[0])
+				const first = requireValue(ref.value)
+				const second = requireValue(composed.modal.value)
+				expect([first === second, first.isDisposed(), second.isDisposed()]).toStrictEqual([
+					shared,
+					!shared,
+					false,
+				])
+				open.value = false
+				await nextTick()
+				expect([ref.value, second.isDisposed()]).toStrictEqual([undefined, shared])
+				expect(composed.modal.value).toBe(second)
+				expect(errors.calls).toStrictEqual([])
+			} finally {
+				unmount()
+			}
+		},
+	)
+
+	it('keeps an engine that other code ends, and its last value, because the end dispatches no event', async () => {
+		const events = createRecorder<readonly [Event]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const modal = useEngine(useTemplateRef<HTMLElement>('modal'), (element) =>
+					createBootstrapModal(element),
+				)
+				const timer = useEngine(useTemplateRef<HTMLElement>('timer'), (element) =>
+					createVeneerTimer(element),
+				)
+				return {
+					modal,
+					timer,
+					shown: useEngineValue(modal, Object.values(BOOTSTRAP_MODAL_EVENTS), (engine) =>
+						engine.isShown(),
+					),
+					phase: useEngineValue(
+						timer,
+						Object.values(VENEER_TIMER_EVENTS),
+						(engine) => engine.phase,
+					),
+				}
+			},
+			() => [
+				h('div', { ref: 'modal', class: 'modal' }),
+				h('div', { ref: 'timer', 'data-vn-timer': '' }, [h('span', { 'data-vn-timer-text': '' })]),
+			],
+		)
+		try {
+			await nextTick()
+			const modal = requireValue(composed.modal.value)
+			const timer = requireValue(composed.timer.value)
+			modal.show()
+			timer.start()
+			await waitForCondition('the modal shows', () => modal.phase === 'shown')
+			for (const name of Object.values(BOOTSTRAP_MODAL_EVENTS))
+				modal.element.addEventListener(name, events.handler)
+			for (const name of Object.values(VENEER_TIMER_EVENTS))
+				timer.element.addEventListener(name, events.handler)
+			modal.dispose()
+			timer.destroy()
+			// No event marks the end, so the wait spans the frames in which a late one would come.
+			await waitForDelay(50)
+			expect(events.calls).toStrictEqual([])
+			expect([modal.isShown(), timer.phase]).toStrictEqual([false, 'paused'])
+			expect([composed.shown.value, composed.phase.value]).toStrictEqual([true, 'active'])
+			expect([composed.modal.value, composed.timer.value]).toStrictEqual([modal, timer])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+	})
+
+	it.for([
+		{
+			family: 'Modal',
+			classes: 'modal fade',
+			create: (element: HTMLElement, hidden: () => void) =>
+				createBootstrapModal(element, { on: { hidden } }),
+		},
+		{
+			family: 'Offcanvas',
+			classes: 'offcanvas',
+			create: (element: HTMLElement, hidden: () => void) =>
+				createBootstrapOffcanvas(element, { on: { hidden } }),
+		},
+		{
+			family: 'Toast',
+			classes: 'toast fade',
+			create: (element: HTMLElement, hidden: () => void) =>
+				createBootstrapToast(element, { autohide: false, on: { hidden } }),
+		},
+	])(
+		'fires hidden after the motion of a $family whose hook removes the host, and none where the host leaves first',
+		async ({ classes, create }) => {
+			const open = shallowRef(true)
+			const hides = createRecorder<readonly [boolean]>()
+			const { root, composed, errors, unmount } = mountVue(
+				() =>
+					useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+						create(element, () => {
+							hides.handler(element.isConnected)
+							open.value = false
+						}),
+					),
+				() =>
+					open.value
+						? h(
+								'div',
+								{ ref: 'host', class: classes, tabindex: '-1', style: 'transition: opacity 100ms' },
+								[h('div', { class: 'modal-dialog', style: 'transition: transform 100ms' })],
+							)
+						: null,
+			)
+			try {
+				await nextTick()
+				const first = requireValue(composed.value)
+				first.show()
+				await waitForCondition('the first shows', () => first.phase === 'shown')
+				first.hide()
+				expect([first.phase, hides.count]).toStrictEqual(['hiding', 0])
+				await waitForCondition('the first hides', () => hides.count === 1)
+				await nextTick()
+				expect([first.isDisposed(), composed.value, root.childElementCount]).toStrictEqual([
+					true,
+					undefined,
+					0,
+				])
+				open.value = true
+				await nextTick()
+				const second = requireValue(composed.value)
+				second.show()
+				await waitForCondition('the second shows', () => second.phase === 'shown')
+				open.value = false
+				await nextTick()
+				expect(second.isDisposed()).toBe(true)
+				// The motion takes 100 ms, so a `hidden` that the end left queued comes inside this wait.
+				await waitForDelay(250)
+				expect(hides.calls).toStrictEqual([[true]])
+				expect(errors.calls).toStrictEqual([])
+			} finally {
+				unmount()
+			}
+		},
+	)
 
 	it('reports VENEER_ROOT for a scope on a root that has one, and leaves the first scope alive', async () => {
 		const { composed, errors, unmount } = mountVue(
@@ -395,11 +839,15 @@ describe('useEngine', () => {
 	it('carries v-model to a combobox and back, and shows a value of the model after refresh', async () => {
 		const model = shallowRef('Kiel')
 		const fields = createRecorder<readonly [string | undefined, string | undefined]>()
+		const posts = createRecorder<readonly [string, string | undefined]>()
 		const { root, composed, errors, unmount } = mountVue(
 			() => {
 				const combobox = useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
 					createVeneerCombobox(element),
 				)
+				watch(model, (value) => posts.handler(value, combobox.value?.control.value), {
+					flush: 'post',
+				})
 				// Vue writes a select after a post watcher runs, so the refresh waits for the whole flush.
 				watch(model, () =>
 					nextTick(() => {
@@ -441,8 +889,10 @@ describe('useEngine', () => {
 			await waitForCondition('the choice refreshes the field', () => fields.count === 1)
 			expect(combobox.input.value).toBe('Tallinn')
 			fields.clear()
+			posts.clear()
 			model.value = 'Gdynia'
 			await waitForCondition('the model refreshes the field', () => fields.count === 1)
+			expect(posts.calls).toStrictEqual([['Gdynia', 'Tallinn']])
 			expect(fields.calls).toStrictEqual([['Tallinn', 'Gdynia']])
 			expect(root.querySelector('select')?.value).toBe('Gdynia')
 			expect(composed.value).toBe(combobox)
@@ -513,10 +963,73 @@ describe('useEngine', () => {
 		}
 	})
 
+	it.for([
+		{
+			binding: ':value',
+			control: (text: string) => h('input', { name: 'title', value: text }),
+		},
+		{
+			binding: 'v-model',
+			control: (text: string) =>
+				withDirectives(h('input', { name: 'title', 'onUpdate:modelValue': () => undefined }), [
+					[vModelText, text],
+				]),
+		},
+	])(
+		'lets a render with $binding write over a form control, whose document takes it at the submit and outlives the engine',
+		async ({ control }) => {
+			const count = shallowRef(0)
+			const titles = createRecorder<readonly [unknown]>()
+			const model = createForm(
+				{ fields: [{ name: 'title', control: 'text' }] },
+				{ values: { title: 'Draft' } },
+			)
+			const { root, composed, errors, unmount } = mountVue(
+				() =>
+					useEngine(useTemplateRef<HTMLFormElement>('host'), (element) =>
+						createVeneerForm(element, {
+							document: model,
+							on: { submit: ({ detail }) => titles.handler(detail.submission.values['title']) },
+						}),
+					),
+				() => h('form', { ref: 'host' }, [h('p', String(count.value)), control('Draft')]),
+			)
+			try {
+				await nextTick()
+				const form = requireValue(composed.value)
+				const input = requireValue(root.querySelector('input'))
+				model.fill('title', 'Harbor')
+				expect(input.value).toBe('Harbor')
+				count.value += 1
+				await nextTick()
+				expect([input.value, model.values['title']]).toStrictEqual(['Draft', 'Harbor'])
+				form.element.requestSubmit()
+				expect([titles.calls, model.values['title']]).toStrictEqual([[['Draft']], 'Draft'])
+				requireValue(model.pending)
+				model.abort(requireValue(model.pending))
+				unmount()
+				expect(form.destroyed).toBe(true)
+				model.fill('title', 'Quay')
+				expect(model.values['title']).toBe('Quay')
+				expect(errors.calls).toStrictEqual([])
+			} finally {
+				unmount()
+				model.destroy()
+			}
+		},
+	)
+
 	it.for(VUE_ENGINES)(
 		'keeps the engine of $name and what it wrote through a render, and ends it at the unmount',
-		async ({ execute }) => {
-			const { authored, written, kept, ...rest } = await execute()
+		async ({ name, execute }) => {
+			const beside: Readonly<Record<string, readonly string[]>> = {
+				createBootstrapOffcanvas: ['div'],
+				createVeneerDrag: ['output'],
+				createVeneerTagger: ['output'],
+				createVeneerTree: ['output'],
+			}
+			const { authored, written, kept, siblings, ...rest } = await execute()
+			expect(siblings).toStrictEqual(beside[name] ?? [])
 			expect(written).not.toStrictEqual(authored)
 			expect(kept).toStrictEqual(written)
 			expect(rest).toStrictEqual({
@@ -849,7 +1362,7 @@ describe('useEngine', () => {
 						on: {
 							move: (event) => {
 								event.preventDefault()
-								rows.value = ['Tallinn', 'Kiel', 'Antwerp']
+								rows.value = ['Tallinn', 'Antwerp', 'Kiel']
 							},
 							end: (event) => outcomes.handler(event.detail.outcome),
 						},
@@ -876,6 +1389,11 @@ describe('useEngine', () => {
 			const prevented = requireValue(composed.prevented.value)
 			const defaulted = requireValue(composed.defaulted.value)
 			pressDrag(prevented)
+			const pressed = requireValue(prevented.element.firstElementChild ?? undefined)
+			expect(document.activeElement).toBe(pressed)
+			await nextTick()
+			expect(prevented.element.lastElementChild).toBe(pressed)
+			expect(document.activeElement).toBe(document.body)
 			pressDrag(defaulted)
 			await nextTick()
 			const outputs = Array.from(root.querySelectorAll('output'))
@@ -889,7 +1407,7 @@ describe('useEngine', () => {
 				'the unprevented move writes its sentence',
 				() => defaultedOutput.value !== '',
 			)
-			// Both moves ran in the same task, so the unprevented output settles after a prevented one would have.
+			// The prevented move ran first, so the unprevented output settles after a prevented one would have.
 			await waitForDelay(50)
 			expect(outcomes.calls).toStrictEqual([['unchanged']])
 			expect(preventedOutput.value).toBe('')
@@ -900,56 +1418,77 @@ describe('useEngine', () => {
 		}
 	})
 
-	it('sends an error of create to onErrorCaptured of a parent and then app.config.errorHandler unless onErrorCaptured returns false', async () => {
-		const failure = new Error('No berth is free')
-		const runs: Array<readonly [readonly unknown[], unknown]> = []
-		for (const stop of [false, true]) {
-			const order = createRecorder<readonly [string, unknown]>()
-			const held = createRecorder<readonly [ReturnType<typeof useEngine>]>()
-			const child = defineComponent({
-				setup: () => {
-					const engine = useEngine(useTemplateRef<HTMLElement>('host'), () => {
+	it.for([
+		{
+			origin: 'create',
+			compose: (failure: Error): Readonly<ShallowRef<unknown>> =>
+				useEngine(useTemplateRef<HTMLElement>('host'), () => {
+					throw failure
+				}),
+		},
+		{
+			origin: 'the first read',
+			compose: (failure: Error): Readonly<ShallowRef<unknown>> =>
+				useEngineValue(
+					useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+						createBootstrapCollapse(element, { toggle: false }),
+					),
+					[],
+					() => {
 						throw failure
-					})
-					held.handler(engine)
-					return () => h('div', { ref: 'host', class: 'collapse' })
-				},
-			})
-			const parent = defineComponent({
-				setup: () => {
-					onErrorCaptured((error) => {
-						order.handler('captured', error)
-						return stop ? false : undefined
-					})
-					return () => h(child)
-				},
-			})
-			const app = createApp(parent)
-			Object.assign(app.config, {
-				errorHandler: (error: unknown) => order.handler('handler', error),
-			})
-			const root = document.body.appendChild(document.createElement('main'))
-			app.mount(root)
-			try {
-				await nextTick()
-				const [engine] = requireValue(held.calls[0])
-				runs.push([order.calls, engine.value])
-			} finally {
-				app.unmount()
-				root.remove()
+					},
+				),
+		},
+	])(
+		'sends an error of $origin to onErrorCaptured of a parent and then app.config.errorHandler unless onErrorCaptured returns false',
+		async ({ compose }) => {
+			const failure = new Error('No berth is free')
+			const runs: Array<readonly [readonly unknown[], unknown]> = []
+			for (const stop of [false, true]) {
+				const order = createRecorder<readonly [string, unknown]>()
+				const held = createRecorder<readonly [Readonly<ShallowRef<unknown>>]>()
+				const child = defineComponent({
+					setup: () => {
+						held.handler(compose(failure))
+						return () => h('div', { ref: 'host', class: 'collapse' })
+					},
+				})
+				const parent = defineComponent({
+					setup: () => {
+						onErrorCaptured((error) => {
+							order.handler('captured', error)
+							return stop ? false : undefined
+						})
+						return () => h(child)
+					},
+				})
+				const app = createApp(parent)
+				Object.assign(app.config, {
+					errorHandler: (error: unknown) => order.handler('handler', error),
+				})
+				const root = document.body.appendChild(document.createElement('main'))
+				app.mount(root)
+				try {
+					await nextTick()
+					const [answer] = requireValue(held.calls[0])
+					runs.push([order.calls, answer.value])
+				} finally {
+					app.unmount()
+					root.remove()
+				}
 			}
-		}
-		expect(runs).toStrictEqual([
-			[
+			expect(runs).toStrictEqual([
 				[
-					['captured', failure],
-					['handler', failure],
+					[
+						['captured', failure],
+						['handler', failure],
+					],
+					undefined,
 				],
-				undefined,
-			],
-			[[['captured', failure]], undefined],
-		])
-	})
+				[[['captured', failure]], undefined],
+			])
+		},
+	)
 
 	it('ends a modal and drops its backdrop, body style, and focus trap while a Suspense branch waits, and after returning to the first branch', async () => {
 		const branch = shallowRef<'first' | 'second'>('first')
@@ -1036,6 +1575,74 @@ describe('useEngine', () => {
 			outside.remove()
 		}
 	})
+
+	it.for([
+		{
+			place: 'inside',
+			connected: false,
+			view: (child: VNode, later: VNode | undefined, open: ShallowRef<boolean>) =>
+				h(Suspense, null, {
+					default: () =>
+						later ?? h(KeepAlive, null, { default: () => (open.value ? child : null) }),
+				}),
+		},
+		{
+			place: 'around',
+			connected: true,
+			view: (child: VNode, later: VNode | undefined) =>
+				h(KeepAlive, null, {
+					default: () => h(Suspense, null, { default: () => later ?? child }),
+				}),
+		},
+	])(
+		'keeps the engine of a KeepAlive $place a Suspense until its wait ends, with the host in the page: $connected',
+		async ({ connected, view }) => {
+			const open = shallowRef(true)
+			const busy = shallowRef(false)
+			const gate = Promise.withResolvers<void>()
+			const held =
+				createRecorder<
+					readonly [Readonly<ShallowRef<ReturnType<typeof createBootstrapModal> | undefined>>]
+				>()
+			const child = defineComponent({
+				setup: () => {
+					held.handler(
+						useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+							createBootstrapModal(element),
+						),
+					)
+					return () => h('div', { ref: 'host', class: 'modal' })
+				},
+			})
+			const later = defineComponent({
+				setup: async () => {
+					await gate.promise
+					return () => h('p', 'Second')
+				},
+			})
+			const { errors, unmount } = mountVue(
+				() => undefined,
+				() => view(h(child), busy.value ? h(later) : undefined, open),
+			)
+			try {
+				await nextTick()
+				const [modal] = requireValue(held.calls[0])
+				const engine = requireValue(modal.value)
+				busy.value = true
+				await nextTick()
+				open.value = false
+				await nextTick()
+				expect([engine.isDisposed(), engine.element.isConnected]).toStrictEqual([false, connected])
+				gate.resolve()
+				await waitForCondition('the wait ends', () => engine.isDisposed())
+				expect(modal.value).toBeUndefined()
+				expect(errors.calls).toStrictEqual([])
+			} finally {
+				gate.resolve()
+				unmount()
+			}
+		},
+	)
 
 	it('builds one engine when a getter host leaves and returns in one render, and rebuilds after a Suspense revert', async () => {
 		const branch = shallowRef<'first' | 'second'>('first')
@@ -1383,8 +1990,15 @@ describe('useEngineValue', () => {
 			present.value = false
 			await nextTick()
 			await nextTick()
+			present.value = true
+			await nextTick()
+			await nextTick()
+			unmount()
+			await nextTick()
 			expect(seen.calls).toStrictEqual([
 				[false, undefined],
+				[false, undefined],
+				[true, 'berths'],
 				[false, undefined],
 				[true, 'berths'],
 				[false, undefined],
@@ -1462,6 +2076,48 @@ describe('useEngineValue', () => {
 			expect(composed.shown.value).toBe(true)
 			expect(attempts.calls).toStrictEqual([[false], [true]])
 		} finally {
+			unmount()
+		}
+	})
+
+	it('reports an error of a later read as a window error event, away from the error handler of Vue', async () => {
+		const failure = new Error('The later read failed')
+		const events = createRecorder<readonly [unknown]>()
+		const attempts = createRecorder<readonly [boolean]>()
+		const reads = Object.freeze([
+			(engine: ReturnType<typeof createBootstrapCollapse>) => engine.isShown(),
+			() => {
+				throw failure
+			},
+		])
+		// The first listener of the window takes the event, so the record of the mount holds the errors of Vue alone.
+		const stop = recordWindowErrors(window, ({ error }) => events.handler(error))
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const collapse = useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+					createBootstrapCollapse(element, { toggle: false }),
+				)
+				return {
+					collapse,
+					shown: useEngineValue(collapse, [BOOTSTRAP_COLLAPSE_EVENTS.shown], (engine) => {
+						attempts.handler(engine.isShown())
+						return requireValue(reads[attempts.count - 1])(engine)
+					}),
+				}
+			},
+			() => h('div', { ref: 'host', class: 'collapse' }),
+		)
+		try {
+			await nextTick()
+			const collapse = requireValue(composed.collapse.value)
+			collapse.show()
+			await waitForCondition('the panel shows', () => collapse.phase === 'shown')
+			expect(attempts.calls).toStrictEqual([[false], [true]])
+			expect(events.calls).toStrictEqual([[failure]])
+			expect(errors.calls).toStrictEqual([])
+			expect(composed.shown.value).toBe(false)
+		} finally {
+			stop()
 			unmount()
 		}
 	})

@@ -54,6 +54,7 @@ describe('BoardScreen', () => {
 		await up.click()
 		await expect.element(up).toBeDisabled()
 		await expect.element(page.getByRole('button', { name: 'Move Open the desk up' })).toBeEnabled()
+		await expect.element(page.getByRole('button', { name: 'Drag Shelve the drills' })).toHaveFocus()
 	})
 
 	it('moves a task from the keyboard on its grip', async () => {
