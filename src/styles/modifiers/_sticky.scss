@@ -39,20 +39,33 @@
 		scroll-margin-top: map.get(maps.$spacers, 4);
 	}
 
-	// Children of a box that scrolls on its own clear the page banner's sticky size at zero
-	// specificity, so sticky-below and progress-scroll measure from the box's edge while an inner
-	// box that names its own --vn-sticky-size keeps it. Block-axis visible forms follow the reset
-	// of the same width so a box that stops scrolling reads its parent's value again.
+	// Scroll containers clear the page banner sticky size at zero specificity; visible forms restore it.
 	:where(
 			[class~='overflow-auto'],
+			[class~='overflow-x-auto'],
 			[class~='overflow-y-auto'],
 			[class~='overflow-scroll'],
+			[class~='overflow-x-scroll'],
 			[class~='overflow-y-scroll'],
+			[class~='overflow-hidden'],
+			[class~='overflow-x-hidden'],
+			[class~='overflow-y-hidden'],
+			[class~='table-responsive'],
 			[class~='modal-body'],
 			[class~='offcanvas-body']
 		)
 		> * {
 		--vn-sticky-size: 0px;
+	}
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (max-width: #{$width - 0.02px}) {
+				:where([class~='table-responsive-#{$breakpoint}']) > * {
+					--vn-sticky-size: 0px;
+				}
+			}
+		}
 	}
 
 	:where([class~='overflow-visible'], [class~='overflow-y-visible']) > * {
@@ -64,9 +77,14 @@
 			@media (min-width: $width) {
 				:where(
 						[class~='overflow-#{$breakpoint}-auto'],
+						[class~='overflow-x-#{$breakpoint}-auto'],
 						[class~='overflow-y-#{$breakpoint}-auto'],
 						[class~='overflow-#{$breakpoint}-scroll'],
-						[class~='overflow-y-#{$breakpoint}-scroll']
+						[class~='overflow-x-#{$breakpoint}-scroll'],
+						[class~='overflow-y-#{$breakpoint}-scroll'],
+						[class~='overflow-#{$breakpoint}-hidden'],
+						[class~='overflow-x-#{$breakpoint}-hidden'],
+						[class~='overflow-y-#{$breakpoint}-hidden']
 					)
 					> * {
 					--vn-sticky-size: 0px;

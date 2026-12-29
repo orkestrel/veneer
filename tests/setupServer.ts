@@ -1093,7 +1093,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'popout',
 		subjects: Object.freeze(['src/browser/VeneerPopout.ts']),
-		contract: 'src/browser/VeneerPopout.ts:205',
+		contract: 'src/browser/VeneerPopout.ts:216',
 		deadlock: false,
 		invariants: Object.freeze([
 			'keepsLaterWindow',
@@ -1102,8 +1102,9 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'projectsPlace',
 			'runsOneEntryAtATime',
 			'runsExitDuringEntry',
+			'releasesCloseListener',
 		]),
-		states: 58,
+		states: 160,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'runsOneEntryAtATime',
@@ -1149,6 +1150,11 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'projectsPlace',
 				from: '	state.kept = true\n	state.home = false\n	change()\n',
 				to: '	state.kept = true\n	state.home = false\n',
+			}),
+			Object.freeze({
+				target: 'releasesCloseListener',
+				from: '	state.listener = false\n',
+				to: '',
 			}),
 		]),
 	}),
@@ -1712,6 +1718,52 @@ export function collectUnprovenRows(matrix: Matrix, root = WORKSPACE_ROOT): read
 		.map(({ id }) => id)
 }
 
+function matchesSkippedCall(node: ESTree.Expression | ESTree.Super): boolean {
+	const parts: string[] = []
+	const stack: Array<ESTree.Expression | ESTree.Super> = [node]
+	for (const current of stack) {
+		if (current.type === 'Identifier') parts.push(current.name)
+		else if (current.type === 'CallExpression') stack.push(current.callee)
+		else if (current.type === 'MemberExpression' && !current.computed) {
+			parts.push(current.property.name)
+			stack.push(current.object)
+		}
+	}
+	const root = parts.at(-1)
+	return (
+		(root === 'describe' || root === 'it' || root === 'test') &&
+		(parts.includes('skip') || parts.includes('todo'))
+	)
+}
+
+function blankExcludedSource(file: string, text: string): string {
+	const parsed = parseSync(file, text)
+	const spans: Array<{ readonly start: number; readonly end: number }> = parsed.comments.map(
+		({ start, end }) => ({ start, end }),
+	)
+	new Visitor({
+		CallExpression(node) {
+			if (matchesSkippedCall(node.callee)) spans.push({ start: node.start, end: node.end })
+		},
+	}).visit(parsed.program)
+	if (spans.length === 0) return text
+	const ordered = spans.toSorted((left, right) => left.start - right.start || left.end - right.end)
+	const merged: Array<{ readonly start: number; readonly end: number }> = []
+	for (const span of ordered) {
+		const last = merged.at(-1)
+		if (last === undefined || span.start > last.end) merged.push(span)
+		else merged[merged.length - 1] = { start: last.start, end: Math.max(last.end, span.end) }
+	}
+	const chunks: string[] = []
+	for (const [index, span] of merged.entries()) {
+		const previous = merged[index - 1]?.end ?? 0
+		chunks.push(text.slice(previous, span.start))
+		chunks.push(text.slice(span.start, span.end).replaceAll(/[^\n]/gu, ' '))
+	}
+	chunks.push(text.slice(merged.at(-1)?.end ?? 0))
+	return chunks.join('')
+}
+
 /**
  * Collects the rows that hold in a matrix and that no case under `tests/src` and `tests/app` reads.
  * @param matrices - Matrices whose rows a case must read.
@@ -1719,9 +1771,10 @@ export function collectUnprovenRows(matrix: Matrix, root = WORKSPACE_ROOT): read
  * @returns The IDs of the rows without a case, in matrix order.
  * @remarks A case reads a row in one of three ways: it filters the parsed matrix by the section of the
  * row, it hands the whole matrix to `scanMatrixCases`, or it names the ID of the row. Where the filter
- * takes the section from a variable, each section that the file quotes counts. A skipped case reads
- * none. The scan leaves out a row that names its case in a `proof` cell, which {@link collectUnprovenRows}
- * reads, and a row whose one outcome is a `ruling` or `fail`, because no state reaches its pair.
+ * takes the section from a variable, each section that the file quotes counts. Comments, skipped
+ * suites, and skipped cases read none. The scan leaves out a row that names its case in a `proof` cell,
+ * which {@link collectUnprovenRows} reads, and a row whose one outcome is a `ruling` or `fail`, because
+ * no state reaches its pair.
  * @example
  * collectUndrivenRows([readMatrix(MATRIX_ROOT, 'table')]) // []
  */
@@ -1729,14 +1782,9 @@ export function collectUndrivenRows(
 	matrices: readonly Matrix[],
 	root = WORKSPACE_ROOT,
 ): readonly string[] {
-	const files = Object.values(
+	const files = Object.entries(
 		readInventory(root, ['tests/src', 'tests/app'], { extensions: ['.ts'] }),
-	).map((text) =>
-		text
-			.split(/\n(?=\t*(?:it|describe)(?:\.\w+)*\()/u)
-			.filter((part) => !/^\t*it\.(?:skip|todo)\b/u.test(part))
-			.join('\n'),
-	)
+	).map(([file, text]) => blankExcludedSource(file, text))
 	const named = new Set(files.flatMap((text) => text.match(/\b[a-z]+-\d+\b/gu) ?? []))
 	return matrices.flatMap(({ scope, rows }) => {
 		// The match ends where the block or the call around the parse closes.

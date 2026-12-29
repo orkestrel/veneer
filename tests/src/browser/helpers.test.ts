@@ -12,6 +12,7 @@ import type {
 } from '@src/browser'
 import type { MatrixCase } from '@orkestrel/test'
 import type { TranscriptCheckpoint } from '../../setupBrowser.js'
+import intervalMatrixSource from '../../fixtures/matrices/interval.md?raw'
 import statusMatrix from '../../fixtures/matrices/status.md?raw'
 import {
 	SKILL_PROBES,
@@ -67,6 +68,7 @@ import {
 	createRecorder,
 	filterMatrixRows,
 	parseMatrix,
+	replaceMatrixOutcome,
 	requireValue,
 	scanMatrixCases,
 	waitForCondition,
@@ -8187,6 +8189,97 @@ describe('interval helpers', () => {
 	])('returns no negative zero for $low and $high on $scale', ({ low, high, scale, expected }) => {
 		expect(computeIntervalValues(low, high, scale, 0)).toStrictEqual(expected)
 		expect(computeIntervalValues(low, high, scale, 0, 'low')).toStrictEqual(expected)
+	})
+
+	it('snaps every scale kind as interval.md rules', () => {
+		const table = filterMatrixRows(
+			parseMatrix('interval', intervalMatrixSource),
+			(row) => row.section === 'Scale rounding',
+		)
+		const root = render(
+			'<div data-vn-interval><input type="range" max="100" step="5" value="20"><input type="range" max="100" step="5" value="75"></div>',
+		)
+		try {
+			const anatomy = readIntervalAnatomy(requireValue(root.querySelector('[data-vn-interval]')))
+			const large = computeIntervalValues(
+				1735689612346,
+				1735689612355,
+				{ min: 1735689612345, max: 1735689622345, step: 1 },
+				0,
+			)
+			const crossZero = computeIntervalValues(0.1, 10, { min: -100, max: 100, step: 0.1 }, 0)
+			const largeDecimal = computeIntervalValues(
+				1000000000000.125,
+				1000000000000.375,
+				{ min: 1000000000000, max: 1000000000010, step: 0.125 },
+				0,
+			)
+			const subUnit = computeIntervalValues(0, 6e-16, { min: 0, max: 0.5, step: 3e-16 }, 0)
+			const overHundred = computeIntervalValues(0, 2e-102, { min: 0, max: 1e-101, step: 1e-102 }, 0)
+			const offGrid = computeIntervalValues(9, 9, { min: 0, max: 11, step: 3 }, 3, 'low')
+			const zero = computeIntervalValues(-0, -0, { min: -1, max: 1, step: 1 }, 0)
+			const noMin = computeIntervalValues(20, 75, anatomy, 0)
+			const cases: readonly MatrixCase[] = [
+				{
+					subject: { scale: 'large' },
+					observed: {
+						snapped: large[0] === 1735689612346 && large[1] === 1735689612355 ? 'exact' : 'drift',
+					},
+				},
+				{
+					subject: { scale: 'cross-zero' },
+					observed: {
+						snapped: crossZero[0] === 0.1 && crossZero[1] === 10 ? 'exact' : 'drift',
+					},
+				},
+				{
+					subject: { scale: 'large-decimal' },
+					observed: {
+						snapped:
+							largeDecimal[0] === 1000000000000.125 && largeDecimal[1] === 1000000000000.375
+								? 'exact'
+								: 'drift',
+					},
+				},
+				{
+					subject: { scale: 'sub-unit' },
+					observed: {
+						snapped: subUnit[0] === 0 && subUnit[1] === 6e-16 ? 'exact' : 'drift',
+					},
+				},
+				{
+					subject: { scale: 'over-hundred' },
+					observed: {
+						snapped: overHundred[0] === 0 && overHundred[1] === 2e-102 ? 'plain' : 'drift',
+					},
+				},
+				{
+					subject: { scale: 'off-grid' },
+					observed: {
+						snapped: offGrid[0] === 6 && offGrid[1] === 9 ? 'last' : 'drift',
+					},
+				},
+				{
+					subject: { scale: 'zero' },
+					observed: {
+						snapped: Object.is(zero[0], 0) && Object.is(zero[1], 0) ? 'plus' : 'minus',
+					},
+				},
+				{
+					subject: { scale: 'no-min' },
+					observed: {
+						snapped: anatomy.min === 0 && noMin[0] === 20 && noMin[1] === 75 ? 'exact' : 'drift',
+					},
+				},
+			]
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			// Control: the same cases contradict a table with one planted outcome.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, 'interval-16', 'snapped', 'plain'), cases),
+			).toHaveLength(1)
+		} finally {
+			root.remove()
+		}
 	})
 })
 

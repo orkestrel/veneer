@@ -3022,4 +3022,66 @@ describe('VeneerTable', () => {
 			root.remove()
 		}
 	})
+
+	it('emits render.vn.table before error.vn.table when a binding render listener causes a control error on the first draw, and emits no render when the first draw fails', () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		requireValue(host.querySelector('thead th')).insertAdjacentHTML(
+			'beforeend',
+			'<button type="button" data-table-sort="missing">Missing</button>',
+		)
+		const control = requireValue(
+			host.querySelector<HTMLButtonElement>('[data-table-sort="missing"]'),
+		)
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const events = createRecorder<readonly [string]>()
+		const fired: Array<true> = []
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				on: {
+					render: () => {
+						for (const button of fired.length === 0 ? [control] : []) {
+							fired.push(true)
+							button.click()
+						}
+					},
+				},
+			},
+			on: {
+				render: (event) => events.handler(event.type),
+				error: (event) => events.handler(event.type),
+			},
+		})
+		const brokenRoot = render(LOADS)
+		const brokenHost = requireValue(brokenRoot.querySelector('table'))
+		brokenHost.tBodies[0]?.replaceChildren()
+		const brokenModel = createGrid(schema, { rows })
+		const brokenEvents = createRecorder<readonly [string]>()
+		const brokenAdapter = createVeneerTable(brokenHost, brokenModel, {
+			binding: {
+				row: () => {
+					throw LOAD_FAILURE
+				},
+			},
+			on: {
+				render: (event) => brokenEvents.handler(event.type),
+				error: (event) => brokenEvents.handler(event.type),
+			},
+		})
+		try {
+			expect(events.calls.map(([type]) => type)).toStrictEqual([
+				'render.vn.table',
+				'error.vn.table',
+			])
+			expect(brokenEvents.calls.map(([type]) => type)).toStrictEqual(['error.vn.table'])
+		} finally {
+			brokenAdapter.destroy()
+			brokenModel.destroy()
+			brokenRoot.remove()
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
 })

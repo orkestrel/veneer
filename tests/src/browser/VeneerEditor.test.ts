@@ -4,6 +4,7 @@ import type { VeneerEditorInterface, VeneerFormInterface } from '@src/browser'
 import {
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_EVENTS,
+	buildEditorFence,
 	buildEditorRange,
 	createBootstrapPopoverPlugin,
 	createVeneer,
@@ -3611,5 +3612,46 @@ describe('renderEditorMarkup', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(table, 'editor-55', 'becomes', 'keep'), cases),
 		).toHaveLength(3)
+	})
+
+	it('reads an empty code block back empty beside other blocks and alone while keeping lines in populated code blocks', () => {
+		const beside = renderEditor('<p>Hi</p><pre><code class="language-ts"></code></pre>')
+		const alone = renderEditor('<pre><code class="language-ts"></code></pre>')
+		const multi = renderEditor(
+			'<p>Hi</p><pre><code class="language-ts">const a = 1\n\nconst b = 2</code></pre>',
+		)
+		const holder = document.createElement('div')
+		holder.innerHTML =
+			'<pre><code class="language-ts"><br></code></pre><pre><br></pre><pre><code class="language-ts">a<br>b</code></pre><pre><code class="language-ts"><br><br></code></pre>'
+		const [emptyCode, emptyBare, withBreak, twoBreaks] = [...holder.children]
+		try {
+			expect([beside.editor.value, beside.control.value]).toStrictEqual([
+				'<p>Hi</p><pre><code class="language-ts"></code></pre>',
+				'<p>Hi</p><pre><code class="language-ts"></code></pre>',
+			])
+			expect([alone.editor.value, alone.control.value]).toStrictEqual(['', ''])
+			expect([multi.editor.value, multi.control.value]).toStrictEqual([
+				'<p>Hi</p><pre><code class="language-ts">const a = 1\n\nconst b = 2</code></pre>',
+				'<p>Hi</p><pre><code class="language-ts">const a = 1\n\nconst b = 2</code></pre>',
+			])
+			expect([
+				buildEditorFence(requireValue(emptyCode), document).outerHTML,
+				buildEditorFence(requireValue(emptyBare), document).outerHTML,
+				buildEditorFence(requireValue(withBreak), document).outerHTML,
+				buildEditorFence(requireValue(twoBreaks), document).outerHTML,
+			]).toStrictEqual([
+				'<pre><code class="language-ts"></code></pre>',
+				'<pre></pre>',
+				'<pre><code class="language-ts">a\nb</code></pre>',
+				'<pre><code class="language-ts">\n\n</code></pre>',
+			])
+		} finally {
+			multi.editor.destroy()
+			multi.root.remove()
+			alone.editor.destroy()
+			alone.root.remove()
+			beside.editor.destroy()
+			beside.root.remove()
+		}
 	})
 })

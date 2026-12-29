@@ -5332,7 +5332,10 @@ export function buildEditorQuotes(nodes: readonly Node[], page: Document): reado
 export function buildEditorFence(source: Element, page: Document): Element {
 	const copy = page.importNode(source, true)
 	for (const part of copy.querySelectorAll(VENEER_EDITOR_REFUSED)) part.remove()
-	for (const line of copy.querySelectorAll('br')) line.replaceWith('\n')
+	const breaks = [...copy.querySelectorAll('br')]
+	// A lone break in an empty fence holds the caret and adds no line.
+	if (breaks.length === 1 && (copy.textContent ?? '') === '') breaks[0]?.remove()
+	else for (const line of breaks) line.replaceWith('\n')
 	const text = copy.textContent ?? ''
 	const fence = page.createElement('pre')
 	const own = copy.querySelector(':scope > code')

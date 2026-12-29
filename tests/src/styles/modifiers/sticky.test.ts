@@ -1,3 +1,4 @@
+import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import composable from '../../../../src/styles/composables/_sticky.scss?inline'
 import partial from '../../../../src/styles/modifiers/_sticky.scss?inline'
 import overflow from '../../../../src/styles/utilities/_overflow.scss?inline'
@@ -240,12 +241,19 @@ describe('sticky modifiers', () => {
 			},
 			{
 				selector:
-					':where([class~="overflow-auto"], [class~="overflow-y-auto"], [class~="overflow-scroll"], [class~="overflow-y-scroll"], [class~="modal-body"], [class~="offcanvas-body"]) > *',
+					':where([class~="overflow-auto"], [class~="overflow-x-auto"], [class~="overflow-y-auto"], [class~="overflow-scroll"], [class~="overflow-x-scroll"], [class~="overflow-y-scroll"], [class~="overflow-hidden"], [class~="overflow-x-hidden"], [class~="overflow-y-hidden"], [class~="table-responsive"], [class~="modal-body"], [class~="offcanvas-body"]) > *',
 				context: '',
 				declarations: [
 					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
 				],
 			},
+			...BREAKPOINTS.map(([breakpoint, width]) => ({
+				selector: `:where([class~="table-responsive-${breakpoint}"]) > *`,
+				context: `@media (max-width: ${width - 0.02}px)`,
+				declarations: [
+					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
+				],
+			})),
 			{
 				selector: ':where([class~="overflow-visible"], [class~="overflow-y-visible"]) > *',
 				context: '',
@@ -255,7 +263,7 @@ describe('sticky modifiers', () => {
 			},
 			...BREAKPOINTS.flatMap(([breakpoint, width]) => [
 				{
-					selector: `:where([class~="overflow-${breakpoint}-auto"], [class~="overflow-y-${breakpoint}-auto"], [class~="overflow-${breakpoint}-scroll"], [class~="overflow-y-${breakpoint}-scroll"]) > *`,
+					selector: `:where([class~="overflow-${breakpoint}-auto"], [class~="overflow-x-${breakpoint}-auto"], [class~="overflow-y-${breakpoint}-auto"], [class~="overflow-${breakpoint}-scroll"], [class~="overflow-x-${breakpoint}-scroll"], [class~="overflow-y-${breakpoint}-scroll"], [class~="overflow-${breakpoint}-hidden"], [class~="overflow-x-${breakpoint}-hidden"], [class~="overflow-y-${breakpoint}-hidden"]) > *`,
 					context: `@media (min-width: ${width}px)`,
 					declarations: [
 						{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
@@ -359,4 +367,177 @@ describe('sticky modifiers', () => {
 			},
 		])
 	})
+
+	it('resets sticky size on every base scroll-container class and keeps inherited size on overflow-clip', () => {
+		const root = document.documentElement
+		const prior = root.getAttribute('style')
+		const clipRule = '.overflow-clip { overflow: clip !important; }'
+		const sheets = [bootstrap, composable, overflow, partial, clipRule].map((text) =>
+			adoptSheet(text),
+		)
+		teardown.add(() => {
+			root.setAttribute('style', prior ?? '')
+			for (const adopted of sheets) adopted.release()
+		})
+		root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, '43px')
+		const scrollClasses = [
+			'overflow-auto',
+			'overflow-x-auto',
+			'overflow-y-auto',
+			'overflow-scroll',
+			'overflow-x-scroll',
+			'overflow-y-scroll',
+			'overflow-hidden',
+			'overflow-x-hidden',
+			'overflow-y-hidden',
+			'table-responsive',
+		] as const
+		const restoredClasses = [
+			'overflow-x-auto overflow-visible',
+			'overflow-hidden overflow-visible',
+			'table-responsive overflow-visible',
+		] as const
+		const fixture = render(
+			scrollClasses
+				.map(
+					(name) =>
+						`<div class="${name}" data-scroll="${name}"><div class="sticky-below"></div></div>`,
+				)
+				.join('') +
+				'<div class="overflow-clip" data-clip><div class="sticky-below"></div></div>' +
+				restoredClasses
+					.map(
+						(pair) => `<div class="${pair}" data-restored><div class="sticky-below"></div></div>`,
+					)
+					.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const token = TOKEN_NAMES.veneer.sticky.size
+		const measured = [...fixture.querySelectorAll<HTMLElement>('[data-scroll]')].map((box) => {
+			const child = requireValue(box.firstElementChild)
+			const overflowY = readStyle(box, 'overflow-y')
+			return {
+				name: box.getAttribute('data-scroll'),
+				scrollContainer: overflowY !== 'visible' && overflowY !== 'clip',
+				size: getComputedStyle(child).getPropertyValue(token),
+				top: readStyle(child, 'top'),
+			}
+		})
+		const clipBox = requireValue(fixture.querySelector<HTMLElement>('[data-clip]'))
+		const clipChild = requireValue(clipBox.firstElementChild)
+		expect(measured).toStrictEqual(
+			scrollClasses.map((name) => ({
+				name,
+				scrollContainer: true,
+				size: '0px',
+				top: '0px',
+			})),
+		)
+		expect({
+			overflowY: readStyle(clipBox, 'overflow-y'),
+			size: getComputedStyle(clipChild).getPropertyValue(token),
+			top: readStyle(clipChild, 'top'),
+		}).toStrictEqual({
+			overflowY: 'clip',
+			size: '43px',
+			top: '43px',
+		})
+		expect(
+			[...fixture.querySelectorAll('[data-restored] > .sticky-below')].map((part) =>
+				getComputedStyle(part).getPropertyValue(token),
+			),
+		).toStrictEqual(['43px', '43px', '43px'])
+	})
+
+	it.each(BREAKPOINTS)(
+		'resets sticky size on every scroll-container breakpoint class at %s and restores visible forms of the same width',
+		async (breakpoint, width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const root = document.documentElement
+			const prior = root.getAttribute('style')
+			const sheets = [bootstrap, composable, overflow, partial].map((text) => adoptSheet(text))
+			teardown.add(async () => {
+				root.setAttribute('style', prior ?? '')
+				for (const adopted of sheets) adopted.release()
+				await page.viewport(original.width, original.height)
+			})
+			root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, '43px')
+			const { overflow: classes } = CLASS_NAMES.veneer.utilities
+			const minClasses = [
+				classes[breakpoint].auto,
+				classes[breakpoint].x.auto,
+				classes[breakpoint].y.auto,
+				classes[breakpoint].scroll,
+				classes[breakpoint].x.scroll,
+				classes[breakpoint].y.scroll,
+				classes[breakpoint].hidden,
+				classes[breakpoint].x.hidden,
+				classes[breakpoint].y.hidden,
+			]
+			const maxClass = `table-responsive-${breakpoint}`
+			const fixture = render(
+				minClasses
+					.map(
+						(name) =>
+							`<div class="${name}" data-min="${name}"><div class="sticky-below"></div></div>`,
+					)
+					.join('') +
+					`<div class="${maxClass}" data-max><div class="sticky-below"></div></div>` +
+					`<div class="${maxClass} overflow-visible" data-max-restored><div class="sticky-below"></div></div>` +
+					`<div class="${classes[breakpoint].hidden} ${classes[breakpoint].visible}" data-min-restored><div class="sticky-below"></div></div>` +
+					`<div class="${classes[breakpoint].x.auto} ${classes[breakpoint].visible}" data-min-restored><div class="sticky-below"></div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const token = TOKEN_NAMES.veneer.sticky.size
+			const snapshots: Array<Readonly<Record<string, unknown>>> = []
+			for (const wide of [width - 1, width]) {
+				await page.viewport(wide, 800)
+				const maxBox = requireValue(fixture.querySelector<HTMLElement>('[data-max]'))
+				const maxOverflowY = readStyle(maxBox, 'overflow-y')
+				snapshots.push({
+					minScroll: [
+						...new Set(
+							[...fixture.querySelectorAll<HTMLElement>('[data-min]')].map((box) => {
+								const overflowY = readStyle(box, 'overflow-y')
+								return overflowY !== 'visible' && overflowY !== 'clip'
+							}),
+						),
+					],
+					minSize: [
+						...new Set(
+							[...fixture.querySelectorAll('[data-min] > .sticky-below')].map((part) =>
+								getComputedStyle(part).getPropertyValue(token),
+							),
+						),
+					],
+					maxScroll: maxOverflowY !== 'visible' && maxOverflowY !== 'clip',
+					maxSize: getComputedStyle(requireValue(maxBox.firstElementChild)).getPropertyValue(token),
+					maxRestored: getComputedStyle(
+						requireValue(fixture.querySelector('[data-max-restored] > .sticky-below')),
+					).getPropertyValue(token),
+					minRestored: [...fixture.querySelectorAll('[data-min-restored] > .sticky-below')].map(
+						(part) => getComputedStyle(part).getPropertyValue(token),
+					),
+				})
+			}
+			expect(snapshots).toStrictEqual([
+				{
+					minScroll: [false],
+					minSize: ['43px'],
+					maxScroll: true,
+					maxSize: '0px',
+					maxRestored: '43px',
+					minRestored: ['43px', '43px'],
+				},
+				{
+					minScroll: [true],
+					minSize: ['0px'],
+					maxScroll: false,
+					maxSize: '43px',
+					maxRestored: '43px',
+					minRestored: ['43px', '43px'],
+				},
+			])
+		},
+	)
 })

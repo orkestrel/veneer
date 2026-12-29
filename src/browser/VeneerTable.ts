@@ -92,14 +92,18 @@ export class VeneerTable implements VeneerTableInterface {
 			this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, this.#options.on, (fault) =>
 				buildVeneerError(fault, 'VeneerTable', 'TABLE_OPTIONS'),
 			)
-			// The binding renders inside its constructor, before this adapter can listen, so the hook of the
-			// caller stands behind one that records a failure of that render.
+			// The binding renders inside its constructor, so these hooks record the first draw and its errors.
 			const hooks = { ...this.#options.binding?.on }
+			const draws: Array<true> = []
 			const failures: unknown[] = []
 			this.#binding = createTableBinding(element, document, {
 				...this.#options.binding,
 				on: {
 					...hooks,
+					render: () => {
+						draws.push(true)
+						hooks.render?.()
+					},
 					error: (error) => {
 						failures.push(error)
 						hooks.error?.(error)
@@ -110,17 +114,17 @@ export class VeneerTable implements VeneerTableInterface {
 				this.#binding.destroy()
 				return
 			}
+			this.#binding.emitter.clear('render')
+			if (hooks.render !== undefined) this.#binding.emitter.on('render', hooks.render)
 			this.#binding.emitter.clear('error')
 			if (hooks.error !== undefined) this.#binding.emitter.on('error', hooks.error)
 			this.#binding.emitter.on('sort', this.#sort)
 			this.#binding.emitter.on('expand', this.#expand)
 			this.#binding.emitter.on('render', this.#render)
 			this.#binding.emitter.on('error', this.#error)
-			if (failures.length === 0) this.#onRender()
-			else {
-				this.#project()
-				for (const error of failures) this.#onError(error)
-			}
+			if (draws.length > 0) this.#onRender()
+			else this.#project()
+			for (const error of failures) this.#onError(error)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error

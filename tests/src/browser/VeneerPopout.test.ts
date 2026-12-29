@@ -18,7 +18,7 @@ import {
 	createVeneerPopoutPlugin,
 	createVeneerWakePlugin,
 } from '@src/browser'
-import { attempt } from '@orkestrel/contract'
+import { attempt, isArray, isRecord, isString } from '@orkestrel/contract'
 import {
 	createRecorder,
 	createTeardown,
@@ -26,7 +26,13 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { createKeyboardEvent, createPointerEvent, render } from '@orkestrel/test/browser'
+import {
+	createKeyboardEvent,
+	createPointerEvent,
+	readProtocolNode,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { buildSilence, recordClip, renderAlone } from '../../setupBrowser.js'
@@ -1001,5 +1007,119 @@ describe('VeneerPopout', () => {
 			button.click()
 			expect(confirm.armed).toBe(false)
 		}
+	})
+
+	it.each(['rejects', 'settles without leaving'] as const)(
+		'removes the leavepictureinpicture wait listener when exitPictureInPicture %s',
+		async (ending) => {
+			const clip = await recordClip()
+			teardown.add(() => URL.revokeObjectURL(clip))
+			const root = render(
+				`<video id="camera" muted src="${clip}"></video><button commandfor="camera" command="--popout">Small window</button>`,
+			)
+			teardown.add(() => root.remove())
+			const video = requireValue(root.querySelector('video'))
+			const button = requireValue(root.querySelector('button'))
+			const popout = createVeneerPopout(video)
+			teardown.add(() => popout.destroy())
+			await waitForCondition('the clip loads', () => video.readyState > 0)
+			await userEvent.click(button)
+			await waitForCondition('the video moves', () => popout.active)
+			const original = Object.getOwnPropertyDescriptor(document, 'exitPictureInPicture')
+			teardown.add(async () => {
+				for (const descriptor of original ? [original] : [])
+					Object.defineProperty(document, 'exitPictureInPicture', descriptor)
+				for (const target of original ? [] : [document])
+					Reflect.deleteProperty(target, 'exitPictureInPicture')
+				for (const host of document.pictureInPictureElement === video ? [document] : [])
+					await host.exitPictureInPicture()
+			})
+			Object.defineProperty(document, 'exitPictureInPicture', {
+				configurable: true,
+				value: () =>
+					ending === 'rejects'
+						? Promise.reject(new DOMException('Refused', 'InvalidStateError'))
+						: Promise.resolve(),
+			})
+			await popout.exit()
+			const nodeId = await readProtocolNode(video)
+			const resolved = await sendProtocol('DOM.resolveNode', { nodeId })
+			const objectId =
+				isRecord(resolved) && isRecord(resolved.object) && isString(resolved.object.objectId)
+					? resolved.object.objectId
+					: ''
+			const reply = await sendProtocol('DOMDebugger.getEventListeners', { objectId })
+			const listeners =
+				isRecord(reply) && isArray(reply.listeners)
+					? reply.listeners.filter(
+							(entry) => isRecord(entry) && entry.type === 'leavepictureinpicture',
+						)
+					: []
+			expect(objectId).not.toBe('')
+			expect(listeners).toHaveLength(1)
+		},
+	)
+
+	it('tracks active, button state, and change.vn.popout when a playing video leaves the document in picture-in-picture', async () => {
+		const clip = await recordClip()
+		teardown.add(() => URL.revokeObjectURL(clip))
+		const root = render(
+			`<video id="camera" muted loop src="${clip}"></video><button commandfor="camera" command="--popout">Small window</button>`,
+		)
+		teardown.add(() => root.remove())
+		const video = requireValue(root.querySelector('video'))
+		const button = requireValue(root.querySelector('button'))
+		const changes = createRecorder<readonly [VeneerPopoutEventMap['change']]>()
+		const leaves = createRecorder<readonly [Event]>()
+		video.addEventListener('leavepictureinpicture', leaves.handler)
+		const popout = createVeneerPopout(video, { on: { change: changes.handler } })
+		teardown.add(async () => {
+			popout.destroy()
+			for (const host of document.pictureInPictureElement === video ? [document] : [])
+				await host.exitPictureInPicture()
+		})
+		await waitForCondition('the clip loads', () => video.readyState > 0)
+		await video.play()
+		await userEvent.click(button)
+		await waitForCondition('the video moves', () => popout.active && button.ariaPressed === 'true')
+		expect([video.paused, changes.calls.map(([{ detail }]) => detail)]).toStrictEqual([
+			false,
+			[{ active: true }],
+		])
+		video.remove()
+		await waitForDelay(200)
+		// Removing a playing video keeps its small window open in Chromium until the window closes.
+		expect({
+			leaves: leaves.count,
+			pip: document.pictureInPictureElement === video,
+			active: popout.active,
+			pressed: button.ariaPressed,
+			buttonActive: button.classList.contains('active'),
+			changes: changes.calls.map(([{ detail }]) => detail),
+		}).toStrictEqual({
+			leaves: 0,
+			pip: true,
+			active: true,
+			pressed: 'true',
+			buttonActive: true,
+			changes: [{ active: true }],
+		})
+		await document.exitPictureInPicture()
+		await waitForCondition('the detached video leaves picture-in-picture', () => leaves.count === 1)
+		expect({
+			leaves: leaves.count,
+			pip: document.pictureInPictureElement === null,
+			active: popout.active,
+			pressed: button.ariaPressed,
+			buttonActive: button.classList.contains('active'),
+			changes: changes.calls.map(([{ detail }]) => detail),
+		}).toStrictEqual({
+			leaves: 1,
+			pip: true,
+			active: false,
+			pressed: 'false',
+			buttonActive: false,
+			changes: [{ active: true }, { active: false }],
+		})
 	})
 })

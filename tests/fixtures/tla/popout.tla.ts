@@ -1,5 +1,5 @@
-// Traces: src/browser/VeneerPopout.ts:43-55, src/browser/VeneerPopout.ts:123-126, src/browser/VeneerPopout.ts:133-136, src/browser/VeneerPopout.ts:148-158, src/browser/VeneerPopout.ts:163-188, src/browser/VeneerPopout.ts:205-225, src/browser/VeneerPopout.ts:233-282, src/browser/VeneerPopout.ts:285-298, src/browser/VeneerPopout.ts:336-344, src/browser/VeneerPopout.ts:358-360
-// Contract boundary: src/browser/VeneerPopout.ts:219
+// Traces: src/browser/VeneerPopout.ts:44-56, src/browser/VeneerPopout.ts:118-123, src/browser/VeneerPopout.ts:134-137, src/browser/VeneerPopout.ts:144-147, src/browser/VeneerPopout.ts:159-171, src/browser/VeneerPopout.ts:174-198, src/browser/VeneerPopout.ts:216-235, src/browser/VeneerPopout.ts:242-254, src/browser/VeneerPopout.ts:262-308, src/browser/VeneerPopout.ts:310-324, src/browser/VeneerPopout.ts:362-370, src/browser/VeneerPopout.ts:383-389
+// Contract boundary: src/browser/VeneerPopout.ts:230
 interface PopoutState {
 	turn: 0 | 1 | 2
 	moves: Record<1 | 2, 'rest' | 'pending' | 'settling'>
@@ -13,6 +13,8 @@ interface PopoutState {
 	destroyed: boolean
 	lostAt: boolean
 	asked: boolean
+	closing: boolean
+	listener: boolean
 }
 
 const state: PopoutState = {
@@ -28,6 +30,8 @@ const state: PopoutState = {
 	destroyed: false,
 	lostAt: false,
 	asked: false,
+	closing: false,
+	listener: false,
 }
 
 function close(turn: 1 | 2): void {
@@ -103,6 +107,28 @@ export function dismiss(turn: 1 | 2): void {
 	close(turn)
 }
 
+export function closeVideo(): void {
+	if (state.destroyed || state.home || state.closing) return
+	state.closing = true
+	state.listener = true
+}
+
+export function finishClose(outcome: 'leave' | 'settle' | 'reject'): void {
+	if (!state.closing) return
+	state.closing = false
+	if (outcome === 'leave') {
+		land()
+		change()
+	}
+	state.listener = false
+}
+
+export function leave(): void {
+	if (state.stay === 0 || state.framed || state.closing) return
+	land()
+	change()
+}
+
 export function notice(turn: 1 | 2): void {
 	if (!state.notices[turn]) return
 	state.notices[turn] = false
@@ -141,4 +167,8 @@ export function runsExitDuringEntry(): boolean {
 
 export function projectsPlace(): boolean {
 	return state.destroyed ? !state.pressed : state.pressed === !state.home
+}
+
+export function releasesCloseListener(): boolean {
+	return state.closing || !state.listener
 }

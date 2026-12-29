@@ -39,6 +39,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	// Retains the last notified state, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
 	#stay: VeneerPopoutStay | undefined
+	readonly #projected = new Set<HTMLButtonElement>()
 	readonly #moves = new Map<Promise<void>, 'enter' | 'exit'>()
 	// Answers a button that the moved host left in the page, where `commandfor` finds no host.
 	readonly #press = (event: MouseEvent): void => {
@@ -164,6 +165,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		if (shown) queueMicrotask(() => void this.#vacate())
 		this.#land()
 		this.#unbind?.()
+		this.#projected.clear()
 		this.#hold.release()
 		this.#context.release(this)
 	}
@@ -237,12 +239,19 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		else this.#land()
 	}
 
-	// Chromium never settles a call that overlaps another close of the window, so the event of the video
-	// settles the wait too.
+	// Chromium never settles a call that overlaps another close, so the event settles the wait too.
 	async #close(video: HTMLVideoElement): Promise<void> {
 		const { promise, resolve } = Promise.withResolvers<void>()
-		video.addEventListener('leavepictureinpicture', () => resolve(), { once: true })
-		await Promise.race([this.#home.exitPictureInPicture(), promise])
+		const wait = new AbortController()
+		video.addEventListener('leavepictureinpicture', () => resolve(), {
+			once: true,
+			signal: wait.signal,
+		})
+		try {
+			await Promise.race([this.#home.exitPictureInPicture(), promise])
+		} finally {
+			wait.abort()
+		}
 	}
 
 	// Closes the window of a video that its page removed. The document names no such video as its own, so
@@ -372,6 +381,10 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	#project(active: boolean): void {
-		projectPressed(this.#buttons(), this.#hold, () => active, this.#lifetime.signal)
+		const buttons = this.#buttons()
+		if (active) for (const button of buttons) this.#projected.add(button)
+		const targets = active ? buttons : [...new Set([...buttons, ...this.#projected])]
+		projectPressed(targets, this.#hold, () => active, this.#lifetime.signal)
+		if (!active) this.#projected.clear()
 	}
 }

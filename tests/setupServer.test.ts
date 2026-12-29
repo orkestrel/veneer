@@ -8,7 +8,7 @@ import {
 	renderTLAFindings,
 	requireValue,
 } from '@orkestrel/test'
-import { readTLASpec, scanTLA } from '@orkestrel/test/server'
+import { readTLASpec, scanTLA, scanTLACitations } from '@orkestrel/test/server'
 import * as tla from 'tla'
 import { describe, expect, it } from 'vitest'
 import {
@@ -390,11 +390,11 @@ describe('test title inventory', () => {
 					'	})',
 					'',
 					"	it('closes', () => {",
-					"		expect(close('Closes')).toBe('dark') // The second act (berth-2).",
+					"		expect(close('berth-2')).toBe('dark')",
 					'	})',
 					'',
 					"	it.skip('shuts', () => {",
-					"		expect(shut()).toBe('dark') // berth-3",
+					"		expect(shut('berth-3')).toBe('dark')",
 					'	})',
 					'})',
 				].join('\n'),
@@ -415,6 +415,70 @@ describe('test title inventory', () => {
 				'tide-2',
 				'tide-3',
 			])
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('reports matrix rows cited only in comments or inside describe.skip suites as undriven', () => {
+		const scratch = createWorkspaceScratch()
+		try {
+			const [berth, crane] = ['berth', 'crane'].map((scope) =>
+				parseMatrix(
+					scope,
+					[
+						`# ${scope}`,
+						'',
+						'What the port does.',
+						'',
+						'## Reading',
+						'',
+						'- Each row is one rule.',
+						'',
+						'## Axes',
+						'',
+						'| column | part | from |',
+						'| --- | --- | --- |',
+						'| act | condition | the act |',
+						'| gives | outcome | what the act gives |',
+						'',
+						'## Acts',
+						'',
+						'| id | act | gives | why | state | today |',
+						'| --- | --- | --- | --- | --- | --- |',
+						`| ${scope}-1 | open | light | It is free. | holds | |`,
+						`| ${scope}-2 | close | dark | It is full. | holds | |`,
+						`| ${scope}-3 | shut | dark | It is late. | holds | |`,
+					].join('\n'),
+				),
+			)
+			scratch.write(
+				'tests/src/berth.test.ts',
+				[
+					"describe('berth', () => {",
+					"	it('cites rows in comments alone', () => {",
+					'		// berth-1',
+					'		/* berth-2 */',
+					"		expect(close('berth-3')).toBe('dark')",
+					'	})',
+					'})',
+				].join('\n'),
+			)
+			scratch.write(
+				'tests/src/crane.test.ts',
+				[
+					"describe.skip('crane', () => {",
+					"	it('drives crane while skipped', () => {",
+					"		const matrix = parseMatrix('crane', raw)",
+					'		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])',
+					"		expect(lift('crane-1')).toBe('light')",
+					'	})',
+					'})',
+				].join('\n'),
+			)
+			scratch.write('tests/app/empty.test.ts', '')
+			expect(collectUndrivenRows([requireValue(berth), requireValue(crane)], scratch.path)).toEqual(
+				['berth-1', 'berth-2', 'crane-1', 'crane-2', 'crane-3'],
+			)
 		} finally {
 			scratch.destroy()
 		}
@@ -1429,6 +1493,19 @@ describe('part catalogs', () => {
 			const result = await scanTLA(tla, entry, readTLASpec(TLA_DIRECTORY, 'playground'))
 			expect(renderTLAFindings(result.findings)).toBe('')
 			expect(result.distinct).toBe(entry.states)
+		},
+	)
+
+	it(
+		'verifies the popout TLA-ts model, citations, and planted controls',
+		{ timeout: 60_000 },
+		async () => {
+			const entry = requireValue(TLA_CASES.find(({ name }) => name === 'popout'))
+			const source = readTLASpec(TLA_DIRECTORY, 'popout')
+			expect(renderTLAFindings(scanTLACitations(WORKSPACE_ROOT, entry, source))).toBe('')
+			const result = await scanTLA(tla, entry, source)
+			expect(renderTLAFindings(result.findings)).toBe('')
+			expect(result.distinct).toBeGreaterThan(0)
 		},
 	)
 })

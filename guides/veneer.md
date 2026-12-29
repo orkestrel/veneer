@@ -5363,17 +5363,19 @@ opt-in classes:
 A `sticky-below` part sticks flush under the fixed part where `sticky-top` would stick under it,
 and its `max-height` keeps the end of a viewport-high rail reachable while it is stuck. Use a
 responsive form where the part changes role below a breakpoint, as the Contents rail does: below
-`xl` it is Bootstrap's fixed drawer, which `sticky-below` would break. Direct children of a scroll
-container (`overflow-auto`, `overflow-y-auto`, `overflow-scroll`, `overflow-y-scroll`, `modal-body`,
-or `offcanvas-body`) reset `--vn-sticky-size` to `0px` at zero specificity in
-`modifiers/_sticky.scss`, and each breakpoint form of the four `overflow` classes, such as
-`overflow-y-lg-auto`, resets it from its breakpoint up alone, so `sticky-below` sticks flush to the container's own top edge instead of
-inheriting the page banner's height. The block-axis visible forms (`overflow-visible`,
-`overflow-y-visible`, and their breakpoint forms such as `overflow-lg-visible` and
-`overflow-y-lg-visible`) follow the reset of their width at the same zero specificity with
-`--vn-sticky-size: inherit`, so a box that stops scrolling on the block axis reads its parent's
-value again; inline-only and `hidden` forms keep the reset. A box inside a scroll container that names its own
-`--vn-sticky-size` keeps that value.
+`xl` it is Bootstrap's fixed drawer, which `sticky-below` would break. Direct children of a scroll container (`overflow-auto`, `overflow-x-auto`, `overflow-y-auto`,
+`overflow-scroll`, `overflow-x-scroll`, `overflow-y-scroll`, `overflow-hidden`,
+`overflow-x-hidden`, `overflow-y-hidden`, `table-responsive`, `modal-body`, or `offcanvas-body`)
+reset `--vn-sticky-size` to `0px` at zero specificity in `modifiers/_sticky.scss`, each breakpoint
+form of the nine `overflow` scroll-container classes, such as `overflow-y-lg-auto`, resets it from
+its breakpoint up alone, and each `table-responsive-*` breakpoint form resets it under its
+breakpoint, so `sticky-below` sticks flush to the container's own top edge instead of inheriting
+the page banner's height. `overflow-clip` creates no scroll container and keeps the inherited
+value. The block-axis visible forms (`overflow-visible`, `overflow-y-visible`, and their breakpoint
+forms such as `overflow-lg-visible` and `overflow-y-lg-visible`) follow the reset of their width at
+the same zero specificity with `--vn-sticky-size: inherit`, so a box that stops scrolling on the
+block axis reads its parent's value again; inline-only and `hidden` forms keep the reset. A box
+inside a scroll container that names its own `--vn-sticky-size` keeps that value.
 
 The `writes the part height on the root in its own task, before it observes, and follows each size change`,
 `restores the root's authored size on destroy and leaves the hold to its parent`, and
