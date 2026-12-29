@@ -1207,8 +1207,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 		return isEditorAddress(address) ? address : undefined
 	}
 
+	// Returns the form of a prompt that a button sends. A form around the host holds the fields of the page, and no address of a link.
+	#sender(trigger: HTMLButtonElement | undefined): HTMLFormElement | undefined {
+		const form = trigger?.form ?? undefined
+		return form?.contains(this.#element) === true ? undefined : form
+	}
+
 	#field(trigger: HTMLButtonElement | undefined): HTMLInputElement | undefined {
-		return [...(trigger?.form?.elements ?? [])].find(
+		return [...(this.#sender(trigger)?.elements ?? [])].find(
 			(entry): entry is HTMLInputElement => isHTMLInputElement(entry) && entry.type === 'url',
 		)
 	}
@@ -1493,8 +1499,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 			this.#hold.classes.acquire(button, disabled)
 			button.setAttribute('aria-disabled', String(rests))
 			button.classList.toggle(disabled, rests)
-			// A button of a form sends an address, and shows no format.
-			if (['--unlink', '--undo', '--redo'].includes(command) || button.form !== null) continue
+			// A button of a prompt sends an address, and shows no format.
+			if (['--unlink', '--undo', '--redo'].includes(command) || this.#sender(button)) continue
 			const pressed = held && this.#holds(command, facts)
 			this.#hold.attributes.acquire(button, 'aria-pressed')
 			this.#hold.classes.acquire(button, paint)

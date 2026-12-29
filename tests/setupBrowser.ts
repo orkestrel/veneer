@@ -10530,23 +10530,23 @@ export function readWizard(form: HTMLFormElement): Readonly<{
 /**
  * Records where a wizard stands, and which events it reports, after a case acts on it.
  * @param wizard - The wizard the case acts on.
- * @param execute - The press or the call.
- * @returns The name of the step that shows, or `destroyed`, and the events in order, the native
- * `submit` among them, or `nothing`.
+ * @param execute - The press or the call. A returned promise holds the recorder open until it settles.
+ * @returns A promise of the name of the step that shows, or `destroyed`, and the events in order, the
+ * native `submit` among them, or `nothing`.
  * @example
  * ```ts
- * observeWizard(wizard, () => next.click()) // { to: 'middle', emits: 'show change' }
+ * await observeWizard(wizard, () => next.click()) // { to: 'middle', emits: 'show change' }
  * ```
  */
-export function observeWizard(
+export async function observeWizard(
 	wizard: VeneerWizardInterface,
 	execute: () => unknown,
-): Readonly<{ to: string; emits: string }> {
+): Promise<Readonly<{ to: string; emits: string }>> {
 	const events = createRecorder<readonly [Event]>()
 	const lifetime = new AbortController()
 	for (const name of [...Object.values(VENEER_WIZARD_EVENTS), 'submit'])
 		wizard.element.addEventListener(name, events.handler, { signal: lifetime.signal })
-	execute()
+	await execute()
 	lifetime.abort()
 	return {
 		to: wizard.destroyed ? 'destroyed' : wizard.step.name,

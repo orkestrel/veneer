@@ -2376,6 +2376,10 @@ const CALENDAR_MOVES: Readonly<
 const WIZARD_KINDS: ReadonlyArray<readonly [kind: string, markup: string]> = [
 	['text', '<input name="city" aria-label="City" required>'],
 	[
+		'barred',
+		'<input name="city" aria-label="City" required><input name="dock" aria-label="Dock" required disabled>',
+	],
+	[
 		'radios',
 		'<input type="radio" name="slot" value="a" aria-label="Morning" required><input type="radio" name="slot" value="b" aria-label="Evening" required>',
 	],
@@ -2400,6 +2404,7 @@ const WIZARD_MARKUP = `
 		<button type="button" commandfor="wizard-form" command="--previous" data-press="back">Back</button>
 		<button type="button" commandfor="wizard-form" command="--next" data-press="next">Next</button>
 		<button type="submit" data-press="submit">Send</button>
+		<button type="reset" data-press="reset">Reset</button>
 	</form>
 `
 
@@ -11085,14 +11090,14 @@ describe('decision matrix parity', () => {
 		}
 	})
 
-	it('shows the step, and reports the events, that wizard.md rules for each press, jump, and show handler', () => {
+	it('shows the step, and reports the events, that wizard.md rules for each press, jump, and show handler', async () => {
 		const matrix = parseMatrix('wizard', wizardMatrix)
 		const moves: MatrixCase[] = []
 		const jumps: MatrixCase[] = []
 		const handled: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
 			from: Object.keys(WIZARD_PLACES),
-			event: ['next', 'back', 'marker', 'submit', 'destroy'],
+			event: ['next', 'back', 'marker', 'submit', 'reset', 'destroy'],
 			fields: ['valid', 'refused'],
 		})) {
 			const root = render(WIZARD_MARKUP)
@@ -11108,8 +11113,9 @@ describe('decision matrix parity', () => {
 				)
 				moves.push({
 					subject,
-					observed: observeWizard(wizard, () =>
-						press === null ? wizard.destroy() : press.click(),
+					// A reset moves one task after its event.
+					observed: await observeWizard(wizard, () =>
+						Promise.all([press === null ? wizard.destroy() : press.click(), waitForDelay(5)]),
 					),
 				})
 			} finally {
@@ -11132,7 +11138,7 @@ describe('decision matrix parity', () => {
 			try {
 				jumps.push({
 					subject,
-					observed: observeWizard(wizard, () => wizard.show(findWizardStep(form, 'last'))),
+					observed: await observeWizard(wizard, () => wizard.show(findWizardStep(form, 'last'))),
 				})
 			} finally {
 				wizard.destroy()
@@ -11144,7 +11150,7 @@ describe('decision matrix parity', () => {
 			const form = requireValue(root.querySelector('form'))
 			const wizard = createVeneerWizard(form)
 			try {
-				const { to: shows, emits: reports } = observeWizard(wizard, () => {
+				const { to: shows, emits: reports } = await observeWizard(wizard, () => {
 					// The handler joins after the recorder, and hears the first proposal alone.
 					form.addEventListener(
 						VENEER_WIZARD_EVENTS.show,
@@ -11160,7 +11166,7 @@ describe('decision matrix parity', () => {
 			}
 		}
 		const kept = filterMatrixRows(matrix, (row) => row.section === 'Moves')
-		expect(moves).toHaveLength(40)
+		expect(moves).toHaveLength(48)
 		expect([
 			...scanMatrixCases(kept, moves),
 			...scanMatrixCases(
@@ -11177,7 +11183,7 @@ describe('decision matrix parity', () => {
 		).not.toStrictEqual([])
 	})
 
-	it('moves, or stops at a prevented move, as wizard.md rules for a submit button in and outside the form and a marker without a type', () => {
+	it('moves, or stops at a prevented move, as wizard.md rules for a submit button in and outside the form and a marker without a type', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('wizard', wizardMatrix),
 			(row) => row.section === 'Presses',
@@ -11200,7 +11206,7 @@ describe('decision matrix parity', () => {
 					String(subject.press)
 				]
 				const button = requireValue(root.querySelector<HTMLElement>(requireValue(selector)))
-				const { emits: answers } = observeWizard(wizard, () => button.click())
+				const { emits: answers } = await observeWizard(wizard, () => button.click())
 				cases.push({ subject, observed: { answers } })
 			} finally {
 				wizard.destroy()

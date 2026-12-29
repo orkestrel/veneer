@@ -3510,7 +3510,7 @@ describe('browser setup', () => {
 			).toEqual(['nothing', 'the day', 'the former day', 'the range', '2027-03-08 to 2027-03-12'])
 		})
 
-		it('finds the parts of a form in steps, reads what it shows, and records a move and a refusal', () => {
+		it('finds the parts of a form in steps, reads what it shows, and records a move and a refusal', async () => {
 			const root = render(
 				'<form><ol data-vn-wizard-markers><li><button>Parcel</button></li><li><button>Pickup</button></li><li><button>Terms</button></li></ol><p role="status" data-vn-wizard-status></p><fieldset name="parcel" data-vn-wizard-step><legend>Parcel</legend><input name="weight" aria-label="Weight" value="120" required><button type="button">Next</button></fieldset><fieldset name="pickup" data-vn-wizard-step><legend>Pickup</legend><input type="radio" name="slot" value="morning" aria-label="Morning" required><button type="button" aria-label="Edit parcel">Edit</button></fieldset><fieldset name="terms" data-vn-wizard-step><legend>Terms</legend><input type="checkbox" name="accepted" aria-label="Accepted"></fieldset></form>',
 			)
@@ -3524,7 +3524,7 @@ describe('browser setup', () => {
 			expect(findWizardButton(form, 'Next').parentElement).toBe(parcel)
 			expect(() => findWizardButton(form, 'Edit parcel')).toThrow(Error)
 			expect(() => findWizardStep(form, 'customs')).toThrow(Error)
-			expect(observeWizard(wizard, () => wizard.show(pickup))).toEqual({
+			expect(await observeWizard(wizard, () => wizard.show(pickup))).toEqual({
 				to: 'pickup',
 				emits: 'show change',
 			})
@@ -3535,14 +3535,23 @@ describe('browser setup', () => {
 				open: ['Parcel Completed'],
 			})
 			expect(findWizardButton(form, 'Edit parcel').parentElement).toBe(pickup)
-			expect(observeWizard(wizard, () => wizard.show(terms))).toEqual({
+			expect(await observeWizard(wizard, () => wizard.show(terms))).toEqual({
 				to: 'pickup',
 				emits: 'nothing',
 			})
-			expect(observeWizard(wizard, () => wizard.destroy())).toEqual({
+			expect(await observeWizard(wizard, () => wizard.destroy())).toEqual({
 				to: 'destroyed',
 				emits: 'nothing',
 			})
+			const later = createVeneerWizard(form)
+			teardown.add(() => later.destroy())
+			later.show(pickup)
+			const reading = observeWizard(later, () => {
+				form.reset()
+				return waitForDelay(5)
+			})
+			expect(later.step).toBe(pickup)
+			expect(await reading).toEqual({ to: 'parcel', emits: 'show change' })
 		})
 
 		it('reads the focus, the Tab stop, and the open menu of a group, and the row, the menu, and the button of a row that folds', async () => {
