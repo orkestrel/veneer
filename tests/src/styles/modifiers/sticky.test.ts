@@ -239,44 +239,54 @@ describe('sticky modifiers', () => {
 				context: '',
 				declarations: [{ property: 'scroll-margin-top', value: '1.5rem', important: false }],
 			},
-			{
-				selector:
-					':where([class~="overflow-auto"], [class~="overflow-x-auto"], [class~="overflow-y-auto"], [class~="overflow-scroll"], [class~="overflow-x-scroll"], [class~="overflow-y-scroll"], [class~="overflow-hidden"], [class~="overflow-x-hidden"], [class~="overflow-y-hidden"], [class~="table-responsive"], [class~="modal-body"], [class~="offcanvas-body"]) > *',
-				context: '',
-				declarations: [
-					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
-				],
-			},
-			...BREAKPOINTS.map(([breakpoint, width]) => ({
-				selector: `:where([class~="table-responsive-${breakpoint}"]) > *`,
-				context: `@media (max-width: ${width - 0.02}px)`,
-				declarations: [
-					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
-				],
+			...[
+				{
+					names:
+						'[class~="table-responsive"], [class~="modal"], [class~="modal-body"], [class~="offcanvas-body"]',
+					context: '',
+					value: '0px',
+				},
+				...BREAKPOINTS.flatMap(([breakpoint, width]) => [
+					{
+						names: `[class~="table-responsive-${breakpoint}"]`,
+						context: `@media (max-width: ${width - 0.02}px)`,
+						value: '0px',
+					},
+					{
+						names: `[class~="offcanvas-${breakpoint}"] [class~="offcanvas-body"]`,
+						context: `@media (min-width: ${width}px)`,
+						value: 'inherit',
+					},
+				]),
+				...[
+					{ infix: '', context: '' },
+					...BREAKPOINTS.map(([breakpoint, width]) => ({
+						infix: `-${breakpoint}`,
+						context: `@media (min-width: ${width}px)`,
+					})),
+				].flatMap(({ infix, context }) => [
+					{
+						names: `[class~="overflow${infix}-auto"], [class~="overflow${infix}-hidden"], [class~="overflow${infix}-scroll"]`,
+						context,
+						value: '0px',
+					},
+					{ names: `[class~="overflow${infix}-visible"]`, context, value: 'inherit' },
+					{
+						names: `[class~="overflow-x${infix}-auto"], [class~="overflow-x${infix}-hidden"], [class~="overflow-x${infix}-scroll"], [class~="overflow-y${infix}-auto"], [class~="overflow-y${infix}-hidden"], [class~="overflow-y${infix}-scroll"]`,
+						context,
+						value: '0px',
+					},
+					{
+						names: `[class~="overflow-x${infix}-visible"]:not([class*="overflow-y-"], [class~="overflow-auto"], [class~="overflow-hidden"], [class~="overflow-scroll"]), [class~="overflow-y${infix}-visible"]:not([class*="overflow-x-"], [class*="table-responsive"], [class~="overflow-auto"], [class~="overflow-hidden"], [class~="overflow-scroll"])`,
+						context,
+						value: 'inherit',
+					},
+				]),
+			].map(({ names, context, value }) => ({
+				selector: `:where(${names}) > *`,
+				context,
+				declarations: [{ property: TOKEN_NAMES.veneer.sticky.size, value, important: false }],
 			})),
-			{
-				selector: ':where([class~="overflow-visible"], [class~="overflow-y-visible"]) > *',
-				context: '',
-				declarations: [
-					{ property: TOKEN_NAMES.veneer.sticky.size, value: 'inherit', important: false },
-				],
-			},
-			...BREAKPOINTS.flatMap(([breakpoint, width]) => [
-				{
-					selector: `:where([class~="overflow-${breakpoint}-auto"], [class~="overflow-x-${breakpoint}-auto"], [class~="overflow-y-${breakpoint}-auto"], [class~="overflow-${breakpoint}-scroll"], [class~="overflow-x-${breakpoint}-scroll"], [class~="overflow-y-${breakpoint}-scroll"], [class~="overflow-${breakpoint}-hidden"], [class~="overflow-x-${breakpoint}-hidden"], [class~="overflow-y-${breakpoint}-hidden"]) > *`,
-					context: `@media (min-width: ${width}px)`,
-					declarations: [
-						{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
-					],
-				},
-				{
-					selector: `:where([class~="overflow-${breakpoint}-visible"], [class~="overflow-y-${breakpoint}-visible"]) > *`,
-					context: `@media (min-width: ${width}px)`,
-					declarations: [
-						{ property: TOKEN_NAMES.veneer.sticky.size, value: 'inherit', important: false },
-					],
-				},
-			]),
 		]
 		expect(readings).toEqual([
 			{
@@ -393,7 +403,7 @@ describe('sticky modifiers', () => {
 			'table-responsive',
 		] as const
 		const restoredClasses = [
-			'overflow-x-auto overflow-visible',
+			'overflow-x-auto overflow-x-visible',
 			'overflow-hidden overflow-visible',
 			'table-responsive overflow-visible',
 		] as const
@@ -485,7 +495,7 @@ describe('sticky modifiers', () => {
 					`<div class="${maxClass}" data-max><div class="sticky-below"></div></div>` +
 					`<div class="${maxClass} overflow-visible" data-max-restored><div class="sticky-below"></div></div>` +
 					`<div class="${classes[breakpoint].hidden} ${classes[breakpoint].visible}" data-min-restored><div class="sticky-below"></div></div>` +
-					`<div class="${classes[breakpoint].x.auto} ${classes[breakpoint].visible}" data-min-restored><div class="sticky-below"></div></div>`,
+					`<div class="${classes[breakpoint].x.auto} ${classes[breakpoint].x.visible}" data-min-restored><div class="sticky-below"></div></div>`,
 			)
 			teardown.add(() => fixture.remove())
 			const token = TOKEN_NAMES.veneer.sticky.size
@@ -540,4 +550,173 @@ describe('sticky modifiers', () => {
 			])
 		},
 	)
+
+	it('matches sticky size resets and restores to computed overflow across modal, offcanvas, and mixed overflow utilities at two widths', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const root = document.documentElement
+		const prior = root.getAttribute('style')
+		const custom = '.inner-sticky-size { --vn-sticky-size: 19px; }'
+		const sheets = [bootstrap, composable, overflow, partial, custom].map((text) =>
+			adoptSheet(text),
+		)
+		teardown.add(async () => {
+			root.setAttribute('style', prior ?? '')
+			for (const adopted of sheets) adopted.release()
+			await page.viewport(original.width, original.height)
+		})
+		root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, '43px')
+		const table = [
+			{ label: 'modal', wrapper: '', classes: 'modal' },
+			{ label: 'modal overflow-visible', wrapper: '', classes: 'modal overflow-visible' },
+			{ label: 'offcanvas-lg offcanvas-body', wrapper: 'offcanvas-lg', classes: 'offcanvas-body' },
+			{
+				label: 'offcanvas-lg offcanvas-body overflow-y-lg-auto',
+				wrapper: 'offcanvas-lg',
+				classes: 'offcanvas-body overflow-y-lg-auto',
+			},
+			{
+				label: 'offcanvas-lg offcanvas-body overflow-y-auto',
+				wrapper: 'offcanvas-lg',
+				classes: 'offcanvas-body overflow-y-auto',
+			},
+			{ label: 'offcanvas offcanvas-body', wrapper: 'offcanvas', classes: 'offcanvas-body' },
+			{
+				label: 'overflow-visible overflow-y-auto',
+				wrapper: '',
+				classes: 'overflow-visible overflow-y-auto',
+			},
+			{
+				label: 'overflow-visible overflow-x-auto',
+				wrapper: '',
+				classes: 'overflow-visible overflow-x-auto',
+			},
+			{
+				label: 'overflow-visible overflow-lg-auto',
+				wrapper: '',
+				classes: 'overflow-visible overflow-lg-auto',
+			},
+			{
+				label: 'overflow-visible overflow-y-lg-auto',
+				wrapper: '',
+				classes: 'overflow-visible overflow-y-lg-auto',
+			},
+			{
+				label: 'overflow-visible overflow-x-lg-auto',
+				wrapper: '',
+				classes: 'overflow-visible overflow-x-lg-auto',
+			},
+			{
+				label: 'overflow-lg-visible overflow-y-lg-auto',
+				wrapper: '',
+				classes: 'overflow-lg-visible overflow-y-lg-auto',
+			},
+			{
+				label: 'overflow-lg-visible overflow-x-lg-auto',
+				wrapper: '',
+				classes: 'overflow-lg-visible overflow-x-lg-auto',
+			},
+			{
+				label: 'overflow-x-auto overflow-x-lg-visible',
+				wrapper: '',
+				classes: 'overflow-x-auto overflow-x-lg-visible',
+			},
+			{
+				label: 'overflow-x-auto overflow-x-visible',
+				wrapper: '',
+				classes: 'overflow-x-auto overflow-x-visible',
+			},
+			{
+				label: 'overflow-auto overflow-x-lg-visible',
+				wrapper: '',
+				classes: 'overflow-auto overflow-x-lg-visible',
+			},
+			{
+				label: 'overflow-auto overflow-y-visible',
+				wrapper: '',
+				classes: 'overflow-auto overflow-y-visible',
+			},
+			{
+				label: 'overflow-x-auto overflow-y-visible',
+				wrapper: '',
+				classes: 'overflow-x-auto overflow-y-visible',
+			},
+			{
+				label: 'overflow-x-md-auto overflow-x-lg-visible',
+				wrapper: '',
+				classes: 'overflow-x-md-auto overflow-x-lg-visible',
+			},
+			{
+				label: 'overflow-x-auto overflow-y-md-auto overflow-x-lg-visible',
+				wrapper: '',
+				classes: 'overflow-x-auto overflow-y-md-auto overflow-x-lg-visible',
+			},
+			{
+				label: 'table-responsive-lg overflow-y-visible',
+				wrapper: '',
+				classes: 'table-responsive-lg overflow-y-visible',
+			},
+			{
+				label: 'table-responsive overflow-x-visible',
+				wrapper: '',
+				classes: 'table-responsive overflow-x-visible',
+			},
+		] as const
+		const fixture = render(
+			table
+				.map(({ label, wrapper, classes }) => {
+					const inner = `<div class="${classes}" data-box="${label}"><div class="sticky-below" data-part></div><div class="sticky-below inner-sticky-size" data-custom></div></div>`
+					return wrapper ? `<div class="${wrapper}">${inner}</div>` : inner
+				})
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const token = TOKEN_NAMES.veneer.sticky.size
+		const boxes = [...fixture.querySelectorAll<HTMLElement>('[data-box]')]
+		const readings: Array<{
+			readonly width: number
+			readonly label: string
+			readonly overflowX: string
+			readonly overflowY: string
+			readonly expected: string
+			readonly actual: string
+			readonly customSize: string
+		}> = []
+		for (const width of [991, 992]) {
+			await page.viewport(width, 800)
+			for (const box of boxes) {
+				const label = requireValue(box.dataset.box)
+				const overflowX = readStyle(box, 'overflow-x')
+				const overflowY = readStyle(box, 'overflow-y')
+				const free =
+					(overflowX === 'visible' || overflowX === 'clip') &&
+					(overflowY === 'visible' || overflowY === 'clip')
+				readings.push({
+					width,
+					label,
+					overflowX,
+					overflowY,
+					expected: free ? '43px' : '0px',
+					actual: getComputedStyle(requireValue(box.querySelector('[data-part]'))).getPropertyValue(
+						token,
+					),
+					customSize: getComputedStyle(
+						requireValue(box.querySelector('[data-custom]')),
+					).getPropertyValue(token),
+				})
+			}
+		}
+		expect(
+			readings
+				.filter(({ actual, expected }) => actual !== expected)
+				.map(
+					({ width, label, overflowX, overflowY, actual, expected }) =>
+						`${String(width)}px ${label} (${overflowX}/${overflowY}): ${actual} !== ${expected}`,
+				),
+		).toStrictEqual([])
+		expect(
+			readings
+				.filter(({ customSize }) => customSize !== '19px')
+				.map(({ width, label, customSize }) => `${String(width)}px ${label}: ${customSize}`),
+		).toStrictEqual([])
+	})
 })

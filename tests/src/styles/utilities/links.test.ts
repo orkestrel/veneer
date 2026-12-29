@@ -71,7 +71,9 @@ describe('link utilities', () => {
 					'.link-external',
 					'.link-external[target="_blank"]::after, .link-external [target="_blank"]::after',
 					'.link-visited :visited',
-					`.btn-link:is(${helpers}):where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]), :where(fieldset:disabled) .btn-link:is(${helpers})`,
+					`.btn-link:is(${helpers}):where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]), :where(fieldset:disabled) .btn-link:is(${helpers}), .btn-check:disabled:not(:checked) + .btn-link:is(${helpers})`,
+					`.btn-check:checked:disabled + .btn-link:is(${helpers})`,
+					`:is(.btn-link:is(${helpers}):where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]), :where(fieldset:disabled) .btn-link:is(${helpers}), .btn-check:disabled + .btn-link:is(${helpers}))[class*="link-underline-opacity-"]`,
 				],
 			})),
 		)

@@ -1,5 +1,46 @@
+@use 'sass:list';
 @use 'sass:map';
 @use '../../bootstrap/maps';
+
+// Follows the order of Bootstrap's utilities, so the class that wins the overflow of a box wins its size.
+// One axis that scrolls makes the other scroll, so a visible axis gives the size back alone.
+@mixin -overflows($infix) {
+	$scroll: ();
+	@each $value in auto, hidden, scroll {
+		$scroll: list.append($scroll, "[class~='overflow#{$infix}-#{$value}']", comma);
+	}
+	$axes: ();
+	@each $axis in x, y {
+		@each $value in auto, hidden, scroll {
+			$axes: list.append($axes, "[class~='overflow-#{$axis}#{$infix}-#{$value}']", comma);
+		}
+	}
+	$rest: "[class~='overflow-auto'], [class~='overflow-hidden'], [class~='overflow-scroll']";
+
+	:where(#{$scroll}) > * {
+		--vn-sticky-size: 0px;
+	}
+
+	:where([class~='overflow#{$infix}-visible']) > * {
+		--vn-sticky-size: inherit;
+	}
+
+	:where(#{$axes}) > * {
+		--vn-sticky-size: 0px;
+	}
+
+	:where(
+			[class~='overflow-x#{$infix}-visible']:not([class*='overflow-y-'], #{$rest}),
+			[class~='overflow-y#{$infix}-visible']:not(
+				[class*='overflow-x-'],
+				[class*='table-responsive'],
+				#{$rest}
+			)
+		)
+		> * {
+		--vn-sticky-size: inherit;
+	}
+}
 
 // Each class reads the size the sticky engine writes on the root, how far the part over the page
 // reaches, so content and sticky parts clear it at every width it wraps to. With no
@@ -39,18 +80,10 @@
 		scroll-margin-top: map.get(maps.$spacers, 4);
 	}
 
-	// Scroll containers clear the page banner sticky size at zero specificity; visible forms restore it.
+	// A box that scrolls clears the sticky size of the page at zero specificity.
 	:where(
-			[class~='overflow-auto'],
-			[class~='overflow-x-auto'],
-			[class~='overflow-y-auto'],
-			[class~='overflow-scroll'],
-			[class~='overflow-x-scroll'],
-			[class~='overflow-y-scroll'],
-			[class~='overflow-hidden'],
-			[class~='overflow-x-hidden'],
-			[class~='overflow-y-hidden'],
 			[class~='table-responsive'],
+			[class~='modal'],
 			[class~='modal-body'],
 			[class~='offcanvas-body']
 		)
@@ -65,38 +98,22 @@
 					--vn-sticky-size: 0px;
 				}
 			}
+
+			// From its breakpoint a responsive offcanvas stands in the page, and its body does not scroll.
+			@media (min-width: $width) {
+				:where([class~='offcanvas-#{$breakpoint}'] [class~='offcanvas-body']) > * {
+					--vn-sticky-size: inherit;
+				}
+			}
 		}
 	}
 
-	:where([class~='overflow-visible'], [class~='overflow-y-visible']) > * {
-		--vn-sticky-size: inherit;
-	}
+	@include -overflows('');
 
 	@each $breakpoint, $width in maps.$grid-breakpoints {
 		@if $width != 0 {
 			@media (min-width: $width) {
-				:where(
-						[class~='overflow-#{$breakpoint}-auto'],
-						[class~='overflow-x-#{$breakpoint}-auto'],
-						[class~='overflow-y-#{$breakpoint}-auto'],
-						[class~='overflow-#{$breakpoint}-scroll'],
-						[class~='overflow-x-#{$breakpoint}-scroll'],
-						[class~='overflow-y-#{$breakpoint}-scroll'],
-						[class~='overflow-#{$breakpoint}-hidden'],
-						[class~='overflow-x-#{$breakpoint}-hidden'],
-						[class~='overflow-y-#{$breakpoint}-hidden']
-					)
-					> * {
-					--vn-sticky-size: 0px;
-				}
-
-				:where(
-						[class~='overflow-#{$breakpoint}-visible'],
-						[class~='overflow-y-#{$breakpoint}-visible']
-					)
-					> * {
-					--vn-sticky-size: inherit;
-				}
+				@include -overflows('-#{$breakpoint}');
 			}
 		}
 	}

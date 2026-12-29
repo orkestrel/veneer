@@ -1,0 +1,44 @@
+@use 'sass:map';
+@use '../bootstrap/maps';
+
+// The forms that disable a button.
+$button-disabled: ':where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"])';
+
+// The surfaces that Bootstrap fills alike in both color modes, and the navbar that stands on one. The
+// tokens of the page can read under Bootstrap's own paint on a hue in both modes, on a pale fill in
+// dark, and on a deep fill in light. A tint of a quarter or less shows the page through it, so it is no
+// fixed fill. The attribute form adds no class to the sheet's own.
+// A scope that starts at a surface reads its mode from the elements around it. Where both modes stand
+// there, no selector tells the nearer, so the surface is under both, and each fill that one of them does
+// not suit ends the lift.
+$-night: ":scope[data-bs-theme='dark'] *, [data-bs-theme='dark'] :scope:not([data-bs-theme]), [data-bs-theme='dark'] :scope:not([data-bs-theme]) *";
+$-day: ":not(#{$-night}), [data-bs-theme='light'] :scope:not([data-bs-theme]), [data-bs-theme='light'] :scope:not([data-bs-theme]) *";
+$-hue: "[class*='text-bg-']:not([class~='text-bg-light'], [class~='text-bg-dark'])";
+$-rows: "[class~='table-light']";
+@each $key in map.keys(map.remove(maps.$theme-colors, 'light', 'dark')) {
+	$-hue: "#{$-hue}, [class~='bg-#{$key}']";
+	$-rows: "#{$-rows}, [class~='table-#{$key}']";
+}
+$-pale: ":is([class~='bg-white'], [class~='bg-light'], [class~='text-bg-light']):is(#{$-night})";
+$-deep: ":is([class~='bg-black'], [class~='bg-dark'], [class~='text-bg-dark']):is(#{$-day})";
+$-fixed: ":is(#{$-hue}, #{$-pale}, #{$-deep}):not([class~='bg-opacity-10'], [class~='bg-opacity-25']), :is(#{$-rows}):is(#{$-night}), :is([class~='table-dark'], [class~='navbar-dark'], [class~='dropdown-menu-dark']):is(#{$-day})";
+// Bootstrap's surfaces that paint the body fill, which suits the tokens of the page inside a fixed fill
+// too. A transparent or translucent background shows the fill behind it, and an expanded navbar clears
+// its offcanvas, which is open under the breakpoint alone. A surface with a fixed fill of its own starts a scope that ends at the surface itself.
+$-surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu'], [class~='offcanvas'], [class~='popover'], [class~='toast'], [class*='bg-body']):not([class~='dropdown-menu-dark'], [class~='bg-transparent'], [class*='bg-opacity-'], [class*='navbar-expand'] [class~='offcanvas']:not([class~='show'], [class~='showing']))";
+
+// The scopes that a `contrast-NAME` class starts, and the ones that a browser asked for more contrast starts.
+@mixin lift($name) {
+	@scope (.contrast-#{$name}:not(.contrast-none)) to (.contrast-none) {
+		@content;
+	}
+
+	// The lift that no class asks for also stops at a fixed fill, and starts again at a surface with the
+	// body fill inside it. An element that sets its mode brings tokens of its own, so one scope ends
+	// there and the next starts. Each scope therefore holds one mode.
+	@media (prefers-contrast: more) {
+		@scope (:is(:root, [data-bs-theme], #{$-surface}):not(.contrast-none, .contrast-none *)) to (.contrast-none, :scope [data-bs-theme], :is(#{$-fixed}):not([data-bs-theme])) {
+			@content;
+		}
+	}
+}

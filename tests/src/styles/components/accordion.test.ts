@@ -144,4 +144,61 @@ describe('accordion components', () => {
 			nests.map(({ label, inks }) => ({ label, inks, clear: [true, true] })),
 		)
 	})
+
+	it('paints the plus and minus in dark ink where data-bs-theme="dark" sits on the item, on the header, or on the button itself, and returns to light ink inside a dark accordion', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const cases = [
+			{
+				label: 'dark on item',
+				markup: `<div class="accordion accordion-plus"><div class="accordion-item" data-bs-theme="dark">${CLOSED}</div><div class="accordion-item" data-bs-theme="dark">${OPEN}</div></div>`,
+				inks: ['#6ea8fe', '#6ea8fe'],
+			},
+			{
+				label: 'dark on header',
+				markup:
+					'<div class="accordion accordion-plus"><div class="accordion-item"><h4 class="accordion-header" data-bs-theme="dark"><button type="button" class="accordion-button collapsed">Claims</button></h4></div><div class="accordion-item"><h4 class="accordion-header" data-bs-theme="dark"><button type="button" class="accordion-button">Claims</button></h4></div></div>',
+				inks: ['#6ea8fe', '#6ea8fe'],
+			},
+			{
+				label: 'dark on button',
+				markup:
+					'<div class="accordion accordion-plus"><div class="accordion-item"><h4 class="accordion-header"><button type="button" class="accordion-button collapsed" data-bs-theme="dark">Claims</button></h4></div><div class="accordion-item"><h4 class="accordion-header"><button type="button" class="accordion-button" data-bs-theme="dark">Claims</button></h4></div></div>',
+				inks: ['#6ea8fe', '#6ea8fe'],
+			},
+			{
+				label: 'light on item inside dark accordion',
+				markup: `<div class="accordion accordion-plus" data-bs-theme="dark"><div class="accordion-item" data-bs-theme="light">${CLOSED}</div><div class="accordion-item" data-bs-theme="light">${OPEN}</div></div>`,
+				inks: ['#212529', '#052c65'],
+			},
+			{
+				label: 'light on header inside dark accordion',
+				markup:
+					'<div class="accordion accordion-plus" data-bs-theme="dark"><div class="accordion-item"><h4 class="accordion-header" data-bs-theme="light"><button type="button" class="accordion-button collapsed">Claims</button></h4></div><div class="accordion-item"><h4 class="accordion-header" data-bs-theme="light"><button type="button" class="accordion-button">Claims</button></h4></div></div>',
+				inks: ['#212529', '#052c65'],
+			},
+			{
+				label: 'light on button inside dark accordion',
+				markup:
+					'<div class="accordion accordion-plus" data-bs-theme="dark"><div class="accordion-item"><h4 class="accordion-header"><button type="button" class="accordion-button collapsed" data-bs-theme="light">Claims</button></h4></div><div class="accordion-item"><h4 class="accordion-header"><button type="button" class="accordion-button" data-bs-theme="light">Claims</button></h4></div></div>',
+				inks: ['#212529', '#052c65'],
+			},
+		]
+		const fixture = render(cases.map(({ markup }) => markup).join(''))
+		teardown.add(() => fixture.remove())
+		const results = Array.from(fixture.querySelectorAll('.accordion-plus'), (accordion, index) => {
+			const buttons = Array.from(accordion.querySelectorAll('button'), (button) => {
+				for (const turn of button.getAnimations({ subtree: true })) turn.finish()
+				const image = decodeURIComponent(readStyle(button, 'background-image', '::after'))
+				return requireValue(/stroke='(#[\da-f]{6})'/u.exec(image)?.[1])
+			})
+			return {
+				label: requireValue(cases[index]).label,
+				inks: buttons,
+			}
+		})
+		expect(results).toStrictEqual(cases.map(({ label, inks }) => ({ label, inks })))
+	})
 })

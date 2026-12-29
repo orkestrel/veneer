@@ -2563,4 +2563,146 @@ describe('contrast modifiers', () => {
 			}
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'paints disabled btn-check link-helper labels in the inks of a plain btn-link label checked and unchecked and preserves link-underline-opacity on disabled link buttons, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			const helpers = ['link-body-emphasis', 'link-primary', 'link-danger']
+			const properties = [...DISABLED_PROPERTIES, 'text-decoration-color']
+			const markup = [
+				'<input type="checkbox" class="btn-check" id="plain-off" disabled><label class="btn btn-link" for="plain-off" data-state="plain-off">Off</label>',
+				'<input type="checkbox" class="btn-check" id="plain-on" checked disabled><label class="btn btn-link" for="plain-on" data-state="plain-on">On</label>',
+				...helpers.flatMap((helper) => [
+					`<input type="checkbox" class="btn-check" id="${helper}-off" disabled><label class="btn btn-link ${helper}" for="${helper}-off" data-state="${helper}-off">Off</label>`,
+					`<input type="checkbox" class="btn-check" id="${helper}-on" checked disabled><label class="btn btn-link ${helper}" for="${helper}-on" data-state="${helper}-on">On</label>`,
+				]),
+				'<button type="button" class="btn btn-link link-primary link-underline-opacity-0" data-state="opacity-0" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-primary link-underline-opacity-25" data-state="opacity-25" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-primary link-underline-opacity-50" data-state="opacity-50" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-primary link-underline-opacity-75" data-state="opacity-75" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-primary link-underline-opacity-100" data-state="opacity-100" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-body-emphasis link-underline-opacity-0" data-state="emphasis-opacity-0" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-body-emphasis link-underline-opacity-50" data-state="emphasis-opacity-50" disabled>Retry</button>',
+			]
+				.map((control) => `<div class="p-1">${control}</div>`)
+				.join('')
+			const scoped = renderSurfaceLook(look, DISABLED, markup)
+			const stock = renderSurfaceLook(look, '', markup)
+			const bounded = renderSurfaceLook(look, `${DISABLED} ${NONE}`, markup)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			teardown.add(() => bounded.remove())
+			const plainOff = collectPlanted(scoped, 'plain-off').map((subject) =>
+				properties.map((property) => readStyle(subject, property)),
+			)
+			const plainOn = collectPlanted(scoped, 'plain-on').map((subject) =>
+				properties.map((property) => readStyle(subject, property)),
+			)
+			expect(plainOff, `${look.name} plain-off`).toHaveLength(4)
+			expect(plainOn, `${look.name} plain-on`).toHaveLength(4)
+			expect(plainOn, `${look.name} checked differs from unchecked`).not.toEqual(plainOff)
+			const toggleStates = helpers.flatMap((helper) => [`${helper}-off`, `${helper}-on`])
+			const stockToggles = Object.fromEntries(
+				toggleStates.map((state) => [
+					state,
+					collectPlanted(stock, state).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+				]),
+			)
+			for (const helper of helpers) {
+				for (const [suffix, baseline] of [
+					['off', plainOff],
+					['on', plainOn],
+				] as const) {
+					const state = `${helper}-${suffix}`
+					expect(collectPlanted(scoped, state), `${look.name} ${state}`).toHaveLength(4)
+					for (const [index, subject] of collectPlanted(scoped, state).entries()) {
+						expect(
+							properties.map((property) => readStyle(subject, property)),
+							`${look.name} ${state}`,
+						).toEqual(baseline[index])
+						expect(
+							readDisabledContrast(subject),
+							`${look.name} ${state} contrast`,
+						).toBeGreaterThanOrEqual(4.5)
+						expect(readOpacityChain(subject), `${look.name} ${state} opacity`).toBe(1)
+					}
+					expect(
+						collectPlanted(bounded, state).map((subject) =>
+							properties.map((property) => readStyle(subject, property)),
+						),
+						`${look.name} ${state} none`,
+					).toEqual(stockToggles[state])
+				}
+			}
+			const steps = [0, 25, 50, 75, 100].map(
+				(step) =>
+					requireValue(
+						parseColor(
+							readStyle(
+								requireValue(collectPlanted(scoped, `opacity-${String(step)}`)[0]),
+								'text-decoration-color',
+							),
+						),
+					)[3],
+			)
+			expect(steps[0], `${look.name} opacity-0`).toBe(0)
+			expect(steps[1], `${look.name} opacity-25`).toBeGreaterThan(0)
+			expect(steps[2], `${look.name} opacity-50`).toBeGreaterThan(requireValue(steps[1]))
+			expect(steps[3], `${look.name} opacity-75`).toBeGreaterThan(requireValue(steps[2]))
+			expect(steps[4], `${look.name} opacity-100`).toBeGreaterThan(requireValue(steps[3]))
+			expect(
+				requireValue(
+					parseColor(
+						readStyle(
+							requireValue(collectPlanted(scoped, 'emphasis-opacity-0')[0]),
+							'text-decoration-color',
+						),
+					),
+				)[3],
+				`${look.name} emphasis opacity-0`,
+			).toBe(0)
+			expect(
+				requireValue(
+					parseColor(
+						readStyle(
+							requireValue(collectPlanted(scoped, 'emphasis-opacity-50')[0]),
+							'text-decoration-color',
+						),
+					),
+				)[3],
+				`${look.name} emphasis opacity-50`,
+			).toBeLessThan(requireValue(steps[4]))
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			await waitForAnimations(document.body)
+			for (const helper of helpers) {
+				expect(
+					collectPlanted(stock, `${helper}-off`).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+					`${look.name} more ${helper}-off`,
+				).toEqual(plainOff)
+				expect(
+					collectPlanted(stock, `${helper}-on`).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+					`${look.name} more ${helper}-on`,
+				).toEqual(plainOn)
+			}
+		},
+	)
 })

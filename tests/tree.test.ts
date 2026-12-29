@@ -5824,8 +5824,10 @@ describe('enterprise-veneer claims', () => {
 		const id = 'claimsEnginesLists-45'
 		const file = 'tests/src/browser/VeneerAutocomplete.test.ts'
 		const title = 'commits on Tab, keeps the text on Escape, and closes on blur and form reset'
-		const actual = requireValue(titles.find((item) => item.file === file && item.title === title))
-		const others = titles.filter((item) => item !== actual)
+		const actual = requireValue(
+			titles.find((registration) => registration.file === file && registration.title === title),
+		)
+		const others = titles.filter((registration) => registration !== actual)
 		expect(scanClaimProofs(matrix, statements, titles, helpers)).toStrictEqual([])
 		expect(scanClaimProofs(matrix, statements, others, helpers)).toStrictEqual([
 			expect.stringMatching(/^claimsEnginesLists-45: no case reads /u),
@@ -5918,7 +5920,7 @@ describe('enterprise-veneer claims', () => {
 	})
 
 	it('admits a case of the helpers for each engine that imports a helper the case calls, and for no other', () => {
-		const item = requireValue(
+		const registration = requireValue(
 			titles.find(
 				({ file, title }) =>
 					file === 'tests/src/browser/helpers.test.ts' &&
@@ -5930,14 +5932,14 @@ describe('enterprise-veneer claims', () => {
 		expect(
 			['VeneerMenu', 'VeneerCalendar', 'VeneerToaster'].map((heading) => [
 				heading,
-				matchesClaimHome({ path, heading }, item, helpers),
+				matchesClaimHome({ path, heading }, registration, helpers),
 			]),
 		).toStrictEqual([
 			['VeneerMenu', true],
 			['VeneerCalendar', false],
 			['VeneerToaster', false],
 		])
-		expect(matchesClaimHome({ path, heading: 'VeneerMenu' }, item, new Map())).toBe(false)
+		expect(matchesClaimHome({ path, heading: 'VeneerMenu' }, registration, new Map())).toBe(false)
 	})
 
 	it('refuses a cited row that is absent, owed, or of an engine the card does not name', () => {
@@ -5998,10 +6000,15 @@ describe('enterprise-veneer claims', () => {
 		const statements = readSkillStatements(path, requireValue(skill[path]))
 		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
 		const title = 'commits on Tab, keeps the text on Escape, and closes on blur and form reset'
-		const planted = titles.map((item) =>
-			item.title === title ? { ...item, body: item.body.replace('reset()', 'submit()') } : item,
+		const planted = titles.map((registration) =>
+			registration.title === title
+				? { ...registration, body: registration.body.replace('reset()', 'submit()') }
+				: registration,
 		)
-		const spaced = titles.map((item) => ({ ...item, body: item.body.replaceAll(' ', '\n\t') }))
+		const spaced = titles.map((registration) => ({
+			...registration,
+			body: registration.body.replaceAll(' ', '\n\t'),
+		}))
 		expect(scanClaimEvidence(matrix, statements, titles, matrices)).toStrictEqual([])
 		expect(scanClaimEvidence(matrix, statements, spaced, matrices)).toStrictEqual([])
 		expect(scanClaimEvidence(matrix, statements, planted, matrices)).toStrictEqual([
@@ -6026,10 +6033,13 @@ describe('enterprise-veneer claims', () => {
 			expect.stringMatching(/^claimsEnginesLists-36: read .+ against autocomplete-24 and /u),
 		])
 		// The claim cites a row beside its case, and the case changes alone.
-		const cited = titles.map((item) =>
-			item.title === 'reports AUTOCOMPLETE_PRESENTATION for an in-flow listbox'
-				? { ...item, body: item.body.replace('AUTOCOMPLETE_PRESENTATION', 'AUTOCOMPLETE_MARKER') }
-				: item,
+		const cited = titles.map((registration) =>
+			registration.title === 'reports AUTOCOMPLETE_PRESENTATION for an in-flow listbox'
+				? {
+						...registration,
+						body: registration.body.replace('AUTOCOMPLETE_PRESENTATION', 'AUTOCOMPLETE_MARKER'),
+					}
+				: registration,
 		)
 		expect(scanClaimEvidence(matrix, statements, cited, matrices)).toStrictEqual([
 			expect.stringMatching(/^claimsEnginesLists-36: read .+ against autocomplete-24 and /u),
