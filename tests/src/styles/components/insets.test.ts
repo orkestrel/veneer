@@ -168,6 +168,7 @@ describe('inset components', () => {
 		teardown.add(() => fixture.remove())
 		const bar = requireValue(fixture.firstElementChild)
 		const readings = []
+		const tokens = []
 		for (const height of ['0px', '20px', '291px']) {
 			const adopted = adoptSheet(styles.replace('env(keyboard-inset-height, 0px)', height))
 			try {
@@ -176,10 +177,15 @@ describe('inset components', () => {
 					() => readRootToken(NAMES.bottom) === '34px',
 				)
 				readings.push(innerHeight - bar.getBoundingClientRect().bottom)
+				tokens.push(Object.values(NAMES).map((name) => readRootToken(name)))
 			} finally {
 				adopted.release()
 			}
 		}
 		expect(readings).toStrictEqual([34, 34, 291])
+		// The top, the right, the bottom, and the left edge, then the keyboard.
+		expect(tokens).toStrictEqual(
+			['0px', '20px', '291px'].map((height) => ['47px', '12px', '34px', '11px', height]),
+		)
 	})
 })

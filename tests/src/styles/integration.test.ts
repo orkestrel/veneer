@@ -19,6 +19,7 @@ import {
 	adoptSheet,
 	blendColor,
 	createKeyboardEvent,
+	driveHold,
 	matchesColor,
 	measureContrast,
 	paintImage,
@@ -33,6 +34,7 @@ import {
 	readText,
 	readToken,
 	releaseMedia,
+	releasePointer,
 	render,
 	stageMedia,
 	waitForAnimations,
@@ -51,7 +53,7 @@ import {
 	readListboxAnatomy,
 } from '@src/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	CONTRAST_LOOKS,
 	matchesTokenColor,
@@ -100,6 +102,18 @@ const STATUS_ACTS: Readonly<Record<string, (element: HTMLElement, value: string)
 		element.dispatchEvent(createKeyboardEvent('keydown', { key, altKey: true })),
 	text: (element, value) => element instanceof HTMLInputElement && element.setRangeText(value),
 	press: (element) => element.click(),
+}
+
+// The state that a row of tokens reads its part in.
+const TOKEN_ACTS: Readonly<Record<string, (part: HTMLElement) => unknown>> = {
+	rest: () => undefined,
+	open: (part) => part.showPopover(),
+	hover: (part) => userEvent.hover(part),
+	press: (part) => driveHold(() => part, 'the part'),
+	// A focus that a script moves shows its ring where the last input was a key.
+	focus: (part) => userEvent.tab().then(() => part.focus()),
+	// No attribute holds the state between checked and empty.
+	mixed: (part) => userEvent.tab().then(() => Object.assign(part, { indeterminate: true }).focus()),
 }
 
 // The markup of one host of each engine, and the steps that lead to each sentence: the act, the
@@ -1129,6 +1143,8 @@ describe('style additions in the published cascade', () => {
 			['nav nav-underline', 'nav-link', 'a'],
 			['pagination', 'page-link', 'a'],
 			['list-group', 'list-group-item', 'li'],
+			['navbar navbar-nav', 'nav-link', 'a'],
+			['dropdown-menu d-block position-static', 'dropdown-item', 'a'],
 		]) {
 			const fixture = render(
 				`<div class="${parent}"><${tag} class="${child}" aria-current="step">Current</${tag}><${tag} class="${child} active">Active</${tag}><${tag} class="${child}" aria-current="false">False</${tag}><${tag} class="${child}" aria-current="">Empty</${tag}><${tag} class="${child}">Rest</${tag}></div>`,
@@ -1462,7 +1478,494 @@ describe('style additions in the published cascade', () => {
 				`${attribute ?? 'rest'} paint`,
 			).toStrictEqual(planted.map(() => attribute !== undefined))
 		}
+		const presses = createRecorder<readonly [Event]>()
+		button.addEventListener('click', presses.handler)
+		for (const attribute of ['aria-disabled', 'aria-busy']) {
+			button.setAttribute(attribute, 'true')
+			await userEvent.click(button, { force: true })
+			button.removeAttribute(attribute)
+		}
+		expect(presses.count).toBe(2)
+		await releasePointer()
 	})
+
+	it('paints each part from its token at every place where the enterprise-veneer skill sets it, and keeps the paint of a part that reads another value', async () => {
+		await stageMedia({ motion: false })
+		teardown.add(() => releaseMedia())
+		const places: Readonly<Record<string, readonly [selector: string, scope: string]>> = {
+			root: [':root', ''],
+			scope: ['[data-scope]', 'data-scope data-vn-theme="default" data-bs-theme="light"'],
+			container: ['[data-scope]', 'data-scope'],
+			part: ['[data-place]', ''],
+			rule: ['.status-tooltip', ''],
+		}
+		const pages = ['root', 'scope']
+		const ink = 'rgb(1, 2, 3)'
+		const edge = 'rgb(4, 5, 6)'
+		const icon = 'url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")'
+		const rows: ReadonlyArray<{
+			readonly on: readonly string[]
+			readonly set: Readonly<Record<string, string>>
+			readonly part: string
+			readonly read: readonly string[]
+			readonly paint: string
+			readonly act?: string
+		}> = [
+			{
+				on: pages,
+				set: { '--vn-page-bg': ink },
+				part: '<div class="bg-page" data-part></div>',
+				read: ['background-color'],
+				paint: ink,
+			},
+			...[
+				'comment',
+				'keyword',
+				'string',
+				'escape',
+				'constant',
+				'function',
+				'type',
+				'tag',
+				'attribute',
+				'property',
+				'variable',
+				'punctuation',
+			].map((family) => ({
+				on: pages,
+				set: { [`--vn-syntax-${family}`]: ink },
+				part: `<code class="syntax"><span class="syntax-${family}" data-part>dock</span></code>`,
+				read: ['color'],
+				paint: ink,
+			})),
+			{
+				on: ['part'],
+				set: { '--vn-syntax-gutter': '80px' },
+				part: '<code class="syntax syntax-numbered" data-place><span class="syntax-line" data-part>dock</span></code>',
+				read: ['width::before'],
+				paint: '80px',
+			},
+			{
+				on: pages,
+				set: {
+					'--vn-purple-text-emphasis': ink,
+					'--vn-purple-bg-subtle': edge,
+					'--vn-purple-border-subtle': 'rgb(7, 8, 9)',
+				},
+				part: '<span class="text-purple-emphasis bg-purple-subtle border border-purple-subtle" data-part>Dock</span>',
+				read: ['color', 'background-color', 'border-top-color'],
+				paint: `${ink} ${edge} rgb(7, 8, 9)`,
+			},
+			{
+				on: ['part'],
+				set: { '--vn-avatar-size': '70px' },
+				part: '<span class="avatar" data-place data-part>AL</span>',
+				read: ['width', 'height'],
+				paint: '70px 70px',
+			},
+			...[1, 2, 3, 4, 5, 6].map((level) => ({
+				on: ['root', 'container'],
+				set: { [`--vn-heading-${level}-size`]: '33px' },
+				part: `<h${level} data-part>Dock</h${level}>`,
+				read: ['font-size'],
+				paint: '33px',
+			})),
+			...['autocomplete', 'combobox', 'tagger'].map((host) => ({
+				on: ['part'],
+				set: { '--vn-listbox-height': '90px' },
+				part: `<div data-vn-${host} data-place><input class="form-control" autocomplete="off" aria-label="Port"><div class="dropdown-menu" popover="manual" data-part>${'<p>Dock</p>'.repeat(9)}</div></div>`,
+				read: ['height'],
+				paint: '90px',
+				act: 'open',
+			})),
+			{
+				on: ['part'],
+				set: { '--vn-listbox-height': '90px' },
+				part: `<div data-vn-palette data-place><div class="list-group" data-part>${'<div class="list-group-item" role="option">Dock</div>'.repeat(9)}</div></div>`,
+				read: ['max-height', 'height'],
+				paint: 'kept',
+			},
+			{
+				on: ['part'],
+				set: { '--vn-tree-indent': '40px' },
+				part: '<div class="list-group" data-vn-tree data-place><div class="list-group-item" role="treeitem" aria-level="3" data-part>Dock</div></div>',
+				read: ['padding-left'],
+				// Two steps of 40 px, the padding of the row, and the 19 px of its chevron.
+				paint: '115px',
+			},
+			{
+				on: ['part'],
+				set: { '--vn-tree-indent': '40px' },
+				part: '<div class="tree-lines"><ul data-place><li data-part>Dock</li></ul></div>',
+				read: ['padding-left'],
+				paint: '40px',
+			},
+			{
+				on: ['part'],
+				set: { '--vn-tree-indent': '40px' },
+				part: '<ul data-place><li>Dock<ul><li data-part>Pier</li></ul></li></ul>',
+				read: ['padding-left'],
+				paint: 'kept',
+			},
+			{
+				on: ['root', 'container'],
+				set: { '--vn-caret-gap': '30px' },
+				part: '<button type="button" class="btn dropdown-toggle" data-part>Dock</button>',
+				read: ['margin-left::after'],
+				paint: '30px',
+			},
+			...['width', 'height'].map((side) => ({
+				on: ['part'],
+				set: { '--vn-splitter-handle': '40px' },
+				part: `<div data-vn-splitter ${side === 'height' ? 'data-vn-vertical' : ''} data-place><div data-vn-pane="primary"></div><div data-vn-separator data-part></div><div data-vn-pane="secondary"></div></div>`,
+				read: [side],
+				paint: '40px',
+			})),
+			{
+				on: ['part'],
+				set: { '--vn-drag-color': ink, '--vn-drag-size': '6px' },
+				part: '<ul class="list-group" data-vn-drag data-place><li class="list-group-item" data-vn-insert="top" data-part>Dock</li></ul>',
+				read: ['border-top-color::after', 'border-top-width::after'],
+				paint: `${ink} 6px`,
+			},
+			{
+				on: ['part'],
+				set: { '--vn-drag-color': ink },
+				part: '<ul class="list-group" data-vn-drag data-place><li class="list-group-item active" data-vn-insert="top" data-part>Dock</li></ul>',
+				read: ['border-top-color::after'],
+				paint: 'kept',
+			},
+			...['data-place data-part><li', 'data-place><li data-part'].map((list) => ({
+				on: ['part'],
+				set: { '--vn-drag-tint': ink },
+				part: `<ul class="list-group" data-vn-drag data-vn-over ${list} class="list-group-item">Dock</li></ul>`,
+				read: ['background-color'],
+				paint: ink,
+			})),
+			{
+				on: ['part'],
+				set: { '--vn-drag-opacity': '0.2' },
+				part: '<ul class="list-group" data-vn-drag data-place><li class="list-group-item" data-vn-grabbed data-part>Dock</li></ul>',
+				read: ['opacity'],
+				paint: '0.2',
+			},
+			{
+				on: ['part'],
+				set: { '--vn-drag-empty': '90px' },
+				part: '<ul class="list-group" data-vn-drag="docks" data-place data-part></ul>',
+				read: ['height'],
+				paint: '90px',
+			},
+			{
+				on: ['part'],
+				set: { '--vn-drag-empty': '90px' },
+				part: '<ul class="list-group" data-vn-drag data-place data-part></ul>',
+				read: ['height'],
+				paint: 'kept',
+			},
+			{
+				on: ['part', 'rule'],
+				set: { '--vn-status-tooltip-bg': ink, '--vn-status-tooltip-color': edge },
+				part: '<output class="status-tooltip" data-place data-part>The dock is full.</output>',
+				read: ['background-color', 'color'],
+				paint: `${ink} ${edge}`,
+			},
+			{
+				on: pages,
+				set: { '--vn-toast-bg': ink },
+				part: '<div class="toast show" data-part>Saved</div>',
+				read: ['background-color'],
+				paint: ink,
+			},
+			...[
+				'<div class="toast show bg-body" data-part>Saved</div>',
+				'<div data-vn-toaster><div class="toast show" data-vn-severity="alert" data-part>Lost</div></div>',
+			].map((part) => ({
+				on: pages,
+				set: { '--vn-toast-bg': ink },
+				part,
+				read: ['background-color'],
+				paint: 'kept',
+			})),
+			...[
+				// Two lines of 21 px between two paddings of 12 px.
+				['Dock 4 closes. '.repeat(60), '66px'],
+				['Dock 4 closes.', 'kept'],
+			].map(([text, paint = '']) => ({
+				on: ['part'],
+				set: { '--vn-toast-lines': '2' },
+				part: `<div data-vn-toaster data-place><div class="toast show"><div class="toast-body" data-part>${text}</div></div></div>`,
+				read: ['height'],
+				paint,
+			})),
+			...[
+				[
+					'<div class="carousel-indicators"><button type="button" data-bs-target="#docks" data-part></button></div>',
+					'0.2',
+				],
+				[
+					'<div class="carousel-indicators"><button type="button" data-bs-target="#docks" class="active" data-part></button></div>',
+					'kept',
+				],
+				['<button type="button" class="carousel-control-prev" data-part></button>', '0.2'],
+				['<button type="button" class="carousel-control-next" data-part></button>', '0.2'],
+				[
+					'<button type="button" class="carousel-control-prev" data-part></button>',
+					'kept',
+					'focus',
+				],
+				[
+					'<button type="button" class="carousel-control-next" data-part></button>',
+					'kept',
+					'focus',
+				],
+			].map(([control, paint = '', act = 'rest']) => ({
+				on: ['part'],
+				set: { '--vn-carousel-opacity': '0.2' },
+				part: `<div class="carousel carousel-body-emphasis" data-place>${control}</div>`,
+				read: ['opacity'],
+				paint,
+				act,
+			})),
+			...[
+				['class="navbar"', 'rgba(0, 0, 0, 0.3)'],
+				['class="navbar navbar-dark"', 'kept'],
+				['class="navbar" data-bs-theme="dark"', 'kept'],
+			].map(([navbar, paint = '']) => ({
+				on: pages,
+				set: { '--vn-navbar-opacity': '0.3' },
+				part: `<nav ${navbar}><div class="navbar-nav"><a class="nav-link" href="#dock" data-part>Dock</a></div></nav>`,
+				read: ['color'],
+				paint,
+			})),
+			{
+				on: pages,
+				set: { '--vn-navbar-toggler-focus-ring': ink },
+				part: '<nav class="navbar"><button type="button" class="navbar-toggler" data-part>Menu</button></nav>',
+				read: ['box-shadow'],
+				paint: `${ink} 0px 0px 0px 4px`,
+				act: 'focus',
+			},
+			...[
+				["'~ '", '"~ " / ""'],
+				["''", '"" / ""'],
+			].map(([dash = '', paint = '']) => ({
+				on: ['root', 'part'],
+				set: { '--vn-blockquote-footer-dash': dash },
+				part: '<blockquote class="blockquote" data-place><footer class="blockquote-footer" data-part>Harbor log</footer></blockquote>',
+				read: ['content::before'],
+				paint,
+			})),
+			{
+				on: ['root'],
+				set: {
+					'--vn-inset-top': '11px',
+					'--vn-inset-right': '12px',
+					'--vn-inset-left': '13px',
+				},
+				part: '<div class="fixed-top" data-part>Dock</div>',
+				read: ['top', 'right', 'left'],
+				paint: '11px 12px 13px',
+			},
+			...['--vn-inset-bottom', '--vn-inset-keyboard'].map((token) => ({
+				on: ['root'],
+				set: { [token]: '14px' },
+				part: '<div class="fixed-bottom" data-part>Dock</div>',
+				read: ['bottom'],
+				paint: '14px',
+			})),
+			{
+				on: ['part'],
+				set: {
+					'--bs-border-color': ink,
+					'--bs-border-width': '3px',
+					'--bs-border-style': 'dashed',
+				},
+				part: '<div class="d-grid gap-3 gap-rule" data-place data-part><p>Dock</p><p>Pier</p></div>',
+				read: ['column', 'row'].flatMap((axis) =>
+					['color', 'width', 'style'].map((name) => `${axis}-rule-${name}`),
+				),
+				paint: `${ink} 3px dashed ${ink} 3px dashed`,
+			},
+			...THEME_KEYS.flatMap((key) => [
+				...[
+					['hover', 'hover'],
+					['active', 'press'],
+				].map(([state = '', act = '']) => ({
+					on: ['container'],
+					set: { [`--vn-btn-${key}-${state}-bg`]: ink, [`--vn-btn-${key}-${state}-border`]: edge },
+					part: `<button type="button" class="btn btn-${key}" data-part>Dock</button>`,
+					read: ['background-color', 'border-top-color'],
+					paint: `${ink} ${edge}`,
+					act,
+				})),
+				...[key, `outline-${key}`].map((variant) => ({
+					on: ['container'],
+					set: { [`--vn-btn-${variant}-focus-rgb`]: '1, 2, 3', '--vn-btn-focus-opacity': '0.3' },
+					part: `<button type="button" class="btn btn-${variant}" data-part>Dock</button>`,
+					read: ['box-shadow'],
+					paint: 'rgba(1, 2, 3, 0.3) 0px 0px 0px 4px',
+					act: 'focus',
+				})),
+				{
+					on: ['container'],
+					set: { [`--vn-btn-outline-${key}-ink`]: ink },
+					part: `<button type="button" class="btn btn-outline-${key}" data-part>Dock</button>`,
+					read: ['color', 'border-top-color'],
+					paint: `${ink} ${ink}`,
+				},
+				{
+					on: ['container'],
+					set: { [`--vn-btn-outline-${key}-ink`]: ink },
+					part: `<div class="contrast-outline"><button type="button" class="btn btn-outline-${key}" data-part>Dock</button></div>`,
+					read: ['color', 'border-top-color'],
+					paint: ['primary', 'secondary', 'success', 'danger'].includes(key)
+						? 'kept'
+						: `${ink} ${ink}`,
+				},
+				{
+					on: ['container'],
+					set: {
+						[`--vn-table-${key}-bg`]: ink,
+						[`--vn-table-${key}-ink`]: edge,
+						[`--vn-table-${key}-border`]: 'rgb(7, 8, 9)',
+					},
+					part: `<table class="table table-${key}"><tbody><tr><td data-part>Dock</td></tr></tbody></table>`,
+					read: ['background-color', 'color', 'border-bottom-color'],
+					paint: `${ink} ${edge} rgb(7, 8, 9)`,
+				},
+				...[
+					['striped', 'table-striped', '', 'rest'],
+					['hover', 'table-hover', '', 'hover'],
+					['active', '', 'table-active', 'rest'],
+				].map(([state = '', table = '', row = '', act = '']) => ({
+					on: ['container'],
+					set: { [`--vn-table-${key}-${state}-bg`]: ink },
+					part: `<table class="table table-${key} ${table}"><tbody><tr class="${row}"><td data-part>Dock</td></tr></tbody></table>`,
+					read: ['box-shadow'],
+					paint: `${ink} 0px 0px 0px 9999px inset`,
+					act,
+				})),
+			]),
+			...[
+				['<input class="form-control" data-part>', ink],
+				['<select class="form-select" data-part><option>Dock</option></select>', ink],
+				['<input class="form-control is-valid" data-part>', 'kept'],
+				['<input class="form-control is-invalid" data-part>', 'kept'],
+				['<input type="checkbox" class="form-check-input" checked data-part>', 'kept'],
+				['<input type="checkbox" class="form-check-input" data-part>', 'kept', 'mixed'],
+				...[
+					['field', '<input class="form-control" data-part>', 'kept'],
+					['field', '<select class="form-select" data-part><option>Dock</option></select>', 'kept'],
+					['field', '<input class="form-control form-control-flush" data-part>', ink],
+					['field', '<input type="checkbox" class="form-check-input" data-part>', ink],
+					['check', '<input class="form-control" data-part>', ink],
+					['check', '<input type="checkbox" class="form-check-input" data-part>', 'kept'],
+					['check', '<input type="radio" class="form-check-input" data-part>', 'kept'],
+					[
+						'check',
+						'<div class="form-switch"><input type="checkbox" role="switch" class="form-check-input" data-part></div>',
+						'kept',
+					],
+				].map(([lift = '', field = '', paint = '']) => [
+					`<div class="contrast-${lift}">${field}</div>`,
+					paint,
+				]),
+			].map(([part = '', paint = '', act = 'focus']) => ({
+				on: pages,
+				set: { '--vn-form-focus-border': ink },
+				part,
+				read: ['border-top-color'],
+				paint,
+				act,
+			})),
+			...[
+				['', 'rgba(33, 37, 41, 0.3)'],
+				['disabled', 'kept'],
+			].map(([state = '', paint = '']) => ({
+				on: pages,
+				set: { '--vn-form-floating-label-opacity': '0.3' },
+				part: `<div class="form-floating"><input class="form-control" id="token-name" placeholder="Name" ${state}><label for="token-name" data-part>Name</label></div>`,
+				read: ['color'],
+				paint,
+			})),
+			...['valid', 'invalid'].map((state) => ({
+				on: pages,
+				set: { [`--vn-form-${state}-icon`]: icon, [`--vn-form-${state}-focus-ring`]: ink },
+				part: `<input class="form-control is-${state}" data-part>`,
+				read: ['background-image', 'box-shadow'],
+				paint: `${icon} ${ink} 0px 0px 0px 4px`,
+				act: 'focus',
+			})),
+		]
+		const painted = []
+		const ruled = []
+		for (const { on, set, part, read, paint, act = 'rest' } of rows)
+			for (const place of on) {
+				const [selector, scope] = requireValue(places[place])
+				const fixture = render(`<div ${scope}>${part}</div>`)
+				const planted = adoptSheet(
+					`${selector} { ${Object.entries(set)
+						.map(([token, value]) => `${token}: ${value}`)
+						.join('; ')} }`,
+				)
+				const subject = requireValue(fixture.querySelector<HTMLElement>('[data-part]'))
+				const readings = []
+				try {
+					await TOKEN_ACTS[act]?.(subject)
+					for (const disabled of [false, true]) {
+						planted.sheet.disabled = disabled
+						readings.push(
+							read
+								.map((entry) => entry.split('::'))
+								.map(([property = '', pseudo]) =>
+									readStyle(subject, property, pseudo === undefined ? undefined : `::${pseudo}`),
+								)
+								.join(' '),
+						)
+					}
+				} finally {
+					await releasePointer()
+					planted.release()
+					fixture.remove()
+				}
+				const name = `${Object.keys(set).join(' ')} on ${place} at ${act} of ${part}`
+				painted.push([name, readings[0] === readings[1] ? 'kept' : readings[0]])
+				ruled.push([name, paint])
+			}
+		expect(painted).toStrictEqual(ruled)
+		// Chromium computes no style for the thumb of a range, so its paint is read from the screen.
+		for (const place of pages) {
+			const [selector, scope] = requireValue(places[place])
+			const fixture = render(
+				`<div ${scope}><input type="range" class="form-range" aria-label="Load"></div>`,
+			)
+			const planted = adoptSheet(`${selector} { --vn-form-range-active-bg: rgb(200, 0, 100) }`)
+			try {
+				const range = requireValue(fixture.querySelector('input'))
+				const thumbs: Array<readonly [string, ...number[]]> = []
+				for (const act of ['rest', 'press']) {
+					await TOKEN_ACTS[act]?.(range)
+					const shot = requireValue(
+						await paintImage(await page.screenshot({ element: range, save: false })),
+					)
+					const { width, height } = shot.canvas
+					thumbs.push([
+						`${act} on ${place}`,
+						...shot.getImageData(Math.round(width / 2), Math.round(height / 2), 1, 1).data,
+					])
+				}
+				expect(thumbs).toStrictEqual([
+					[`rest on ${place}`, 13, 110, 253, 255],
+					[`press on ${place}`, 200, 0, 100, 255],
+				])
+			} finally {
+				await releasePointer()
+				planted.release()
+				fixture.remove()
+			}
+		}
+	}, 120_000)
 
 	// S6, S2
 	it('animates intrinsic disclosure height and preserves shapes in forced colors', async () => {
