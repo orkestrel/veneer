@@ -149,6 +149,10 @@ describe('Tree', () => {
 			},
 		)
 		try {
+			const projects = requireValue(nodes[0])
+			expect(tree.expand(projects)).toBe(true)
+			expect([projects.getAttribute('aria-expanded'), nodes[1]?.hidden]).toEqual(['true', false])
+			expect(events.count).toBe(0)
 			expect(tree.expand(archive)).toBe(true)
 			failed.reject(new Error('Archive unavailable'))
 			await waitForCondition('tree error event', () => events.count === 2)
@@ -166,7 +170,7 @@ describe('Tree', () => {
 		}
 	})
 
-	it('refusals only the first response during dispatch and ignores later responses', async () => {
+	it('takes only the first response during dispatch and ignores later responses', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const archive = requireValue(nodes[6])
 		const requests = createRecorder<readonly [VeneerTreeRequest]>()
@@ -175,6 +179,7 @@ describe('Tree', () => {
 		const child = document.createElement('div')
 		child.setAttribute('role', 'treeitem')
 		child.textContent = 'October'
+		const parents = createRecorder<readonly [Element | null]>()
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
@@ -186,7 +191,10 @@ describe('Tree', () => {
 						event.detail.respond([child])
 						event.detail.respond([archive])
 					},
-					load: loads.handler,
+					load: (event) => {
+						loads.handler(event)
+						parents.handler(child.parentElement)
+					},
 					error: errors.handler,
 				},
 			},
@@ -195,7 +203,7 @@ describe('Tree', () => {
 			expect(tree.expand(archive)).toBe(true)
 			requireValue(requests.calls[0]?.[0]).respond([archive])
 			await waitForCondition('first lazy response loads', () => loads.count === 1)
-			expect(child.parentElement).toBe(host)
+			expect(parents.calls).toEqual([[host]])
 			expect(errors.count).toBe(0)
 			expect(loads.count).toBe(1)
 		} finally {
@@ -396,6 +404,7 @@ describe('Tree', () => {
 
 	it('projects flat hierarchy metadata and roving focus without changing selection', async () => {
 		const { host, nodes } = renderTreeFixture()
+		const button = document.createElement('button')
 		const plugin = createVeneerTreePlugin()
 		const tree = new VeneerTree(
 			host,
@@ -405,6 +414,7 @@ describe('Tree', () => {
 		try {
 			const projects = requireValue(nodes[0])
 			const baltic = requireValue(nodes[1])
+			host.before(button)
 			projects.setAttribute('aria-current', 'page')
 			baltic.setAttribute('aria-selected', 'true')
 			expect(tree.current).toBe(projects)
@@ -432,7 +442,11 @@ describe('Tree', () => {
 				['2', '1', '1'],
 				['1', '3', '3'],
 			])
-			projects.focus()
+			expect(nodes.map((node) => [node.tabIndex, node.hasAttribute('data-vn-current')])).toEqual(
+				nodes.map((node) => (node === projects ? [0, true] : [-1, false])),
+			)
+			expect([tree.activate(baltic), tree.activate(projects)]).toEqual([false, true])
+			expect(document.activeElement).toBe(projects)
 			expect(await readAccessibilityNode(projects)).toMatchObject({
 				role: 'treeitem',
 				name: 'Projects',
@@ -440,15 +454,149 @@ describe('Tree', () => {
 			})
 			await userEvent.keyboard('{ArrowRight}{ArrowRight}')
 			expect(tree.current).toBe(baltic)
+			expect(nodes.map((node) => [node.tabIndex, node.hasAttribute('data-vn-current')])).toEqual(
+				nodes.map((node) => (node === baltic ? [0, true] : [-1, false])),
+			)
 			expect(await readAccessibilityNode(baltic)).toMatchObject({
 				role: 'treeitem',
 				properties: { level: 2, expanded: false, focused: true, selected: true },
 			})
+			await userEvent.click(requireValue(nodes[3]))
+			expect(tree.current).toBe(nodes[3])
+			button.focus()
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(nodes[3])
 			expect(projects.getAttribute('aria-current')).toBe('page')
+			expect(nodes.filter((node) => node.hasAttribute('aria-current'))).toEqual([projects])
 			expect(nodes.filter((node) => node.hasAttribute('aria-selected'))).toEqual([baltic])
 		} finally {
 			tree.destroy()
+			button.remove()
 			host.remove()
+		}
+	})
+
+	it('starts a parent that carries aria-expanded true open and any other one closed, and takes the attribute off a row with no child', () => {
+		const { host, nodes } = renderTreeFixture()
+		const [projects, baltic, brief, reports, ports] = nodes
+		projects?.setAttribute('aria-expanded', 'true')
+		baltic?.removeAttribute('aria-expanded')
+		reports?.setAttribute('aria-expanded', 'true')
+		const tree = createVeneerTree(host)
+		try {
+			expect(
+				[projects, baltic, reports, ports].map((node) => node?.getAttribute('aria-expanded')),
+			).toStrictEqual(['true', 'false', null, 'false'])
+			expect([baltic, reports, brief].map((node) => node?.hidden)).toStrictEqual([
+				false,
+				false,
+				true,
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('calls the listener that `on` names for each event of the tree', () => {
+		const { host } = renderTreeFixture()
+		const events = createRecorder<readonly [string]>()
+		const tree = createVeneerTree(host, {
+			on: {
+				request: ({ type }) => events.handler(`request ${type}`),
+				load: ({ type }) => events.handler(`load ${type}`),
+				error: ({ type }) => events.handler(`error ${type}`),
+				filter: ({ type }) => events.handler(`filter ${type}`),
+				move: ({ type }) => events.handler(`move ${type}`),
+				change: ({ type }) => events.handler(`change ${type}`),
+				check: ({ type }) => events.handler(`check ${type}`),
+			},
+		})
+		const names = ['request', 'load', 'error', 'filter', 'move', 'change', 'check']
+		try {
+			for (const name of names) host.dispatchEvent(new Event(`${name}.vn.tree`))
+			expect(events.calls).toStrictEqual(names.map((name) => [`${name} ${name}.vn.tree`]))
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('reports a failed request and a change of the rows that leaves the levels invalid', async () => {
+		const { host, nodes } = renderTreeFixture()
+		const archive = requireValue(nodes[6])
+		const errors = createRecorder<readonly [VeneerTreeEventMap['error']['detail']]>()
+		const failure = new Error('offline')
+		const tree = createVeneerTree(host, {
+			on: {
+				request: (event) => event.detail.respond(Promise.reject(failure)),
+				error: (event) => errors.handler(event.detail),
+			},
+		})
+		const stray = document.createElement('div')
+		stray.setAttribute('role', 'treeitem')
+		stray.setAttribute('aria-level', '3')
+		try {
+			expect(tree.expand(archive)).toBe(true)
+			await waitForCondition('the failed request reports', () => errors.count === 1)
+			host.append(stray)
+			await waitForCondition('the invalid level reports', () => errors.count === 2)
+			expect(errors.calls).toStrictEqual([
+				[{ node: archive, error: failure }],
+				[{ node: host, error: expect.objectContaining({ code: 'TREE_LEVEL' }) }],
+			])
+		} finally {
+			tree.destroy()
+			host.remove()
+		}
+	})
+
+	it('reads the levels and the checks that a script wrote at a refresh', () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		const tree = createVeneerTree(host)
+		const [parent, , last] = rows
+		try {
+			last?.setAttribute('aria-level', '1')
+			requireValue(host.querySelector<HTMLInputElement>('[value="1"]')).checked = true
+			expect([
+				last?.getAttribute('aria-setsize'),
+				last?.getAttribute('aria-posinset'),
+				parent?.getAttribute('aria-checked'),
+			]).toStrictEqual(['2', '2', 'false'])
+			tree.refresh()
+			expect([
+				last?.getAttribute('aria-setsize'),
+				last?.getAttribute('aria-posinset'),
+				parent?.getAttribute('aria-checked'),
+			]).toStrictEqual(['3', '2', 'true'])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses an option of another name or form with TREE_OPTIONS before ownership', () => {
+		const { root, host } = renderTreeOutline()
+		const registry = new VeneerRegistry(document)
+		try {
+			for (const options of [
+				{ reorder: { depth: 0 } },
+				{ reorder: { depth: 1.5 } },
+				{ reorder: { refuse: true } },
+				{ reorder: { levels: 2 } },
+				{ checkable: 'yes' },
+				{ match: 'name' },
+				{ on: 'check' },
+				{ levels: 2 },
+			])
+				expect(
+					attempt(() =>
+						Reflect.apply(createVeneerTreePlugin, undefined, [options]).create(host, registry),
+					),
+				).toMatchObject({ success: false, error: { code: 'TREE_OPTIONS' } })
+			expect(registry.component(createVeneerTreePlugin(), host)).toBeUndefined()
+		} finally {
+			root.remove()
 		}
 	})
 
@@ -615,7 +763,26 @@ describe('Tree', () => {
 		const archive = requireValue(nodes[6])
 		const errors = createRecorder<readonly [unknown]>()
 		const failed = Promise.withResolvers<readonly HTMLElement[]>()
-		const responses = [failed.promise, [requireValue(nodes[0])], []].values()
+		const child = document.createElement('div')
+		child.setAttribute('role', 'treeitem')
+		const template = document.createElement('template')
+		template.innerHTML = '<div role="treeitem">November</div>'
+		const foreign = requireValue(template.content.querySelector('div'))
+		const fragment = document.importNode(template.content, true)
+		const branch = document.createElement('div')
+		branch.setAttribute('role', 'treeitem')
+		branch.innerHTML = '<div role="treeitem">December</div>'
+		foreign.remove()
+		// The page, a repeat, no row, a fragment, another document, and a nested row, in this order.
+		const refused = [
+			[requireValue(nodes[0])],
+			[child, child],
+			[document.createElement('div')],
+			[requireValue(fragment.querySelector('div'))],
+			[foreign],
+			[branch],
+		]
+		const responses = [failed.promise, ...refused, []].values()
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
@@ -633,10 +800,16 @@ describe('Tree', () => {
 			await waitForCondition('failed load settles', () => errors.count === 1)
 			expect(archive.hasAttribute('aria-busy')).toBe(false)
 			expect(archive.getAttribute('aria-expanded')).toBe('false')
-			tree.expand(archive)
-			await waitForCondition('attached children refused', () => errors.count === 2)
+			for (const index of refused.keys()) {
+				expect(tree.expand(archive)).toBe(true)
+				await waitForCondition(`response ${index} refused`, () => errors.count === index + 2)
+			}
 			expect(nodes[0]?.parentElement).toBe(host)
-			tree.expand(archive)
+			expect(errors.calls.slice(1)).toStrictEqual(
+				refused.map(() => [expect.objectContaining({ code: 'TREE_CHILDREN' })]),
+			)
+			expect(host.children).toHaveLength(nodes.length)
+			expect(tree.expand(archive)).toBe(true)
 			await waitForCondition('empty load settles', () => !archive.hasAttribute('data-vn-lazy'))
 			expect(archive.hasAttribute('aria-expanded')).toBe(false)
 		} finally {
@@ -732,12 +905,17 @@ describe('Tree', () => {
 	it('rejects skipped levels and nested rows before writing and keeps an empty tree reachable', () => {
 		const { host, nodes } = renderTreeFixture()
 		const original = host.innerHTML
-		requireValue(nodes[1]).setAttribute('aria-level', '4')
-		expect(() => readTreeEntries(host)).toThrow(expect.objectContaining({ code: 'TREE_LEVEL' }))
+		for (const level of ['4', '0', '-1', '1.5', 'first']) {
+			requireValue(nodes[1]).setAttribute('aria-level', level)
+			expect(() => createVeneerTree(host)).toThrow(expect.objectContaining({ code: 'TREE_LEVEL' }))
+		}
 		host.innerHTML = original
+		host.removeAttribute('role')
+		expect(() => createVeneerTree(host)).toThrow(expect.objectContaining({ code: 'TREE_ANATOMY' }))
+		host.setAttribute('role', 'tree')
 		const first = requireValue(host.firstElementChild)
 		first.append(requireValue(first.nextElementSibling))
-		expect(() => readTreeEntries(host)).toThrow(expect.objectContaining({ code: 'TREE_ANATOMY' }))
+		expect(() => createVeneerTree(host)).toThrow(expect.objectContaining({ code: 'TREE_ANATOMY' }))
 		host.replaceChildren()
 		const tree = new VeneerTree(
 			host,
@@ -950,6 +1128,7 @@ describe('Tree', () => {
 	it('reveals a row during a filter so it shows once the filter clears, moving neither focus nor the tab stop', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const projects = requireValue(nodes[0])
+		const baltic = requireValue(nodes[1])
 		const brief = requireValue(nodes[2])
 		const ports = requireValue(nodes[4])
 		const gdansk = requireValue(nodes[5])
@@ -975,10 +1154,13 @@ describe('Tree', () => {
 			expect([brief.hidden, gdansk.hidden]).toEqual([false, false])
 			expect(tree.current).toBe(projects)
 			// Without a filter, a reveal opens the ancestors at once.
-			tree.collapse(projects)
+			for (const parent of [baltic, projects]) expect(tree.collapse(parent)).toBe(true)
 			expect(brief.hidden).toBe(true)
 			expect(tree.reveal(brief)).toBe(true)
-			expect(projects.getAttribute('aria-expanded')).toBe('true')
+			expect([projects, baltic].map((row) => row.getAttribute('aria-expanded'))).toEqual([
+				'true',
+				'true',
+			])
 			expect(tree.current).toBe(projects)
 			expect(document.activeElement).toBe(field)
 		} finally {
@@ -1049,7 +1231,8 @@ describe('Tree', () => {
 				['1', '1'],
 				['1', '1'],
 			])
-			tree.filter('')
+			tree.filter('  ')
+			expect(nodes.filter((node) => !node.hidden)).toEqual([nodes[0], nodes[4], nodes[6]])
 			expect(
 				rows.map((row) => [row.getAttribute('aria-posinset'), row.getAttribute('aria-setsize')]),
 			).toEqual(full)
@@ -1373,6 +1556,10 @@ describe('Tree reorder', () => {
 						),
 					)
 					expect(tree.activate(node)).toBe(true)
+					// The last toolbar button stands before the tree, so one Tab reaches the row.
+					root.querySelector<HTMLElement>('[role="toolbar"] > :last-child')?.focus()
+					await pressKeys('{Tab}')
+					expect(document.activeElement).toBe(node)
 					const step = input === 'keys' ? pressKeys(keys) : clickAccessible('button', command)
 					await step
 					readings.push({
@@ -1481,7 +1668,7 @@ describe('Tree reorder', () => {
 			expect([moves.count, changes.count, output.textContent]).toStrictEqual([0, 0, ''])
 			// Every structural chord is claimed, so a refusal never reaches the browser's history keys.
 			expect(claims.calls.filter(([prevented]) => prevented)).toHaveLength(2)
-			// `can` resolves without moving, emitting, or announcing.
+			// `admits` resolves without moving, emitting, or announcing.
 			const markup = host.innerHTML
 			expect(tree.admits(requireValue(guides), { parent: setup })).toBe(false)
 			expect(tree.admits(requireValue(archive), { parent: reference })).toBe(true)
@@ -1557,6 +1744,33 @@ describe('Tree reorder', () => {
 			expect(readTreeOrder(host)).toBe(
 				'Reference(1), Events(2), Archive(2), Guides(1), Setup(2), Install(2)',
 			)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('places a branch before the row its placement names, or last under its parent', () => {
+		const { root, host, rows } = renderTreeOutline()
+		const [guides, , , reference, events, archive] = rows
+		const tree = createVeneerTree(host)
+		const orders: string[] = []
+		try {
+			for (const placement of [
+				{ parent: reference, before: events },
+				{ parent: guides },
+				{ before: reference },
+				{},
+			]) {
+				expect(tree.move(requireValue(archive), placement)).toBe(true)
+				orders.push(readTreeOrder(host))
+			}
+			expect(orders).toStrictEqual([
+				'Guides(1), Setup(2), Install(2), Reference(1), Archive(2), Events(2)',
+				'Guides(1), Setup(2), Install(2), Archive(2), Reference(1), Events(2)',
+				'Guides(1), Setup(2), Install(2), Archive(1), Reference(1), Events(2)',
+				'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
+			])
 		} finally {
 			tree.destroy()
 			root.remove()
@@ -1805,7 +2019,7 @@ describe('Tree reorder', () => {
 
 	it('announces one sentence per verified move with direct-sibling counts and none for a refusal', async () => {
 		const { root, host } = renderTreeOutline()
-		const [guides, , , , , archive] = Array.from(
+		const [guides, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 		)
 		const described = createRecorder<readonly [VeneerTreeNotice | undefined]>()
@@ -1817,7 +2031,7 @@ describe('Tree reorder', () => {
 				reorder: {
 					describe: (move) => {
 						described.handler(move)
-						return describeTreeMove(move)
+						return `Outline: ${describeTreeMove(move)}`
 					},
 				},
 			},
@@ -1831,29 +2045,39 @@ describe('Tree reorder', () => {
 				output.getAttribute('aria-atomic'),
 				output.getAttribute('aria-label'),
 				output.textContent,
-			]).toStrictEqual(['OUTPUT', 'polite', 'true', 'Move status', ''])
+			]).toStrictEqual(['OUTPUT', 'polite', 'true', 'Outline: Move status', ''])
 			expect(tree.activate(requireValue(archive))).toBe(true)
 			await pressKeys('{Alt>}{ArrowRight}{/Alt}')
 			await waitForCondition('tree move sentence', () => output.textContent !== '')
-			expect(output.textContent).toBe('Moved Archive into Reference, position 2 of 2')
+			expect(output.textContent).toBe('Outline: Moved Archive into Reference, position 2 of 2')
 			expect(tree.activate(requireValue(guides))).toBe(true)
 			await clickAccessible('button', 'Move down')
 			await waitForCondition('tree branch sentence', () =>
-				output.textContent.startsWith('Moved Guides'),
+				output.textContent.startsWith('Outline: Moved Guides'),
 			)
 			expect(output.textContent).toBe(
-				'Moved Guides to the top level, position 2 of 2, with 2 nested items',
+				'Outline: Moved Guides to the top level, position 2 of 2, with 2 nested items',
 			)
 			await clickAccessible('button', 'Move down')
 			await waitForDelay(20)
 			expect(output.textContent).toBe(
-				'Moved Guides to the top level, position 2 of 2, with 2 nested items',
+				'Outline: Moved Guides to the top level, position 2 of 2, with 2 nested items',
 			)
 			expect(described.calls).toStrictEqual([
 				[undefined],
 				[{ label: 'Archive', parent: 'Reference', position: 2, total: 2, descendants: 0 }],
 				[{ label: 'Guides', parent: '', position: 2, total: 2, descendants: 2 }],
 			])
+			tree.destroy()
+			const plain = createVeneerTree(host)
+			const line = requireValue(host.nextElementSibling)
+			expect(plain.move(requireValue(guides), { before: reference })).toBe(true)
+			await waitForCondition('the default sentence', () => line.textContent !== '')
+			expect(line.textContent).toBe(
+				describeTreeMove({ label: 'Guides', parent: '', position: 1, total: 2, descendants: 2 }),
+			)
+			expect(described.count).toBe(3)
+			plain.destroy()
 		} finally {
 			tree.destroy()
 			root.remove()
@@ -2782,6 +3006,16 @@ describe('Tree checkboxes', () => {
 				(await readAccessibilityNode(requireValue(rows[0]))).properties.checked,
 				boxes[0]?.indeterminate,
 			)
+			const edges = [document.createElement('button'), document.createElement('button')]
+			host.before(requireValue(edges[0]))
+			host.after(requireValue(edges[1]))
+			edges[0]?.focus()
+			const landed: unknown[] = []
+			for (const target of [tree.current, edges[1]]) {
+				await pressKeys('{Tab}')
+				landed.push(document.activeElement === target)
+			}
+			readings.push(landed)
 			tree.destroy()
 			readings.push(host.innerHTML === before, boxes[0]?.indeterminate, boxes[1]?.checked)
 		} finally {
@@ -2794,6 +3028,7 @@ describe('Tree checkboxes', () => {
 			boxes.map(() => [-1, 'true']),
 			'mixed',
 			true,
+			[true, true],
 			true,
 			true,
 			true,
@@ -2854,6 +3089,80 @@ describe('Tree checkboxes', () => {
 				[false, false, false, false],
 				[true, true, true, false],
 				[false, false, false, false],
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('marks each parent above a checked row, and checks each row under a pressed parent, across three levels', () => {
+		const { root, host, rows } = readTreeFixture(
+			render(
+				`<div role="tree" aria-label="Lanes" data-vn-checkable>${[1, 2, 3, 3, 2]
+					.map(
+						(level) =>
+							`<div role="treeitem" aria-level="${level}" aria-expanded="true"><input type="checkbox" aria-label="Lane"></div>`,
+					)
+					.join('')}</div>`,
+			),
+		)
+		const boxes = Array.from(host.querySelectorAll('input'))
+		const tree = createVeneerTree(host)
+		const readings: unknown[] = []
+		try {
+			for (const index of [2, 3, 0, 1]) {
+				boxes[index]?.click()
+				readings.push(rows.map((row) => row.getAttribute('aria-checked')))
+			}
+			expect(readings).toStrictEqual([
+				['mixed', 'mixed', 'true', 'false', 'false'],
+				['mixed', 'true', 'true', 'true', 'false'],
+				['true', 'true', 'true', 'true', 'true'],
+				['mixed', 'false', 'false', 'false', 'true'],
+			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('takes its loaded rows, its output, and its attributes back at teardown, and leaves the moved order, the moved levels, and the checks', async () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		host.setAttribute('data-vn-reorder', '')
+		const [parent, first, second, last] = rows
+		const archive = document.createElement('div')
+		archive.setAttribute('role', 'treeitem')
+		archive.setAttribute('aria-level', '1')
+		archive.setAttribute('data-vn-lazy', '')
+		host.append(archive)
+		const october = document.createElement('div')
+		october.setAttribute('role', 'treeitem')
+		const authored = [...rows, archive].map((row) => row.outerHTML)
+		const tree = createVeneerTree(host, {
+			on: { request: (event) => event.detail.respond([october]) },
+		})
+		try {
+			expect(tree.expand(archive)).toBe(true)
+			await waitForCondition('the lazy row loads', () => october.parentElement === host)
+			host.querySelector<HTMLInputElement>('[value="2"]')?.click()
+			expect(tree.move(requireValue(last), { before: parent })).toBe(true)
+			expect(tree.move(requireValue(first), {})).toBe(true)
+			expect(root.querySelector('output')).not.toBeNull()
+			expect([...rows, archive].map((row) => row.outerHTML)).not.toStrictEqual(authored)
+			tree.destroy()
+			expect([october.isConnected, root.querySelector('output')]).toStrictEqual([false, null])
+			expect(first?.getAttribute('aria-level')).toBe('1')
+			first?.setAttribute('aria-level', '2')
+			expect([...rows, archive].map((row) => row.outerHTML)).toStrictEqual(authored)
+			expect([...host.children]).toStrictEqual([last, parent, second, archive, first])
+			expect(
+				Array.from(host.querySelectorAll('input'), (box) => [box.value, box.checked]),
+			).toStrictEqual([
+				['3', false],
+				['on', true],
+				['2', true],
+				['1', false],
 			])
 		} finally {
 			tree.destroy()
@@ -3210,11 +3519,11 @@ describe('Tree pointer reorder', () => {
 				),
 			)
 			try {
-				expect(
-					results.map((result) =>
-						result.success ? 'built' : isVeneerError(result.error) ? result.error.code : 'thrown',
-					),
-				).toStrictEqual(outcomes)
+				const codes = results.map((result) =>
+					result.success ? 'built' : isVeneerError(result.error) ? result.error.code : 'thrown',
+				)
+				expect(codes).toStrictEqual(outcomes)
+				expect(codes.filter((code) => code === 'TREE_LAYOUT')).toHaveLength(1)
 				const tree = registry.component(createVeneerTreePlugin(), host)
 				const drag = registry.component(createVeneerDragPlugin(), host)
 				expect([tree !== undefined, drag?.layout]).not.toStrictEqual([true, 'grid'])

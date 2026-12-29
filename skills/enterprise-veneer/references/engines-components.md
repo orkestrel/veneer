@@ -319,7 +319,7 @@ Rules:
 | Option     | Attribute                       | Default | Effect                                                                                            |
 | ---------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
 | `targets`  | `data-vn-targets`               | `[]`    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
-| `detached` | `data-vn-detached`, by presence | `false` | Opens the menu at the pointer in the place of the button                                          |
+| `detached` | `data-vn-detached`, by presence | `false` | Opens the menu at the pointer, or at the focus for a key, in the place of the button              |
 
 | Member     | Returns                      | Effect                                                                                      |
 | ---------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
@@ -332,7 +332,7 @@ Rules:
 
 After:
 
-- `destroy()`: each part has the browser's own menu back. A Dropdown that the engine built is gone, with its menu closed; one that Bootstrap's plugin built stays.
+- `destroy()`: each part has the browser's own menu back. A Dropdown that the engine built is gone, with its menu closed; one that the button had before stays as it stands.
 
 Rules:
 
@@ -340,7 +340,7 @@ Rules:
 - Keep the button in view, and do the work in each item's own `click`. Write one button and one menu for each record: no event names the part that opened the menu.
 - Write `disabled` on the button to give its parts the browser's own menu.
 - Close no other menu on a request: the engine closes each one that a press outside it closes.
-- Give each part that holds no control `tabindex="0"`, a role, and a name: the focus returns to the part after the menu closes.
+- Give each part that holds no control `tabindex="0"`, a role, and a name: the focus returns to the part after Escape or an item closes the menu.
 
 ## VeneerOverflow
 
@@ -370,19 +370,19 @@ Rules:
 </nav>
 ```
 
-| Part                     | On                        | Written by | Meaning                                                              |
-| ------------------------ | ------------------------- | ---------- | -------------------------------------------------------------------- |
-| `data-vn-overflow-more`  | The last child of the row | You        | Holds the More button and an empty `dropdown-menu`; carries `hidden` |
-| `hidden`                 | The More part             | Engine     | Removed while an item stands behind More                             |
-| `active`, `aria-current` | The More button           | Engine     | The present item stands behind More                                  |
+| Part                     | On                        | Written by | Meaning                                                                                            |
+| ------------------------ | ------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| `data-vn-overflow-more`  | The last child of the row | You        | Holds the More button and a `dropdown-menu`; leave that menu empty, and write `hidden` on the part |
+| `hidden`                 | The More part             | Engine     | Removed while an item stands behind More                                                           |
+| `active`, `aria-current` | The More button           | Engine     | The present item stands behind More                                                                |
 
 | Option | Attribute | Default | Effect            |
 | ------ | --------- | ------- | ----------------- |
 | `on`   | none      | none    | Listener `change` |
 
-| Member | Returns               | Effect                     |
-| ------ | --------------------- | -------------------------- |
-| `hold` | `VeneerHoldInterface` | Owns what the engine wrote |
+| Member | Returns               | Effect                                      |
+| ------ | --------------------- | ------------------------------------------- |
+| `hold` | `VeneerHoldInterface` | Owns what the engine wrote on the More part |
 
 | Event                | Cancelable | Detail      | Fires                                                                |
 | -------------------- | ---------- | ----------- | -------------------------------------------------------------------- |
@@ -401,18 +401,18 @@ Rules:
 
 - Compose `createVeneerOverflowPlugin()` after `createBootstrapPlugins()` in one scope.
 - Write the More part of a `ul` as `li class="nav-item dropdown"`, with `role="presentation"` on it and on its menu under a `tablist`. Leave `nav-item` out in a `nav`.
-- Find an item by its `id`, never by its place: the engine moves it into the menu and back.
-- Add `text-nowrap` to a row of buttons in a `d-flex`, and give each button a word: the menu shows it as a line.
+- Find an item by its `id`, never by its place or its classes: the engine changes both in the menu.
+- Add `text-nowrap` to a row of buttons in a `d-flex`, and give each button a word: the menu shows the word.
 - Write `data-vn-rove` beside it on a toolbar: the arrow keys reach More.
 
 ## VeneerRove
 
-| Field     | Value                                                                           |
-| --------- | ------------------------------------------------------------------------------- |
-| Take when | One Tab stop serves a whole toolbar or menu bar, and the arrow keys move in it  |
-| Refuse    | `tabindex` writes of your own; a `tablist`, whose keys Bootstrap's tabs own     |
-| Create    | `createVeneerRovePlugin(options)`; no factory                                   |
-| Host      | `data-vn-rove` on a named element with a `role`, such as `toolbar` or `menubar` |
+| Field     | Value                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Take when | One Tab stop serves a whole toolbar or menu bar, and the arrow keys move in it                           |
+| Refuse    | `tabindex` writes of your own, but for one `0` on the first Tab stop; a `tablist`: take Bootstrap's tabs |
+| Create    | `createVeneerRovePlugin(options)`; no factory                                                            |
+| Host      | `data-vn-rove` on a named element with a `role`, such as `toolbar` or `menubar`                          |
 
 ```html
 <div class="btn-toolbar gap-2" role="toolbar" aria-label="Label text" data-vn-rove>
@@ -425,11 +425,11 @@ Rules:
 </div>
 ```
 
-| Part                          | On         | Written by | Meaning                                                     |
-| ----------------------------- | ---------- | ---------- | ----------------------------------------------------------- |
-| `aria-orientation="vertical"` | The host   | You        | Up and Down move in the place of Left and Right             |
-| `aria-disabled="true"`        | An item    | You        | Stays in the order of the keys; a `disabled` item leaves it |
-| `tabindex`                    | Every item | Engine     | `0` on the Tab stop, `-1` on the rest                       |
+| Part                          | On                     | Written by | Meaning                                                     |
+| ----------------------------- | ---------------------- | ---------- | ----------------------------------------------------------- |
+| `aria-orientation="vertical"` | The host               | You        | Up and Down move in the place of Left and Right             |
+| `aria-disabled="true"`        | An item                | You        | Stays in the order of the keys; a `disabled` item leaves it |
+| `tabindex`                    | Every item but a field | Engine     | `0` on the Tab stop, `-1` on the rest                       |
 
 | Option | Attribute                        | Default | Effect                                    |
 | ------ | -------------------------------- | ------- | ----------------------------------------- |
@@ -452,7 +452,7 @@ After:
 Rules:
 
 - Compose `createVeneerRovePlugin()` after `createBootstrapPlugins()` in one scope.
-- Write `data-bs-toggle="button"` on a button that holds a state: this engine moves the focus alone.
+- Write `data-bs-toggle="button"` on a button that holds a state: the engine writes no `aria-pressed`.
 - Take `role="menubar"` only where every item is a `dropdown` toggle. Write `role="menuitem"`, `aria-haspopup="menu"`, and `data-bs-return-focus="true"` on each toggle, `role="menu"` with a name on its `dropdown-menu`, `role="menuitem"` on each `dropdown-item`, and `role="none"` on each `dropdown` and `li`.
 - Put a text field, a `select`, a range, or a radio last in the bar: it keeps its own keys and its own Tab stop.
 
@@ -577,34 +577,36 @@ Rules:
 </div>
 ```
 
-| Part                                                         | On                                       | Written by | Meaning                                                                 |
-| ------------------------------------------------------------ | ---------------------------------------- | ---------- | ----------------------------------------------------------------------- |
-| `role="treeitem"`                                            | Each direct child of the host            | You        | One row; its children follow it as the next rows                        |
-| `aria-level`                                                 | Each row                                 | You        | Depth from `1`; a child is one deeper than its parent                   |
-| `aria-expanded="true"`                                       | A parent row                             | You        | Starts open; a parent without it starts closed                          |
-| `data-vn-lazy`                                               | A row with no children in the page       | You        | Asks for its children by `request.vn.tree` as it opens                  |
-| `data-vn-container`                                          | An empty row                             | You        | Takes children in a move                                                |
-| `data-vn-current`                                            | A row                                    | Engine     | Holds the Tab stop                                                      |
-| `aria-setsize`, `aria-posinset`, `aria-checked`, `aria-busy` | Each row                                 | Engine     | Its place among its siblings; the state of its checkbox; a request runs |
-| `tabindex="-1"`, `aria-hidden="true"`                        | The checkbox of a row, under `checkable` | Engine     | The row holds the Tab stop and speaks the state                         |
-| An `output`                                                  | After the host, under `reorder`          | Engine     | Speaks each move                                                        |
+| Part                                  | On                                       | Written by | Meaning                                                |
+| ------------------------------------- | ---------------------------------------- | ---------- | ------------------------------------------------------ |
+| `role="treeitem"`                     | Each direct child of the host            | You        | One row; its children follow it as the next rows       |
+| `aria-level`                          | Each row                                 | You        | Depth from `1`; a child is one deeper than its parent  |
+| `aria-expanded="true"`                | A parent row                             | You        | Starts open; a parent without it starts closed         |
+| `data-vn-lazy`                        | A row with no children in the page       | You        | Asks for its children by `request.vn.tree` as it opens |
+| `data-vn-container`                   | An empty row                             | You        | Takes children in a move                               |
+| `data-vn-current`                     | A row                                    | Engine     | Holds the Tab stop                                     |
+| `aria-setsize`, `aria-posinset`       | Each row                                 | Engine     | Its place among its siblings                           |
+| `aria-checked`                        | A row with a checkbox, under `checkable` | Engine     | The state of the checkbox                              |
+| `aria-busy`                           | A `data-vn-lazy` row                     | Engine     | A request runs                                         |
+| `tabindex="-1"`, `aria-hidden="true"` | The checkbox of a row, under `checkable` | Engine     | The row holds the Tab stop and speaks the state        |
+| An `output`                           | After the host, under `reorder`          | Engine     | Speaks each move                                       |
 
-| Option      | Attribute                        | Default        | Effect                                                                                                                                                                   |
-| ----------- | -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `reorder`   | `data-vn-reorder`, by presence   | none           | Moves branches; the option takes `depth`, the deepest level, `refuse(move)`, which refuses on `true`, and `describe`, the status sentence, `describeTreeMove` by default |
-| `checkable` | `data-vn-checkable`, by presence | `false`        | Keeps the checkbox of each parent in step with the rows under it                                                                                                         |
-| `match`     | none                             | `computeMatch` | Decides which rows a filter shows, from `(node, query)`                                                                                                                  |
-| `on`        | none                             | none           | Listeners `request`, `load`, `error`, `filter`, `move`, `change`, `check`                                                                                                |
+| Option      | Attribute                        | Default        | Effect                                                                                                                                                               |
+| ----------- | -------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reorder`   | `data-vn-reorder`, by presence   | none           | Moves branches; `depth` is the deepest level; `refuse` takes `(move)` and refuses it by `true`; `describe` writes the status sentence, `describeTreeMove` by default |
+| `checkable` | `data-vn-checkable`, by presence | `false`        | Keeps the checkbox of each parent and those of the rows under it in step                                                                                             |
+| `match`     | none                             | `computeMatch` | Decides which rows a filter shows, from `(node, query)`                                                                                                              |
+| `on`        | none                             | none           | Listeners `request`, `load`, `error`, `filter`, `move`, `change`, `check`                                                                                            |
 
-| Member                                                                                  | Returns                    | Effect                                                                                                         |
-| --------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `current`                                                                               | `HTMLElement \| undefined` | The row that holds the Tab stop                                                                                |
-| `activate(node)`, `reveal(node)`                                                        | `boolean`                  | Focuses a row that shows; opens every parent of a row                                                          |
-| `expand(node)`, `collapse(node)`                                                        | `boolean`                  | Opens a parent or asks for its children; closes it                                                             |
-| `filter(query)`                                                                         | `void`                     | Shows the rows that match, with their parents; a blank text ends it                                            |
-| `admits(node, placement)`, `move(node, placement)`                                      | `boolean`                  | Tests a move; moves a branch under `placement.parent`, before `placement.before` or last                       |
-| `refresh()`                                                                             | `void`                     | Reads the levels and the checks again                                                                          |
-| `command="--previous"`, `command="--next"`, `command="--indent"`, `command="--outdent"` | none                       | Under `reorder`: moves the branch of the Tab stop, or the one that holds the button, by one place or one level |
+| Member                                                                                  | Returns                    | Effect                                                                                                                      |
+| --------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `current`                                                                               | `HTMLElement \| undefined` | The row that holds the Tab stop                                                                                             |
+| `activate(node)`, `reveal(node)`                                                        | `boolean`                  | Focuses a row that shows; opens every parent of a row                                                                       |
+| `expand(node)`, `collapse(node)`                                                        | `boolean`                  | Opens a parent or asks for its children; closes it                                                                          |
+| `filter(query)`                                                                         | `void`                     | Shows the rows that match, with their parents; a blank text ends it                                                         |
+| `admits(node, placement)`, `move(node, placement)`                                      | `boolean`                  | Tests a move; moves a branch under `placement.parent`, before `placement.before` or last                                    |
+| `refresh()`                                                                             | `void`                     | Reads the levels and the checks again                                                                                       |
+| `command="--previous"`, `command="--next"`, `command="--indent"`, `command="--outdent"` | none                       | Under `reorder`: moves the branch of the Tab stop by one place or one level; a button in a row moves the branch of that row |
 
 | Event             | Cancelable | Detail                                                      | Fires                                                                   |
 | ----------------- | ---------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -616,25 +618,26 @@ Rules:
 | `change.vn.tree`  | No         | `{ node, members, source, target, level, position, total }` | After a branch moved                                                    |
 | `check.vn.tree`   | No         | `{ node, leaves }`                                          | After a press on a checkbox; `leaves` holds the checked end rows        |
 
-| Code            | Thrown when                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `TREE_ANATOMY`  | The host lacks `role="tree"`, or a `role="treeitem"` is no direct child of it                                        |
-| `TREE_LEVEL`    | An `aria-level` is no whole number from `1`, or skips a level                                                        |
-| `TREE_OPTIONS`  | `depth` is no whole number from `1`, or an option stands in no `Option` row                                          |
-| `TREE_LAYOUT`   | The host takes `reorder` and the grid layout of `VeneerDrag`                                                         |
-| `TREE_CHILDREN` | Never: `error.vn.tree` carries it when a response holds a row twice, a row in the page, or an element that is no row |
+| Code            | Thrown when                                                                                                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TREE_ANATOMY`  | The host lacks `role="tree"`, or a `role="treeitem"` is no direct child of it                                                                                                             |
+| `TREE_LEVEL`    | An `aria-level` is no whole number from `1`, or skips a level                                                                                                                             |
+| `TREE_OPTIONS`  | An option stands in no `Option` row, its value is of another form than its row states, or `depth` is no whole number from `1`                                                             |
+| `TREE_LAYOUT`   | The host takes `reorder` and the grid layout of `VeneerDrag`                                                                                                                              |
+| `TREE_CHILDREN` | Never: `error.vn.tree` carries it when a response holds a row twice, a row that still has a parent, a row of another document, a row that holds another row, or an element that is no row |
 
 After:
 
-- `reset` of the form, under `data-vn-checkable`: the boxes and their parents are back, with no `check.vn.tree`. Write your count again in a task after the `reset` event.
-- `destroy()`: the loaded rows and the status output are gone, the attributes are back, and the moved order and the checks stay.
+- `reset` of the form, under `data-vn-checkable`: the boxes and their parents are back, with no `check.vn.tree`. Count the checked boxes of the end rows again in a task after the `reset` event.
+- `destroy()`: the loaded rows and the status output are gone, and the attributes are back. The moved order, the `aria-level` of each moved row, and the checks stay.
 
 Rules:
 
-- Write a place as an `a` row, with `aria-current="page"` and no `active` on the present one. Act in the `click` of any other row: Enter clicks a row too. To show such a row as the chosen one, move `aria-current="true"` to it in that `click`: the engine writes neither that attribute nor `aria-selected`.
-- Write `aria-disabled="true"` on a row that must not open.
-- Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
-- Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.
+- Write a place as an `a` row, with `aria-current="page"` and no `active` on the present one. Act in the `click` of any other row: Enter clicks a row too. Move `aria-current="true"` to a chosen row in that `click`: the engine writes neither that attribute nor `aria-selected`.
+- Write `aria-disabled="true"` on a row that must not open, check, or move.
+- Call `respond(children)` inside the `request.vn.tree` listener, with the detached `role="treeitem"` rows of the next level alone or a promise of them, and pass `signal` to the source. Leave `aria-expanded="true"` off a `data-vn-lazy` row. Write the wait and the fault in a `role="status"` line of your own.
+- Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same. Write `disabled` on the buttons during a filter: a filter refuses every move until it ends.
+- Write each row that moves to another parent in the page: a loaded row stays under its own. Return the name of the `output` from `describe` when it takes no move.
 - For a drag under `data-vn-reorder`, add `data-vn-drag` to the host, `createVeneerDragPlugin()` to the scope, and to each row `d-flex align-items-center` and a last `span class="btn btn-body btn-sm ms-auto"` with `draggable="true"`, `aria-hidden="true"`, and the `grip-vertical` icon.
 - Put one `form-check-input` in each row under `data-vn-checkable`, with a `name` and a `value` on the end rows alone. Call `refresh()` after your script writes one.
 - Add `tree-lines` to the host for lines between the levels.

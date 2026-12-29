@@ -16,7 +16,7 @@ import { readRove } from '../../setupBrowser.js'
 const TOOLBAR = `
 	<button type="button" id="rove-before">Before</button>
 	<div role="toolbar" aria-label="Manifest" data-vn-rove>
-		<button type="button" id="rove-print">Print</button>
+		<button type="button" id="rove-print" aria-pressed="false">Print</button>
 		<button type="button" id="rove-share" aria-disabled="true">Share</button>
 		<button type="button" id="rove-seal" disabled>Seal</button>
 		<a href="#manifest" id="rove-open">Open</a>
@@ -73,6 +73,10 @@ describe('VeneerRove', () => {
 			const retained = rove.holds
 			const [item, hold] = requireValue([...retained][0])
 			expect(host.contains(item)).toBe(true)
+			const share = requireValue(host.querySelector<HTMLElement>('#rove-share'))
+			expect(share.getAttribute('tabindex')).toBe('-1')
+			requireValue(retained.get(share)).release()
+			expect(share.hasAttribute('tabindex')).toBe(false)
 			hold.attributes.acquire(item, 'data-export-proof')
 			item.setAttribute('data-export-proof', 'held')
 			const cleared = rove.holds
@@ -111,7 +115,14 @@ describe('VeneerRove', () => {
 				[...host.querySelectorAll('[tabindex="-1"]')].map((item) => item.textContent),
 			).toStrictEqual(['Share', 'Open', 'Send'])
 			requireValue(root.querySelector<HTMLElement>('#rove-before')).focus()
-			await pressKeys('{Tab}{ArrowRight}{ArrowRight}')
+			await pressKeys('{Tab}{Enter} ')
+			const print = requireValue(host.querySelector<HTMLElement>('#rove-print'))
+			expect([
+				document.activeElement,
+				print.getAttribute('aria-pressed'),
+				print.hasAttribute('class'),
+			]).toStrictEqual([print, 'false', false])
+			await pressKeys('{ArrowRight}{ArrowRight}')
 			expect([readRove(host), rove.current?.id]).toStrictEqual([
 				{ focus: 'Open', stops: ['Open'], open: [] },
 				'rove-open',
@@ -271,11 +282,13 @@ describe('VeneerRove', () => {
 
 	it('leaves a field its own keys and its own Tab stop', async () => {
 		const root = render(
-			'<div role="toolbar" data-vn-rove><button id="rove-first">Bold</button><input id="rove-text" value="NL-4108"><select id="rove-select"><option>Porto</option><option>Lisbon</option></select><input type="checkbox" id="rove-check"></div>',
+			'<div role="toolbar" data-vn-rove><button id="rove-first">Bold</button><input id="rove-text" value="NL-4108"><select id="rove-select"><option>Porto</option><option>Lisbon</option></select><input type="range" id="rove-range" min="0" max="9" value="4"><input type="radio" name="lane" id="rove-north" checked><input type="radio" name="lane" id="rove-south"><input type="checkbox" id="rove-check"></div>',
 		)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-rove]'))
 		const field = requireValue(host.querySelector<HTMLInputElement>('#rove-text'))
 		const select = requireValue(host.querySelector('select'))
+		const range = requireValue(host.querySelector<HTMLInputElement>('#rove-range'))
+		const south = requireValue(host.querySelector<HTMLInputElement>('#rove-south'))
 		const rove = createVeneerRovePlugin().create(host, new VeneerRegistry(document))
 		try {
 			requireValue(host.querySelector<HTMLElement>('#rove-first')).focus()
@@ -288,12 +301,19 @@ describe('VeneerRove', () => {
 			expect([document.activeElement, field.selectionStart]).toStrictEqual([field, 0])
 			await pressKeys('{Tab}{End}')
 			expect([document.activeElement, select.value]).toStrictEqual([select, 'Lisbon'])
+			await pressKeys('{Tab}{ArrowRight}')
+			expect([document.activeElement?.id, range.value]).toStrictEqual(['rove-range', '5'])
+			await pressKeys('{Tab}{ArrowRight}')
+			expect([document.activeElement?.id, south.checked]).toStrictEqual(['rove-south', true])
 			expect(
 				[...host.children].map((item) => [item.id, item.getAttribute('tabindex')]),
 			).toStrictEqual([
 				['rove-first', '0'],
 				['rove-text', null],
 				['rove-select', null],
+				['rove-range', null],
+				['rove-north', null],
+				['rove-south', null],
 				['rove-check', '-1'],
 			])
 		} finally {
@@ -440,6 +460,28 @@ describe('VeneerRove', () => {
 			expect([readRove(host).focus, readings.count > 0]).toStrictEqual(['Send', true])
 		} finally {
 			rove.destroy()
+			root.remove()
+		}
+	})
+
+	it('gives each `tabindex` back at teardown and leaves the open menu of a bar open', async () => {
+		const root = render(BAR.replace('id="rove-edit"', 'id="rove-edit" tabindex="0"'))
+		const host = requireValue(root.querySelector<HTMLElement>('[role="menubar"]'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerRovePlugin()],
+		})
+		const items = [...host.querySelectorAll('.btn')]
+		try {
+			const rove = requireValue(
+				new VeneerRegistry(document).component(createVeneerRovePlugin(), host),
+			)
+			await userEvent.click(requireValue(root.querySelector('#rove-file')))
+			expect(items.map((item) => item.getAttribute('tabindex'))).toStrictEqual(['0', '-1', '-1'])
+			rove.destroy()
+			expect(items.map((item) => item.getAttribute('tabindex'))).toStrictEqual([null, '0', null])
+			expect(readRove(host).open).toStrictEqual(['File'])
+		} finally {
+			scope.destroy()
 			root.remove()
 		}
 	})

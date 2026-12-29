@@ -40,6 +40,9 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		HTMLElement,
 		{ readonly classes: string; readonly place: Node; readonly width: number }
 	> = new Map()
+	// Holds the count that the last `change` event told, because an item that the page takes out leaves
+	// the folded ones before a fit compares them.
+	#count = 0
 	// Holds the width of the row and the space and sizes of its children that the last fit left, so
 	// a change that alters none of them moves nothing.
 	#measured: readonly [width: number, sizes: string] = [0, '']
@@ -258,7 +261,6 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	// Starts from the whole row where its items changed, and from the folding that stands where the
 	// width of the row alone did, so a window that is dragged moves an item only when its place changes.
 	#fit(whole: boolean, wider: boolean): void {
-		const { size } = this.#folded
 		const focused = this.#focused()
 		this.#sizes?.disconnect()
 		if (whole) {
@@ -275,8 +277,9 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#watch()
 		if (focused !== undefined) this.#keep(focused)
 		const count = this.#folded.size
-		if (count !== size)
-			emitVeneerEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
+		if (count === this.#count) return
+		this.#count = count
+		emitVeneerEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
 	}
 
 	#narrow(): void {

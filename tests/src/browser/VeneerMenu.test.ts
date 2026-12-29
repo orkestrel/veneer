@@ -81,6 +81,7 @@ describe('Menu', () => {
 			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
 		})
 		const shows = createRecorder<[Event]>()
+		const names = createRecorder<[Event]>()
 		const readings = createRecorder<[string, number, boolean, number | null, number | null]>()
 		const controller = new AbortController()
 		try {
@@ -89,6 +90,8 @@ describe('Menu', () => {
 			)
 			const list = requireValue(menu.dropdown.menu)
 			toggle.addEventListener('show.bs.dropdown', shows.handler, { signal: controller.signal })
+			for (const name of ['show', 'shown', 'hide', 'hidden'])
+				root.addEventListener(`${name}.bs.dropdown`, names.handler, { signal: controller.signal })
 			for (const [input, keys] of [
 				['secondary click', undefined],
 				['Menu key', '{ContextMenu}'],
@@ -122,6 +125,24 @@ describe('Menu', () => {
 				['Shift+F10', 1, true, 2, 0],
 				['F10 alone', 0, false, null, null],
 			])
+			// Each request sends its four events, and every element they name is the toggle.
+			expect(names.calls.map(([{ type }]) => type)).toEqual(
+				[1, 2, 3].flatMap(() => [
+					'show.bs.dropdown',
+					'shown.bs.dropdown',
+					'hide.bs.dropdown',
+					'hidden.bs.dropdown',
+				]),
+			)
+			expect(
+				new Set(
+					names.calls.flatMap(([event]) => [
+						event.target,
+						Reflect.get(event, 'relatedTarget'),
+						Reflect.get(event, 'clickEvent') ?? toggle,
+					]),
+				),
+			).toStrictEqual(new Set([toggle]))
 		} finally {
 			controller.abort()
 			scope.destroy()
@@ -316,6 +337,7 @@ describe('Menu', () => {
 		const root = render(MARKUP)
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
 		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
+		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
 		const rename = requireValue(root.querySelector<HTMLElement>('#menu-rename'))
 		const scope = createVeneer(root, {
 			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
@@ -333,9 +355,24 @@ describe('Menu', () => {
 			await pressKeys('{ContextMenu}')
 			await userEvent.click(rename)
 			readings.handler('click', menu.dropdown.isShown(), document.activeElement?.id ?? '')
+			// A right press puts the focus on the part, and the open menu on its toggle.
+			await userEvent.click(folder, { button: 'right' })
+			expect([menu.dropdown.isShown(), document.activeElement]).toStrictEqual([true, toggle])
+			await userEvent.click(rename)
+			readings.handler('press and click', menu.dropdown.isShown(), document.activeElement?.id ?? '')
+			await userEvent.click(folder, { button: 'right' })
+			expect([menu.dropdown.isShown(), document.activeElement]).toStrictEqual([true, toggle])
+			await pressKeys('{Escape}')
+			readings.handler(
+				'press and Escape',
+				menu.dropdown.isShown(),
+				document.activeElement?.id ?? '',
+			)
 			expect(readings.calls).toEqual([
 				['Enter', false, 'menu-share'],
 				['click', false, 'menu-share'],
+				['press and click', false, 'menu-folder'],
+				['press and Escape', false, 'menu-folder'],
 			])
 		} finally {
 			scope.destroy()
@@ -419,11 +456,15 @@ describe('Menu', () => {
 			// Control: the enabled toggle takes the request.
 			await userEvent.click(folder, { button: 'right' })
 			menu.dropdown.hide()
+			toggle.setAttribute('disabled', '')
+			await userEvent.click(folder, { button: 'right' })
+			toggle.removeAttribute('disabled')
 			toggle.classList.add('disabled')
 			toggle.setAttribute('aria-disabled', 'true')
 			await userEvent.click(folder, { button: 'right' })
 			expect(prevented.calls).toEqual([
 				[true, true],
+				[false, false],
 				[false, false],
 			])
 		} finally {
@@ -606,7 +647,7 @@ describe('Menu', () => {
 				)()
 				// A placement correction waits one frame, so a late write would land in this one.
 				await waitForFrame()
-				expect(menu.destroyed).toBe(true)
+				expect([menu.destroyed, menu.dropdown.isDisposed()]).toStrictEqual([true, true])
 				expect(list.className).toBe('dropdown-menu')
 				expect(toggle.className).toBe('btn btn-secondary dropdown-toggle')
 				expect(toggle.getAttribute('aria-expanded')).toBe('false')

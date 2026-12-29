@@ -59,7 +59,7 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 | lock     | outcome   | kept, the disabled item after the press                                                                |
 | child    | outcome   | the item's checkbox: checked, kept, or default                                                         |
 | parent   | outcome   | follows or withdrawn, the parent's `aria-checked`                                                      |
-| tells    | outcome   | nothing or change, the event the tree emits                                                            |
+| tells    | outcome   | nothing, or event for a `change` or a `check`                                                          |
 
 ## Row keys
 
