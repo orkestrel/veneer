@@ -20,7 +20,11 @@ import {
 	defaultOption,
 	isString,
 } from '@orkestrel/contract'
-import { VENEER_COMBOBOX_DEFAULTS, VENEER_COMBOBOX_EVENTS } from './constants.js'
+import {
+	VENEER_COMBOBOX_DEFAULTS,
+	VENEER_COMBOBOX_EVENTS,
+	VENEER_FORM_EVENTS,
+} from './constants.js'
 import {
 	bindListboxQuery,
 	computeFold,
@@ -190,6 +194,14 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				capture: true,
 				signal: this.#lifetime.signal,
 			})
+			// The form writes its words by `setCustomValidity()`, which no mutation reports.
+			document.addEventListener(
+				VENEER_FORM_EVENTS.render,
+				(event) => {
+					if (control.form !== null && event.target === control.form) this.#constrain()
+				},
+				listenerOptions,
+			)
 			// Rendered first, so the options count as the state the listbox starts from.
 			this.#render()
 			this.#listbox = new VeneerListbox(anatomy, {

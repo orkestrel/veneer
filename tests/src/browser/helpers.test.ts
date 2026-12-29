@@ -127,6 +127,7 @@ import {
 	resolveSelector,
 	generateId,
 	hasModalOutside,
+	matchesDisabledCommand,
 	matchesDisabledElement,
 	matchesShortcut,
 	describeCopierResult,
@@ -433,6 +434,41 @@ describe('touch workaround ownership', () => {
 			expect(resolveCommandTarget(requireValue(named))).toEqual([root.querySelector('section')])
 			expect(resolveCommandTarget(requireValue(absent))).toEqual([])
 			expect(resolveCommandTarget(requireValue(root.querySelector('p')))).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
+	it('identifies command events from disabled, aria-disabled, and .disabled sources while passing enabled or sourceless events', () => {
+		const root = render(
+			'<section id="disabled-cmd-host"></section>' +
+				'<button id="cmd-on" type="button" command="--probe" commandfor="disabled-cmd-host">On</button>' +
+				'<button id="cmd-aria" type="button" command="--probe" commandfor="disabled-cmd-host" aria-disabled="true">Aria</button>' +
+				'<button id="cmd-off" type="button" disabled>Off</button>' +
+				'<button id="cmd-class" type="button" class="disabled">Class</button>' +
+				'<button id="cmd-false" type="button" aria-disabled="false">False</button>',
+		)
+		const host = requireValue(root.querySelector('#disabled-cmd-host'))
+		const on = requireValue(root.querySelector<HTMLButtonElement>('#cmd-on'))
+		const aria = requireValue(root.querySelector<HTMLButtonElement>('#cmd-aria'))
+		const off = requireValue(root.querySelector<HTMLButtonElement>('#cmd-off'))
+		const marked = requireValue(root.querySelector<HTMLButtonElement>('#cmd-class'))
+		const active = requireValue(root.querySelector<HTMLButtonElement>('#cmd-false'))
+		const dispatched: boolean[] = []
+		host.addEventListener('command', (event) => dispatched.push(matchesDisabledCommand(event)))
+		try {
+			on.click()
+			aria.click()
+			expect(dispatched).toStrictEqual([false, true])
+			expect([
+				matchesDisabledCommand(new Event('command')),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: null })),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: { disabled: true } })),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: on })),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: active })),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: off })),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: aria })),
+				matchesDisabledCommand(Object.assign(new Event('command'), { source: marked })),
+			]).toStrictEqual([false, false, false, false, false, true, true, true])
 		} finally {
 			root.remove()
 		}

@@ -80,6 +80,131 @@ describe('sticky modifiers', () => {
 		},
 	)
 
+	it.each(BREAKPOINTS)(
+		'restores inherited sticky size when block-axis scroll ends at %s while keeping inline-only and hidden resets',
+		async (breakpoint, width) => {
+			const original = { width: innerWidth, height: innerHeight }
+			const root = document.documentElement
+			const prior = root.getAttribute('style')
+			const custom = '.inner-sticky-size { --vn-sticky-size: 19px; }'
+			const sheets = [composable, overflow, partial, custom].map((text) => adoptSheet(text))
+			teardown.add(async () => {
+				root.setAttribute('style', prior ?? '')
+				for (const adopted of sheets) adopted.release()
+				await page.viewport(original.width, original.height)
+			})
+			root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, '43px')
+			const { overflow: classes } = CLASS_NAMES.veneer.utilities
+			const restored = [
+				`overflow-auto ${classes[breakpoint].visible}`,
+				`overflow-y-auto ${classes[breakpoint].y.visible}`,
+				`overflow-scroll ${classes[breakpoint].visible}`,
+				`overflow-y-scroll ${classes[breakpoint].y.visible}`,
+			]
+			const sameWidth = `${classes[breakpoint].auto} ${classes[breakpoint].visible}`
+			const kept = [
+				`overflow-auto ${classes[breakpoint].x.visible}`,
+				`overflow-auto ${classes[breakpoint].hidden}`,
+				`overflow-y-auto ${classes[breakpoint].y.hidden}`,
+			]
+			const fixture = render(
+				restored
+					.map(
+						(pair) => `<div class="${pair}" data-restored><div class="sticky-below"></div></div>`,
+					)
+					.join('') +
+					`<div class="${sameWidth}" data-same><div class="sticky-below"></div></div>` +
+					`<div style="--vn-sticky-size: 27px"><div class="overflow-auto ${classes[breakpoint].visible}" data-scoped><div class="sticky-below"></div></div></div>` +
+					`<div class="overflow-auto"><div class="overflow-auto ${classes[breakpoint].visible}" data-nested><div class="sticky-below"></div></div></div>` +
+					`<div class="overflow-auto ${classes[breakpoint].visible}" data-inner><div class="sticky-below inner-sticky-size"></div></div>` +
+					kept
+						.map((pair) => `<div class="${pair}" data-kept><div class="sticky-below"></div></div>`)
+						.join(''),
+			)
+			teardown.add(() => fixture.remove())
+			const token = TOKEN_NAMES.veneer.sticky.size
+			const snapshots: Array<Readonly<Record<string, readonly string[]>>> = []
+			for (const wide of [width - 1, width]) {
+				await page.viewport(wide, 800)
+				snapshots.push({
+					restored: [...fixture.querySelectorAll('[data-restored] > .sticky-below')].map((part) =>
+						getComputedStyle(part).getPropertyValue(token),
+					),
+					same: [
+						getComputedStyle(
+							requireValue(fixture.querySelector('[data-same] > .sticky-below')),
+						).getPropertyValue(token),
+					],
+					scoped: [
+						getComputedStyle(
+							requireValue(fixture.querySelector('[data-scoped] > .sticky-below')),
+						).getPropertyValue(token),
+					],
+					nested: [
+						getComputedStyle(
+							requireValue(fixture.querySelector('[data-nested] > .sticky-below')),
+						).getPropertyValue(token),
+					],
+					inner: [
+						getComputedStyle(
+							requireValue(fixture.querySelector('[data-inner] > .sticky-below')),
+						).getPropertyValue(token),
+					],
+					kept: [...fixture.querySelectorAll('[data-kept] > .sticky-below')].map((part) =>
+						getComputedStyle(part).getPropertyValue(token),
+					),
+				})
+			}
+			expect(snapshots).toStrictEqual([
+				{
+					restored: ['0px', '0px', '0px', '0px'],
+					same: ['43px'],
+					scoped: ['0px'],
+					nested: ['0px'],
+					inner: ['19px'],
+					kept: ['0px', '0px', '0px'],
+				},
+				{
+					restored: ['43px', '43px', '43px', '43px'],
+					same: ['43px'],
+					scoped: ['27px'],
+					nested: ['0px'],
+					inner: ['19px'],
+					kept: ['0px', '0px', '0px'],
+				},
+			])
+		},
+	)
+
+	it('restores inherited sticky size for non-breakpoint block-axis visible classes over base resets', () => {
+		const root = document.documentElement
+		const prior = root.getAttribute('style')
+		const sheets = [composable, partial].map((text) => adoptSheet(text))
+		teardown.add(() => {
+			root.setAttribute('style', prior ?? '')
+			for (const adopted of sheets) adopted.release()
+		})
+		root.style.setProperty(TOKEN_NAMES.veneer.sticky.size, '43px')
+		const fixture = render(
+			'<div class="overflow-auto overflow-visible" data-restored><div class="sticky-below"></div></div>' +
+				'<div class="overflow-y-auto overflow-y-visible" data-restored><div class="sticky-below"></div></div>' +
+				'<div class="overflow-auto overflow-x-visible" data-kept><div class="sticky-below"></div></div>' +
+				'<div class="overflow-auto overflow-hidden" data-kept><div class="sticky-below"></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const token = TOKEN_NAMES.veneer.sticky.size
+		expect(
+			[...fixture.querySelectorAll('[data-restored] > .sticky-below')].map((part) =>
+				getComputedStyle(part).getPropertyValue(token),
+			),
+		).toStrictEqual(['43px', '43px'])
+		expect(
+			[...fixture.querySelectorAll('[data-kept] > .sticky-below')].map((part) =>
+				getComputedStyle(part).getPropertyValue(token),
+			),
+		).toStrictEqual(['0px', '0px'])
+	})
+
 	it('writes the sticky partial in one modifiers block with a below class at every breakpoint, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer modifiers', '@layer bootstrap')
 		expect(control).not.toBe(partial)
@@ -121,13 +246,29 @@ describe('sticky modifiers', () => {
 					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
 				],
 			},
-			...BREAKPOINTS.map(([breakpoint, width]) => ({
-				selector: `:where([class~="overflow-${breakpoint}-auto"], [class~="overflow-y-${breakpoint}-auto"], [class~="overflow-${breakpoint}-scroll"], [class~="overflow-y-${breakpoint}-scroll"]) > *`,
-				context: `@media (min-width: ${width}px)`,
+			{
+				selector: ':where([class~="overflow-visible"], [class~="overflow-y-visible"]) > *',
+				context: '',
 				declarations: [
-					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
+					{ property: TOKEN_NAMES.veneer.sticky.size, value: 'inherit', important: false },
 				],
-			})),
+			},
+			...BREAKPOINTS.flatMap(([breakpoint, width]) => [
+				{
+					selector: `:where([class~="overflow-${breakpoint}-auto"], [class~="overflow-y-${breakpoint}-auto"], [class~="overflow-${breakpoint}-scroll"], [class~="overflow-y-${breakpoint}-scroll"]) > *`,
+					context: `@media (min-width: ${width}px)`,
+					declarations: [
+						{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
+					],
+				},
+				{
+					selector: `:where([class~="overflow-${breakpoint}-visible"], [class~="overflow-y-${breakpoint}-visible"]) > *`,
+					context: `@media (min-width: ${width}px)`,
+					declarations: [
+						{ property: TOKEN_NAMES.veneer.sticky.size, value: 'inherit', important: false },
+					],
+				},
+			]),
 		]
 		expect(readings).toEqual([
 			{

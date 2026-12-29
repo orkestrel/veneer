@@ -30,7 +30,7 @@ import {
 	describePasswordNotice,
 	emitVeneerEvent,
 	generateId,
-	matchesDisabledElement,
+	matchesDisabledCommand,
 	matchesVisibleElement,
 	projectPressed,
 	readPasswordLabel,
@@ -155,12 +155,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 			element.addEventListener(
 				'command',
 				(event) => {
-					if (
-						'source' in event &&
-						isRealmElement(event.source) &&
-						matchesDisabledElement(event.source, true)
-					)
-						return
+					if (matchesDisabledCommand(event)) return
 					if ('command' in event && isString(event.command) && event.command === '--reveal')
 						this.#show(!this.#state.revealed)
 				},

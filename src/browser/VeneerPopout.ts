@@ -14,6 +14,7 @@ import {
 	buildVeneerError,
 	collectCommandButtons,
 	emitVeneerEvent,
+	matchesDisabledCommand,
 	matchesDisabledElement,
 	projectPressed,
 } from './helpers.js'
@@ -23,7 +24,6 @@ import {
 	isHTMLElement,
 	isHTMLVideoElement,
 	isPopoutOpener,
-	isRealmElement,
 } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -344,12 +344,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	#command(event: Event): void {
-		if (
-			'source' in event &&
-			isRealmElement(event.source) &&
-			matchesDisabledElement(event.source, true)
-		)
-			return
+		if (matchesDisabledCommand(event)) return
 		if ('command' in event && isString(event.command) && event.command === '--popout')
 			void this.toggle()
 	}

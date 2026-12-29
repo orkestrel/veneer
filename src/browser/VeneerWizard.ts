@@ -18,7 +18,7 @@ import {
 	describeWizardNotice,
 	emitVeneerEvent,
 	findTabStop,
-	matchesDisabledElement,
+	matchesDisabledCommand,
 	scheduleFormReset,
 	writeText,
 	buildVeneerError,
@@ -395,12 +395,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 	}
 
 	#invoke(event: Event): void {
-		if (
-			'source' in event &&
-			isRealmElement(event.source) &&
-			matchesDisabledElement(event.source, true)
-		)
-			return
+		if (matchesDisabledCommand(event)) return
 		const command = 'command' in event && isString(event.command) ? event.command : ''
 		const count = VeneerWizard.#commands.get(command)
 		if (count !== undefined) this.#shift(count)

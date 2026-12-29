@@ -1079,6 +1079,50 @@ describe('Tagger', () => {
 		}
 	})
 
+	it.each([
+		{
+			order: 'form first',
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const adapter = entry.createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Add a recipient.' },
+				})
+				const tags = entry.createVeneerTagger(host)
+				return { adapter, tags }
+			},
+		},
+		{
+			order: 'tagger first',
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const tags = entry.createVeneerTagger(host)
+				const adapter = entry.createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Add a recipient.' },
+				})
+				return { adapter, tags }
+			},
+		},
+	])(
+		'keeps the form required message on the select and leaves the text input unconstrained when built $order',
+		({ build }) => {
+			const fixture = renderTagsFixture()
+			for (const option of fixture.control.options) option.selected = false
+			const { adapter, tags } = build(fixture.host, fixture.root)
+			try {
+				expect([
+					fixture.control.validationMessage,
+					fixture.input.validationMessage,
+					fixture.input.validity.valid,
+					fixture.input.getAttribute('aria-required'),
+				]).toStrictEqual(['Add a recipient.', '', true, 'true'])
+			} finally {
+				tags.destroy()
+				adapter.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back tagger hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {
