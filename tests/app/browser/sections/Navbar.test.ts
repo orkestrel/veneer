@@ -863,6 +863,31 @@ describe('Navbar', () => {
 		}
 	})
 
+	it('keeps a long person name in one truncated column inside the application sidebar', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		try {
+			await enterShowcaseRegion('Sidebars')
+			const figure = resolveSpecimen('Application sidebar')
+			const panel = requireValue(figure.querySelector<HTMLElement>('.offcanvas-lg'))
+			const account = requireValue(
+				page.elementLocator(figure).getByRole('button', { name: 'Mara Ellison' }).element(),
+			)
+			const name = requireValue(account.querySelector<HTMLElement>('.text-truncate'))
+			const footer = requireValue(account.closest<HTMLElement>('.nav.flex-column'))
+			name.textContent = 'Alexandrina Konstantinos-Bartholomew-Hammersmith'
+			await waitForPaint()
+			expect([
+				readStyle(footer, 'flex-wrap'),
+				footer.scrollWidth <= footer.clientWidth,
+				account.getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1,
+				name.scrollWidth > name.clientWidth,
+			]).toStrictEqual(['nowrap', true, true, true])
+		} finally {
+			await resetShowcase(VIEWPORT)
+		}
+	})
+
 	it('rules on every example, width, state, and event of sidebars.md with no conflict, no gap, and no idle row, beside one planted fault for each scanner', () => {
 		const subjects = buildMatrixSubjects(SIDEBAR_AXES)
 		expect(scanMatrix(SIDEBARS)).toStrictEqual([])
