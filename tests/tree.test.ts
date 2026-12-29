@@ -4,6 +4,7 @@ import {
 	dropMatrixRow,
 	filterMatrixRows,
 	requireValue,
+	replaceMatrixOutcome,
 	replaceMatrixWhy,
 	scanMatrix,
 	scanMatrixIdle,
@@ -16,6 +17,7 @@ import type { TLACase } from '@orkestrel/test'
 import * as tla from 'tla'
 import { renderTLAFindings } from '@orkestrel/test'
 import {
+	listMatrices,
 	listTLASpecs,
 	readInventory,
 	readMatrix,
@@ -27,8 +29,25 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseSync } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { SCOPE_ACTS, SCOPE_CALLS } from './setup.js'
 import {
+	CLAIM_MATRICES,
+	readSkillHeadings,
+	readSkillStatements,
+	SCOPE_ACTS,
+	SCOPE_CALLS,
+} from './setup.js'
+import {
+	computeClaimDigest,
+	inferClaimScope,
+	readCaseTitles,
+	readEngineMatrices,
+	readSkill,
+	scanClaimEvidence,
+	scanClaimGrounds,
+	scanClaimProofs,
+	scanClaimRows,
+	scanClaimKinds,
+	scanClaimStatements,
 	collectPartHomes,
 	collectUnprovenRows,
 	findStaleExamples,
@@ -5312,5 +5331,463 @@ describe.each(VENEER_MATRIX_PAIRS)('enterprise-veneer $file', (pair) => {
 		const clashed = appendMatrixConflict(chained, pair.control.row, 'task', pair.control.conflict)
 		expect(scanMatrix(clashed).map(({ rule }) => rule)).toContain('conflict')
 		expect(scanChainedTasks(clashed, joined).length).toBeGreaterThan(0)
+	})
+})
+
+describe('enterprise-veneer claims', () => {
+	const skill = readSkill(WORKSPACE_ROOT)
+	const files = Object.keys(skill).map((path) => ({ path, scope: inferClaimScope(path) }))
+	const headings = Object.values(skill).flatMap(readSkillHeadings)
+	// One read of the test tree takes seconds, so the cases share it.
+	const { titles, excluded, todo } = readCaseTitles()
+	const cases = [...titles, ...excluded, ...todo]
+	const matrices = readEngineMatrices()
+
+	it('holds one claims file for every file of the skill that holds a statement, beside a planted file', () => {
+		const planted = { ...skill, 'references/planted-file.md': '# Planted\n\n- Berths close.\n' }
+		const scopes = Object.entries(planted)
+			.filter(([path, text]) => readSkillStatements(path, text).length > 0)
+			.map(([path]) => inferClaimScope(path))
+		const held = listMatrices(MATRIX_ROOT).filter((scope) => scope.startsWith('claims'))
+		expect(held.filter((scope) => !scopes.includes(scope))).toStrictEqual([])
+		expect(scopes.filter((scope) => !held.includes(scope))).toStrictEqual(['claimsPlantedFile'])
+		expect(CLAIM_MATRICES.toSorted()).toStrictEqual(
+			VENEER_MATRIX_PAIRS.map(({ file }) => `references/${file}`).toSorted(),
+		)
+	})
+
+	it.for(files)(
+		'binds every statement of $path to one row and every row to one statement',
+		({ path, scope }) => {
+			const matrix = readMatrix(MATRIX_ROOT, scope)
+			expect(scanMatrix(matrix)).toStrictEqual([])
+			expect(
+				scanClaimStatements(matrix, readSkillStatements(path, requireValue(skill[path]))).join(
+					'\n',
+				),
+			).toBe('')
+		},
+	)
+
+	it('rules each claim by a case that runs in the home of its section, and each direction by words that state no behavior', () => {
+		expect(
+			files
+				.flatMap(({ path, scope }) => {
+					const matrix = readMatrix(MATRIX_ROOT, scope)
+					const statements = readSkillStatements(path, requireValue(skill[path]))
+					return [
+						...scanClaimKinds(matrix, statements, headings),
+						...scanClaimProofs(matrix, statements, cases),
+						...scanClaimRows(matrix, statements, matrices),
+						...scanClaimEvidence(matrix, statements, cases, matrices),
+						...scanClaimGrounds(matrix, statements, cases, matrices),
+					]
+				})
+				.join('\n'),
+		).toBe('')
+	}, 60_000)
+
+	it('reports a statement that was reworded, added, or removed, and the row that a removal leaves', () => {
+		const path = 'references/engines-lists.md'
+		const text = requireValue(skill[path])
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		const veto = 'Before a pick writes; prevented, the text and the list stay'
+		expect(text.split(veto)).toHaveLength(2)
+		expect(
+			[
+				veto,
+				'Before a pick writes; prevented, the text and the list go',
+				`${veto}; the focus leaves the field`,
+				'Before a pick writes',
+			].map((words) =>
+				scanClaimStatements(matrix, readSkillStatements(path, text.replace(veto, words))),
+			),
+		).toStrictEqual([
+			[],
+			[
+				expect.stringMatching(
+					/^references\/engines-lists\.md § VeneerAutocomplete: no row rules "`select\.vn\.autocomplete` > Fires > prevented, the text and the list go"\n\| claimsEnginesLists-360 \| s[\da-f]{12} \| "prevented, the text and the list go" \| \| \| \| \| \| \| \| \|$/u,
+				),
+				'claimsEnginesLists-32: names no statement of the skill',
+			],
+			[
+				expect.stringContaining(
+					'no row rules "`select.vn.autocomplete` > Fires > the focus leaves the field"',
+				),
+			],
+			['claimsEnginesLists-32: names no statement of the skill'],
+		])
+		expect(
+			scanClaimStatements(
+				dropMatrixRow(matrix, 'claimsEnginesLists-32'),
+				readSkillStatements(path, text),
+			),
+		).toStrictEqual([expect.stringContaining('prevented, the text and the list stay')])
+	})
+
+	it('reports a false statement beside a true one in a line, and two effects that trade their members', () => {
+		const path = 'references/engines-lists.md'
+		const text = requireValue(skill[path])
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		const empty = 'the field takes any text, and the list closes when nothing matches.'
+		expect(text).toContain(empty)
+		expect(
+			scanClaimStatements(
+				matrix,
+				readSkillStatements(
+					path,
+					text.replace(empty, `${empty} The engine then clears the field.`),
+				),
+			),
+		).toStrictEqual([expect.stringContaining('no row rules "The engine then clears the field"')])
+		const traded = text
+			.replace('| The list shows  ', '| The active option')
+			.replace(/(\| `current` [^\n]*)\| The active option/u, '$1| The list shows')
+		expect(traded).not.toBe(text)
+		expect(scanClaimStatements(matrix, readSkillStatements(path, traded))).toHaveLength(4)
+	})
+
+	it('refuses a direction that holds the mark of a behavior, a claim with no evidence, and a retired row', () => {
+		const path = 'references/engines-lists.md'
+		const statements = readSkillStatements(path, requireValue(skill[path]))
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		expect(scanClaimKinds(matrix, statements, headings)).toStrictEqual([])
+		expect(
+			scanClaimKinds(
+				replaceMatrixOutcome(matrix, 'claimsEnginesLists-45', 'kind', 'direction'),
+				statements,
+				headings,
+			),
+		).toStrictEqual([
+			'claimsEnginesLists-45: a direction takes no home',
+			'claimsEnginesLists-45: a direction takes no proof',
+			'claimsEnginesLists-45: a direction takes no evidence',
+			'claimsEnginesLists-45: a direction gives no order to the reader; prove it as a claim',
+			'claimsEnginesLists-45: a direction holds the mark of a behavior, expect',
+		])
+		expect(
+			scanClaimKinds(
+				replaceMatrixOutcome(matrix, 'claimsEnginesLists-45', 'evidence', ''),
+				statements,
+				headings,
+			),
+		).toStrictEqual(['claimsEnginesLists-45: a claim needs its evidence'])
+		expect(
+			scanClaimKinds(
+				replaceMatrixOutcome(matrix, 'claimsEnginesLists-45', 'kind', 'note'),
+				statements,
+				headings,
+			),
+		).toStrictEqual(['claimsEnginesLists-45: a row reads claim or direction, not note'])
+		const retired = {
+			...matrix,
+			rows: matrix.rows.map((row) =>
+				row.id === 'claimsEnginesLists-45' ? { ...row, state: 'out' as const } : row,
+			),
+		}
+		expect(scanClaimKinds(retired, statements, headings)).toStrictEqual([
+			'claimsEnginesLists-45: no row of a claims file is out; cut the statement from the skill',
+		])
+	})
+
+	it.for([
+		['references/engines-content.md', /a closed pane opens/u, 'a closed pane stays closed'],
+		['references/scope.md', /toggle with no `dropdown-menu`/u, 'toggle with a `dropdown-menu`'],
+		['references/scope.md', /(?<=`closed\.bs\.alert` +\| Alert +\| )No /u, 'Yes'],
+		['references/scope.md', /first link(.+)last at its end/u, 'last link$1first at its end'],
+		['references/paint.md', /A triangle with/u, 'An octagon with'],
+		['references/engines-lists.md', /(?<=The host +\| )You /u, 'Engine '],
+		['references/classes.md', /it keeps one mode/u, 'it follows the mode'],
+		['references/selection.md', /(?<=Change the whole palette[^\n]+\| )class /u, 'engine '],
+	] as const)(
+		'refuses as a direction the behavior that a plant writes over %s at %s',
+		([path, words, plant]) => {
+			const text = requireValue(skill[path])
+			const planted = text.replace(words, plant)
+			const matrix = readMatrix(MATRIX_ROOT, inferClaimScope(path))
+			const advice = requireValue(
+				readMatrix(MATRIX_ROOT, 'claimsEnginesLists').rows.find(
+					({ id }) => id === 'claimsEnginesLists-4',
+				),
+			)
+			const before = readSkillStatements(path, text).map((statement) => JSON.stringify(statement))
+			const changed = readSkillStatements(path, planted).filter(
+				(statement) => !before.includes(JSON.stringify(statement)),
+			)
+			expect(changed.length).toBeGreaterThan(0)
+			expect(
+				scanClaimStatements(matrix, readSkillStatements(path, planted)).filter((line) =>
+					line.includes('no row rules'),
+				),
+			).toHaveLength(changed.length)
+			const rows = changed.map((statement, index) => ({
+				...advice,
+				id: `claimsPlant-${String(index + 1)}`,
+				checks: advice.checks.map((check) => ({
+					...check,
+					value: computeClaimDigest(path, statement.heading, statement.subject, statement.text),
+				})),
+			}))
+			expect(scanClaimKinds({ ...matrix, rows }, changed, headings)).toStrictEqual(
+				rows.map(
+					({ id }) => `${id}: a direction gives no order to the reader; prove it as a claim`,
+				),
+			)
+		},
+	)
+
+	it('refuses a proof that names no case, a skipped case, a suite, two cases, or a case of another engine', () => {
+		const path = 'references/engines-lists.md'
+		const statements = readSkillStatements(path, requireValue(skill[path]))
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		const id = 'claimsEnginesLists-45'
+		const file = 'tests/src/browser/VeneerAutocomplete.test.ts'
+		const title = 'commits on Tab, keeps the text on Escape, and closes on blur and form reset'
+		const actual = requireValue(titles.find((item) => item.file === file && item.title === title))
+		const others = titles.filter((item) => item !== actual)
+		expect(scanClaimProofs(matrix, statements, titles)).toStrictEqual([])
+		expect(scanClaimProofs(matrix, statements, others)).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-45: no case reads /u),
+		])
+		expect(
+			['skip', 'todo', 'skipIf', 'runIf', 'concurrent'].map((modifier) =>
+				scanClaimProofs(matrix, statements, [...others, { ...actual, modifiers: [modifier] }]),
+			),
+		).toStrictEqual([
+			...['skip', 'todo', 'skipIf', 'runIf'].map((modifier) => [
+				expect.stringContaining(`${id}: ${modifier} can keep the case from its run: `),
+			]),
+			[],
+		])
+		expect(
+			scanClaimProofs(matrix, statements, [...others, { ...actual, head: 'describe' }]),
+		).toStrictEqual([expect.stringMatching(/^claimsEnginesLists-45: a suite, no case, reads /u)])
+		expect(scanClaimProofs(matrix, statements, [...titles, actual])).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-45: 2 cases read /u),
+		])
+		const elsewhere = replaceMatrixOutcome(
+			replaceMatrixOutcome(matrix, id, 'home', 'src/browser/VeneerTagger.test.ts'),
+			id,
+			'proof',
+			'accepts a call made from the change event that ends a commit',
+		)
+		expect(scanClaimProofs(elsewhere, statements, titles)).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-45: § VeneerAutocomplete takes no proof from /u),
+		])
+		const foreign = replaceMatrixOutcome(
+			replaceMatrixOutcome(matrix, id, 'home', 'src/browser/plugins.test.ts'),
+			id,
+			'proof',
+			'clears a combobox command through its select and returns focus',
+		)
+		expect(scanClaimProofs(foreign, statements, titles)).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-45: § VeneerAutocomplete takes no proof from /u),
+		])
+		// The case builds a VeneerOverflow, whose lines and title speak of a menu.
+		const menu = {
+			path: 'references/engines-components.md',
+			heading: 'VeneerMenu',
+			subject: 'After > `destroy()`',
+			column: '',
+			text: 'each part keeps the menu',
+		}
+		const borrowed = replaceMatrixOutcome(
+			replaceMatrixOutcome(matrix, id, 'home', 'src/browser/integration.test.ts'),
+			id,
+			'proof',
+			'gives each folded item a line of the menu, and its classes back, as overflow.md rules',
+		)
+		const rows = borrowed.rows
+			.filter((row) => row.id === id)
+			.map((row) => ({
+				...row,
+				checks: row.checks.map((check) => ({
+					...check,
+					value: computeClaimDigest(menu.path, menu.heading, menu.subject, menu.text),
+				})),
+			}))
+		expect(scanClaimProofs({ ...borrowed, rows }, [menu], titles)).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-45: § VeneerMenu takes no proof from /u),
+		])
+	})
+
+	it('refuses a cited row that is absent, owed, or of an engine the card does not name', () => {
+		const path = 'references/engines-lists.md'
+		const statements = readSkillStatements(path, requireValue(skill[path]))
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		expect(
+			['autocomplete-24', 'autocomplete-24 autocomplete-999', 'calendar-1'].map((rows) =>
+				scanClaimRows(
+					replaceMatrixOutcome(matrix, 'claimsEnginesLists-36', 'rows', rows),
+					statements,
+					matrices,
+				),
+			),
+		).toStrictEqual([
+			[],
+			['claimsEnginesLists-36: no matrix that a test reads holds autocomplete-999'],
+			['claimsEnginesLists-36: the matrix of calendar-1 never names VeneerAutocomplete'],
+		])
+		const engine = requireValue(matrices.get('autocomplete'))
+		const owed = {
+			...engine,
+			rows: engine.rows.map((row) =>
+				row.id === 'autocomplete-24' ? { ...row, state: 'owed' as const, unit: 'later' } : row,
+			),
+		}
+		expect(
+			scanClaimRows(
+				matrix,
+				statements,
+				new Map([...matrices, ['autocomplete', owed] as const]),
+			).filter((line) => line.startsWith('claimsEnginesLists-36')),
+		).toStrictEqual(['claimsEnginesLists-36: autocomplete-24 reads owed'])
+		// A row of the autocomplete matrix says `A space that follows the word stands.`
+		const follow = {
+			path: 'references/engines-content.md',
+			heading: 'VeneerFollow',
+			subject: '',
+			column: '',
+			text: 'The log keeps its place',
+		}
+		const rows = replaceMatrixOutcome(matrix, 'claimsEnginesLists-36', 'rows', 'autocomplete-27')
+			.rows.filter(({ id }) => id === 'claimsEnginesLists-36')
+			.map((row) => ({
+				...row,
+				checks: row.checks.map((check) => ({
+					...check,
+					value: computeClaimDigest(follow.path, follow.heading, follow.subject, follow.text),
+				})),
+			}))
+		expect(scanClaimRows({ ...matrix, rows }, [follow], matrices)).toStrictEqual([
+			'claimsEnginesLists-36: the matrix of autocomplete-27 never names VeneerFollow',
+		])
+	})
+
+	it('reopens a claim whose case or whose cited row changed', () => {
+		const path = 'references/engines-lists.md'
+		const statements = readSkillStatements(path, requireValue(skill[path]))
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		const title = 'commits on Tab, keeps the text on Escape, and closes on blur and form reset'
+		const planted = titles.map((item) =>
+			item.title === title ? { ...item, body: item.body.replace('reset()', 'submit()') } : item,
+		)
+		const spaced = titles.map((item) => ({ ...item, body: item.body.replaceAll(' ', '\n\t') }))
+		expect(scanClaimEvidence(matrix, statements, titles, matrices)).toStrictEqual([])
+		expect(scanClaimEvidence(matrix, statements, spaced, matrices)).toStrictEqual([])
+		expect(scanClaimEvidence(matrix, statements, planted, matrices)).toStrictEqual([
+			expect.stringMatching(
+				/^claimsEnginesLists-45: read "After a form reset, .+" against src\/browser\/VeneerAutocomplete\.test\.ts > .+, then write p[\da-f]{12}$/u,
+			),
+		])
+		const altered = replaceMatrixOutcome(
+			requireValue(matrices.get('autocomplete')),
+			'autocomplete-24',
+			'options',
+			'rendered',
+		)
+		expect(
+			scanClaimEvidence(
+				matrix,
+				statements,
+				titles,
+				new Map([...matrices, ['autocomplete', altered] as const]),
+			),
+		).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-36: read .+ against autocomplete-24 and /u),
+		])
+		// The claim cites a row beside its case, and the case changes alone.
+		const cited = titles.map((item) =>
+			item.title === 'reports AUTOCOMPLETE_PRESENTATION for an in-flow listbox'
+				? { ...item, body: item.body.replace('AUTOCOMPLETE_PRESENTATION', 'AUTOCOMPLETE_MARKER') }
+				: item,
+		)
+		expect(scanClaimEvidence(matrix, statements, cited, matrices)).toStrictEqual([
+			expect.stringMatching(/^claimsEnginesLists-36: read .+ against autocomplete-24 and /u),
+		])
+	})
+
+	it('reports a key, a code, a call, and an event that the proof of a claim never holds', () => {
+		const path = 'references/engines-lists.md'
+		const heading = 'VeneerAutocomplete'
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		const id = 'claimsEnginesLists-45'
+		const statements = [
+			{ subject: '', text: 'Tab commits, and Escape keeps the text' },
+			{ subject: '', text: 'PageDown commits, and `Delete` clears the text' },
+			{ subject: '', text: 'The factory throws `AUTOCOMPLETE_MARKER`' },
+			{ subject: '', text: '`retry()` asks again' },
+			{ subject: '', text: '`query.vn.autocomplete` waits' },
+			{ subject: '`AUTOCOMPLETE_MARKER` > Thrown when', text: 'No mark stands' },
+			{ subject: '`destroy()`, `retry()` > Effect', text: 'The list closes' },
+		].map((statement) => ({ path, heading, column: '', ...statement }))
+		expect(
+			statements.map((statement) =>
+				scanClaimGrounds(
+					{
+						...matrix,
+						rows: matrix.rows
+							.filter((row) => row.id === id)
+							.map((row) => ({
+								...row,
+								checks: row.checks.map((check) => ({
+									...check,
+									value: computeClaimDigest(path, heading, statement.subject, statement.text),
+								})),
+							})),
+					},
+					[statement],
+					titles,
+					matrices,
+				),
+			),
+		).toStrictEqual([
+			[],
+			[`${id}: the proof never holds PageDown`, `${id}: the proof never holds Delete`],
+			[`${id}: the proof never holds AUTOCOMPLETE_MARKER`],
+			[`${id}: the proof never holds retry()`],
+			[`${id}: the proof never holds query.vn.autocomplete`],
+			[`${id}: the proof holds nothing of its subject, AUTOCOMPLETE_MARKER`],
+			[],
+		])
+	})
+
+	it('reports an event and a key for which a proof holds the event of the browser, or a variable of that name', () => {
+		const path = 'references/engines-lists.md'
+		const text = requireValue(skill[path])
+		const matrix = readMatrix(MATRIX_ROOT, 'claimsEnginesLists')
+		const plants = [
+			{
+				id: 'claimsEnginesLists-23',
+				before: 'with the `input` and `change` events of an edit',
+				after: 'with the `input` and `change.vn.autocomplete` events of an edit',
+			},
+			{
+				id: 'claimsEnginesLists-16',
+				before: 'A press on the closed field',
+				after: 'A press with Control on the closed field',
+			},
+		].map(({ id, before, after }) => {
+			const held = readSkillStatements(path, text).map((statement) => JSON.stringify(statement))
+			const statements = readSkillStatements(path, text.replace(before, after)).filter(
+				(statement) => !held.includes(JSON.stringify(statement)),
+			)
+			const [statement] = statements
+			const { heading, subject, text: words } = requireValue(statement)
+			const rows = matrix.rows
+				.filter((row) => row.id === id)
+				.map((row) => ({
+					...row,
+					checks: row.checks.map((check) => ({
+						...check,
+						value: computeClaimDigest(path, heading, subject, words),
+					})),
+				}))
+			return scanClaimGrounds({ ...matrix, rows }, statements, titles, matrices)
+		})
+		expect(plants).toStrictEqual([
+			['claimsEnginesLists-23: the proof never holds change.vn.autocomplete'],
+			['claimsEnginesLists-16: the proof never holds Control'],
+		])
 	})
 })

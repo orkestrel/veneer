@@ -19,6 +19,21 @@ import {
 	scanBootstrapSources,
 } from './setup.js'
 import {
+	CLAIM_SHARES,
+	collectClaimHomes,
+	computeClaimDigest,
+	computeEvidenceDigest,
+	filterClaimCases,
+	filterClaimRows,
+	filterRuledClaims,
+	indexClaimStatements,
+	inferClaimScope,
+	matchesCaseEngine,
+	matchesClaimHome,
+	readClaimCell,
+	readEngineMatrices,
+	renderClaimRow,
+	scanClaimStatements,
 	readCaseTitles,
 	WORKSPACE_ROOT,
 	createWorkspaceScratch,
@@ -1364,5 +1379,194 @@ describe('chained skill matrix helpers', () => {
 		const absent = executeResolveScript(basePath, chainedPath, ['place=view', 'count=5'])
 		expect(absent.status).toBe(3)
 		expect(absent.stdout).toMatch(/^address:/mu)
+	})
+})
+
+describe('claims file helpers', () => {
+	const path = 'references/engines-berths.md'
+	const heading = 'VeneerBerth'
+	const statement = {
+		path,
+		heading,
+		subject: '`close()` > Effect',
+		column: 'Effect',
+		text: '`close()` | ends "a" stay',
+	}
+	const digest = computeClaimDigest(path, heading, statement.subject, statement.text)
+	const ruled = parseMatrix(
+		'claimsEnginesBerths',
+		[
+			'# Claims of engines-berths.md',
+			'',
+			'Which case proves each statement?',
+			'',
+			'## Reading',
+			'',
+			'- Each row rules one statement.',
+			'',
+			'## Axes',
+			'',
+			'| column | part | from |',
+			'| --- | --- | --- |',
+			'| statement | condition | the digest |',
+			...['lead', 'kind', 'home', 'proof', 'rows', 'evidence'].map(
+				(column) => `| ${column} | outcome | the ruling |`,
+			),
+			'',
+			'## VeneerBerth',
+			'',
+			'| id | statement | lead | kind | home | proof | rows | evidence | why | state | today |',
+			'| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+			renderClaimRow('claimsEnginesBerths-1', statement).replace(
+				' | | | | | | | | |',
+				` | claim | src/browser/VeneerBerth.test.ts | "ends a stay" | berth-1 berth-2 | ${computeEvidenceDigest('close()')} | The call ends it. | holds | |`,
+			),
+		].join('\n'),
+	)
+
+	it('names the scope of a skill file, and one digest for each file, heading, subject, and text', () => {
+		expect(['SKILL.md', 'references/engines-lists.md'].map(inferClaimScope)).toStrictEqual([
+			'claimsSkill',
+			'claimsEnginesLists',
+		])
+		const digests = [
+			[path, heading, 'a', 'b c'],
+			[path, heading, 'a b', 'c'],
+			[path, 'VeneerQuay', 'a', 'b c'],
+			['SKILL.md', heading, 'a', 'b c'],
+		].map(([file = '', title = '', subject = '', text = '']) =>
+			computeClaimDigest(file, title, subject, text),
+		)
+		expect(new Set(digests).size).toBe(4)
+		expect(computeClaimDigest(path, heading, 'a', ' b\n\tc ')).toBe(digests[0])
+		expect(computeEvidenceDigest('open()\n\tclose()')).toBe(computeEvidenceDigest('open() close()'))
+		expect(computeEvidenceDigest('open()')).not.toBe(computeEvidenceDigest('close()'))
+	})
+
+	it('digests a cited row by its conditions and its outcomes, not by its reason', () => {
+		const [row] = ruled.rows
+		const cited = requireValue(row)
+		const digested = computeEvidenceDigest('close()', [cited])
+		expect(computeEvidenceDigest('close()', [{ ...cited, why: 'Another reason.' }])).toBe(digested)
+		expect(computeEvidenceDigest('close()', [{ ...cited, outcomes: [] }])).not.toBe(digested)
+		expect(computeEvidenceDigest('open()', [cited])).not.toBe(digested)
+		expect(computeEvidenceDigest('close()')).not.toBe(digested)
+	})
+
+	it('reads a ruled row back to its statement, its cells, and its case', () => {
+		expect(ruled.findings).toStrictEqual([])
+		expect(scanClaimStatements(ruled, [statement])).toStrictEqual([])
+		expect([...indexClaimStatements([statement, statement])]).toStrictEqual([[digest, statement]])
+		const [row] = filterRuledClaims(ruled)
+		const claim = requireValue(row)
+		expect(
+			['statement', 'lead', 'rows', 'absent'].map((name) => readClaimCell(claim, name)),
+		).toEqual([digest, 'close() ends a stay', 'berth-1 berth-2', ''])
+		const item = {
+			title: 'ends "a" stay',
+			head: 'it',
+			body: 'close()',
+			line: 1,
+			modifiers: [],
+			matcher: undefined,
+		}
+		const file = 'tests/src/browser/VeneerBerth.test.ts'
+		const held = { ...item, file }
+		expect(
+			filterClaimCases(claim, [held, { ...held, file: 'tests/other.test.ts' }, item]),
+		).toStrictEqual([held])
+	})
+
+	it('finds the cited rows of the engine matrices in the order of the cell', () => {
+		const claim = requireValue(ruled.rows[0])
+		const berth = {
+			...ruled,
+			scope: 'berth',
+			rows: ['berth-2', 'berth-1', 'berth-3'].map((id) => ({ ...claim, id })),
+		}
+		expect(filterClaimRows(claim, new Map([['berth', berth]])).map(({ id }) => id)).toStrictEqual([
+			'berth-1',
+			'berth-2',
+		])
+		expect(filterClaimRows(claim, new Map())).toStrictEqual([])
+	})
+
+	it('admits a mirror case, a shared case that names the engine, and the homes of a section', () => {
+		const item = {
+			title: 'opens the list',
+			head: 'it',
+			body: '',
+			line: 1,
+			modifiers: [],
+			matcher: undefined,
+		}
+		const card = { path: 'references/engines-lists.md', heading: 'VeneerAutocomplete' }
+		expect(collectClaimHomes(card.path, card.heading)).toStrictEqual([
+			'src/browser/VeneerAutocomplete.test.ts',
+			'src/browser/VeneerListbox.test.ts',
+			...CLAIM_SHARES,
+		])
+		const shared = 'tests/src/browser/integration.test.ts'
+		expect(
+			[
+				{ file: 'tests/src/browser/VeneerAutocomplete.test.ts', body: '' },
+				{ file: 'tests/src/browser/VeneerListbox.test.ts', body: '' },
+				{ file: 'tests/src/browser/VeneerTagger.test.ts', body: 'createVeneerAutocomplete(host)' },
+				{ file: shared, body: '' },
+				{ file: shared, body: 'createVeneerAutocomplete(host)' },
+				{ file: shared, body: 'new VeneerListbox(anatomy)' },
+				{ file: shared, body: 'new VeneerListbox(anatomy); createVeneerTagger(host)' },
+				{ file: 'tests/app/browser/VeneerAutocomplete.test.ts', body: '' },
+			].map((part) => matchesClaimHome(card, { ...item, ...part })),
+		).toStrictEqual([true, true, false, false, true, true, false, false])
+		const sheets = { path: 'references/scope.md', heading: 'Load the sheets' }
+		const packed = { ...item, file: 'tests/distribution.test.ts' }
+		expect(matchesClaimHome(sheets, packed)).toBe(true)
+		expect(matchesClaimHome({ ...sheets, heading: 'Create a scope' }, packed)).toBe(false)
+	})
+
+	it('finds the engine of a case by its class, its factory, its registry, its event, or its matrix, and not by a word', () => {
+		const title = 'opens the list'
+		expect(
+			[
+				{ title, body: 'createVeneerMenu(host)' },
+				{ title, body: 'createVeneerMenuPlugin()' },
+				{ title, body: 'VENEER_MENU_EVENTS.show' },
+				{ title, body: "listen('show.vn.menu')" },
+				{ title: 'opens the list as menu.md rules', body: '' },
+				{ title: 'opens each line of the menu', body: 'createVeneerOverflow(host)' },
+				{ title, body: "host.className = 'dropdown-menu'" },
+				{ title, body: 'createVeneerMenubar(host)' },
+				{ title, body: "listen('show.vn.menubar')" },
+				{ title: 'opens the list as submenu.md rules', body: '' },
+			].map((item) => matchesCaseEngine(item, 'Menu')),
+		).toStrictEqual([true, true, true, true, true, false, false, false, false, false])
+		const helpers = 'tests/src/browser/helpers.test.ts'
+		expect(
+			[
+				{ title, body: 'readMenuMarkup(host)', file: helpers },
+				{ title, body: 'readMenuMarkup(host)', file: 'tests/src/browser/integration.test.ts' },
+				{ title, body: 'readDropdownMenu(host)', file: helpers },
+				{ title, body: 'readMenubar(host)', file: helpers },
+			].map((item) => matchesCaseEngine(item, 'Menu')),
+		).toStrictEqual([true, false, false, false])
+	})
+
+	it('reads the engine matrices that a test outside the app reads', () => {
+		const matrices = readEngineMatrices()
+		expect(
+			['autocomplete', 'listbox', 'claimsEnginesLists'].map((scope) => matrices.has(scope)),
+		).toEqual([true, true, false])
+		const scratch = createWorkspaceScratch()
+		try {
+			for (const scope of ['berth', 'quay', 'crane', 'claimsQuay'])
+				scratch.write(`tests/fixtures/matrices/${scope}.md`, `# ${scope}\n`)
+			scratch.write('tests/a.test.ts', "import berth from './fixtures/matrices/berth.md?raw'")
+			scratch.write('tests/b.test.ts', "readMatrix(MATRIX_ROOT, 'claimsQuay')")
+			scratch.write('tests/app/c.test.ts', "import quay from '../fixtures/matrices/quay.md?raw'")
+			expect([...readEngineMatrices(scratch.path).keys()]).toStrictEqual(['berth'])
+		} finally {
+			scratch.destroy()
+		}
 	})
 })
