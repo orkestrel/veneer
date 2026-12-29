@@ -3472,7 +3472,7 @@ export const SKILL_SECTIONS: Readonly<Record<string, string>> = Object.freeze({
 	commands: 'Act on another part from a button',
 	'state-classes': 'Show the state of a part',
 	'focus-management': 'Return focus after a part closes',
-	environments: 'Give a small control room for a finger',
+	environments: 'Give a small inline control a press target of 24 pixels',
 	tokens: 'Change a color, a radius, or a space',
 	'color-modes': 'Hold a part in one color mode',
 	themes: 'Change the whole palette',
