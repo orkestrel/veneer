@@ -10,7 +10,10 @@ import { attempt } from '@orkestrel/contract'
 import { STRING_LIMIT } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
+import type { GridInterface } from '@orkestrel/table'
+import type { TableBindingOptions } from '@orkestrel/table/browser'
 import { createGrid } from '@orkestrel/table'
+import { readTable } from '@orkestrel/table/browser'
 import {
 	VeneerListbox,
 	VeneerTable,
@@ -50,7 +53,725 @@ const AMBIGUOUS_METADATA_CASES = [
 	},
 ]
 
+// The parts that the card of the enterprise-veneer skill names, over a column of each cell kind.
+const LOADS = `<section>
+	<input type="search" aria-label="Loads" data-table-filter="load">
+	<input type="text" aria-label="States" data-table-filter="state">
+	<input type="checkbox" aria-label="Page" data-table-page>
+	<button type="button" data-table-expand="page">Open the page</button>
+	<table class="table" data-table-key="load">
+		<thead><tr>
+			<th><input type="checkbox" aria-label="Select the page" data-table-page></th>
+			<th data-table-column="load" data-table-cell="text"><button type="button" data-table-sort="load">Load</button></th>
+			<th data-table-column="pallets" data-table-cell="number"><button type="button" data-table-sort="pallets">Pallets</button></th>
+			<th data-table-column="sealed" data-table-cell="flag"><button type="button" data-table-sort="sealed">Sealed</button></th>
+			<th data-table-column="state" data-table-cell="choice" data-table-choices='[{"value":"held","label":"On hold"},{"value":"active","label":"Active"}]'><button type="button" data-table-sort="state">State</button></th>
+			<th data-table-column="due" data-table-cell="text"><button type="button" data-table-sort="due">Due</button></th>
+		</tr></thead>
+		<tbody>
+			<tr data-table-key="NL-3">
+				<td><input type="checkbox" aria-label="Select NL-3" data-table-select><button type="button" data-table-expand>NL-3</button></td>
+				<td data-table-column="load">NL-3</td><td data-table-column="pallets"><data value="1280">1,280</data></td>
+				<td data-table-column="sealed">true</td><td data-table-column="state"><data value="active">Active</data></td>
+				<td data-table-column="due"><time datetime="2026-10-08T09:00:00Z">09:00</time></td>
+			</tr>
+			<tr data-table-key="NL-1">
+				<td><input type="checkbox" aria-label="Select NL-1" data-table-select><button type="button" data-table-expand>NL-1</button></td>
+				<td data-table-column="load">NL-1</td><td data-table-column="pallets">9</td>
+				<td data-table-column="sealed">false</td><td data-table-column="state"><data value="held">On hold</data></td>
+				<td data-table-column="due"><time datetime="2026-10-07T10:00:00Z">10:00</time></td>
+			</tr>
+			<tr data-table-key="NL-2">
+				<td><input type="checkbox" aria-label="Select NL-2" data-table-select><button type="button" data-table-expand>NL-2</button></td>
+				<td data-table-column="load">NL-2</td><td></td>
+				<td data-table-column="sealed">true</td><td data-table-column="state"><data value="held">On hold</data></td>
+				<td data-table-column="due"><time datetime="2026-10-09T08:00:00Z">08:00</time></td>
+			</tr>
+		</tbody>
+	</table>
+	<p data-vn-empty hidden>No load</p>
+	<select aria-label="Rows of a page" data-table-limit><option value="1">1</option><option value="2">2</option><option value="">All</option><option value="0">None</option></select>
+	<output data-table-range></output>
+	<button type="button" data-table-move="previous">Previous</button>
+	<button type="button" data-table-move="next">Next</button>
+</section>`
+
+// Each change follows the ones before it over a page of two rows, beside the view that it leaves.
+const LOAD_CHANGES: ReadonlyArray<readonly [(model: GridInterface) => unknown, string]> = [
+	[(model) => model.rows.remove('NL-3'), 'NL-1 NL-2'],
+	[(model) => model.rows.add({ load: 'NL-0' }), 'NL-1 NL-2'],
+	[(model) => model.sort.set({ column: 'load', direction: 'ascending' }), 'NL-0 NL-1'],
+	[(model) => model.pagination.move(2), 'NL-2'],
+	[(model) => model.filter.set({ column: 'load', operator: 'equals', value: 'NL-1' }), 'NL-1'],
+	[(model) => model.selection.select('NL-1'), 'NL-1 selected'],
+]
+
+// Each tie leaves the table, the model, and the binding at odds with one another.
+const REFUSED_TIES: ReadonlyArray<
+	readonly [string, (host: HTMLTableElement, model: GridInterface) => TableBindingOptions]
+> = [
+	[
+		'a model with a row that the table lacks',
+		(host) => {
+			host.tBodies[0]?.deleteRow(0)
+			return {}
+		},
+	],
+	[
+		'a header of another cell',
+		(host) => {
+			host.querySelector('[data-table-column="pallets"]')?.setAttribute('data-table-cell', 'text')
+			return {}
+		},
+	],
+	[
+		'a destroyed model',
+		(_host, model) => {
+			model.destroy()
+			return {}
+		},
+	],
+	[
+		'a table with no body',
+		(host) => {
+			host.tBodies[0]?.remove()
+			return {}
+		},
+	],
+	[
+		'a table with a second body',
+		(host) => {
+			host.createTBody()
+			return {}
+		},
+	],
+	['authored rows beside binding.row', () => ({ row: () => undefined })],
+	['a scope beside the table', () => ({ scope: document.createElement('section') })],
+]
+
+const LOAD_FAILURE = new Error('The load failed')
+
+// Each function of the binding that an author writes, as it throws.
+const LOAD_FAILURES: readonly TableBindingOptions[] = [
+	{
+		row: () => {
+			throw LOAD_FAILURE
+		},
+	},
+	{
+		detail: () => {
+			throw LOAD_FAILURE
+		},
+	},
+	{
+		describe: {
+			range: () => {
+				throw LOAD_FAILURE
+			},
+		},
+	},
+]
+
 describe('VeneerTable', () => {
+	it.each([
+		['load', ['NL-1', 'NL-2', 'NL-3'], ['NL-3', 'NL-2', 'NL-1']],
+		['pallets', ['NL-2', 'NL-1', 'NL-3'], ['NL-3', 'NL-1', 'NL-2']],
+		['sealed', ['NL-1', 'NL-3', 'NL-2'], ['NL-3', 'NL-2', 'NL-1']],
+		['state', ['NL-1', 'NL-2', 'NL-3'], ['NL-3', 'NL-1', 'NL-2']],
+		['due', ['NL-1', 'NL-3', 'NL-2'], ['NL-2', 'NL-3', 'NL-1']],
+	] as const)(
+		'reads the cells of the parts, and sorts by the %s column that a button names: ascending, descending, then the first order',
+		(column, ascending, descending) => {
+			const root = render(LOADS)
+			const scope = requireValue(root.querySelector('section'))
+			const host = requireValue(root.querySelector('table'))
+			const { schema, rows } = readTable(host)
+			const model = createGrid(schema, { rows })
+			const adapter = createVeneerTable(host, model, { binding: { scope } })
+			const header = requireValue(host.querySelector(`th[data-table-column="${column}"]`))
+			const views: ReadonlyArray<readonly [string | null, readonly string[]]> = [
+				['ascending', ascending],
+				['descending', descending],
+				[null, ['NL-3', 'NL-1', 'NL-2']],
+			]
+			try {
+				expect(rows).toStrictEqual([
+					{
+						load: 'NL-3',
+						pallets: 1280,
+						sealed: true,
+						state: 'active',
+						due: '2026-10-08T09:00:00Z',
+					},
+					{ load: 'NL-1', pallets: 9, sealed: false, state: 'held', due: '2026-10-07T10:00:00Z' },
+					{ load: 'NL-2', sealed: true, state: 'held', due: '2026-10-09T08:00:00Z' },
+				])
+				for (const [order, keys] of views) {
+					requireValue(header.querySelector('button')).click()
+					adapter.binding.refresh()
+					expect(
+						Array.from(requireValue(host.tBodies[0]).rows, (row) => row.dataset.tableKey),
+					).toStrictEqual(keys)
+					expect(header.getAttribute('aria-sort')).toBe(order)
+				}
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('selects a row by its checkbox, and each row of the page by one in the header or in the scope, and paints each', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows, limit: 2 })
+		const scope = requireValue(root.querySelector('section'))
+		const adapter = createVeneerTable(host, model, { binding: { scope } })
+		const boxes = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+		try {
+			expect(boxes.map((box) => box.classList.contains('form-check-input'))).toStrictEqual(
+				boxes.map(() => true),
+			)
+			await userEvent.click(requireValue(host.querySelector('[data-table-select]')))
+			adapter.binding.refresh()
+			expect([...model.selection.keys]).toStrictEqual(['NL-3'])
+			expect(
+				Array.from(host.querySelectorAll('.table-active'), (row) =>
+					row.getAttribute('data-table-key'),
+				),
+			).toStrictEqual(['NL-3'])
+			model.selection.clear()
+			adapter.binding.refresh()
+			for (const box of boxes.filter((each) => each.hasAttribute('data-table-page'))) {
+				await userEvent.click(box)
+				adapter.binding.refresh()
+				expect([...model.selection.keys]).toStrictEqual(['NL-3', 'NL-1'])
+				expect(host.querySelectorAll('.table-active')).toHaveLength(2)
+				await userEvent.click(box)
+				adapter.binding.refresh()
+				expect([...model.selection.keys]).toStrictEqual([])
+				expect(host.querySelectorAll('.table-active')).toHaveLength(0)
+			}
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('opens the detail of a row by its button, and the details of the page by the button of the scope', () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows, limit: 2 })
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				scope: requireValue(root.querySelector('section')),
+				detail: (element, row) => {
+					requireValue(element.cells[0]).textContent = `Notes of ${String(row.load)}`
+				},
+			},
+		})
+		const [first, second] = host.querySelectorAll('tbody [data-table-expand]')
+		const page = requireValue(root.querySelector<HTMLElement>('[data-table-expand="page"]'))
+		try {
+			expect(first?.getAttribute('aria-expanded')).toBe('false')
+			first?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+			adapter.binding.refresh()
+			const detail = requireValue(host.querySelector('tbody tr:not([data-table-key])'))
+			expect(detail.previousElementSibling?.getAttribute('data-table-key')).toBe('NL-3')
+			expect(detail.textContent).toBe('Notes of NL-3')
+			expect([
+				first?.getAttribute('aria-expanded'),
+				first?.getAttribute('aria-controls'),
+				second?.getAttribute('aria-expanded'),
+				page.getAttribute('aria-expanded'),
+			]).toStrictEqual(['true', detail.id, 'false', 'false'])
+			page.click()
+			adapter.binding.refresh()
+			expect([...model.expansion.keys]).toStrictEqual(['NL-3', 'NL-1'])
+			expect(host.querySelectorAll('tbody tr:not([data-table-key])')).toHaveLength(2)
+			expect(page.getAttribute('aria-expanded')).toBe('true')
+			page.click()
+			adapter.binding.refresh()
+			expect(model.expansion.keys.size).toBe(0)
+			expect(host.querySelector('tbody tr:not([data-table-key])')).toBeNull()
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves through the pages, disables each move button at its end, and writes the range of each view, one with no limit included', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows, limit: 2 })
+		const scope = requireValue(root.querySelector('section'))
+		const adapter = createVeneerTable(host, model, { binding: { scope } })
+		const range = requireValue(root.querySelector('output'))
+		const size = requireValue(root.querySelector('select'))
+		const [previous, next] = root.querySelectorAll<HTMLButtonElement>('[data-table-move]')
+		try {
+			await waitForCondition('the first range', () => range.value === '1 to 2 of 3')
+			expect([size.value, previous?.disabled, next?.disabled]).toStrictEqual(['2', true, false])
+			next?.click()
+			await waitForCondition('the last range', () => range.value === '3 to 3 of 3')
+			expect([model.pagination.page, previous?.disabled, next?.disabled]).toStrictEqual([
+				2,
+				false,
+				true,
+			])
+			previous?.click()
+			await waitForCondition('the first range again', () => range.value === '1 to 2 of 3')
+			await userEvent.selectOptions(size, '1')
+			await waitForCondition('a page of one row', () => range.value === '1 to 1 of 3')
+			expect(host.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(1)
+			await userEvent.selectOptions(size, '')
+			await waitForCondition('every row', () => range.value === '1 to 3 of 3')
+			expect(host.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(3)
+			expect([previous?.disabled, next?.disabled]).toStrictEqual([true, true])
+			model.filter.set({ column: 'load', operator: 'contains', text: 'DE' })
+			await waitForCondition('no row', () => range.value === '0 to 0 of 0')
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('filters the text or choice column that a field names by its typed text in the same case, or by the matcher of the column, from page 1, and empties the field as the filter ends', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, {
+			rows,
+			limit: 1,
+			matchers: {
+				due: (cell, filter) =>
+					filter.operator === 'contains' && String(cell).toLowerCase().includes(filter.text),
+			},
+		})
+		const errors = createRecorder<readonly [Event]>()
+		const adapter = createVeneerTable(host, model, {
+			binding: { scope: requireValue(root.querySelector('section')) },
+			on: { error: errors.handler },
+		})
+		const [loads, states] = [...root.querySelectorAll<HTMLInputElement>('[data-table-filter]')]
+		try {
+			model.pagination.move(2)
+			await userEvent.fill(requireValue(loads), 'NL')
+			expect([model.count, model.pagination.page]).toStrictEqual([3, 1])
+			await userEvent.fill(requireValue(loads), 'nl')
+			expect(model.count).toBe(0)
+			await userEvent.fill(requireValue(loads), 'NL-1')
+			expect(model.view.map(({ load }) => load)).toStrictEqual(['NL-1'])
+			model.filter.remove('load')
+			adapter.binding.refresh()
+			expect([loads?.value, model.count]).toStrictEqual(['', 3])
+			await userEvent.fill(requireValue(states), 'held')
+			expect(model.count).toBe(2)
+			await userEvent.fill(requireValue(states), 'On hold')
+			expect(model.count).toBe(0)
+			model.filter.remove()
+			states?.setAttribute('data-table-filter', 'due')
+			await userEvent.fill(requireValue(states), 't10')
+			expect(model.view.map(({ load }) => load)).toStrictEqual(['NL-1'])
+			expect(errors.count).toBe(0)
+			model.filter.remove()
+			loads?.setAttribute('data-table-filter', 'pallets')
+			await userEvent.fill(requireValue(loads), '9')
+			expect([errors.count, model.count]).toStrictEqual([1, 3])
+			loads?.setAttribute('data-table-filter', 'load')
+			loads?.setAttribute('type', 'email')
+			await userEvent.fill(requireValue(loads), 'NL-1')
+			expect([errors.count, model.count]).toStrictEqual([1, 3])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('hides each authored row that the filter or the page leaves out after the rows in view, and keys no detail row', () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const body = requireValue(host.tBodies[0])
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				detail: (element) => {
+					requireValue(element.cells[0]).textContent = 'Notes'
+				},
+			},
+		})
+		try {
+			model.expansion.expand('NL-2')
+			model.filter.set({ column: 'load', operator: 'equals', value: 'NL-2' })
+			adapter.binding.refresh()
+			expect(
+				Array.from(body.rows, (row) => [row.getAttribute('data-table-key'), row.hidden]),
+			).toStrictEqual([
+				['NL-2', false],
+				[null, false],
+				['NL-3', true],
+				['NL-1', true],
+			])
+			expect(
+				Array.from(host.querySelectorAll('tbody tr[data-table-key]:not([hidden])'), (row) =>
+					row.textContent.includes('NL-2'),
+				),
+			).toStrictEqual([true])
+			model.filter.remove()
+			model.pagination.resize(1)
+			model.pagination.move(2)
+			adapter.binding.refresh()
+			expect(
+				Array.from(body.rows, (row) => [row.getAttribute('data-table-key'), row.hidden]),
+			).toStrictEqual([
+				['NL-1', false],
+				['NL-3', true],
+				['NL-2', true],
+			])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps one tr for each record that binding.row fills, fills it again after a value changed alone, and takes it out while the view leaves it out', () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const body = requireValue(host.tBodies[0])
+		const { schema, rows } = readTable(host)
+		body.replaceChildren()
+		const model = createGrid(schema, { rows })
+		const fills = createRecorder<readonly [HTMLTableRowElement, unknown]>()
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				row: (element, row) => {
+					fills.handler(element, row.load)
+					element.textContent = String(row.pallets)
+				},
+			},
+		})
+		try {
+			const [third, first, second] = [...body.rows]
+			expect(Array.from(body.rows, (row) => row.getAttribute('data-table-key'))).toStrictEqual([
+				'NL-3',
+				'NL-1',
+				'NL-2',
+			])
+			expect(fills.count).toBe(3)
+			model.sort.set({ column: 'load', direction: 'ascending' })
+			adapter.binding.refresh()
+			expect([...body.rows]).toStrictEqual([first, second, third])
+			expect(fills.count).toBe(3)
+			model.filter.set({ column: 'load', operator: 'equals', value: 'NL-1' })
+			adapter.binding.refresh()
+			expect([...body.rows]).toStrictEqual([first])
+			model.filter.remove()
+			model.rows.update({ load: 'NL-1', pallets: 12 })
+			adapter.binding.refresh()
+			expect([...body.rows]).toStrictEqual([first, second, third])
+			expect(fills.calls.slice(3)).toStrictEqual([[first, 'NL-1']])
+			expect(first?.textContent).toBe('12')
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the order of the model where a comparator returns 0, and drops the selection with the rows that remove() takes', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const body = requireValue(host.tBodies[0])
+		const { schema, rows } = readTable(host)
+		body.replaceChildren()
+		const model = createGrid(schema, { rows, comparators: { load: () => 0 } })
+		const sorts = createRecorder<readonly [VeneerTableEventMap['sort']]>()
+		const adapter = createVeneerTable(host, model, {
+			binding: { row: (element, row) => element.replaceChildren(String(row.load)) },
+			on: { sort: sorts.handler },
+		})
+		const button = requireValue(host.querySelector<HTMLElement>('[data-table-sort="load"]'))
+		try {
+			for (const direction of ['ascending', 'descending']) {
+				button.click()
+				adapter.binding.refresh()
+				expect(sorts.calls.at(-1)?.[0].detail.orders).toStrictEqual([{ column: 'load', direction }])
+				expect(Array.from(body.rows, (row) => row.textContent)).toStrictEqual([
+					'NL-3',
+					'NL-1',
+					'NL-2',
+				])
+			}
+			model.selection.select('NL-1')
+			model.rows.remove()
+			model.rows.add(rows.toReversed())
+			adapter.binding.refresh()
+			expect(model.selection.keys.size).toBe(0)
+			expect(Array.from(body.rows, (row) => row.textContent)).toStrictEqual([
+				'NL-2',
+				'NL-1',
+				'NL-3',
+			])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('draws the rows again after each change of the rows, the order, the filter, the selection, and the page', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		requireValue(host.tBodies[0]).replaceChildren()
+		const model = createGrid(schema, { rows, limit: 2 })
+		const renders = createRecorder<readonly [Event]>()
+		const adapter = createVeneerTable(host, model, {
+			binding: { row: (element, row) => element.replaceChildren(String(row.load)) },
+			on: { render: renders.handler },
+		})
+		try {
+			for (const [change, view] of LOAD_CHANGES) {
+				const count = renders.count
+				change(model)
+				await waitForCondition(`a draw of ${view}`, () => renders.count > count)
+				expect(
+					Array.from(
+						requireValue(host.tBodies[0]).rows,
+						(row) => `${row.textContent}${row.matches('.table-active') ? ' selected' : ''}`,
+					).join(' '),
+				).toBe(view)
+			}
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('hands every member of binding to the tie of its table and its model, words each range that changed one time, and draws at a refresh', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		requireValue(host.tBodies[0]).replaceChildren()
+		const model = createGrid(schema, { rows, limit: 2 })
+		const ranges = createRecorder<readonly [string]>()
+		const failures = createRecorder<readonly [unknown, string]>()
+		const failure = new Error('A listener of the binding failed')
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				scope: requireValue(root.querySelector('section')),
+				row: (element, row) => {
+					element.insertCell().textContent = String(row.load)
+				},
+				detail: (element, row) => {
+					requireValue(element.cells[0]).textContent = `Notes of ${String(row.load)}`
+				},
+				describe: {
+					range: ({ first, last, count }) => {
+						ranges.handler(`${first}-${last}/${count}`)
+						return `Loads ${first} to ${last} of ${count}`
+					},
+				},
+				on: {
+					expand: () => {
+						throw failure
+					},
+				},
+				error: (error, event) => failures.handler(error, event),
+			},
+		})
+		const output = requireValue(root.querySelector('output'))
+		try {
+			expect([adapter.binding.element, adapter.binding.document]).toStrictEqual([host, model])
+			await waitForCondition('the first range', () => output.value === 'Loads 1 to 2 of 3')
+			model.selection.select('NL-3')
+			adapter.binding.refresh()
+			expect(ranges.calls).toStrictEqual([['1-2/3']])
+			model.pagination.move(2)
+			adapter.binding.refresh()
+			expect(host.tBodies[0]?.textContent).toBe('NL-2')
+			expect(ranges.calls).toStrictEqual([['1-2/3'], ['3-3/3']])
+			await waitForCondition('the last range', () => output.value === 'Loads 3 to 3 of 3')
+			requireValue(root.querySelector<HTMLElement>('[data-table-expand="page"]')).click()
+			adapter.binding.refresh()
+			expect(host.tBodies[0]?.textContent).toBe('NL-2Notes of NL-2')
+			expect(failures.calls).toStrictEqual([[failure, 'expand']])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports a refused cell, a refused control, and a failed row, detail, or describe function, and a failure of the first draw to the hook of the binding alone', async () => {
+		for (const binding of LOAD_FAILURES) {
+			const root = render(LOADS)
+			const host = requireValue(root.querySelector('table'))
+			const { schema, rows } = readTable(host)
+			host.tBodies[0]?.replaceChildren()
+			const model = createGrid(schema, { rows })
+			const first = createRecorder<readonly [unknown]>()
+			const errors = createRecorder<readonly [VeneerTableEventMap['error']]>()
+			model.expansion.expand('NL-3')
+			const adapter = createVeneerTable(host, model, {
+				binding: { row: () => undefined, ...binding, on: { error: first.handler } },
+				on: { error: errors.handler },
+			})
+			try {
+				expect([first.calls, errors.count]).toStrictEqual([[[LOAD_FAILURE]], 0])
+				adapter.binding.refresh()
+				expect(errors.calls.map(([event]) => event.detail.error)).toStrictEqual([LOAD_FAILURE])
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				root.remove()
+			}
+		}
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const errors = createRecorder<readonly [VeneerTableEventMap['error']]>()
+		const adapter = createVeneerTable(host, model, {
+			binding: { scope: requireValue(root.querySelector('section')) },
+			on: { error: errors.handler },
+		})
+		try {
+			await userEvent.selectOptions(requireValue(root.querySelector('select')), '0')
+			expect(errors.count).toBe(1)
+			requireValue(host.querySelector('data')).value = 'many'
+			await waitForCondition('the refused cell', () => errors.count === 2)
+			expect(errors.calls.at(-1)?.[0].detail.error).toMatchObject({ code: 'STRUCTURE' })
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses a binding or hooks that are no record, and an option it does not take, with TABLE_OPTIONS', () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const markup = host.outerHTML
+		for (const text of ['{"binding":"scope"}', '{"on":"sort"}', '{"scope":{}}'])
+			expect(() => createVeneerTable(host, model, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'TABLE_OPTIONS' }),
+			)
+		expect(host.outerHTML).toBe(markup)
+		model.destroy()
+		root.remove()
+	})
+
+	it.each(REFUSED_TIES)('refuses %s with the STRUCTURE of a TableBindingError', (_refused, tie) => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const binding = tie(host, model)
+		try {
+			expect(() => createVeneerTable(host, model, { binding })).toThrow(
+				expect.objectContaining({ name: 'TableBindingError', code: 'STRUCTURE' }),
+			)
+		} finally {
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns every authored row in the first order of the model on destroy, without its details, and leaves the model live', async () => {
+		const root = render(LOADS)
+		const host = requireValue(root.querySelector('table'))
+		const body = requireValue(host.tBodies[0])
+		const empty = requireValue(root.querySelector<HTMLElement>('[data-vn-empty]'))
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				scope: requireValue(root.querySelector('section')),
+				detail: (element) => {
+					requireValue(element.cells[0]).innerHTML = '<div class="collapse">Notes</div>'
+				},
+			},
+		})
+		const authored = [...body.rows]
+		try {
+			model.expansion.expand('NL-1')
+			model.sort.set({ column: 'load', direction: 'ascending' })
+			model.pagination.resize(1)
+			adapter.binding.refresh()
+			expect(Array.from(body.rows, (row) => row.hidden)).toStrictEqual([false, false, true, true])
+			model.filter.set({ column: 'load', operator: 'equals', value: 'NL-9' })
+			adapter.binding.refresh()
+			expect([empty.hidden, authored.every((row) => row.hidden)]).toStrictEqual([false, true])
+			adapter.destroy()
+			expect([...body.rows]).toStrictEqual(authored)
+			expect(authored.map((row) => row.hidden)).toStrictEqual([false, false, false])
+			expect([empty.hidden, model.destroyed]).toStrictEqual([true, false])
+			model.filter.remove()
+			const second = createVeneerTable(host, model, { binding: { detail: () => undefined } })
+			expect(body.rows).toHaveLength(4)
+			second.destroy()
+			expect([...body.rows]).toStrictEqual(authored)
+			model.rows.remove('NL-2')
+			expect(model.count).toBe(2)
+			await waitForDelay()
+			expect([...body.rows]).toStrictEqual(authored)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves alone an empty part in a nested table, in a listbox, and beside one', () => {
+		const root = render(LOADS)
+		const scope = requireValue(root.querySelector('section'))
+		const host = requireValue(root.querySelector('table'))
+		requireValue(host.querySelector('tbody td')).insertAdjacentHTML(
+			'beforeend',
+			'<table><tbody><tr><td data-vn-empty hidden>No stop</td></tr></tbody></table>',
+		)
+		scope.insertAdjacentHTML(
+			'beforeend',
+			'<div><div role="listbox"><p data-vn-empty hidden>No port</p></div><p data-vn-empty hidden>No berth</p></div>',
+		)
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, { rows })
+		const adapter = createVeneerTable(host, model, { binding: { scope } })
+		try {
+			model.filter.set({ column: 'load', operator: 'equals', value: 'NL-9' })
+			adapter.binding.refresh()
+			expect(
+				Array.from(root.querySelectorAll<HTMLElement>('[data-vn-empty]'), (part) => [
+					part.textContent,
+					part.hidden,
+				]),
+			).toStrictEqual([
+				['No stop', true],
+				['No load', false],
+				['No port', true],
+				['No berth', true],
+			])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
 	it('completes table teardown after owned collapse releases throw and releases the parent last', () => {
 		const root = render(
 			'<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Port</td></tr><tr><td>Harbor</td></tr></tbody></table>',
@@ -1074,12 +1795,14 @@ describe('VeneerTable', () => {
 			host.addEventListener(VENEER_TABLE_EVENTS[name], (event) =>
 				seen.set(event.type, event.cancelable),
 			)
+		const heard = declared.map(([name]) => [name, createRecorder<readonly [Event]>()] as const)
 		const adapter = createVeneerTable(host, model, {
 			binding: {
 				detail: () => {
 					throw new Error('detail')
 				},
 			},
+			on: Object.fromEntries(heard.map(([name, { handler }]) => [name, handler])),
 		})
 		try {
 			await userEvent.click(requireValue(host.querySelector('button')))
@@ -1087,6 +1810,9 @@ describe('VeneerTable', () => {
 			await waitForCondition('the native error reaches the host', () => seen.has('error.vn.table'))
 			for (const [name, cancelable] of declared)
 				expect([name, seen.get(VENEER_TABLE_EVENTS[name])]).toEqual([name, cancelable])
+			expect(
+				heard.map(([, { calls }]) => [...new Set(calls.map(([event]) => event.type))]),
+			).toStrictEqual([['sort.vn.table'], ['render.vn.table'], ['error.vn.table']])
 		} finally {
 			adapter.destroy()
 			model.destroy()

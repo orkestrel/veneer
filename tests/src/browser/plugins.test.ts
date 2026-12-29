@@ -2777,6 +2777,31 @@ describe('plugin factories', () => {
 		}
 	})
 
+	it('leaves a table that its model does not match unbound at boot and at a click, and reports nothing', async () => {
+		const root = render(
+			'<table class="table" data-vn-table><thead><tr><th><button>Name</button></th></tr></thead><tbody><tr><td>B</td></tr><tr><td>A</td></tr></tbody></table>',
+		)
+		const host = requireValue(root.querySelector('table'))
+		const model = createAdapterTableDocument(host)
+		model.rows.remove('row-1')
+		const plugin = createVeneerTablePlugin(() => model)
+		const registry = new VeneerRegistry(document)
+		const errors = createRecorder<readonly [unknown]>()
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			expect(registry.component(plugin, host)).toBeUndefined()
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(registry.component(plugin, host)).toBeUndefined()
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			scope.destroy()
+			stop()
+			model.destroy()
+			root.remove()
+		}
+	})
+
 	it('leaves Bootstrap-only pages and nested blank scopes unbound', async () => {
 		const root = render(
 			'<div><table class="table" data-vn-table><thead><tr><th><button>Value</button></th></tr></thead><tbody><tr><td>2</td></tr><tr><td>1</td></tr></tbody></table></div>',
