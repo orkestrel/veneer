@@ -7701,7 +7701,7 @@ Three parts of a document keep more than their element:
 - A task item keeps one `<input type="checkbox" disabled>` in front of its words, with `checked` on a
   checked task. A task without words, a box outside a list item, and a radio lose the box.
 
-Markdown writes each of the three, and `@orkestrel/markdown` 0.0.46 writes and reads each: `htmlToMarkdown`
+Markdown writes each of the three, and `@orkestrel/markdown` 0.0.47 writes and reads each: `htmlToMarkdown`
 and `renderMarkdown` write `3.` in front of the first item, the language and the `data-meta` behind the
 opening of a fence, and `- [x]` in front of a task, and `renderMarkdownHTML` returns markup that the law
 reads as the same value. A document therefore survives both ways.
@@ -8677,7 +8677,7 @@ These engines take a step of their own under Vue:
   person, and the document of the `VeneerForm` takes that text at its next read. Pass the first values in the
   `values` option of `createForm`, read them from the document, and write one with its `fill`.
 - **Table.** Render the authored rows of a `VeneerTable` with `v-for` and a `key` on each row.
-  `@orkestrel/table` 0.0.28 gives a row that `v-for` inserts or moves the place that it takes in the
+  `@orkestrel/table` 0.0.29 gives a row that `v-for` inserts or moves the place that it takes in the
   body: the row stands in the store before the next stored row that follows it there, or at the end
   where no stored row follows it. Under a sort, the view stays sorted while the store takes that
   order. A row that `v-for` appends or removes, and a cell that Vue edits, reach the document too.
