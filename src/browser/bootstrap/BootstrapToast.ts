@@ -65,9 +65,13 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#unbind = bindEventMap(element, BOOTSTRAP_TOAST_EVENTS, options.on)
 		if (this.#options.overlay)
 			for (const name of [BOOTSTRAP_MODAL_EVENTS.show, BOOTSTRAP_OFFCANVAS_EVENTS.show])
-				element.ownerDocument.addEventListener(name, () => this.hide(), {
-					signal: this.#lifetime.signal,
-				})
+				element.ownerDocument.addEventListener(
+					name,
+					(event) => {
+						if (!event.defaultPrevented) this.hide()
+					},
+					{ signal: this.#lifetime.signal },
+				)
 		// A press leaves the ring on a control that a key focused before, so the last input decides.
 		for (const [target, name] of [
 			[element, 'pointerdown'],
@@ -160,9 +164,9 @@ export class BootstrapToast implements BootstrapToastInterface {
 		} else this.#open()
 	}
 
-	/** Writes Bootstrap's hide sequence after its vetoable event. Supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
+	/** Writes Bootstrap's hide sequence after its vetoable event. Ignores a second call during a hide transition, and supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
 	hide(): void {
-		if (this.isDisposed() || !this.isShown()) return
+		if (this.isDisposed() || !this.isShown() || this.phase === 'hiding') return
 		if (
 			emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hide).defaultPrevented ||
 			this.isDisposed()
