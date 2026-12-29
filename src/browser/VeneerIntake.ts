@@ -28,7 +28,7 @@ import {
 	buildVeneerError,
 	emitVeneerEvent,
 	hasIntakeFiles,
-	matchesDisabledElement,
+	matchesDisabledCommand,
 	matchesEditableTarget,
 	projectVeneerProperty,
 	readIntakeInput,
@@ -37,7 +37,7 @@ import {
 	readIntakeSnapshot,
 	restoreVeneerProperties,
 } from './helpers.js'
-import { isComponentHooks, isRealmDragEvent, isRealmElement, isRealmNode } from './validators.js'
+import { isComponentHooks, isRealmDragEvent, isRealmNode } from './validators.js'
 
 /**
  * Owns atomic file admission from a contained native input, external file and folder drops, and file pastes.
@@ -211,12 +211,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	}
 
 	#invoke(event: Event): void {
-		if (
-			'source' in event &&
-			isRealmElement(event.source) &&
-			matchesDisabledElement(event.source, true)
-		)
-			return
+		if (matchesDisabledCommand(event)) return
 		const command = 'command' in event && isString(event.command) ? event.command : ''
 		if (command === VeneerIntake.#command && this.#available(false)) this.#input.click()
 	}

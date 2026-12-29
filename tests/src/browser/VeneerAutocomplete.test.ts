@@ -1383,6 +1383,50 @@ describe('Autocomplete', () => {
 		}
 	})
 
+	it.each([
+		{
+			order: 'form first',
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Enter a port.' },
+				})
+				const autocomplete = createVeneerAutocomplete(host)
+				return { adapter, autocomplete }
+			},
+		},
+		{
+			order: 'autocomplete first',
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const autocomplete = createVeneerAutocomplete(host)
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Enter a port.' },
+				})
+				return { adapter, autocomplete }
+			},
+		},
+	])(
+		'keeps the form required message on its own input immediately when built $order',
+		({ build }) => {
+			const fixture = renderListboxFixture({ form: true })
+			fixture.input.required = true
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const { adapter, autocomplete } = build(fixture.host, form)
+			try {
+				expect([
+					fixture.input.validity.valueMissing,
+					fixture.input.validity.customError,
+					fixture.input.validationMessage,
+				]).toStrictEqual([true, true, 'Enter a port.'])
+			} finally {
+				autocomplete.destroy()
+				adapter.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back autocomplete hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {

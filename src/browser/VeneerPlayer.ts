@@ -20,7 +20,7 @@ import {
 	bindEventMap,
 	collectCommandButtons,
 	emitVeneerEvent,
-	matchesDisabledElement,
+	matchesDisabledCommand,
 	projectPressed,
 	readLanguage,
 	readPlayerMarkup,
@@ -420,12 +420,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	}
 
 	#command(event: Event): void {
-		if (
-			'source' in event &&
-			isRealmElement(event.source) &&
-			matchesDisabledElement(event.source, true)
-		)
-			return
+		if (matchesDisabledCommand(event)) return
 		switch ('command' in event && isString(event.command) ? event.command : '') {
 			case '--play':
 				if (this.active) this.pause()

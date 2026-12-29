@@ -2228,6 +2228,19 @@ export function matchesDisabledElement(value: Element, aria = false): boolean {
 }
 
 /**
+ * Checks whether a command event names a disabled source element, `aria-disabled="true"` included.
+ * @param event - Command event to inspect.
+ * @returns True if the event carries a disabled element as its `source`; false otherwise.
+ * @example
+ * matchesDisabledCommand(new Event('command')) // false
+ */
+export function matchesDisabledCommand(event: Event): boolean {
+	return (
+		'source' in event && isRealmElement(event.source) && matchesDisabledElement(event.source, true)
+	)
+}
+
+/**
  * Checks whether an open modal surface holds the page away from an element.
  * @param element - Element that can stand inside the surface.
  * @returns True if a visible `[aria-modal="true"]` or `:modal` element does not contain the element; false otherwise.

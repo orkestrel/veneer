@@ -41,7 +41,8 @@
 
 	// Children of a box that scrolls on its own clear the page banner's sticky size at zero
 	// specificity, so sticky-below and progress-scroll measure from the box's edge while an inner
-	// box that names its own --vn-sticky-size keeps it.
+	// box that names its own --vn-sticky-size keeps it. Block-axis visible forms follow the reset
+	// of the same width so a box that stops scrolling reads its parent's value again.
 	:where(
 			[class~='overflow-auto'],
 			[class~='overflow-y-auto'],
@@ -52,6 +53,10 @@
 		)
 		> * {
 		--vn-sticky-size: 0px;
+	}
+
+	:where([class~='overflow-visible'], [class~='overflow-y-visible']) > * {
+		--vn-sticky-size: inherit;
 	}
 
 	@each $breakpoint, $width in maps.$grid-breakpoints {
@@ -65,6 +70,14 @@
 					)
 					> * {
 					--vn-sticky-size: 0px;
+				}
+
+				:where(
+						[class~='overflow-#{$breakpoint}-visible'],
+						[class~='overflow-y-#{$breakpoint}-visible']
+					)
+					> * {
+					--vn-sticky-size: inherit;
 				}
 			}
 		}

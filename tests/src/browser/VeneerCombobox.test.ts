@@ -2802,6 +2802,48 @@ describe('Combobox', () => {
 		}
 	})
 
+	it.each([
+		{
+			order: 'form first',
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Choose a port.' },
+				})
+				const combobox = createVeneerCombobox(host)
+				return { adapter, combobox }
+			},
+		},
+		{
+			order: 'combobox first',
+			build: (host: HTMLElement, form: HTMLFormElement) => {
+				const combobox = createVeneerCombobox(host)
+				const adapter = createVeneerForm(form, {
+					guarded: false,
+					messages: { required: 'Choose a port.' },
+				})
+				return { adapter, combobox }
+			},
+		},
+	])(
+		'aligns the required shortfall message with the form immediately when built $order',
+		({ build }) => {
+			const fixture = renderComboboxFixture({ form: true, required: true })
+			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
+			const { adapter, combobox } = build(fixture.host, form)
+			try {
+				expect(fixture.control.validationMessage).toBe('Choose a port.')
+				expect([fixture.input.validity.customError, fixture.input.validationMessage]).toStrictEqual(
+					[true, fixture.control.validationMessage],
+				)
+			} finally {
+				combobox.destroy()
+				adapter.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back combobox hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {
