@@ -28,7 +28,7 @@ const CONTENT =
 	'<table class="table table-striped table-success"><tbody><tr><td>Oslo</td></tr></tbody></table>' +
 	'<input type="checkbox" class="form-check-input" checked aria-label="Sealed">' +
 	'<p class="visually-hidden">Blank</p>' +
-	'<a href="https://northline.example/gate">Gate rules</a> <a href="#stop">Stop 1</a> <a class="link-external" href="https://northline.example/map" target="_blank">Map</a>'
+	'<a href="https://northline.example/gate">Gate rules</a> <a href="#stop">Stop 1</a> <a class="link-external" href="https://northline.example/map" target="_blank">Map</a> <a href="/gate">Gate</a>'
 
 describe('print utilities', () => {
 	afterEach(() => teardown.destroy())
@@ -152,19 +152,19 @@ describe('print utilities', () => {
 				Array.from(fixture.querySelectorAll('section'), (sheet) =>
 					Array.from(
 						sheet.querySelectorAll('a'),
-						(link) => /northline\.example\/\w+/u.exec(readStyle(link, 'content', '::after'))?.[0],
+						(link) => /[\w:/.#]*[/#]\w+/u.exec(readStyle(link, 'content', '::after'))?.[0],
 					),
 				),
 			)
 		}
 		expect(readings).toStrictEqual([
 			[
-				[undefined, undefined, undefined],
-				[undefined, undefined, undefined],
+				[undefined, undefined, undefined, undefined],
+				[undefined, undefined, undefined, undefined],
 			],
 			[
-				['northline.example/gate', undefined, 'northline.example/map'],
-				[undefined, undefined, undefined],
+				['https://northline.example/gate', undefined, 'https://northline.example/map', undefined],
+				[undefined, undefined, undefined, undefined],
 			],
 		])
 	})

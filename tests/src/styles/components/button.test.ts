@@ -6,6 +6,7 @@ import partial from '../../../../src/styles/components/_button.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
+	readColorContrast,
 	readPixels,
 	readStyle,
 	releaseMedia,
@@ -149,6 +150,37 @@ describe('button components', () => {
 			expect(new Set(buttons.map((button) => readStyle(button, 'background-color'))).size).toBe(1)
 		},
 	)
+
+	it('keeps the light fill of btn-light in the dark mode, where btn-body turns with the mode, in the default pack and One Half', () => {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			LOOKS.map(
+				({ pack, mode }) =>
+					`<div data-vn-theme="${pack}" data-bs-theme="${mode}" data-look="${pack} ${mode}"><button type="button" class="btn btn-light">Book</button><button type="button" class="btn btn-body">Book</button></div>`,
+			).join(''),
+		)
+		teardown.add(() => fixture.remove())
+		// A light fill holds black at a higher ratio than white.
+		expect(
+			Array.from(fixture.querySelectorAll('[data-look]'), (look) => [
+				look.getAttribute('data-look'),
+				...Array.from(
+					look.querySelectorAll('button'),
+					(button) =>
+						readColorContrast(button, 'rgb(0, 0, 0)') >
+						readColorContrast(button, 'rgb(255, 255, 255)'),
+				),
+			]),
+		).toEqual([
+			['default light', true, true],
+			['default dark', true, false],
+			['onehalf light', true, true],
+			['onehalf dark', true, false],
+		])
+	})
 
 	it.each(CONTRAST_LOOKS)(
 		'hides a direct-child spinner under aria-busy="false" while keeping its box across button, form, and row hosts, and leaves unstated and nested spinners visible in $name',
