@@ -57,6 +57,17 @@ describe('VeneerMode', () => {
 		},
 	)
 
+	it('refuses an option it does not take with MODE_OPTIONS and leaves the host free', () => {
+		const host = document.createElement('section')
+		for (const text of ['{"mode":"dark"}', '{"choice":"sepia"}', '{"print":"system"}', '{"on":7}'])
+			expect(() => createVeneerMode(host, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'MODE_OPTIONS' }),
+			)
+		const engine = createVeneerMode(host)
+		expect(engine.destroyed).toBe(false)
+		engine.destroy()
+	})
+
 	it('counts a data-vn-mode value that names no choice as absent', async () => {
 		await sendProtocol('Emulation.setEmulatedMedia', {
 			features: [{ name: 'prefers-color-scheme', value: 'dark' }],
@@ -310,9 +321,11 @@ describe('VeneerMode', () => {
 			childList: true,
 			subtree: true,
 		})
-		const engine = createVeneerMode(host)
+		const changes = createRecorder<readonly [VeneerModeEventMap['change']]>()
+		const engine = createVeneerMode(host, { on: { change: changes.handler } })
 		for (const choice of ['dark', 'system', 'light'] as const) engine.select(choice)
 		engine.destroy()
+		expect(changes.count).toBe(3)
 		const records = observer.takeRecords()
 		observer.disconnect()
 		expect(records.length).toBeGreaterThan(0)
@@ -803,6 +816,7 @@ describe('VeneerMode', () => {
 		const other = requireValue(
 			root.querySelector<HTMLButtonElement>('[commandfor="mode-host-b"][value="light"]'),
 		)
+		const bare = option.outerHTML
 		const engineA = createVeneerMode(hostA)
 		const engineB = createVeneerMode(hostB, { choice: 'light' })
 		teardown.add(() => engineA.destroy())
@@ -828,7 +842,12 @@ describe('VeneerMode', () => {
 		added.setAttribute('commandfor', 'mode-host-a')
 		added.value = 'light'
 		root.append(added)
+		expect([added.getAttribute('aria-pressed'), added.classList.contains('active')]).toStrictEqual([
+			null,
+			false,
+		])
 		engineA.select('light')
+		expect(option.outerHTML).toBe(bare)
 		expect([
 			[light.getAttribute('aria-pressed'), light.classList.contains('active')],
 			[dark.getAttribute('aria-pressed'), dark.classList.contains('active')],
@@ -840,7 +859,9 @@ describe('VeneerMode', () => {
 			['true', true],
 			['true', true],
 		])
+		expect(hostA.getAttribute('data-bs-theme')).toBe('light')
 		engineA.destroy()
+		expect(hostA.hasAttribute('data-bs-theme')).toBe(false)
 		expect([
 			[light.getAttribute('aria-pressed'), light.classList.contains('active')],
 			[dark.getAttribute('aria-pressed'), dark.classList.contains('active')],
@@ -898,6 +919,18 @@ describe('VeneerMode', () => {
 			system.getAttribute('aria-pressed'),
 			system.classList.contains('active'),
 		]).toStrictEqual(['dark', 'dark', 'true', true, 'false', false])
+		// The press took the choice, so the method finds it in force.
+		expect(engine.select('dark')).toBe(false)
+		const choices: unknown[] = []
+		for (const button of [light, system, dark]) {
+			await userEvent.click(button)
+			choices.push([engine.choice, button.getAttribute('aria-pressed')])
+		}
+		expect(choices).toStrictEqual([
+			['light', 'true'],
+			['system', 'true'],
+			['dark', 'true'],
+		])
 	})
 
 	it('projects buttons added during a change listener and leaves destroyed buttons restored', () => {

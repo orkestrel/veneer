@@ -18,8 +18,10 @@ import {
 } from '@orkestrel/test/browser'
 import {
 	VENEER_COPIER_DEFAULTS,
+	VENEER_COPIER_DELAY,
 	VENEER_COPIER_EVENTS,
 	VENEER_COPIER_ICONS,
+	createVeneer,
 	createVeneerCopier,
 	createVeneerCopierPlugin,
 	VeneerRegistry,
@@ -54,7 +56,14 @@ describe('Copier', () => {
 		const root = render('<pre>Dispatch note</pre>')
 		const host = requireValue(root.querySelector('pre'))
 		try {
-			for (const text of ['{"delay":80}', '{"duration":"80"}'])
+			for (const text of [
+				'{"delay":80}',
+				'{"format":"text/rtf"}',
+				'{"describe":"Copied"}',
+				'{"failure":7}',
+				'{"duration":"80"}',
+				'{"on":7}',
+			])
 				expect(() => createVeneerCopier(host, JSON.parse(text))).toThrow(
 					expect.objectContaining({ code: 'COPIER_OPTIONS' }),
 				)
@@ -188,11 +197,15 @@ describe('Copier', () => {
 			duration: 30,
 			describe: (error) => (error ? error.name : 'Note copied'),
 		})
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
 		try {
 			observer.observe(output, { childList: true })
 			await userEvent.click(button)
 			await copier.copy(button)
-			expect(output.value).toBe('Note copied')
+			expect([output.value, button.textContent]).toStrictEqual(['Note copied', 'Note copied'])
 			expect(button.hasAttribute('data-vn-copier-copied')).toBe(true)
 			await copier.copy(button)
 			expect(output.value).toBe('Note copied')
@@ -205,7 +218,12 @@ describe('Copier', () => {
 				'copied hook expires',
 				() => !button.hasAttribute('data-vn-copier-copied'),
 			)
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			await copier.copy(button)
+			expect([output.value, button.textContent]).toStrictEqual(['NotSupportedError', 'Failed'])
 		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
 			observer.disconnect()
 			copier.destroy()
 			root.remove()
@@ -229,7 +247,16 @@ describe('Copier', () => {
 		const widths = new Map(
 			[outline, fill, icon, item].map((button) => [button, button.getBoundingClientRect().width]),
 		)
-		const copier = createVeneerCopier(host, { duration: 80, describe: () => 'Copied' })
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, {
+			duration: 80,
+			describe: () => 'Copied',
+			on: { result: results.handler },
+		})
+		const listeners = new AbortController()
+		document.addEventListener('copy', (event) => event.preventDefault(), {
+			signal: listeners.signal,
+		})
 		try {
 			await userEvent.click(host)
 			for (const button of [outline, fill, icon, item, option]) await copier.copy(button)
@@ -263,7 +290,15 @@ describe('Copier', () => {
 				expect(button.className).toBe(rest.classes)
 				expect(button.hasAttribute('style')).toBe(false)
 			}
+			const authored = option.outerHTML
+			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+			await copier.copy(option)
+			expect(results.count).toBe(6)
+			expect(results.calls.at(-1)?.[0].detail.error).toBeInstanceOf(DOMException)
+			expect(option.outerHTML).toBe(authored)
 		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			listeners.abort()
 			copier.destroy()
 			root.remove()
 			await parkPointer()
@@ -277,7 +312,8 @@ describe('Copier', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('#wait-host'))
 		const button = requireValue(root.querySelector('button'))
-		const copier = createVeneerCopier(host, { duration: 400 })
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const copier = createVeneerCopier(host, { duration: 400, on: { result: results.handler } })
 		const rest = readFace(button)
 		const held = Promise.withResolvers<undefined>()
 		const listeners = new AbortController()
@@ -290,20 +326,32 @@ describe('Copier', () => {
 			configurable: true,
 		})
 		try {
+			const started = performance.now()
 			const settled = copier.copy(button)
 			expect(button.className).toBe('btn btn-sm btn-body')
 			await waitForCondition('the spinner shows', () => button.ariaBusy === 'true')
+			expect(VENEER_COPIER_DELAY).toBe(200)
+			expect(performance.now() - started).toBeGreaterThan(VENEER_COPIER_DELAY - 5)
+			expect(results.count).toBe(0)
 			expect(button.querySelector('.spinner-border')).not.toBeNull()
 			expect(button.className).toBe('btn btn-sm btn-outline-secondary')
 			expect(readFace(button)).toStrictEqual(rest)
 			expect(copier.buttons.has(button)).toBe(true)
 			held.resolve(undefined)
 			await settled
+			const shown = performance.now()
+			expect(results.calls.map(([event]) => event.detail)).toStrictEqual([
+				{ text: 'Dispatch note' },
+			])
+			expect(copier.buttons.has(button)).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(true)
 			expect(button.hasAttribute('aria-busy')).toBe(false)
 			expect(button.querySelector('path')?.getAttribute('d')).toBe(VENEER_COPIER_ICONS.copied)
 			expect(button.className).toBe('btn btn-sm btn-outline-success')
 			expect(readFace(button)).toStrictEqual([rest[0], rest[1], 'Copied', 'Copied'])
 			await waitForCondition('the button rests', () => copier.buttons.size === 0)
+			expect(performance.now() - shown).toBeGreaterThan(300)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
 			expect(readFace(button)).toStrictEqual(rest)
 			expect(button.className).toBe('btn btn-sm btn-body')
 			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
@@ -311,6 +359,15 @@ describe('Copier', () => {
 			expect(button.querySelector('path')?.getAttribute('d')).toBe(VENEER_COPIER_ICONS.failed)
 			expect(button.className).toBe('btn btn-sm btn-outline-danger')
 			expect(readFace(button)).toStrictEqual([rest[0], rest[1], 'Failed', 'Failed'])
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
+			expect(results.calls.map(([event]) => event.detail)).toStrictEqual([
+				{ text: 'Dispatch note' },
+				{ text: 'Dispatch note', error: expect.any(DOMException) },
+			])
+			requireValue(copier.buttons.get(button)).release()
+			expect(button.className).toBe('btn btn-sm btn-body')
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(false)
+			expect([button.ariaLabel, button.title]).toStrictEqual(['Copy', 'Copy'])
 		} finally {
 			Reflect.deleteProperty(navigator, 'clipboard')
 			listeners.abort()
@@ -388,21 +445,45 @@ describe('Copier', () => {
 		}
 	})
 
-	it('keeps success feedback off for a zero duration and restores an armed label on destroy', async () => {
+	it('keeps feedback off for a zero or infinite duration and restores an armed label on destroy', async () => {
 		const root = render(
-			'<pre id="quiet-host">Dispatch note</pre><button id="quiet-copy" class="btn btn-outline-secondary" command="--copy" commandfor="quiet-host">Copy</button>',
+			'<pre id="quiet-host">Dispatch note</pre><button id="quiet-copy" class="btn btn-outline-secondary" command="--copy" commandfor="quiet-host">Copy</button><output for="quiet-copy"></output>',
 		)
 		document.body.append(root)
 		const host = requireValue(root.querySelector('pre'))
 		const button = requireValue(root.querySelector('button'))
-		const quiet = createVeneerCopier(host, { duration: 0 })
-		try {
-			await userEvent.click(host)
-			await quiet.copy(button)
-			expect(button.textContent).toBe('Copy')
-			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
-		} finally {
-			quiet.destroy()
+		const resting = button.outerHTML
+		for (const duration of [0, Number.POSITIVE_INFINITY]) {
+			const quiet = createVeneerCopier(host, { duration })
+			const listeners = new AbortController()
+			document.addEventListener('copy', (event) => event.preventDefault(), {
+				signal: listeners.signal,
+			})
+			try {
+				await userEvent.click(host)
+				await quiet.copy(button)
+				expect(button.outerHTML, `${duration}`).toBe(resting)
+				const held = Promise.withResolvers<undefined>()
+				Object.defineProperty(navigator, 'clipboard', {
+					value: { writeText: () => held.promise },
+					configurable: true,
+				})
+				const settled = quiet.copy(button)
+				// A scheduled-time reading: a slow write marks its button at this delay.
+				await waitForDelay(VENEER_COPIER_DELAY + 50)
+				expect(button.outerHTML, `${duration}`).toBe(resting)
+				held.resolve(undefined)
+				await settled
+				expect(button.outerHTML, `${duration}`).toBe(resting)
+				Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+				await quiet.copy(button)
+				expect(quiet.alerts.size, `${duration}`).toBe(1)
+				expect(button.outerHTML, `${duration}`).toBe(resting)
+			} finally {
+				Reflect.deleteProperty(navigator, 'clipboard')
+				listeners.abort()
+				quiet.destroy()
+			}
 		}
 		const lasting = createVeneerCopier(host)
 		try {
@@ -660,6 +741,49 @@ describe('Copier', () => {
 			listeners.abort()
 			one.destroy()
 			two.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('shows the result on the pressed button or the button it receives alone, and on each --copy button of the host without one', async () => {
+		const root = render(
+			'<pre id="bound-host">Dispatch note</pre><pre id="bound-other">Gate note</pre><button command="--copy" commandfor="bound-host">First</button><button command="--copy" commandfor="bound-host">Second</button><button command="--copy" commandfor="bound-other">Other</button><button command="--other" commandfor="bound-host">Bare</button>',
+		)
+		const buttons = Array.from(root.querySelectorAll('button'))
+		const results = createRecorder<readonly [VeneerCopierEventMap['result']]>()
+		const scope = createVeneer(root, { plugins: [createVeneerCopierPlugin()] })
+		const copier = createVeneerCopier(requireValue(root.querySelector('pre')), {
+			duration: 400,
+			on: { result: results.handler },
+		})
+		try {
+			await userEvent.click(requireValue(buttons[1]))
+			await waitForCondition('the press copies', () => results.count === 1)
+			expect(buttons.map((button) => button.textContent)).toStrictEqual([
+				'First',
+				'Copied',
+				'Other',
+				'Bare',
+			])
+			await waitForCondition('the pressed button rests', () => copier.buttons.size === 0)
+			await copier.copy(buttons[0])
+			expect(buttons.map((button) => button.textContent)).toStrictEqual([
+				'Copied',
+				'Second',
+				'Other',
+				'Bare',
+			])
+			await copier.copy()
+			expect(buttons.map((button) => button.textContent)).toStrictEqual([
+				'Copied',
+				'Copied',
+				'Other',
+				'Bare',
+			])
+		} finally {
+			copier.destroy()
+			scope.destroy()
 			root.remove()
 			await parkPointer()
 		}
@@ -1102,6 +1226,8 @@ describe('Copier', () => {
 			expect(filled.value).not.toBe('')
 			expect(filled.getAttribute('role')).toBe('alert')
 			expect([...copier.alerts.keys()]).toEqual([filled])
+			requireValue(copier.alerts.get(filled)).release()
+			expect(filled.hasAttribute('role')).toBe(false)
 		} finally {
 			Reflect.deleteProperty(navigator, 'clipboard')
 			listeners.abort()
@@ -1510,9 +1636,16 @@ describe('Copier', () => {
 		const seen = createRecorder<readonly [Event]>()
 		for (const name of Object.values(VENEER_COPIER_EVENTS))
 			host.addEventListener(name, seen.handler)
-		const copier = createVeneerCopier(host)
+		const heard = createRecorder<readonly [Event]>()
+		const copier = createVeneerCopier(host, {
+			on: { copy: heard.handler, result: heard.handler },
+		})
 		try {
 			await copier.copy()
+			expect(heard.calls.map(([{ type }]) => type)).toStrictEqual([
+				VENEER_COPIER_EVENTS.copy,
+				VENEER_COPIER_EVENTS.result,
+			])
 			const declared = [
 				['copy', true],
 				['result', false],

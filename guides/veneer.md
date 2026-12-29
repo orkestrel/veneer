@@ -5167,7 +5167,7 @@ An overlapping attempt supersedes earlier pending feedback for that host; each c
 still emits its result event. The
 `fills the invoking output after clearing repeat feedback and expires the copied hook`,
 `labels each invoking button with the success word in its success paint until the duration ends`,
-`keeps success feedback off for a zero duration and restores an armed label on destroy`,
+`keeps feedback off for a zero or infinite duration and restores an armed label on destroy`,
 `labels each invoking button with the failure word in its danger paint until the duration ends`,
 `keeps failure feedback off for a zero or non-finite duration and restores an armed failure label on destroy`, and
 `writes a named clipboard failure as an alert and restores its authored role` cases prove this
