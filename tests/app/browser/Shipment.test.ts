@@ -1,4 +1,5 @@
 import type { MatrixCase } from '@orkestrel/test'
+import shipmentMarkup from '../../../app/browser/pages/shipment.html?raw'
 import pagesMatrix from '../../fixtures/matrices/pages.md?raw'
 import {
 	createRecorder,
@@ -369,7 +370,13 @@ describe('Shipment', () => {
 		).toBe('15 to 16 March 2027.')
 	})
 
-	it('edits review groups, holds Book and Back during submission, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal', async () => {
+	it('edits review groups, marks Book busy while holding Back, keeps Book focused and steady, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal', async () => {
+		const authored = document.createElement('template')
+		authored.innerHTML = shipmentMarkup
+		const authoredBook = requireValue(
+			authored.content.querySelector<HTMLButtonElement>('[data-shipment-book]'),
+		)
+
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		await enterPage('Shipment')
@@ -421,9 +428,41 @@ describe('Shipment', () => {
 			const orderStatus = requireValue(
 				document.querySelector<HTMLOutputElement>('#shipment [data-shipment-status]'),
 			)
+			const spinner = bookButton.querySelector<HTMLElement>(
+				':scope > .spinner-border.spinner-border-sm',
+			)
+			const idleSpinner = spinner === null ? null : getComputedStyle(spinner).visibility
+			const idleBook = bookButton.getBoundingClientRect()
+			const idleBack = backButton.getBoundingClientRect()
+
 			await page.elementLocator(bookButton).click()
 			expect(readText(orderStatus)).toBe('Booking.')
-			expect([bookButton.disabled, backButton.disabled]).toStrictEqual([true, true])
+			const busySpinner = spinner === null ? null : getComputedStyle(spinner).visibility
+			expect([
+				authoredBook.getAttribute('aria-busy'),
+				authoredBook.querySelector(':scope > .spinner-border.spinner-border-sm') !== null,
+				bookButton.disabled,
+				bookButton.getAttribute('aria-busy'),
+				form.getAttribute('aria-busy'),
+				backButton.disabled,
+				document.activeElement === bookButton,
+				idleSpinner,
+				busySpinner,
+			]).toStrictEqual(['false', true, false, 'true', 'true', true, true, 'hidden', 'visible'])
+			const busyBook = bookButton.getBoundingClientRect()
+			const busyBack = backButton.getBoundingClientRect()
+			expect([busyBook.top, busyBook.left, busyBook.width, busyBook.height]).toStrictEqual([
+				idleBook.top,
+				idleBook.left,
+				idleBook.width,
+				idleBook.height,
+			])
+			expect([busyBack.top, busyBack.left, busyBack.width, busyBack.height]).toStrictEqual([
+				idleBack.top,
+				idleBack.left,
+				idleBack.width,
+				idleBack.height,
+			])
 			// A second press while the desk works sends nothing.
 			bookButton.click()
 			expect(submits.count).toBe(1)
@@ -435,6 +474,13 @@ describe('Shipment', () => {
 						.hidden === false,
 				COMPONENT_WAIT,
 			)
+			expect([
+				bookButton.disabled,
+				bookButton.getAttribute('aria-busy'),
+				form.getAttribute('aria-busy'),
+				backButton.disabled,
+				spinner === null ? null : getComputedStyle(spinner).visibility,
+			]).toStrictEqual([false, 'false', 'false', false, 'hidden'])
 			await expect
 				.element(
 					page.getByText('Not booked. The desk did not answer, and your entries are still here.', {
@@ -464,6 +510,74 @@ describe('Shipment', () => {
 			expect(document.activeElement?.getAttribute('tabindex')).toBe('0')
 		} finally {
 			form.removeEventListener(VENEER_FORM_EVENTS.submit, submits.handler)
+		}
+	})
+
+	it('focuses Book before hiding the desk failure alert when Retry submits again', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('8')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('3600')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const calendar = requireValue(document.querySelector<HTMLElement>('#shipment-calendar'))
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-23"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		await page.getByRole('textbox', { name: 'Reference', exact: true }).fill('OFFLINE')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const form = requireValue(document.querySelector<HTMLFormElement>('#shipment-form'))
+		const bookButton = requireValue(
+			document.querySelector<HTMLButtonElement>('#shipment [data-shipment-book]'),
+		)
+		const failedAlert = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-shipment-failed]'),
+		)
+		const retryButton = requireValue(
+			document.querySelector<HTMLButtonElement>('#shipment [data-shipment-retry]'),
+		)
+		await page.elementLocator(bookButton).click()
+		await waitForCondition(
+			'the desk failure alert shows before Retry',
+			() => !failedAlert.hidden,
+			COMPONENT_WAIT,
+		)
+		expect(document.activeElement).toBe(retryButton)
+
+		const focusAtSubmit = createRecorder<readonly [Element | null]>()
+		const watch = new AbortController()
+		form.addEventListener('submit', () => focusAtSubmit.handler(document.activeElement), {
+			capture: true,
+			signal: watch.signal,
+		})
+		try {
+			await page.elementLocator(retryButton).click()
+			expect(focusAtSubmit.calls).toStrictEqual([[bookButton]])
+			expect([
+				document.activeElement === bookButton,
+				failedAlert.hidden,
+				bookButton.getAttribute('aria-busy'),
+			]).toStrictEqual([true, true, 'true'])
+		} finally {
+			watch.abort()
 		}
 	})
 
