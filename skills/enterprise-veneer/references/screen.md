@@ -208,7 +208,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 - Take the project's icon set.
 - Where the project has none, take the `symbol` of each name from `symbols.md`, by the lines that open that file, and draw it by the `svg` of the frame.
-- For a name that `symbols.md` does not hold, copy the `path` of `bootstrap-icons/icons/NAME.svg` under `node_modules` into a `symbol` in the hidden `svg` of the frame, with the name as its `id`.
+- For a name that `symbols.md` does not hold, copy every child element of `bootstrap-icons/icons/NAME.svg` under `node_modules` into a `symbol` in the hidden `svg` of the frame, with that file's `viewBox` and the name as its `id`.
 - Where neither holds the name, write the word alone by § Write a button, and name the icon in the report by `SKILL.md` § Report a gap. Refuse a `path` of your own, and an install that the task does not ask for.
 
 ## Set the space
@@ -240,7 +240,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 - After a refused submit, show the words of every refused field under it, and focus the first.
 - Take `engines-forms.md` § VeneerForm. With no `VeneerForm`, write a `div class="invalid-feedback"` after each field that a rule can refuse. In an `input-group`, write it last in the group, and write `has-validation` on the group.
-- Under neither `VeneerForm` nor `VeneerWizard`, write `novalidate` on a form that holds no `data-vn-password-required`. In its `submit`, where `form.checkValidity()` is `false`, call `preventDefault()` on the event and add `was-validated` to the form.
+- Under neither `VeneerForm` nor `VeneerWizard`, write `novalidate` on a form that holds no `data-vn-password-required`. In its `submit`, where `form.checkValidity()` is `false`, call `preventDefault()` on the event, add `was-validated` to the form, and focus its first `:invalid:not(fieldset)` control.
 - Under neither of the two, leave `novalidate` off a form that holds `data-vn-password-required`. Add `was-validated` to that form in a capture listener of `invalid`, as `form.addEventListener('invalid', mark, true)`.
 - Refuse one sentence beside the button in the place of the words under the fields.
 
@@ -251,5 +251,5 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Mark the current step
 
-- On the step in progress of a `steps` list, write `aria-current="step"`: `classes.md` § Components.
-- Put the `data-vn-wizard-markers` list inside the `data-vn-wizard` form, with `d-none d-md-flex`. Show the `data-vn-wizard-status` line at every width. Outside a dialog, write `visually-hidden` on the `legend` of each step.
+- On the step in progress of a `steps` list without `VeneerWizard`, write `aria-current="step"`: `classes.md` § Components.
+- Put the `data-vn-wizard-markers` list inside the `data-vn-wizard` form, with `d-none d-md-flex`. Leave `aria-current="step"`, `disabled`, and the completed word on its markers to the engine. Show the `data-vn-wizard-status` line at every width. Outside a dialog, write `visually-hidden` on the `legend` of each step.
