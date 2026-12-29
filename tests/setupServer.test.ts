@@ -65,6 +65,7 @@ import {
 	readScriptCommands,
 	collectPartHomes,
 	collectUndrivenRows,
+	readMatrixProofs,
 	collectUnprovenRows,
 	PART_SCOPES,
 	readPartSubjects,
@@ -334,7 +335,7 @@ describe('test title inventory', () => {
 			scratch.destroy()
 		}
 	})
-	it('collects each matrix row that no case reads by its section, as a whole matrix, or by its ID', () => {
+	it('collects each matrix row that no case reads by its section, as a whole matrix, by its ID, or through its table of proving tests', () => {
 		const scratch = createWorkspaceScratch()
 		try {
 			const [berth, crane, tide] = ['berth', 'crane', 'tide'].map((scope) =>
@@ -415,6 +416,21 @@ describe('test title inventory', () => {
 				'tide-2',
 				'tide-3',
 			])
+			scratch.write(
+				'tests/fixtures/matrices/tide.md',
+				[
+					'| row | test |',
+					'| --- | --- |',
+					'| tide-1 | turns |',
+					'| tide-2 | rises where no test rises |',
+				].join('\n'),
+			)
+			expect(readMatrixProofs('tide', scratch.path)).toEqual([
+				{ row: 'tide-1', test: 'turns' },
+				{ row: 'tide-2', test: 'rises where no test rises' },
+			])
+			expect(readMatrixProofs('crane', scratch.path)).toEqual([])
+			expect(collectUndrivenRows(matrices, scratch.path)).toEqual(['berth-3', 'tide-2', 'tide-3'])
 		} finally {
 			scratch.destroy()
 		}

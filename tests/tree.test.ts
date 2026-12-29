@@ -53,6 +53,7 @@ import {
 	inferClaimScope,
 	matchesClaimHome,
 	readCaseTitles,
+	readMatrixProofs,
 	readEngineHelpers,
 	readEngineMatrices,
 	scanClaimEvidence,
@@ -203,24 +204,15 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		])
 	})
 
-	it('names a test that runs in each proof cell of a matrix, beside a planted title that no test has', () => {
-		const matrices = MATRIX_SCOPES.map((scope) => {
-			const matrix = readMatrix(MATRIX_ROOT, scope)
-			return {
-				...matrix,
-				rows: matrix.rows.filter(({ outcomes }) => outcomes.some(({ key }) => key === 'proof')),
-			}
+	it('names a test that runs beside each row of a table of proving tests, beside a planted title that no test has', () => {
+		const titles = new Set(readCaseTitles().titles.map(({ title }) => title))
+		const proofs = MATRIX_SCOPES.flatMap((scope) => {
+			const rows = new Set(readMatrix(MATRIX_ROOT, scope).rows.map(({ id }) => id))
+			return readMatrixProofs(scope).map((proof) => ({ ...proof, held: rows.has(proof.row) }))
 		})
-		expect(matrices.flatMap((matrix) => collectUnprovenRows(matrix))).toStrictEqual([])
-		const drag = requireValue(matrices.find(({ scope }) => scope === 'drag'))
-		const planted = {
-			...requireValue(drag.rows[0]),
-			id: 'drag-999',
-			outcomes: [{ key: 'proof', value: 'lifts a crate that no test lifts' }],
-		}
-		expect(collectUnprovenRows({ ...drag, rows: [...drag.rows, planted] })).toStrictEqual([
-			'drag-999',
-		])
+		expect(proofs.length).toBeGreaterThan(0)
+		expect(proofs.filter(({ test, held }) => !held || !titles.has(test))).toStrictEqual([])
+		expect(titles.has('lifts a crate that no test lifts')).toBe(false)
 	})
 
 	it('proves listbox.md transitions, key guards, and planted faults', () => {

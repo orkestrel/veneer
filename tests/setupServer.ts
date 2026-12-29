@@ -1765,13 +1765,33 @@ function blankExcludedSource(file: string, text: string): string {
 }
 
 /**
+ * Reads the table of a matrix file that names the test that drives each of its rows.
+ * @param scope - Scope of the matrix file.
+ * @param root - Workspace containing the tests directory. Default: WORKSPACE_ROOT.
+ * @returns The ID of each row of the table with the title of its test, and none where the file or its table is absent.
+ * @example
+ * readMatrixProofs('table') // []
+ */
+export function readMatrixProofs(
+	scope: string,
+	root = WORKSPACE_ROOT,
+): ReadonlyArray<{ readonly row: string; readonly test: string }> {
+	const file = resolve(root, 'tests/fixtures/matrices', `${scope}.md`)
+	if (!existsSync(file)) return []
+	return readSkillTables(readFileSync(file, 'utf8'))
+		.flat()
+		.flatMap(({ row, test }) => (row === undefined || test === undefined ? [] : [{ row, test }]))
+}
+
+/**
  * Collects the rows that hold in a matrix and that no case under `tests/src` and `tests/app` reads.
  * @param matrices - Matrices whose rows a case must read.
  * @param root - Workspace containing the tests directory. Default: WORKSPACE_ROOT.
  * @returns The IDs of the rows without a case, in matrix order.
- * @remarks A case reads a row in one of three ways: it filters the parsed matrix by the section of the
- * row, it hands the whole matrix to `scanMatrixCases`, or it names the ID of the row. Where the filter
- * takes the section from a variable, each section that the file quotes counts. Comments, skipped
+ * @remarks A case reads a row in one of four ways: it filters the parsed matrix by the section of the
+ * row, it hands the whole matrix to `scanMatrixCases`, it names the ID of the row, or the table that
+ * {@link readMatrixProofs} reads names the title of the case, which runs. Where the filter takes the
+ * section from a variable, each section that the file quotes counts. Comments, skipped
  * suites, and skipped cases read none. The scan leaves out a row that names its case in a `proof` cell,
  * which {@link collectUnprovenRows} reads, and a row whose one outcome is a `ruling` or `fail`, because
  * no state reaches its pair.
@@ -1785,7 +1805,19 @@ export function collectUndrivenRows(
 	const files = Object.entries(
 		readInventory(root, ['tests/src', 'tests/app'], { extensions: ['.ts'] }),
 	).map(([file, text]) => blankExcludedSource(file, text))
-	const named = new Set(files.flatMap((text) => text.match(/\b[a-z]+-\d+\b/gu) ?? []))
+	const titles = new Set(
+		readCaseTitles(root)
+			.titles.filter(({ modifiers }) => !modifiers.includes('skip'))
+			.map(({ title }) => title),
+	)
+	const named = new Set([
+		...files.flatMap((text) => text.match(/\b[a-z]+-\d+\b/gu) ?? []),
+		...matrices.flatMap(({ scope }) =>
+			readMatrixProofs(scope, root)
+				.filter(({ test }) => titles.has(test))
+				.map(({ row }) => row),
+		),
+	])
 	return matrices.flatMap(({ scope, rows }) => {
 		// The match ends where the block or the call around the parse closes.
 		const call = new RegExp(

@@ -27,7 +27,6 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | gesture  | condition | what happens before the closing change, such as input-refresh, unclosed, reset, held-key, second-press, both-open, held-load, early-press, or early-value |
 | scale    | condition | large, cross-zero, large-decimal, sub-unit (step below 1e-15), over-hundred (more than 100 decimals), off-grid, zero, or no-min                           |
 | snapped  | outcome   | exact (on the step grid), plain (the sum as the engine adds it), last (the last grid point), or plus (0, not negative zero)                               |
-| proof    | outcome   | the title of the test case that drives the row                                                                                                            |
 
 ## Limits
 
@@ -55,34 +54,34 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 
 ## Pointer reach
 
-| id          | place   | side         | disabled | reaches | proof                                                                                                | why                                               | state | today |
-| ----------- | ------- | ------------ | -------- | ------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----- | ----- |
-| interval-10 | track   | start        | false    | low     | reaches low when pressing the start side of the track by $device in $dir                             | A press on the start side moves the nearer thumb. | holds |       |
-| interval-11 | track   | end          | false    | high    | reaches high when pressing the end side of the track by $device in $dir                              | A press on the end side moves the nearer thumb.   | holds |       |
-| interval-12 | overlap | start \| end | false    | side    | reaches low on the start half and high on the end half of two thumbs at one value by $device in $dir | Neither overlapping thumb covers the other.       | holds |       |
-| interval-13 |         |              | true     | nothing | reaches nothing when pressing a disabled input side by $device in $dir                               | A disabled range input takes no pointer.          | holds |       |
+| id          | place   | side         | disabled | reaches | why                                               | state | today |
+| ----------- | ------- | ------------ | -------- | ------- | ------------------------------------------------- | ----- | ----- |
+| interval-10 | track   | start        | false    | low     | A press on the start side moves the nearer thumb. | holds |       |
+| interval-11 | track   | end          | false    | high    | A press on the end side moves the nearer thumb.   | holds |       |
+| interval-12 | overlap | start \| end | false    | side    | Neither overlapping thumb covers the other.       | holds |       |
+| interval-13 |         |              | true     | nothing | A disabled range input takes no pointer.          | holds |       |
 
 ## Refresh during input
 
-| id          | source | gesture       | moved | event   | proof                                                                                                                            | why                                                                                                         | state | today |
-| ----------- | ------ | ------------- | ----- | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| interval-14 | change | input-refresh | true  | passes  | preserves the prior committed value across refresh inside an input listener so change passes only when the snapped value differs | A refresh inside an input listener preserves the earlier committed value so a changed closing event passes. | holds |       |
-| interval-15 | change | input-refresh | false | stopped | preserves the prior committed value across refresh inside an input listener so change passes only when the snapped value differs | A refresh inside an input listener keeps a closing event stopped when the snapped value matches the prior.  | holds |       |
-| interval-21 | change | returned      | true  | passes  | passes the closing change of a gesture that returned to its first value before a refresh inside the input listener moved it      | A gesture back at its first value that a refresh then moves still reports its closing change.               | holds |       |
-| interval-22 | change | later-task    | true  | passes  | keeps the first value of an open gesture across a refresh in a later task                                                        | A refresh in a later task, with the pointer still down, stands inside the gesture.                          | holds |       |
-| interval-23 | change | unclosed      | true  | passes  | measures the next change from the values that stand at $name after a gesture that never closed                                   | The next press or first key takes the present values where an earlier gesture never closed.                 | holds |       |
-| interval-24 | change | repeat        | true  | passes  | passes the closing change of a gesture whose key repeats after the value moved                                                   | A repeated key continues its gesture, so the closing change measures from the first value.                  | holds |       |
-| interval-25 | change | reset         | true  | passes  | ends an open gesture at a form reset so a later refresh commits the values it settles                                            | A form reset ends an open gesture, so the next refresh commits the values it settles.                       | holds |       |
-| interval-26 | change | held-key      | true  | passes  | passes the closing change of a drag that $name interrupts after the value moved                                                  | A key pressed while a pointer is down on an input starts no other gesture.                                  | holds |       |
-| interval-27 | change | second-press  | true  | passes  | passes the closing change of a drag that $name interrupts after the value moved                                                  | A second pointer that lands while the first is down starts no other gesture.                                | holds |       |
-| interval-28 | change | lost-release  | true  | passes  | measures the next change from the values that stand at $name where the drag never closed                                         | A pointer pressed again after its release was lost starts another gesture.                                  | holds |       |
-| interval-31 | change | both-open     | true  | passes  | passes the closing change of each thumb where two pointers hold both and $name closes first                                      | The change that closes the gesture of one thumb leaves the gesture of the other thumb open.                 | holds |       |
-| interval-32 | change | peer-refresh  | true  | passes  | commits a value that a refresh settles on one thumb while the gesture of the other is open                                       | A refresh commits the value of a thumb at rest while the gesture of the other thumb is open.                | holds |       |
-| interval-34 | change | held-load     | true  | passes  | passes the closing change of a drag during which the page finishes its load, and commits the restored value of the thumb at rest | A page that finishes its load while a pointer is down commits the thumb at rest and ends no gesture.        | holds |       |
-| interval-35 | change | idle-load     | true  | passes  | measures the next change from the values that stand where the page $name after a gesture that never closed                       | A page that finishes its load with no pointer down ends an open gesture.                                    | holds |       |
-| interval-36 | change | comeback      | true  | passes  | measures the next change from the values that stand where the page $name after a gesture that never closed                       | A page back from the back-forward cache holds no pointer, so an open gesture ends.                          | holds |       |
-| interval-37 | change | early-press   | true  | passes  | passes the closing change of a real mouse drag that starts before construction and during which the page finishes its load       | A drag that starts before construction holds its pointer, so the load of the page ends no gesture.          | holds |       |
-| interval-38 | change | early-value   | true  | passes  | passes the change of a real press that moved the value before construction, with $name before the release                        | A press that moved the value before construction reports its change, whose first value is unknown.          | holds |       |
+| id          | source | gesture       | moved | event   | why                                                                                                         | state | today |
+| ----------- | ------ | ------------- | ----- | ------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| interval-14 | change | input-refresh | true  | passes  | A refresh inside an input listener preserves the earlier committed value so a changed closing event passes. | holds |       |
+| interval-15 | change | input-refresh | false | stopped | A refresh inside an input listener keeps a closing event stopped when the snapped value matches the prior.  | holds |       |
+| interval-21 | change | returned      | true  | passes  | A gesture back at its first value that a refresh then moves still reports its closing change.               | holds |       |
+| interval-22 | change | later-task    | true  | passes  | A refresh in a later task, with the pointer still down, stands inside the gesture.                          | holds |       |
+| interval-23 | change | unclosed      | true  | passes  | The next press or first key takes the present values where an earlier gesture never closed.                 | holds |       |
+| interval-24 | change | repeat        | true  | passes  | A repeated key continues its gesture, so the closing change measures from the first value.                  | holds |       |
+| interval-25 | change | reset         | true  | passes  | A form reset ends an open gesture, so the next refresh commits the values it settles.                       | holds |       |
+| interval-26 | change | held-key      | true  | passes  | A key pressed while a pointer is down on an input starts no other gesture.                                  | holds |       |
+| interval-27 | change | second-press  | true  | passes  | A second pointer that lands while the first is down starts no other gesture.                                | holds |       |
+| interval-28 | change | lost-release  | true  | passes  | A pointer pressed again after its release was lost starts another gesture.                                  | holds |       |
+| interval-31 | change | both-open     | true  | passes  | The change that closes the gesture of one thumb leaves the gesture of the other thumb open.                 | holds |       |
+| interval-32 | change | peer-refresh  | true  | passes  | A refresh commits the value of a thumb at rest while the gesture of the other thumb is open.                | holds |       |
+| interval-34 | change | held-load     | true  | passes  | A page that finishes its load while a pointer is down commits the thumb at rest and ends no gesture.        | holds |       |
+| interval-35 | change | idle-load     | true  | passes  | A page that finishes its load with no pointer down ends an open gesture.                                    | holds |       |
+| interval-36 | change | comeback      | true  | passes  | A page back from the back-forward cache holds no pointer, so an open gesture ends.                          | holds |       |
+| interval-37 | change | early-press   | true  | passes  | A drag that starts before construction holds its pointer, so the load of the page ends no gesture.          | holds |       |
+| interval-38 | change | early-value   | true  | passes  | A press that moved the value before construction reports its change, whose first value is unknown.          | holds |       |
 
 ## Scale rounding
 
@@ -96,3 +95,29 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | interval-29 | off-grid      | last    | A maximum off the step grid gives way to the last grid point, so the pair keeps its gap.         | holds |       |
 | interval-30 | zero          | plus    | A value that rounds to zero from under it is 0, never negative zero.                             | holds |       |
 | interval-33 | no-min        | exact   | Without a min attribute, the engine and its native inputs hold the same multiples of the step.   | holds |       |
+
+## Proving tests
+
+| row         | test                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| interval-10 | reaches low when pressing the start side of the track by $device in $dir                                                         |
+| interval-11 | reaches high when pressing the end side of the track by $device in $dir                                                          |
+| interval-12 | reaches low on the start half and high on the end half of two thumbs at one value by $device in $dir                             |
+| interval-13 | reaches nothing when pressing a disabled input side by $device in $dir                                                           |
+| interval-14 | preserves the prior committed value across refresh inside an input listener so change passes only when the snapped value differs |
+| interval-15 | preserves the prior committed value across refresh inside an input listener so change passes only when the snapped value differs |
+| interval-21 | passes the closing change of a gesture that returned to its first value before a refresh inside the input listener moved it      |
+| interval-22 | keeps the first value of an open gesture across a refresh in a later task                                                        |
+| interval-23 | measures the next change from the values that stand at $name after a gesture that never closed                                   |
+| interval-24 | passes the closing change of a gesture whose key repeats after the value moved                                                   |
+| interval-25 | ends an open gesture at a form reset so a later refresh commits the values it settles                                            |
+| interval-26 | passes the closing change of a drag that $name interrupts after the value moved                                                  |
+| interval-27 | passes the closing change of a drag that $name interrupts after the value moved                                                  |
+| interval-28 | measures the next change from the values that stand at $name where the drag never closed                                         |
+| interval-31 | passes the closing change of each thumb where two pointers hold both and $name closes first                                      |
+| interval-32 | commits a value that a refresh settles on one thumb while the gesture of the other is open                                       |
+| interval-34 | passes the closing change of a drag during which the page finishes its load, and commits the restored value of the thumb at rest |
+| interval-35 | measures the next change from the values that stand where the page $name after a gesture that never closed                       |
+| interval-36 | measures the next change from the values that stand where the page $name after a gesture that never closed                       |
+| interval-37 | passes the closing change of a real mouse drag that starts before construction and during which the page finishes its load       |
+| interval-38 | passes the change of a real press that moved the value before construction, with $name before the release                        |

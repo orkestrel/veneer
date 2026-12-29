@@ -71,7 +71,6 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | lands       | outcome   | where focus is after the hide: next, previous, origin, host, or kept                                                                                                                                   |
 | escape      | outcome   | whether Escape hides the toast: hides or stays                                                                                                                                                         |
 | default     | outcome   | prevented or kept                                                                                                                                                                                      |
-| proof       | outcome   | the title of the test case that drives the row                                                                                                                                                         |
 
 ## Admission
 
@@ -147,11 +146,11 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 
 ## Resumption
 
-| id         | delay | left  | arms  | proof                                                                    | why                                           | state | today |
-| ---------- | ----- | ----- | ----- | ------------------------------------------------------------------------ | --------------------------------------------- | ----- | ----- |
-| toaster-41 | short |       | whole | keeps a resumed toast of $delay ms, and its line, for at least $floor ms | A delay under the floor starts again.         | holds |       |
-| toaster-42 | long  | under | floor | keeps a resumed toast of $delay ms, and its line, for at least $floor ms | A resumed toast keeps enough time to read it. | holds |       |
-| toaster-43 | long  | over  | left  | keeps a resumed toast of $delay ms, and its line, for at least $floor ms | A long remainder goes on.                     | holds |       |
+| id         | delay | left  | arms  | why                                           | state | today |
+| ---------- | ----- | ----- | ----- | --------------------------------------------- | ----- | ----- |
+| toaster-41 | short |       | whole | A delay under the floor starts again.         | holds |       |
+| toaster-42 | long  | under | floor | A resumed toast keeps enough time to read it. | holds |       |
+| toaster-43 | long  | over  | left  | A long remainder goes on.                     | holds |       |
 
 ## Release reasons
 
@@ -174,18 +173,18 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 
 ## Live channels
 
-| id         | channel | acts    | proof                                                                     | why                                                                  | state | today |
-| ---------- | ------- | ------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----- | ----- |
-| toaster-53 | filled  | clears  | keeps a channel busy for the gap after every fill and clears it afterward | A text leaves its channel after the gap, so none outlives its toast. | holds |       |
-| toaster-54 | cleared | fills   | keeps a channel busy for the gap after every fill and clears it afterward | Each waiting text gets the channel for itself.                       | holds |       |
-| toaster-55 | lost    | returns | puts the live channels back after a page clears the host                  | A page that empties the host keeps its channels.                     | holds |       |
+| id         | channel | acts    | why                                                                  | state | today |
+| ---------- | ------- | ------- | -------------------------------------------------------------------- | ----- | ----- |
+| toaster-53 | filled  | clears  | A text leaves its channel after the gap, so none outlives its toast. | holds |       |
+| toaster-54 | cleared | fills   | Each waiting text gets the channel for itself.                       | holds |       |
+| toaster-55 | lost    | returns | A page that empties the host keeps its channels.                     | holds |       |
 
 ## Live attributes
 
-| id         | attribute | written | proof                                                                                                 | why                                                   | state | today |
-| ---------- | --------- | ------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- | ----- |
-| toaster-56 | live      | lifted  | adopts a toast that carries Bootstrap's live attributes, takes them off, and restores them on release | The channels of the stack speak in the toast's place. | holds |       |
-| toaster-57 | atomic    | kept    | adopts a toast that carries Bootstrap's live attributes, takes them off, and restores them on release | The attribute announces nothing alone.                | holds |       |
+| id         | attribute | written | why                                                   | state | today |
+| ---------- | --------- | ------- | ----------------------------------------------------- | ----- | ----- |
+| toaster-56 | live      | lifted  | The channels of the stack speak in the toast's place. | holds |       |
+| toaster-57 | atomic    | kept    | The attribute announces nothing alone.                | holds |       |
 
 ## Shortcut
 
@@ -198,13 +197,13 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 
 ## Return target
 
-| id         | entry   | remembers | proof                                                                                                             | why                                                                                      | state | today |
-| ---------- | ------- | --------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----- | ----- |
-| toaster-70 | control | entered   | keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page | The focus returns to the control it came from.                                           | holds |       |
-| toaster-71 | body    | nothing   | keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page | An entry from the page itself leaves nothing to return to.                               | holds |       |
-| toaster-72 | window  | kept      | keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page | A window that regains the focus gives it back to the stack, and no entry took place.     | holds |       |
-| toaster-74 | dialog  | kept      | keeps the element the shortcut returns to when a dialog that a toast opened closes                                | A dialog that a toast opened gives the focus back as it closes, and no entry took place. | holds |       |
-| toaster-73 | stack   | kept      | keeps the element the shortcut returns to when a keyed push moves the focus to $name                              | The stack moves the focus from a toast it changed, and no entry took place.              | holds |       |
+| id         | entry   | remembers | why                                                                                      | state | today |
+| ---------- | ------- | --------- | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| toaster-70 | control | entered   | The focus returns to the control it came from.                                           | holds |       |
+| toaster-71 | body    | nothing   | An entry from the page itself leaves nothing to return to.                               | holds |       |
+| toaster-72 | window  | kept      | A window that regains the focus gives it back to the stack, and no entry took place.     | holds |       |
+| toaster-74 | dialog  | kept      | A dialog that a toast opened gives the focus back as it closes, and no entry took place. | holds |       |
+| toaster-73 | stack   | kept      | The stack moves the focus from a toast it changed, and no entry took place.              | holds |       |
 
 ## Room
 
@@ -241,3 +240,21 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | toaster-24 |                 | composing         | stays  | kept      | Escape belongs to the composition.                            | holds |       |
 | toaster-25 |                 | prevented         | stays  | prevented | A key another listener prevented hides no toast.              | holds |       |
 | toaster-26 | waiting \| host | nothing \| vetoed | stays  | kept      | Escape outside a shown toast passes through.                  | holds |       |
+
+## Proving tests
+
+| row        | test                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| toaster-41 | keeps a resumed toast of $delay ms, and its line, for at least $floor ms                                          |
+| toaster-42 | keeps a resumed toast of $delay ms, and its line, for at least $floor ms                                          |
+| toaster-43 | keeps a resumed toast of $delay ms, and its line, for at least $floor ms                                          |
+| toaster-53 | keeps a channel busy for the gap after every fill and clears it afterward                                         |
+| toaster-54 | keeps a channel busy for the gap after every fill and clears it afterward                                         |
+| toaster-55 | puts the live channels back after a page clears the host                                                          |
+| toaster-56 | adopts a toast that carries Bootstrap's live attributes, takes them off, and restores them on release             |
+| toaster-57 | adopts a toast that carries Bootstrap's live attributes, takes them off, and restores them on release             |
+| toaster-70 | keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page |
+| toaster-71 | keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page |
+| toaster-72 | keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page |
+| toaster-73 | keeps the element the shortcut returns to when a keyed push moves the focus to $name                              |
+| toaster-74 | keeps the element the shortcut returns to when a dialog that a toast opened closes                                |
