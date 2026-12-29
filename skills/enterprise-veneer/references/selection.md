@@ -12,12 +12,12 @@
 - Draw each name of the `Symbols` row by `screen.md` § Draw an icon: each is an `id` of `symbols.md`.
 - Import each name of the `Create` row from `@orkestrel/veneer/browser`. Where the row names a factory and a plugin, choose between them by `scope.md` § Construct one engine.
 - Write each part whose `Written by` cell names `You`. Where the cell also names the engine, write the first value alone. Refuse a write to a part whose cell reads `Engine`.
-- Set an option by its `Attribute` on the host. Where that cell reads `none`, pass the option in the call: `scope.md` § Resolve options.
+- Set an option by its `Attribute` on the host. Where that cell reads `none` or the attribute lacks that form, pass the option in the call: `scope.md` § Resolve options.
 - Listen to each event that the task needs from the `Event` table: `scope.md` § Listen to events.
 - Write a `command` row of the `Member` table on a `button` by `scope.md` § Invoke commands.
 - For a thrown `code`, correct what its row of the `Code` table names: `scope.md` § Catch errors.
 - Read a table that a card leaves out as empty.
-- On every controller, also read `element` and `destroyed`, and call `destroy()` by `scope.md` § Tear down. Call no member of a `VeneerHoldInterface`.
+- On a Veneer controller, also read `element` and `destroyed`; on a Bootstrap one, read `element` and `isDisposed()`. Only call `destroy()` on a Veneer controller that you constructed, and `dispose()` on a Bootstrap one: `scope.md` § Tear down. Call no member of a `VeneerHoldInterface`.
 
 ## Getting started
 
@@ -72,39 +72,39 @@ Before a row that opens a part over the page, follow the line under § Component
 
 Before a row that shows a set, follow the line of `records.md` under § Components.
 
-| Task                                                | Take                                                          | Layer     | Open                                                           |
-| --------------------------------------------------- | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
-| Write running text                                  | `h2`, `p`, `ul`, `code`, `del`, `ins`, `address`              | element   | Design craft § Typography that fits the task                   |
-| Size a heading or a lead                            | `h1` to `h6`, `display-N`, `lead`                             | bootstrap | Utilities § Text                                               |
-| Tune how text breaks and lines up                   | `text-balance`, `text-pretty`, `hyphens-auto`, `font-tabular` | class     | `classes.md` § Utilities                                       |
-| Run items in columns                                | `columns-N`, `columns-BREAKPOINT-N`, `break-inside-avoid`     | class     | `classes.md` § Utilities                                       |
-| Number clauses, or mark points as done              | `list-multilevel`, `list-check`                               | class     | `classes.md` § Utilities                                       |
-| Show or edit a whole document                       | `prose`                                                       | class     | `patterns.md` § Show formatted text; `classes.md` § Components |
-| Name a key to press                                 | `keycap`                                                      | class     | `classes.md` § Components                                      |
-| Color the tokens of code, or draw a diff            | `syntax`, `syntax-FAMILY`, `syntax-line`, `syntax-inserted`   | class     | `classes.md` § Components                                      |
-| Let the reader edit code in color                   | `syntax-field`                                                | class     | `classes.md` § Components                                      |
-| Show a picture                                      | `img-fluid`, `img-thumbnail`                                  | bootstrap | Components § Content Components                                |
-| Open a picture large from a set                     | `modal`, `carousel`                                           | bootstrap | Overlays § Modal                                               |
-| Compare two pictures in one frame                   | `image-compare`                                               | class     | `classes.md` § Components                                      |
-| List the points of a text                           | `ul`, `ol`, `list-unstyled`, `list-inline`                    | bootstrap | Lists § Items                                                  |
-| Mark points on a map                                | `svg`, a `button` for each point, `list-group`                | bootstrap | Lists § Group                                                  |
-| Show the fields of one record                       | `dl`, `dt`, `dd`                                              | bootstrap | Lists § Description                                            |
-| Show rows and columns                               | `table`, `table-sm`, `table-hover`, `table-responsive`        | bootstrap | Lists § Table                                                  |
-| Keep a table's head in view                         | `table-sticky`, `table-sticky-start`                          | class     | `classes.md` § Components                                      |
-| Keep the heading of a section in view               | `sticky-raised`                                               | class     | `classes.md` § Components                                      |
-| Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | Lists § Table; `engines-content.md` § VeneerTable              |
-| Let the reader set column widths                    | `createVeneerResizer`                                         | engine    | `engines-content.md` § VeneerResizer                           |
-| Draw a chart                                        | `chart`, `chart-bar`                                          | class     | `classes.md` § Components                                      |
-| Show a log that grows                               | `createVeneerFollow`                                          | engine    | `engines-content.md` § VeneerFollow                            |
-| Show the date of an event                           | `time` with `datetime`                                        | element   | `patterns.md` § Write a time                                   |
-| Show the age of an event                            | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime                              |
-| Show the time of day                                | `createVeneerClock`                                           | engine    | `engines-content.md` § VeneerClock                             |
-| Count down or up                                    | `createVeneerTimer`                                           | engine    | `engines-content.md` § VeneerTimer                             |
-| Play one sound or video                             | `audio` or `video` with `controls`                            | element   | `engines-content.md` § VeneerPlayer                            |
-| Play a track list, or draw the controls of a player | `createVeneerPlayer`                                          | engine    | `engines-content.md` § VeneerPlayer                            |
-| Keep a part over other windows                      | `createVeneerPopout`                                          | engine    | `engines-content.md` § VeneerPopout                            |
-| Give a picture a caption                            | `figure`, `figure-img`, `figure-caption`                      | bootstrap | Components § Content Components                                |
-| Set text of another script                          | `lang`, `writing-mode-vertical-rl`, `text-upright`            | class     | `classes.md` § Utilities                                       |
+| Task                                                | Take                                                          | Layer     | Open                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------- |
+| Write running text                                  | `h2`, `p`, `ul`, `code`, `del`, `ins`, `address`              | element   | Design craft § Typography that fits the task                                 |
+| Size a heading or a lead                            | `h1` to `h6`, `display-N`, `lead`                             | bootstrap | Utilities § Text                                                             |
+| Tune how text breaks and lines up                   | `text-balance`, `text-pretty`, `hyphens-auto`, `font-tabular` | class     | `classes.md` § Utilities                                                     |
+| Run items in columns                                | `columns-N`, `columns-BREAKPOINT-N`, `break-inside-avoid`     | class     | `classes.md` § Utilities                                                     |
+| Number clauses, or mark points as done              | `list-multilevel`, `list-check`                               | class     | `classes.md` § Utilities                                                     |
+| Show or edit a whole document                       | `prose`                                                       | class     | `patterns.md` § Show formatted text; `classes.md` § Components               |
+| Name a key to press                                 | `keycap`                                                      | class     | `classes.md` § Components                                                    |
+| Color the tokens of code, or draw a diff            | `syntax`, `syntax-FAMILY`, `syntax-line`, `syntax-inserted`   | class     | `classes.md` § Components                                                    |
+| Let the reader edit code in color                   | `syntax-field`                                                | class     | `classes.md` § Components                                                    |
+| Show a picture                                      | `img-fluid`, `img-thumbnail`                                  | bootstrap | Components § Content Components                                              |
+| Open a picture large from a set                     | `modal`, `carousel`                                           | bootstrap | Overlays § Modal; `classes.md` § Components; `scope.md` § Bootstrap families |
+| Compare two pictures in one frame                   | `image-compare`                                               | class     | `classes.md` § Components                                                    |
+| List the points of a text                           | `ul`, `ol`, `list-unstyled`, `list-inline`                    | bootstrap | Lists § Items                                                                |
+| Mark points on a map                                | `svg`, a `button` for each point, `list-group`                | bootstrap | Lists § Group                                                                |
+| Show the fields of one record                       | `dl`, `dt`, `dd`                                              | bootstrap | Lists § Description                                                          |
+| Show rows and columns                               | `table`, `table-sm`, `table-hover`, `table-responsive`        | bootstrap | Lists § Table                                                                |
+| Keep a table's head in view                         | `table-sticky`, `table-sticky-start`                          | class     | `classes.md` § Components                                                    |
+| Keep the heading of a section in view               | `sticky-raised`                                               | class     | `classes.md` § Components                                                    |
+| Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | Lists § Table; `engines-content.md` § VeneerTable                            |
+| Let the reader set column widths                    | `createVeneerResizer`                                         | engine    | `engines-content.md` § VeneerResizer                                         |
+| Draw a chart                                        | `chart`, `chart-bar`                                          | class     | `classes.md` § Components                                                    |
+| Show a log that grows                               | `createVeneerFollow`                                          | engine    | `engines-content.md` § VeneerFollow                                          |
+| Show the date of an event                           | `time` with `datetime`                                        | element   | `patterns.md` § Write a time                                                 |
+| Show the age of an event                            | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime                                            |
+| Show the time of day                                | `createVeneerClock`                                           | engine    | `engines-content.md` § VeneerClock                                           |
+| Count down or up                                    | `createVeneerTimer`                                           | engine    | `engines-content.md` § VeneerTimer                                           |
+| Play one sound or video                             | `audio` or `video` with `controls`                            | element   | `engines-content.md` § VeneerPlayer                                          |
+| Play a track list, or draw the controls of a player | `createVeneerPlayer`                                          | engine    | `engines-content.md` § VeneerPlayer                                          |
+| Keep a part over other windows                      | `createVeneerPopout`                                          | engine    | `engines-content.md` § VeneerPopout                                          |
+| Give a picture a caption                            | `figure`, `figure-img`, `figure-caption`                      | bootstrap | Components § Content Components                                              |
+| Set text of another script                          | `lang`, `writing-mode-vertical-rl`, `text-upright`            | class     | `classes.md` § Utilities                                                     |
 
 ## Forms
 
@@ -112,37 +112,37 @@ Before a row that takes a value from a person, resolve the field by `fields.md` 
 
 Before a row that takes the reader to a place, follow the line of `ways.md` under § Components.
 
-| Task                                                            | Take                                                       | Layer     | Open                                                              |
-| --------------------------------------------------------------- | ---------------------------------------------------------- | --------- | ----------------------------------------------------------------- |
-| Take a line, a number, or a date                                | `form-control`                                             | bootstrap | Inputs § Text, § Number, § Time, § Datetime, § Interval, § Period |
-| Step a number by two buttons                                    | `appearance-textfield`                                     | class     | `classes.md` § Utilities                                          |
-| Take text over many lines                                       | `field-sizing-content`, `resize-none`                      | class     | Inputs § Textarea; `classes.md` § Utilities                       |
-| Take a value in a table cell                                    | `form-control-flush`                                       | class     | `classes.md` § Components                                         |
-| Take files in one pick                                          | `form-control` with `type="file"`                          | bootstrap | Inputs § File                                                     |
-| Keep and list the files of a form until it is saved             | `createVeneerAttach`                                       | engine    | `engines-forms.md` § VeneerAttach                                 |
-| Take files at once by a drop, or by a type, size, or count rule | `createVeneerIntake`                                       | engine    | `engines-forms.md` § VeneerIntake                                 |
-| Pick one of a few                                               | `form-check`, `btn-check`                                  | bootstrap | Inputs § Radios, § Segmented                                      |
-| Pick any of a few                                               | `form-check`, `btn-check`, with `type="checkbox"`          | bootstrap | Inputs § Checks, § Segmented, § Multiselect                       |
-| Answer yes or no                                                | `form-check`, `form-switch`                                | bootstrap | Inputs § Checkbox, § Switch                                       |
-| Pick any color                                                  | `form-control-color`                                       | bootstrap | Inputs § Color                                                    |
-| Pick a number in a span                                         | `form-range` with an `output`                              | bootstrap | Inputs § Range                                                    |
-| Pick a lowest and a highest number in a span                    | `createVeneerInterval` on two `form-range`                 | engine    | `engines-forms.md` § VeneerInterval                               |
-| Stand a slider or a gauge upright                               | `range-vertical`                                           | class     | `classes.md` § Components                                         |
-| Join a unit or a button to a field                              | `input-group`, `input-group-text`                          | bootstrap | Components § Forms                                                |
-| Put the label inside the field                                  | `form-floating`                                            | bootstrap | Components § Forms                                                |
-| Lay out a form                                                  | `form-label`, `form-text`                                  | bootstrap | Bootstrap deep § Layout & labels                                  |
-| Check the fields of a form that your script saves               | `data-vn-form`, `required`, `minlength`, `pattern`, `type` | engine    | `engines-forms.md` § VeneerForm                                   |
-| Check the fields of a form that the browser sends               | `required`, `pattern`, `was-validated`, `invalid-feedback` | bootstrap | Bootstrap deep § Bootstrap validation mechanics                   |
-| Check a field against another field                             | `createVeneerForm`                                         | engine    | `engines-forms.md` § VeneerForm                                   |
-| Take a password at a sign-in                                    | `autocomplete="current-password"`                          | bootstrap | Inputs § Password                                                 |
-| Set a password, or show it                                      | `createVeneerPassword`                                     | engine    | `engines-forms.md` § VeneerPassword                               |
-| Keep unsaved changes safe                                       | `createVeneerForm`                                         | engine    | `patterns.md` § Save a form                                       |
-| Ask a long set of questions                                     | `details`, `btn-check` with `btn-body`                     | class     | `classes.md` § Elements, § Components                             |
-| Take a one-time code                                            | `form-control-code`                                        | class     | `classes.md` § Components                                         |
-| Take or show a star rating                                      | `form-rating`, `rating`                                    | class     | `classes.md` § Components                                         |
-| Pick a color from a set                                         | `form-swatch`                                              | class     | `classes.md` § Components                                         |
-| Write a note with lists, links, and bold words                  | `createVeneerEditor`                                       | engine    | `engines-forms.md` § VeneerEditor                                 |
-| Split a form into steps                                         | `createVeneerWizard`                                       | engine    | `engines-forms.md` § VeneerWizard                                 |
+| Task                                                            | Take                                                                            | Layer     | Open                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------- |
+| Take a line, a number, or a date                                | `form-control`                                                                  | bootstrap | Inputs § Text, § Number, § Time, § Datetime, § Interval, § Period |
+| Step a number by two buttons                                    | `appearance-textfield`                                                          | class     | `classes.md` § Utilities                                          |
+| Take text over many lines                                       | `field-sizing-content`, `resize-none`                                           | class     | Inputs § Textarea; `classes.md` § Utilities                       |
+| Take a value in a table cell                                    | `form-control-flush`                                                            | class     | `classes.md` § Components                                         |
+| Take files in one pick                                          | `form-control` with `type="file"`                                               | bootstrap | Inputs § File                                                     |
+| Keep and list the files of a form until it is saved             | `createVeneerAttach`                                                            | engine    | `engines-forms.md` § VeneerAttach                                 |
+| Take files at once by a drop, or by a type, size, or count rule | `createVeneerIntake`                                                            | engine    | `engines-forms.md` § VeneerIntake                                 |
+| Pick one of a few                                               | `form-check`, `btn-check`                                                       | bootstrap | Inputs § Radios, § Segmented                                      |
+| Pick any of a few                                               | `form-check`, `btn-check`, with `type="checkbox"`                               | bootstrap | Inputs § Checks, § Segmented, § Multiselect                       |
+| Answer yes or no                                                | `form-check`, `form-switch`                                                     | bootstrap | Inputs § Checkbox, § Switch                                       |
+| Pick any color                                                  | `form-control-color`                                                            | bootstrap | Inputs § Color                                                    |
+| Pick a number in a span                                         | `form-range` with an `output`                                                   | bootstrap | Inputs § Range                                                    |
+| Pick a lowest and a highest number in a span                    | `createVeneerInterval` on two `form-range`                                      | engine    | `engines-forms.md` § VeneerInterval                               |
+| Stand a slider or a gauge upright                               | `range-vertical`                                                                | class     | `classes.md` § Components                                         |
+| Join a unit or a button to a field                              | `input-group`, `input-group-text`                                               | bootstrap | Components § Forms                                                |
+| Put the label inside the field                                  | `form-floating`, control before `label`, `placeholder` on `input` or `textarea` | bootstrap | Components § Forms                                                |
+| Lay out a form                                                  | `form-label`, `form-text`                                                       | bootstrap | Bootstrap deep § Layout & labels                                  |
+| Check the fields of a form that your script saves               | `data-vn-form`, `required`, `minlength`, `pattern`, `type`                      | engine    | `engines-forms.md` § VeneerForm                                   |
+| Check the fields of a form that the browser sends               | `required`, `pattern`, `was-validated`, `invalid-feedback`                      | bootstrap | Bootstrap deep § Bootstrap validation mechanics                   |
+| Check a field against another field                             | `createVeneerForm`                                                              | engine    | `engines-forms.md` § VeneerForm                                   |
+| Take a password at a sign-in                                    | `autocomplete="current-password"`                                               | bootstrap | Inputs § Password                                                 |
+| Set a password, or show it                                      | `createVeneerPassword`                                                          | engine    | `engines-forms.md` § VeneerPassword                               |
+| Keep unsaved changes safe                                       | `createVeneerForm`                                                              | engine    | `patterns.md` § Save a form                                       |
+| Ask a long set of questions                                     | `details`, `btn-check` with `btn-body`                                          | class     | `classes.md` § Elements, § Components                             |
+| Take a one-time code                                            | `form-control-code`                                                             | class     | `classes.md` § Components                                         |
+| Take or show a star rating                                      | `form-rating`, `rating`                                                         | class     | `classes.md` § Components                                         |
+| Pick a color from a set                                         | `form-swatch`                                                                   | class     | `classes.md` § Components                                         |
+| Write a note with lists, links, and bold words                  | `createVeneerEditor`                                                            | engine    | `engines-forms.md` § VeneerEditor                                 |
+| Split a form into steps                                         | `createVeneerWizard`                                                            | engine    | `engines-forms.md` § VeneerWizard                                 |
 
 ## Search and selection
 
@@ -172,77 +172,77 @@ Before a row that shows a set of records, of points, or of the names and values 
 
 Before a row that takes the reader to a place, by tabs, a `nav`, a sidebar, a pager, a breadcrumb, or the steps of a form, resolve the set of places by `ways.md` § Resolve each set of places, and take the row that its `task` names.
 
-| Task                                                     | Take                                                         | Layer     | Open                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------ | --------- | ----------------------------------------------------------------- |
-| Keep content in the page, with no overlay                | `section`, `card`, `form-text`                               | element   | Overlays § Inline                                                 |
-| Fold text under its heading                              | `details`, `summary`                                         | element   | `classes.md` § Elements                                           |
-| Fold text in panels                                      | `accordion`                                                  | bootstrap | Lists § Accordion                                                 |
-| Fold a block from a button                               | `collapse`                                                   | bootstrap | Overlays § Collapse; `scope.md` § Bootstrap families              |
-| Answer an event in the page                              | `alert alert-KEY`                                            | bootstrap | Signals § Alert                                                   |
-| Set a note apart in running text                         | `callout callout-KEY`                                        | class     | `classes.md` § Components                                         |
-| Show who or what a row is about                          | `avatar`, `avatar-group`, `avatar-ring`                      | class     | `classes.md` § Components                                         |
-| Show a count or a short label                            | `badge`                                                      | bootstrap | Signals § Badge                                                   |
-| Show a figure with its trend                             | `card`, `font-tabular`, `badge bg-KEY-subtle`                | class     | `patterns.md` § Show a figure with its trend                      |
-| Show a state as a mark                                   | `status-dot status-dot-KEY`                                  | class     | `paint.md` § Ink a mark                                           |
-| Mark a thing that no role describes                      | `bg-purple-subtle`                                           | class     | `paint.md` § Ink a mark                                           |
-| Show where a page stands                                 | `breadcrumb`, `breadcrumb-chevron`                           | bootstrap | Places § Breadcrumb; `classes.md` § Components                    |
-| Go to one place                                          | `a` with `href`, `icon-link`                                 | element   | Places § Link                                                     |
-| Offer an action                                          | `btn btn-primary`, `btn btn-body`                            | bootstrap | `screen.md` § Write a button                                      |
-| Size a button for a dense row, or for one large action   | `btn-xs`, `btn-xl`                                           | class     | `classes.md` § Components                                         |
-| Give a small inline control a press target of 24 pixels  | `hit-area`                                                   | class     | `classes.md` § Utilities                                          |
-| Show a button at work or unavailable                     | `aria-busy`, `aria-disabled`                                 | bootstrap | `patterns.md` § Report a result; `classes.md` § Composables       |
-| Guard an action that loses something                     | `toast`, `createVeneerConfirm`, `tab-content level`, `modal` | engine    | `patterns.md` § Confirm a destructive action                      |
-| Confirm an action by two presses                         | `createVeneerConfirm`                                        | engine    | `engines-components.md` § VeneerConfirm                           |
-| Join related buttons                                     | `btn-group`, `btn-toolbar`                                   | bootstrap | Components § Button Group                                         |
-| Move through a toolbar by arrow keys                     | `createVeneerRovePlugin`                                     | engine    | `engines-components.md` § VeneerRove                              |
-| Pick one day                                             | `form-control` with `type="date"`                            | bootstrap | Inputs § Date                                                     |
-| Pick a range of days, or show a month                    | `createVeneerCalendar`                                       | engine    | `engines-components.md` § VeneerCalendar                          |
-| Set one record or topic apart                            | `card`, `card-body`, `card-title`                            | bootstrap | Components § Card                                                 |
-| Step through slides                                      | `carousel`                                                   | bootstrap | Components § Carousel                                             |
-| Scroll a row of cards sideways                           | `scroll-snap-type-x`                                         | class     | `classes.md` § Utilities                                          |
-| Close a part                                             | `btn-close`, `data-bs-dismiss`                               | bootstrap | Components § Close Button; `scope.md` § Bootstrap families        |
-| Open a menu of actions                                   | `dropdown`, `dropdown-menu`, `dropdown-item`                 | bootstrap | Overlays § Dropdown                                               |
-| Open a menu by a right press or the Menu key             | `createVeneerMenuPlugin`                                     | engine    | `engines-components.md` § VeneerMenu                              |
-| Open a menu from a menu                                  | `dropend`                                                    | bootstrap | `scope.md` § Bootstrap families                                   |
-| List records or links                                    | `list-group`, `list-group-item-action`                       | bootstrap | Lists § Group                                                     |
-| List rows that are each one button                       | `list-group-rows`                                            | class     | `classes.md` § Components                                         |
-| Open a list of many rows fast                            | `content-visibility-auto`                                    | class     | `classes.md` § Utilities                                          |
-| Mark the chosen row or tile                              | `aria-current`, `table-active`, `tile`                       | class     | `paint.md` § Paint focus and selection; `classes.md` § Modifiers  |
-| Show the steps of a process                              | `steps`                                                      | class     | `classes.md` § Components                                         |
-| Show a history                                           | `timeline`, `timeline-alternate`, `timeline-horizontal`      | class     | `classes.md` § Components                                         |
-| Show the days ahead                                      | `list-group`, `svh-lg-50`                                    | class     | Lists § Group; `layout.md` § Own one scroll region                |
-| Show work across months                                  | `table` with `chart-bar`, `table-sticky-start`               | class     | `classes.md` § Components                                         |
-| Show bookings by hour                                    | `table-schedule`                                             | class     | `classes.md` § Components                                         |
-| Reorder items within or across lists                     | `createVeneerDrag`                                           | engine    | `engines-components.md` § VeneerDrag                              |
-| Show two levels of folders                               | `details` in a `ul`                                          | element   | `classes.md` § Elements                                           |
-| Show many levels of folders                              | `createVeneerTreePlugin`                                     | engine    | `engines-components.md` § VeneerTree                              |
-| Show who leads whom                                      | `org-chart`                                                  | class     | `classes.md` § Components                                         |
-| Ask before the page goes on                              | `modal` with `modal-header`, `modal-footer`                  | bootstrap | Overlays § Modal; `classes.md` § Components                       |
-| Head a public site with its links                        | `navbar`, `navbar-expand-BREAKPOINT`, `sticky-top`           | bootstrap | Places § Navbar                                                   |
-| Switch between views of one thing                        | `nav-tabs`, `nav-pills`, `tab-content`                       | bootstrap | Places § Tabs                                                     |
-| Hold one height as views switch                          | `tab-content level`                                          | class     | `layout.md` § Hold panes at one height                            |
-| Fit tabs that have no room                               | `createVeneerOverflowPlugin`                                 | engine    | `engines-components.md` § VeneerOverflow                          |
-| Open a panel at an edge                                  | `offcanvas offcanvas-SIDE`                                   | bootstrap | Overlays § Offcanvas                                              |
-| Stand a panel at the side that a phone shows as a drawer | `offcanvas-BREAKPOINT`, `offcanvas-titled`                   | class     | `layout.md` § Open a drawer under a breakpoint                    |
-| List the pages of one record or of the settings          | `nav nav-pills nav-body flex-lg-column`                      | class     | `layout.md` § Turn a column of links into a row                   |
-| Fold a sidebar to give the page room                     | `visually-hidden`, `createBootstrapTooltip`                  | bootstrap | `layout.md` § Fold a sidebar to its icons                         |
-| Move through pages of a list                             | `pagination`, `page-item`, `page-link`                       | bootstrap | Places § Pagination                                               |
-| Hold the place of content that loads                     | `placeholder`, `placeholder-glow`                            | bootstrap | Signals § Placeholder                                             |
-| Say that a place holds no record                         | `h2 class="h6"`, `data-vn-empty`                             | bootstrap | Signals § Empty; `patterns.md` § Report a result                  |
-| Explain a control in full                                | `createBootstrapPopover`                                     | bootstrap | Overlays § Popover; `scope.md` § Bootstrap families               |
-| Name an icon button                                      | `aria-label`, `title`                                        | element   | `screen.md` § Write a button                                      |
-| Show the name of a control under the pointer             | `createBootstrapTooltip`                                     | bootstrap | Overlays § Tooltip; `scope.md` § Bootstrap families               |
-| Show how far work has come                               | `progress`, `progress-bar`                                   | bootstrap | Signals § Progress; `classes.md` § Components                     |
-| Show how far work has come in a small place              | `progress-ring`, `progress-ring-bar`                         | class     | `classes.md` § Components                                         |
-| Show how full something is                               | `meter`                                                      | element   | Signals § Meter; `classes.md` § Elements                          |
-| Mark the part of a page in view                          | `data-bs-spy="scroll"`                                       | bootstrap | Places § Scrollspy                                                |
-| Show that work runs                                      | `spinner-border`, `spinner-grow`                             | bootstrap | Signals § Spinner                                                 |
-| Report a result beside its control                       | `role="status"`                                              | element   | `patterns.md` § Report a result                                   |
-| Report a result in one notice                            | `toast`, `toast-container`                                   | bootstrap | Signals § Toast; `scope.md` § Bootstrap families                  |
-| Report results that have no place beside a control       | `createVeneerToaster`                                        | engine    | `engines-components.md` § VeneerToaster                           |
-| Show a chat or a thread                                  | `createVeneerFollow`                                         | engine    | `engines-content.md` § VeneerFollow                               |
-| Gather notices behind a bell                             | `dropdown`, `offcanvas offcanvas-bottom`, `badge`            | bootstrap | Overlays § Dropdown, § Offcanvas; `scope.md` § Bootstrap families |
-| Tick off tasks                                           | `form-check-input` in a `list-group`                         | bootstrap | Lists § Group                                                     |
+| Task                                                     | Take                                                                                      | Layer     | Open                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------- |
+| Keep content in the page, with no overlay                | `section`, `card`, `form-text`                                                            | element   | Overlays § Inline                                                 |
+| Fold text under its heading                              | `details`, `summary`                                                                      | element   | `classes.md` § Elements                                           |
+| Fold text in panels                                      | `accordion`                                                                               | bootstrap | Lists § Accordion                                                 |
+| Fold a block from a button                               | `collapse`                                                                                | bootstrap | Overlays § Collapse; `scope.md` § Bootstrap families              |
+| Answer an event in the page                              | `alert alert-KEY`                                                                         | bootstrap | Signals § Alert                                                   |
+| Set a note apart in running text                         | `callout callout-KEY`                                                                     | class     | `classes.md` § Components                                         |
+| Show who or what a row is about                          | `avatar`, `avatar-group`, `avatar-ring`                                                   | class     | `classes.md` § Components                                         |
+| Show a count or a short label                            | `badge`                                                                                   | bootstrap | Signals § Badge                                                   |
+| Show a figure with its trend                             | `card`, `font-tabular`, `badge bg-KEY-subtle`                                             | class     | `patterns.md` § Show a figure with its trend                      |
+| Show a state as a mark                                   | `status-dot status-dot-KEY`                                                               | class     | `paint.md` § Ink a mark                                           |
+| Mark a thing that no role describes                      | `bg-purple-subtle`                                                                        | class     | `paint.md` § Ink a mark                                           |
+| Show where a page stands                                 | `breadcrumb`, `breadcrumb-chevron`                                                        | bootstrap | Places § Breadcrumb; `classes.md` § Components                    |
+| Go to one place                                          | `a` with `href`, `icon-link`                                                              | element   | Places § Link                                                     |
+| Offer an action                                          | `btn btn-primary`, `btn btn-body`                                                         | bootstrap | `screen.md` § Write a button                                      |
+| Size a button for a dense row, or for one large action   | `btn-xs`, `btn-xl`                                                                        | class     | `classes.md` § Components                                         |
+| Give a small inline control a press target of 24 pixels  | `hit-area`                                                                                | class     | `classes.md` § Utilities                                          |
+| Show a button at work or unavailable                     | `aria-busy`, `aria-disabled`                                                              | bootstrap | `patterns.md` § Report a result; `classes.md` § Composables       |
+| Guard an action that loses something                     | `toast`, `createVeneerConfirm`, `tab-content level`, `modal`                              | engine    | `patterns.md` § Confirm a destructive action                      |
+| Confirm an action by two presses                         | `createVeneerConfirm`                                                                     | engine    | `engines-components.md` § VeneerConfirm                           |
+| Join related buttons                                     | `btn-group`, `btn-toolbar`                                                                | bootstrap | Components § Button Group                                         |
+| Move through a toolbar by arrow keys                     | `createVeneerRovePlugin`                                                                  | engine    | `engines-components.md` § VeneerRove                              |
+| Pick one day                                             | `form-control` with `type="date"`                                                         | bootstrap | Inputs § Date                                                     |
+| Pick a range of days, or show a month                    | `createVeneerCalendar`                                                                    | engine    | `engines-components.md` § VeneerCalendar                          |
+| Set one record or topic apart                            | `card`, `card-body`, `card-title`                                                         | bootstrap | Components § Card                                                 |
+| Step through slides                                      | `carousel`                                                                                | bootstrap | Components § Carousel                                             |
+| Scroll a row of cards sideways                           | `scroll-snap-type-x`                                                                      | class     | `classes.md` § Utilities                                          |
+| Close a part                                             | `btn-close`, `data-bs-dismiss`                                                            | bootstrap | Components § Close Button; `scope.md` § Bootstrap families        |
+| Open a menu of actions                                   | `dropdown`, `dropdown-menu`, `dropdown-item`                                              | bootstrap | Overlays § Dropdown                                               |
+| Open a menu by a right press or the Menu key             | `createVeneerMenuPlugin`                                                                  | engine    | `engines-components.md` § VeneerMenu                              |
+| Open a menu from a menu                                  | `dropend`                                                                                 | bootstrap | `scope.md` § Bootstrap families                                   |
+| List records or links                                    | `list-group`, `list-group-item-action`                                                    | bootstrap | Lists § Group                                                     |
+| List rows that are each one button                       | `list-group-rows`                                                                         | class     | `classes.md` § Components                                         |
+| Open a list of many rows fast                            | `content-visibility-auto`                                                                 | class     | `classes.md` § Utilities                                          |
+| Mark the chosen row or tile                              | `aria-current`, `table-active`, `tile`                                                    | class     | `paint.md` § Paint focus and selection; `classes.md` § Modifiers  |
+| Show the steps of a process                              | `steps`                                                                                   | class     | `classes.md` § Components                                         |
+| Show a history                                           | `timeline`, `timeline-alternate`, `timeline-horizontal`                                   | class     | `classes.md` § Components                                         |
+| Show the days ahead                                      | `list-group`, `svh-lg-50`                                                                 | class     | Lists § Group; `layout.md` § Own one scroll region                |
+| Show work across months                                  | `table` with `chart-bar`, `table-sticky-start`                                            | class     | `classes.md` § Components                                         |
+| Show bookings by hour                                    | `table-schedule`                                                                          | class     | `classes.md` § Components                                         |
+| Reorder items within or across lists                     | `createVeneerDrag`                                                                        | engine    | `engines-components.md` § VeneerDrag                              |
+| Show two levels of folders                               | `details` in a `ul`                                                                       | element   | `classes.md` § Elements                                           |
+| Show many levels of folders                              | `createVeneerTreePlugin`                                                                  | engine    | `engines-components.md` § VeneerTree                              |
+| Show who leads whom                                      | `org-chart`                                                                               | class     | `classes.md` § Components                                         |
+| Ask before the page goes on                              | `modal` with `modal-header`, `modal-footer`                                               | bootstrap | Overlays § Modal; `classes.md` § Components                       |
+| Head a public site with its links                        | `navbar`, `navbar-expand-BREAKPOINT`, `sticky-top`                                        | bootstrap | Places § Navbar                                                   |
+| Switch between views of one thing                        | `nav-tabs`, `nav-pills`, `tab-content`                                                    | bootstrap | Places § Tabs                                                     |
+| Hold one height as views switch                          | `tab-content level`                                                                       | class     | `layout.md` § Hold panes at one height                            |
+| Fit tabs that have no room                               | `createVeneerOverflowPlugin`                                                              | engine    | `engines-components.md` § VeneerOverflow                          |
+| Open a panel at an edge                                  | `offcanvas offcanvas-SIDE`                                                                | bootstrap | Overlays § Offcanvas                                              |
+| Stand a panel at the side that a phone shows as a drawer | `offcanvas-BREAKPOINT`, `offcanvas-titled`                                                | class     | `layout.md` § Open a drawer under a breakpoint                    |
+| List the pages of one record or of the settings          | `nav nav-pills nav-body flex-lg-column`                                                   | class     | `layout.md` § Turn a column of links into a row                   |
+| Fold a sidebar to give the page room                     | `visually-hidden`, `createBootstrapTooltip`                                               | bootstrap | `layout.md` § Fold a sidebar to its icons                         |
+| Move through pages of a list                             | `pagination`, `page-item`, `page-link`                                                    | bootstrap | Places § Pagination                                               |
+| Hold the place of content that loads                     | `placeholder`, `placeholder-glow`                                                         | bootstrap | Signals § Placeholder                                             |
+| Say that a place holds no record                         | `h2 class="h6"`; `data-vn-empty` with `hidden` in `VeneerTable` or a listbox engine alone | bootstrap | Signals § Empty; `patterns.md` § Report a result                  |
+| Explain a control in full                                | `createBootstrapPopover`                                                                  | bootstrap | Overlays § Popover; `scope.md` § Bootstrap families               |
+| Name an icon button                                      | `aria-label`, `title`                                                                     | element   | `screen.md` § Write a button                                      |
+| Show the name of a control under the pointer             | `createBootstrapTooltip`                                                                  | bootstrap | Overlays § Tooltip; `scope.md` § Bootstrap families               |
+| Show how far work has come                               | `progress`, `progress-bar`                                                                | bootstrap | Signals § Progress; `classes.md` § Components                     |
+| Show how far work has come in a small place              | `progress-ring`, `progress-ring-bar`                                                      | class     | `classes.md` § Components                                         |
+| Show how full something is                               | `meter`                                                                                   | element   | Signals § Meter; `classes.md` § Elements                          |
+| Mark the part of a page in view                          | `data-bs-spy="scroll"`                                                                    | bootstrap | Places § Scrollspy                                                |
+| Show that work runs                                      | `spinner-border`, `spinner-grow`                                                          | bootstrap | Signals § Spinner                                                 |
+| Report a result beside its control                       | `role="status"`                                                                           | element   | `patterns.md` § Report a result                                   |
+| Report a result in one notice                            | `toast`, `toast-container`                                                                | bootstrap | Signals § Toast; `scope.md` § Bootstrap families                  |
+| Report results that have no place beside a control       | `createVeneerToaster`                                                                     | engine    | `engines-components.md` § VeneerToaster                           |
+| Show a chat or a thread                                  | `createVeneerFollow`                                                                      | engine    | `engines-content.md` § VeneerFollow                               |
+| Gather notices behind a bell                             | `dropdown`, `offcanvas offcanvas-bottom`, `badge`                                         | bootstrap | Overlays § Dropdown, § Offcanvas; `scope.md` § Bootstrap families |
+| Tick off tasks                                           | `form-check-input` in a `list-group`                                                      | bootstrap | Lists § Group                                                     |
 
 ## Page blocks
 

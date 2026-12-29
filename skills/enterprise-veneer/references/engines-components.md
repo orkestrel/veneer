@@ -267,7 +267,7 @@ After:
 Rules:
 
 - Compose `createVeneerDragPlugin()` in the scope even where you call the factory: the plugin brings the pointer, the keys, and the commands.
-- Refuse an `::after` rule on the host: the sheet anchors the line of a refusal to that box.
+- Refuse an `::after` rule on the host, or on the `table` of a `thead`, `tbody`, or `tfoot` host.
 - Where lists share items, give each item `--backward` and `--forward` buttons too.
 - Return a whole sentence from `refuse`, and change nothing there: the output shows the sentence, `move.vn.drag` does not fire, and `outcome` reads `unchanged`. While a refused drag is over the list, the list takes `drag-danger` and no drop line.
 - Pass `refuse`, beside the plugin's options, in the factory call of the one list that has the rule: a `refuse` of the plugin serves every list.
@@ -544,7 +544,7 @@ Rules:
 - Author one stack for the page, with one template for each look, and a second one only inside a dialog that raises results of its own. Write `data-vn-overlay` where the page opens a `modal` or an `offcanvas`.
 - Pass `autohide: false` to keep a toast until it is dismissed. Pass `delay` to end an alert, or a toast that holds a control beside its close button.
 - Pass one `key` to turn work that waits into its result in the same toast.
-- For `Undo`, write one more `template` with a `button` beside `data-vn-toast-text`, push it by `template` with a `delay`, and hear the `click` of that button on the element that `push` returns.
+- For `Undo`, write one more `template` with a `button` beside `data-vn-toast-text`, push it by `template` with a `delay`, and hear the `click` of that button on the element that `push` returns. In the `click` of `Undo`, call `toasts.get(toast)?.hide()`.
 - Where the page can put the thing back, run the action at the press, and put the thing back in the `click` of `Undo`. Where a server or a send cannot take the action back, hold that call until `release.vn.toaster` names the toast, and make it only where your `Undo` handler recorded no press for that toast. After `destroy()`, a prevented `admit.vn.toaster` or `show.bs.toast`, or a removal by your script, no `release.vn.toaster` comes: make or drop the held call there yourself. Give each `Undo` toast a `key` of its own, or none.
 - Put `data-vn-toast-text` on a `span` beside a button or a glyph, never around it. Give an alert a glyph.
 - Write no width for a phone. Under `sm`, a `position-fixed` stack takes the full width of the view, and each toast the width inside its padding.

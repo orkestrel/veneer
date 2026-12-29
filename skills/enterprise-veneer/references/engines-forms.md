@@ -350,7 +350,7 @@
 - For a message element outside the form, or one that your script draws, pass `binding: { feedback: new Map([['vessel', element]]) }` in a factory call, and the element of the list as `summary`: there both win over the attributes.
 - Under `reserved`, give each field a message element: the engine keeps no line for a message that it places after the control.
 - Where a message can move a button, pass `binding: { defer: true }`.
-- Save in one listener, of `submit.vn.form` on the form or on an ancestor, of `on: { submit }`, or of `binding: { on: { submit } }`. Take the receipt from `event.detail.submission` in the first two and from the first argument in the last. Send `receipt.values`, then call `model.accept(receipt)`. Without a listener, the form sends nothing. Where the form holds a file field, send `new FormData(form)`: `receipt.values` holds the names of the files alone.
+- Save in one listener, of `submit.vn.form` on the form or on an ancestor, of `on: { submit }`, or of `binding: { on: { submit } }`. Take the receipt from `event.detail.submission` in the first two and from the first argument in the last. Send `receipt.values`, then call `model.accept(receipt)`. Read no disabled field from `receipt.values`. Without a listener, the form sends nothing. Where the form holds a file field, send `new FormData(form)`: `receipt.values` holds the names of the files alone.
 - After a failed save, call `model.invalidate(name, message, receipt)` for each refused field, then `model.abort(receipt)`.
 - Call `accept` or `abort` one time for each receipt: while a receipt waits, the form refuses the next submission.
 - Pass `receipt.signal` to your `fetch`: a form reset or `model.clear()` ends the receipt and aborts the signal, and `accept(receipt)` then returns `false`.
@@ -748,6 +748,7 @@ window.addEventListener('pageshow', write)
 
 - Put the submit button in the last step: Enter in an earlier step moves forward.
 - Send the form from its own `submit` event: a press of a submit button without `formnovalidate` fires it after every step passes.
+- Submit from a script by `click()` on the submit button, and refuse `form.requestSubmit()`.
 - For a save of an unfinished form, add a button with `formnovalidate` after the last step, outside every step.
 - Fill a review step in `change.vn.wizard`: `event.detail.to` is the step that shows. Call `show(step)` from its Edit buttons.
 - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
