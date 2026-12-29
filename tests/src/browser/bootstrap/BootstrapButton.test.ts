@@ -328,6 +328,7 @@ describe('Button', () => {
 
 			button.toggle(true)
 			expect(button.isActive()).toBe(true)
+			expect(fixture.element.classList.contains('active')).toBe(true)
 			expect(fixture.element.getAttribute('aria-pressed')).toBe('true')
 			expect(events.count).toBe(1)
 			expect(events.calls[0]?.[0].detail).toEqual({ active: true })
@@ -346,6 +347,7 @@ describe('Button', () => {
 
 			button.toggle(false)
 			expect(button.isActive()).toBe(false)
+			expect(fixture.element.classList.contains('active')).toBe(false)
 			expect(fixture.element.getAttribute('aria-pressed')).toBe('false')
 			expect(events.count).toBe(2)
 			expect(events.calls[1]?.[0].detail).toEqual({ active: false })
