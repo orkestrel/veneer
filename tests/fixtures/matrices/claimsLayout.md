@@ -64,7 +64,7 @@ Which case proves each statement of `references/layout.md` in the `enterprise-ve
 | --------------- | ------------- | ------------------------------------------------------------ | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
 | claimsLayout-28 | s94c5e5ee54e8 | "Construct the engine by engines-platform.md § VeneerSticky" | direction |      |       |      |          | Advice. | holds |       |
 | claimsLayout-29 | s1e5c5bc5a893 | "On the first part after the banner, write"                  | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-30 | s154bf07df06c | "Refuse m-N, mt-N, and my-N beside it"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-88 | s9089caafb9c9 | "Refuse m-, mt-, and my- beside it"                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsLayout-31 | see0187268771 | "On a part that sticks as the page"                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsLayout-32 | sae92143aa28c | "Put the space over its words in its"                        | direction |      |       |      |          | Advice. | holds |       |
 | claimsLayout-33 | s33f4c6e605b9 | "On each part that a # link or"                              | direction |      |       |      |          | Advice. | holds |       |
@@ -106,19 +106,19 @@ Which case proves each statement of `references/layout.md` in the `enterprise-ve
 
 ## Open a drawer under a breakpoint
 
-| id              | statement     | lead                                                       | role      | home | proof | rows | evidence | why     | state | today |
-| --------------- | ------------- | ---------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
-| claimsLayout-79 | s51405cd2d833 | "#menu and its opener"                                     | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-80 | s987d2c44637e | "screen.md § Build the frame"                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-81 | seaa0b0bde463 | "The same two parts under an id of"                        | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-82 | s5e114da9b183 | "#lane of § Hold a window at one"                          | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-57 | s708b33e11be6 | "Write one breakpoint on the panel, on the"                | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-58 | sf9ede0f0b736 | "Refuse offcanvas beside offcanvas-lg"                     | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-83 | saebbb8fd4b15 | "On each nav in the panel, a nested"                       | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-84 | s8933b69da364 | "On a tab or a button in the"                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-62 | s8cb7eb1d0a07 | "On a menu inside the panel, write data-bs-display=static" | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-63 | s1295cef8a0a2 | "Write no script that closes it"                           | direction |      |       |      |          | Advice. | holds |       |
-| claimsLayout-85 | sb20f36653dd4 | "Where a press in a list opens the"                        | direction |      |       |      |          | Advice. | holds |       |
+| id              | statement     | lead                                                           | role      | home | proof | rows | evidence | why     | state | today |
+| --------------- | ------------- | -------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsLayout-79 | s51405cd2d833 | "#menu and its opener"                                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-80 | s987d2c44637e | "screen.md § Build the frame"                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-81 | seaa0b0bde463 | "The same two parts under an id of"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-82 | s5e114da9b183 | "#lane of § Hold a window at one"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-57 | s708b33e11be6 | "Write one breakpoint on the panel, on the"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-58 | sf9ede0f0b736 | "Refuse offcanvas beside offcanvas-lg"                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-83 | saebbb8fd4b15 | "On each nav in the panel, a nested"                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-84 | s8933b69da364 | "On a tab or a button in the"                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-89 | s219ec0cbeb0f | "On a dropdown inside the panel, write data-bs-display=static" | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-63 | s1295cef8a0a2 | "Write no script that closes it"                               | direction |      |       |      |          | Advice. | holds |       |
+| claimsLayout-85 | sb20f36653dd4 | "Where a press in a list opens the"                            | direction |      |       |      |          | Advice. | holds |       |
 
 ## Turn a column of links into a row
 
