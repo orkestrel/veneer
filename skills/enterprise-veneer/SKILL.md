@@ -17,41 +17,42 @@ description: >-
 
 ## Load
 
-| Task                                                                    | Read                                                                  |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Any screen                                                              | `references/screen.md`, whole                                         |
-| Vue component or template that holds an engine                          | `references/vue.md`, whole                                            |
-| Find the element, class, or engine of a task                            | `references/selection.md`, by a search for the task                   |
-| Icon that a card, a fence, or the frame names                           | `references/symbols.md`, by a search for the name                     |
-| Question that a person answers in a field                               | `references/fields.md`, whole                                         |
-| Content that opens over the page, folds in it, or asks before an action | `references/surfaces.md`, whole                                       |
-| Message that tells a result, a state, or progress                       | `references/notices.md`, whole                                        |
-| Set of records, of points, or of the names and values of one record     | `references/records.md`, whole                                        |
-| Set of places that the reader moves between                             | `references/ways.md`, whole                                           |
-| Bootstrap markup, layout, and design craft                              | `enterprise-bootstrap`                                                |
-| Plugins, options, events, commands, errors, or teardown                 | `references/scope.md`                                                 |
-| Form, wizard, password, file field, two-thumb range, or document editor | `references/engines-forms.md`; `references/patterns.md` § Save a form |
-| Suggestions, searched choice, chips, or command palette                 | `references/engines-lists.md`                                         |
-| Table, panes, movable tools, log, time, clock, timer, sound, or video   | `references/engines-content.md`                                       |
-| Calendar, menu, toasts, tree, reorder, or two-press confirmation        | `references/engines-components.md`                                    |
-| Copy, fullscreen, color mode, fixed banner, or wake lock                | `references/engines-platform.md`                                      |
-| Look that Bootstrap lacks                                               | `references/classes.md`                                               |
-| Window, scroll region, drawer, or bar at an edge                        | `references/layout.md`                                                |
-| Theme pack, token, contrast, or mark                                    | `references/paint.md`                                                 |
-| Words, results, loss, times, or a whole screen                          | `references/patterns.md`                                              |
-| Report, where a browser runs                                            | `references/proof.md`                                                 |
+| Task                                                                                                    | Read                                                                  |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Any screen                                                                                              | `references/screen.md`, whole                                         |
+| Vue component or template that holds an engine                                                          | `references/vue.md`, whole                                            |
+| Find the element, class, or engine of a task                                                            | `references/selection.md`, by a search for the task                   |
+| Icon that a card, a fence, or the frame names                                                           | `references/symbols.md`, by a search for the name                     |
+| Question that a person answers in a field                                                               | `references/fields.md`, whole                                         |
+| Content that opens over the page, folds in it, or asks before an action                                 | `references/surfaces.md`, whole                                       |
+| Message that tells a result, a state, or progress                                                       | `references/notices.md`, whole                                        |
+| Set of records, of points, or of the names and values of one record                                     | `references/records.md`, whole                                        |
+| Set of places that the reader moves between                                                             | `references/ways.md`, whole                                           |
+| Bootstrap markup, layout, and design craft                                                              | `enterprise-bootstrap`                                                |
+| Plugins, options, events, commands, errors, or teardown                                                 | `references/scope.md`                                                 |
+| Form, wizard, password, file field, two-thumb range, or document editor                                 | `references/engines-forms.md`; `references/patterns.md` § Save a form |
+| Suggestions, searched choice, chips, or command palette                                                 | `references/engines-lists.md`                                         |
+| Table, column widths, panes, movable tools, popped-out window, log, time, clock, timer, sound, or video | `references/engines-content.md`                                       |
+| Calendar, menu, toasts, tree, reorder, toolbar keys, tabs with no room, or two-press confirmation       | `references/engines-components.md`                                    |
+| Copy, fullscreen, color mode, fixed banner, or wake lock                                                | `references/engines-platform.md`                                      |
+| Look that Bootstrap lacks                                                                               | `references/classes.md`                                               |
+| Window, scroll region, drawer, or bar at an edge                                                        | `references/layout.md`                                                |
+| Theme pack, token, contrast, or mark                                                                    | `references/paint.md`                                                 |
+| Words, results, loss, times, or a whole screen                                                          | `references/patterns.md`                                              |
+| Report, where a browser runs                                                                            | `references/proof.md`                                                 |
 
 - Resolve each path against the directory of this file.
-- In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time: the heading that the route or the `Open` cell names.
+- In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time, by the heading that the route or the `Open` cell names.
 - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`.
-- If neither file exists, skip `BASE`/`SCRIPT` steps in `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`; search `selection.md` by `Task`. Nothing else lifts their `Never take a row` rule.
+- If neither file exists, skip `BASE`/`SCRIPT` steps in `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`; search `selection.md` by `Task`. In every other case, follow their `Never take a row` rule.
 - In that fallback, write Bootstrap's own markup for any `Open` cell naming no `.md` file, and name the missing skill and rows in the report.
 
 ## Install
 
 - Install `@orkestrel/veneer`, with `@orkestrel/form` for `VeneerForm`, `@orkestrel/table` for `VeneerTable`, and `@orkestrel/markdown` and `@orkestrel/html` for formatted text and for the `sanitize` option of `VeneerEditor`.
-- Install `@orkestrel/scaffold` as a development dependency: it holds `enterprise-bootstrap`, and the form and table guides of this section.
-- Where the application must run in a browser other than Chromium 153 or later, name it in the report: the browser entry requires that floor.
+- Install `@orkestrel/scaffold` as a development dependency, for `enterprise-bootstrap` and for the form and table guides of this section.
+- Where the application must run in a browser other than Chromium 153 or later, name it in the report.
+- Where the application must serve a right-to-left language, name it in the report.
 - For a field, a rule, or a column that a card leaves out, search `node_modules/@orkestrel/scaffold/dist/host/guides/form.md` or `node_modules/@orkestrel/scaffold/dist/host/guides/table.md` by its name.
 - For code law, follow the workspace's `AGENTS.md` and lint rules.
 

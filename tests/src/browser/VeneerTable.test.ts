@@ -106,6 +106,14 @@ const LOAD_CHANGES: ReadonlyArray<readonly [(model: GridInterface) => unknown, s
 	[(model) => model.selection.select('NL-1'), 'NL-1 selected'],
 ]
 
+// The filter leaves out the last load, which stands alone on the second page of the sorted loads.
+const VIEW_CHANGES: ReadonlyArray<(model: GridInterface) => unknown> = [
+	(model) => model.sort.set({ column: 'load', direction: 'ascending' }),
+	(model) => model.filter.set({ column: 'load', operator: 'contains', text: 'NL-1' }),
+	(model) => model.filter.remove(),
+	(model) => model.pagination.move(2),
+]
+
 // Each tie leaves the table, the model, and the binding at odds with one another.
 const REFUSED_TIES: ReadonlyArray<
 	readonly [string, (host: HTMLTableElement, model: GridInterface) => TableBindingOptions]
@@ -254,6 +262,17 @@ describe('VeneerTable', () => {
 				expect([...model.selection.keys]).toStrictEqual([])
 				expect(host.querySelectorAll('.table-active')).toHaveLength(0)
 			}
+			await userEvent.click(requireValue(host.querySelector('[data-table-select]')))
+			for (const change of VIEW_CHANGES) {
+				change(model)
+				adapter.binding.refresh()
+				expect([...model.selection.keys]).toStrictEqual(['NL-3'])
+			}
+			expect(
+				Array.from(host.querySelectorAll('.table-active'), (row) =>
+					row.getAttribute('data-table-key'),
+				),
+			).toStrictEqual(['NL-3'])
 		} finally {
 			adapter.destroy()
 			model.destroy()

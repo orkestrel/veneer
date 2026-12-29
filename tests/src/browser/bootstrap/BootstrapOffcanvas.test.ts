@@ -251,7 +251,7 @@ describe('drawer mode', () => {
 		const frame = build('iframe', {
 			attributes: {
 				title: 'Owning window',
-				width: '390',
+				width: '991',
 				height: '600',
 				srcdoc: `<!doctype html><html><head><link rel="stylesheet" href="${new URL(sheetURL, location.href).href}"></head><body><div id="framed-panel" class="offcanvas-lg offcanvas-start" tabindex="-1"><div class="offcanvas-body">Panel</div></div></body></html>`,
 			},
@@ -276,19 +276,25 @@ describe('drawer mode', () => {
 			const narrow = panel.isFixed()
 			panel.show()
 			await waitForCondition('framed drawer shown', () => panel.phase === 'shown')
+			expect(host.ownerDocument.querySelector('.offcanvas-backdrop')).not.toBeNull()
 			const resized = waitForEvent<readonly [Event]>((listener) => {
 				owner.addEventListener('resize', listener, { once: true })
 				return () => owner.removeEventListener('resize', listener)
 			}, 'owning window resize')
-			frame.width = '1280'
+			frame.width = '992'
 			await resized
 			// The engine's listener precedes the recorder, so the recorder reads the hide it started.
-			expect({ narrow, phases }).toEqual({ narrow: true, phases: ['1280 hiding'] })
+			expect({ narrow, phases }).toEqual({ narrow: true, phases: ['992 hiding'] })
 			await waitForCondition('framed panel hidden', () => panel.phase === 'hidden')
 			expect({ wide: panel.isFixed(), visible: panel.isShown() }).toEqual({
 				wide: false,
 				visible: false,
 			})
+			expect(owner.getComputedStyle(host).visibility).toBe('visible')
+			await waitForCondition(
+				'the framed backdrop leaves',
+				() => host.ownerDocument.querySelector('.offcanvas-backdrop') === null,
+			)
 		} finally {
 			panel.dispose()
 			frame.remove()

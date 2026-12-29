@@ -37,18 +37,17 @@ Before a row that takes the reader to a place, follow the line of `ways.md` unde
 | Show the state of a part                      | `active`, `disabled`                                    | bootstrap | `classes.md` § Composables        |
 | Return focus after a part closes              | `data-bs-return-focus`                                  | bootstrap | `scope.md` § Bootstrap families   |
 | Tab in the order the eye reads                | `reading-flow-visual`                                   | class     | `classes.md` § Utilities          |
-| Serve a right-to-left language                | `dir="rtl"`; `ms-N`, `me-N`, `text-start`, `text-end`   | element   | Bootstrap deep § RTL              |
 
 ## Customize
 
-| Task                                         | Take                            | Layer     | Open                                 |
-| -------------------------------------------- | ------------------------------- | --------- | ------------------------------------ |
-| Change a color, a radius, or a space         | A `--bs-*` or `--vn-*` token    | class     | `paint.md` § Set a token             |
-| Hold a part in one color mode                | `data-bs-theme`                 | bootstrap | Color modes § Scope the mode         |
-| Let the reader choose light, dark, or system | `createVeneerMode`              | engine    | `engines-platform.md` § VeneerMode   |
-| Change the whole palette                     | `data-vn-theme`                 | class     | `paint.md` § Pick a pack and a mode  |
-| Let the reader choose a theme pack           | `data-vn-theme`                 | class     | `patterns.md` § Offer a theme choice |
-| Raise the contrast of controls               | `contrast-KEY`, `contrast-none` | class     | `paint.md` § Hold the contrast bars  |
+| Task                                         | Take                                                                        | Layer     | Open                                 |
+| -------------------------------------------- | --------------------------------------------------------------------------- | --------- | ------------------------------------ |
+| Change a color, a radius, or a space         | A `--bs-*` or `--vn-*` token                                                | class     | `paint.md` § Set a token             |
+| Hold a part in one color mode                | `data-bs-theme`                                                             | bootstrap | Color modes § Scope the mode         |
+| Let the reader choose light, dark, or system | `createVeneerMode`                                                          | engine    | `engines-platform.md` § VeneerMode   |
+| Change the whole palette                     | `data-vn-theme`                                                             | class     | `paint.md` § Pick a pack and a mode  |
+| Let the reader choose a theme pack           | `data-vn-theme`                                                             | class     | `patterns.md` § Offer a theme choice |
+| Raise the contrast of controls               | `contrast-check`, `contrast-field`, `contrast-outline`, `contrast-disabled` | class     | `paint.md` § Hold the contrast bars  |
 
 ## Layout
 
@@ -59,7 +58,7 @@ Before a row that shows a set, follow the line of `records.md` under § Componen
 | Task                                                   | Take                                                     | Layer     | Open                                        |
 | ------------------------------------------------------ | -------------------------------------------------------- | --------- | ------------------------------------------- |
 | Change the layout with the screen width                | `col-BREAKPOINT-N`, `d-BREAKPOINT-none`                  | bootstrap | Responsive § Bootstrap's responsive surface |
-| Hold the page to a readable width                      | `container`, `container-BREAKPOINT`, `container-fluid`   | bootstrap | Bootstrap deep § Breakpoints & Layout       |
+| Set the width of the page                              | `container`, `container-BREAKPOINT`, `container-fluid`   | bootstrap | Bootstrap deep § Breakpoints & Layout       |
 | Fit cards to a pane                                    | `pane`, `row-cols-pane-md-3`, `row-cols-fit`             | class     | `classes.md` § Components                   |
 | Lay parts side by side                                 | `row`, `col`, `col-auto`, `col-N`, `order-N`, `offset-N` | bootstrap | Bootstrap deep § Breakpoints & Layout       |
 | Set the space between columns                          | `g-N`, `gx-N`, `gy-N`                                    | bootstrap | Bootstrap deep § Breakpoints & Layout       |
@@ -249,6 +248,8 @@ Before a row that takes the reader to a place, by tabs, a `nav`, a sidebar, a pa
 
 Before a row that shows a set, follow the line of `records.md` under § Components.
 
+Before a row that takes a value from a person, follow the line under § Forms.
+
 | Task                                  | Take                                          | Layer     | Open                                       |
 | ------------------------------------- | --------------------------------------------- | --------- | ------------------------------------------ |
 | Open a page with its promise          | `display-5`, `lead`, `btn btn-primary btn-lg` | bootstrap | Design craft § Hierarchy before decoration |
@@ -257,83 +258,83 @@ Before a row that shows a set, follow the line of `records.md` under § Componen
 | Quote a customer                      | `figure`, `blockquote`, `blockquote-footer`   | bootstrap | Components § Content Components            |
 | Compare plans or like cards           | `card-subgrid`, `list-group-subgrid`          | class     | `classes.md` § Components                  |
 | Take an order                         | `list-group` beside a `card`, `sticky-lg-top` | bootstrap | Lists § Group                              |
-| Take an email address                 | `input-group` with `type="email"`             | bootstrap | Bootstrap deep § Layout & labels           |
+| Take an email address                 | `form-control` with `type="email"`            | bootstrap | Bootstrap deep § Layout & labels           |
 | Say that a page opens later           | `createVeneerTime`                            | engine    | `engines-content.md` § VeneerTime          |
 | Say that a page failed                | `h1`, `btn btn-primary`, `command="--copy"`   | engine    | `patterns.md` § Write copy                 |
 
 ## Helpers
 
-| Task                                                      | Take                                                       | Layer     | Open                                                                     |
-| --------------------------------------------------------- | ---------------------------------------------------------- | --------- | ------------------------------------------------------------------------ |
-| Fill a block with a role color                            | `text-bg-KEY`                                              | bootstrap | Color modes § Fixed and adaptive classes                                 |
-| Color a link by role                                      | `link-KEY`, `link-body-emphasis`                           | bootstrap | Utilities § Link                                                         |
-| Mark a link that opens a tab, or that the reader followed | `link-external`, `link-visited`                            | class     | `classes.md` § Utilities                                                 |
-| Color the focus ring                                      | `focus-ring focus-ring-KEY`                                | bootstrap | Utilities § Helpers                                                      |
-| Set a glyph beside a link                                 | `icon-link`, `icon-link-hover`                             | bootstrap | Utilities § Helpers                                                      |
-| Pin a bar to an edge                                      | `sticky-top`, `sticky-bottom`, `fixed-top`, `fixed-bottom` | bootstrap | `layout.md` § Place a bar at an edge                                     |
-| Keep content clear of a fixed banner                      | `createVeneerSticky`, `sticky-offset`, `sticky-target`     | engine    | `engines-platform.md` § VeneerSticky; `layout.md` § Clear a fixed banner |
-| Hold a frame to a shape                                   | `ratio ratio-16x9`                                         | bootstrap | Utilities § Helpers                                                      |
-| Stack parts with even space                               | `vstack`, `hstack`, `gap-N`                                | bootstrap | Utilities § Helpers                                                      |
-| Make a whole card one link                                | `stretched-link`                                           | bootstrap | Utilities § Helpers                                                      |
-| Cut text to one line                                      | `text-truncate`                                            | bootstrap | Utilities § Text                                                         |
-| Cut text in a flex row, or to a few lines                 | `min-w-0`, `max-lh-N`                                      | class     | `classes.md` § Utilities                                                 |
-| Part items in a row with a rule                           | `vr`                                                       | bootstrap | Utilities § Helpers                                                      |
-| Give words to a screen reader alone                       | `visually-hidden`, `visually-hidden-focusable`             | bootstrap | Utilities § Helpers                                                      |
+| Task                                                      | Take                                                                             | Layer     | Open                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------ |
+| Fill a block with a role color                            | `text-bg-KEY`                                                                    | bootstrap | Color modes § Fixed and adaptive classes                                 |
+| Color a link by role                                      | `link-KEY`, `link-body-emphasis`                                                 | bootstrap | Utilities § Link                                                         |
+| Mark a link that opens a tab, or that the reader followed | `link-external`, `link-visited`                                                  | class     | `classes.md` § Utilities                                                 |
+| Set the width of the focus ring                           | `--bs-focus-ring-width`                                                          | class     | `paint.md` § Paint focus and selection                                   |
+| Set a glyph beside a link                                 | `icon-link`, `icon-link-hover`                                                   | bootstrap | Utilities § Helpers                                                      |
+| Pin a bar to an edge                                      | `fixed-top`, `fixed-bottom`, `sticky-BREAKPOINT-top`, `sticky-BREAKPOINT-bottom` | bootstrap | `layout.md` § Place a bar at an edge                                     |
+| Keep content clear of a fixed banner                      | `createVeneerSticky`, `sticky-offset`, `sticky-target`                           | engine    | `engines-platform.md` § VeneerSticky; `layout.md` § Clear a fixed banner |
+| Hold a frame to a shape                                   | `ratio ratio-16x9`                                                               | bootstrap | Utilities § Helpers                                                      |
+| Stack parts with even space                               | `vstack`, `hstack`, `gap-N`                                                      | bootstrap | Utilities § Helpers                                                      |
+| Make a whole card one link                                | `stretched-link`                                                                 | bootstrap | Utilities § Helpers                                                      |
+| Cut text to one line                                      | `text-truncate`                                                                  | bootstrap | Utilities § Text                                                         |
+| Cut text in a flex row, or to a few lines                 | `min-w-0`, `max-lh-N`                                                            | class     | `classes.md` § Utilities                                                 |
+| Part items in a row with a rule                           | `vr`                                                                             | bootstrap | Utilities § Helpers                                                      |
+| Give words to a screen reader alone                       | `visually-hidden`, `visually-hidden-focusable`                                   | bootstrap | Utilities § Helpers                                                      |
 
 ## Utilities
 
-| Task                                              | Take                                                    | Layer     | Open                                      |
-| ------------------------------------------------- | ------------------------------------------------------- | --------- | ----------------------------------------- |
-| Set a surface apart                               | `bg-body`, `bg-body-tertiary`, `bg-KEY-subtle`          | bootstrap | Utilities § Background                    |
-| Edge or round a part                              | `border`, `border-SIDE`, `rounded-N`                    | bootstrap | Utilities § Borders                       |
-| Color words                                       | `text-body-secondary`, `text-KEY-emphasis`              | bootstrap | Utilities § Colors (Text)                 |
-| Show a part at some widths                        | `d-none`, `d-BREAKPOINT-block`, `d-print-none`          | bootstrap | Utilities § Display                       |
-| Line up parts on one axis                         | `d-flex align-items-center gap-N`, `ms-auto`            | bootstrap | Utilities § Flexbox                       |
-| Run text around a picture                         | `float-start`, `float-end`, `clearfix`                  | bootstrap | Utilities § Float                         |
-| Select a value in one press                       | `user-select-all`                                       | bootstrap | Utilities § Interactions                  |
-| Set the line under a link                         | `link-underline-opacity-N`, `link-offset-N`             | bootstrap | Utilities § Link                          |
-| Fit a picture to its frame                        | `object-fit-cover`, `object-fit-contain`                | bootstrap | Utilities § Object Fit                    |
-| Fade a part                                       | `opacity-N`                                             | bootstrap | Utilities § Opacity                       |
-| Scroll inside a part                              | `overflow-auto` with `tabindex="0"`                     | bootstrap | Utilities § Overflow                      |
-| Place a part on the edge of another               | `position-absolute top-0 start-100 translate-middle`    | bootstrap | Utilities § Position                      |
-| Lift a part over the page                         | `bg-body`, `shadow-lg`                                  | class     | `paint.md` § Paint a floating surface     |
-| Set a width or a height by its parent             | `w-N`, `h-N`, `mw-100`                                  | bootstrap | Utilities § Sizing                        |
-| Hold a window at one height                       | `svh-lg-75`, `max-svh-lg-50`                            | class     | `layout.md` § Hold a window at one height |
-| Hold text to a readable length                    | `mw-measure`                                            | class     | `classes.md` § Utilities                  |
-| Set the space between headings, cards, and fields | `mb-3`, `mb-4`, `row g-3`                               | bootstrap | `screen.md` § Set the space               |
-| Set space in and around a part                    | `p-N`, `m-N`, `mb-N`                                    | bootstrap | Utilities § Spacing                       |
-| Align, weigh, or wrap words                       | `text-SIDE`, `fw-semibold`, `text-nowrap`, `text-break` | bootstrap | Utilities § Text                          |
-| Line up inline parts and cells                    | `align-middle`, `align-top`, `align-baseline`           | bootstrap | Utilities § Vertical Align                |
-| Hide a part and keep its place                    | `invisible`, `visible`                                  | bootstrap | Utilities § Visibility                    |
-| Put a part over or under its neighbor             | `z-N`, `z-n1`                                           | bootstrap | Utilities § Z-index                       |
+| Task                                              | Take                                                                  | Layer     | Open                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------- | --------- | ----------------------------------------- |
+| Set a surface apart                               | `bg-body`, `bg-body-tertiary`, `bg-KEY-subtle`                        | bootstrap | Utilities § Background                    |
+| Edge or round a part                              | `border`, `border-SIDE`, `rounded-N`                                  | bootstrap | Utilities § Borders                       |
+| Color words                                       | `text-body-secondary`, `text-KEY-emphasis`                            | bootstrap | Utilities § Colors (Text)                 |
+| Show a part at some widths                        | `d-none`, `d-BREAKPOINT-block`, `d-print-none`                        | bootstrap | Utilities § Display                       |
+| Line up parts on one axis                         | `d-flex align-items-center gap-N`, `ms-auto`                          | bootstrap | Utilities § Flexbox                       |
+| Run text around a picture                         | `float-start`, `float-end`, `clearfix`                                | bootstrap | Utilities § Float                         |
+| Select a value in one press                       | `user-select-all`                                                     | bootstrap | Utilities § Interactions                  |
+| Set the line under a link                         | `link-underline-opacity-N`, `link-offset-N`                           | bootstrap | Utilities § Link                          |
+| Fit a picture to its frame                        | `object-fit-cover`, `object-fit-contain`                              | bootstrap | Utilities § Object Fit                    |
+| Fade a part                                       | `opacity-N`                                                           | bootstrap | Utilities § Opacity                       |
+| Scroll inside a part                              | `overflow-auto` with `tabindex="0"`                                   | bootstrap | Utilities § Overflow                      |
+| Place a part on the edge of another               | `position-absolute top-0 start-100 translate-middle`                  | bootstrap | Utilities § Position                      |
+| Lift a part over the page                         | `bg-body`, `shadow-lg`                                                | class     | `paint.md` § Paint a floating surface     |
+| Set a width or a height by its parent             | `w-N`, `h-N`, `mw-100`                                                | bootstrap | Utilities § Sizing                        |
+| Hold a window at one height                       | `svh-lg-75`, `max-svh-lg-50`                                          | class     | `layout.md` § Hold a window at one height |
+| Hold text to a readable length                    | `mw-measure`                                                          | class     | `classes.md` § Utilities                  |
+| Set the space between headings, cards, and fields | `mb-3`, `mb-4`, `row g-3`                                             | bootstrap | `screen.md` § Set the space               |
+| Set space in and around a part                    | `p-N`, `m-N`, `mb-N`                                                  | bootstrap | Utilities § Spacing                       |
+| Align, weigh, or wrap words                       | `text-end`, `text-center`, `fw-semibold`, `text-nowrap`, `text-break` | bootstrap | Utilities § Text                          |
+| Line up inline parts and cells                    | `align-middle`, `align-top`, `align-baseline`                         | bootstrap | Utilities § Vertical Align                |
+| Hide a part and keep its place                    | `invisible`, `visible`                                                | bootstrap | Utilities § Visibility                    |
+| Put a part over or under its neighbor             | `z-N`, `z-n1`                                                         | bootstrap | Utilities § Z-index                       |
 
 ## Platform
 
-| Task                           | Take                                               | Layer     | Open                                     |
-| ------------------------------ | -------------------------------------------------- | --------- | ---------------------------------------- |
-| Copy a value                   | `createVeneerCopierPlugin`, `command="--copy"`     | engine    | `engines-platform.md` § VeneerCopier     |
-| Fill the screen with one part  | `createVeneerFullscreen`, `command="--fullscreen"` | engine    | `engines-platform.md` § VeneerFullscreen |
-| Print a page                   | `d-print-none`, `d-print-block`                    | bootstrap | Bootstrap deep § Print                   |
-| Print a sheet with page breaks | `paper`, `paper-links`, `break-before-page`        | class     | `classes.md` § Components, § Utilities   |
-| Keep the screen on             | `createVeneerWake`, `command="--wake"`             | engine    | `engines-platform.md` § VeneerWake       |
+| Task                           | Take                                                     | Layer     | Open                                     |
+| ------------------------------ | -------------------------------------------------------- | --------- | ---------------------------------------- |
+| Copy a value                   | `createVeneerCopierPlugin`, `command="--copy"`           | engine    | `engines-platform.md` § VeneerCopier     |
+| Fill the screen with one part  | `createVeneerFullscreenPlugin`, `command="--fullscreen"` | engine    | `engines-platform.md` § VeneerFullscreen |
+| Print a page                   | `d-print-none`, `d-print-block`                          | bootstrap | Bootstrap deep § Print                   |
+| Print a sheet with page breaks | `paper`, `paper-links`, `break-before-page`              | class     | `classes.md` § Components, § Utilities   |
+| Keep the screen on             | `createVeneerWakePlugin`, `command="--wake"`             | engine    | `engines-platform.md` § VeneerWake       |
 
 ## Screens
 
 Before a row that shows a set, follow the line of `records.md` under § Components.
 
-| Task                                             | Take                                                             | Layer  | Open                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------- | ------ | ----------------------------------------- |
-| Move cards through stages                        | `createVeneerDrag`, `modal`                                      | engine | `engines-components.md` § VeneerDrag      |
-| Change preferences                               | `createVeneerForm`, `tab-content level`                          | engine | `patterns.md` § Compose a screen          |
-| Work through records                             | `createVeneerTable`, `createVeneerResizer`                       | engine | `patterns.md` § Compose a screen          |
-| Edit rows in place                               | `createVeneerTable`, `form-control-flush`                        | engine | `patterns.md` § Edit rows in place        |
-| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerAttach`                     | engine | `patterns.md` § Compose a screen          |
-| Write and keep documents                         | `createVeneerForm`, `modal`                                      | engine | `patterns.md` § Compose a screen          |
-| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`                  | engine | `patterns.md` § Compose a screen          |
-| Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board          |
-| Create a record in steps and hand out a receipt  | `createVeneerWizard`, `createVeneerForm`, `createVeneerCalendar` | engine | `patterns.md` § Create a record in steps  |
-| Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`                       | class  | `layout.md` § Hold a window at one height |
-| Open a record beside its list                    | `createVeneerTable`, `offcanvas-end`, `createVeneerForm`         | engine | `patterns.md` § Compose a screen          |
-| Present a product                                | `navbar`, `card-subgrid`, `accordion`                            | class  | `patterns.md` § Compose a screen          |
-| Sign in or register                              | `nav-tabs`, `tab-content level`, `createVeneerForm`              | engine | `patterns.md` § Compose a screen          |
-| Read a long article                              | `mw-measure`, `data-bs-spy="scroll"`, `command="--copy"`         | engine | `patterns.md` § Compose a screen          |
+| Task                                             | Take                                                             | Layer  | Open                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| Move cards through stages                        | `createVeneerDrag`, `modal`                                      | engine | `patterns.md` § Compose a screen; `engines-components.md` § VeneerDrag |
+| Change preferences                               | `createVeneerForm`, `card-footer`                                | engine | `patterns.md` § Compose a screen                                       |
+| Work through records                             | `createVeneerTable`, `createVeneerResizer`                       | engine | `patterns.md` § Compose a screen                                       |
+| Edit rows in place                               | `createVeneerTable`, `form-control-flush`                        | engine | `patterns.md` § Edit rows in place                                     |
+| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerAttach`                     | engine | `patterns.md` § Compose a screen                                       |
+| Write and keep documents                         | `createVeneerForm`, `modal`                                      | engine | `patterns.md` § Compose a screen                                       |
+| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`                  | engine | `patterns.md` § Compose a screen                                       |
+| Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board                                       |
+| Create a record in steps and hand out a receipt  | `createVeneerWizard`, `createVeneerForm`, `createVeneerCalendar` | engine | `patterns.md` § Create a record in steps                               |
+| Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`                       | class  | `layout.md` § Hold a window at one height                              |
+| Open a record beside its list                    | `createVeneerTable`, `offcanvas-end`, `createVeneerForm`         | engine | `patterns.md` § Compose a screen                                       |
+| Present a product                                | `navbar`, `card-subgrid`, `accordion`                            | class  | `patterns.md` § Compose a screen                                       |
+| Sign in or register                              | `nav-tabs`, `tab-content level`, `createVeneerForm`              | engine | `patterns.md` § Compose a screen                                       |
+| Read a long article                              | `mw-measure`, `createBootstrapScrollspy`, `command="--copy"`     | engine | `patterns.md` § Compose a screen                                       |

@@ -60,49 +60,47 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 
 ## Getting started
 
-| id                 | statement     | lead                                                  | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ----------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-28 | s6b2bba84d350 | "Before a row that takes the reader to"               |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-29 | s64e1a02f1535 | "The sheets bootstrap and styles"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-31 | s8aedb756d008 | "offcanvas-lg, nav-body"                              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-33 | sdde4d5d5a3fc | "createVeneer, createBootstrapPlugins"                |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-35 | s4faad904f7ef | "createVeneerName(host)"                              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-37 | s30a2e7f20701 | "destroy()"                                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-39 | sfc4464de8a81 | "The attribute of a card, the options of"             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-41 | sbab76b0922a7 | "An event, such as shown.bs.tab"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-43 | s0ec2c5ecee6f | "preventDefault() on an event, such as hide.bs.modal" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-45 | s39455fa4835b | "commandfor, command"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-47 | s61ba32d7d999 | "active, disabled"                                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-49 | s785245923ee9 | "data-bs-return-focus"                                |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-51 | s85c9aeb76393 | "reading-flow-visual"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-53 | sd196a26d48e1 | "dir=rtl"                                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-54 | s90f0185d5a88 | "ms-N, me-N, text-start, text-end"                    |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                  | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | ----------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-28 | s6b2bba84d350 | "Before a row that takes the reader to"               | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-29 | s64e1a02f1535 | "The sheets bootstrap and styles"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-31 | s8aedb756d008 | "offcanvas-lg, nav-body"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-33 | sdde4d5d5a3fc | "createVeneer, createBootstrapPlugins"                | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-35 | s4faad904f7ef | "createVeneerName(host)"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-37 | s30a2e7f20701 | "destroy()"                                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-39 | sfc4464de8a81 | "The attribute of a card, the options of"             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-41 | sbab76b0922a7 | "An event, such as shown.bs.tab"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-43 | s0ec2c5ecee6f | "preventDefault() on an event, such as hide.bs.modal" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-45 | s39455fa4835b | "commandfor, command"                                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-47 | s61ba32d7d999 | "active, disabled"                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-49 | s785245923ee9 | "data-bs-return-focus"                                | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-51 | s85c9aeb76393 | "reading-flow-visual"                                 | direction |      |       |      |          | Advice. | holds |       |
 
 ## Customize
 
-| id                 | statement     | lead                          | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ----------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-56 | sb7ba6363eb1f | "A --bs- or --vn- token"      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-58 | sde0c7becff2f | "data-bs-theme"               |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-60 | s038799089634 | "createVeneerMode"            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-62 | sd87c439a2581 | "data-vn-theme"               |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-64 | s5ea58405f8fb | "data-vn-theme"               |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-66 | s037e560a1cec | "contrast-KEY, contrast-none" |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                                                  | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | --------------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-56  | sb7ba6363eb1f | "A --bs- or --vn- token"                                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-58  | sde0c7becff2f | "data-bs-theme"                                                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-60  | s038799089634 | "createVeneerMode"                                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-62  | sd87c439a2581 | "data-vn-theme"                                                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-64  | s5ea58405f8fb | "data-vn-theme"                                                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-506 | s5f73832ca652 | "contrast-check, contrast-field, contrast-outline, contrast-disabled" | direction |      |       |      |          | Advice. | holds |       |
 
 ## Layout
 
-| id                 | statement     | lead                                               | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | -------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-68 | s6ed80c49a5eb | "Before a row that stands a part over"             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-69 | s5aff56e201cd | "Before a row that shows a set, follow"            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-70 | s32df0aa94ee3 | "col-BREAKPOINT-N, d-BREAKPOINT-none"              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-72 | s8adda59d367b | "container, container-BREAKPOINT, container-fluid" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-74 | s4a8cbaec10e2 | "pane, row-cols-pane-md-3, row-cols-fit"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-76 | s2af4ad6fae74 | "row, col, col-auto, col-N, order-N, offset-N"     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-78 | sb0a172162c20 | "g-N, gx-N, gy-N"                                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-80 | s26b4c27449f9 | "gap-rule"                                         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-82 | s2518912e9b0e | "createVeneerSplitter"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-84 | s6a231a25542d | "createVeneerFloater"                              |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                               | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | -------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-68  | s6ed80c49a5eb | "Before a row that stands a part over"             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-69  | s5aff56e201cd | "Before a row that shows a set, follow"            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-70  | s32df0aa94ee3 | "col-BREAKPOINT-N, d-BREAKPOINT-none"              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-502 | s71de5836ed39 | "container, container-BREAKPOINT, container-fluid" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-74  | s4a8cbaec10e2 | "pane, row-cols-pane-md-3, row-cols-fit"           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-76  | s2af4ad6fae74 | "row, col, col-auto, col-N, order-N, offset-N"     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-78  | sb0a172162c20 | "g-N, gx-N, gy-N"                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-80  | s26b4c27449f9 | "gap-rule"                                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-82  | s2518912e9b0e | "createVeneerSplitter"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-84  | s6a231a25542d | "createVeneerFloater"                              | direction |      |       |      |          | Advice. | holds |       |
 
 ## Content
 
@@ -180,19 +178,19 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 
 ## Search and selection
 
-| id                  | statement     | lead                                              | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------- | ------------- | ------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-210 | s8293743750b3 | "Before a row that takes the reader to"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-211 | s0a770251a3a2 | "Before a row that takes a value from"            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-212 | sc5335d0d0b50 | "createVeneerAutocomplete"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-214 | s01fcde0de31a | "data-vn-filter, data-vn-keywords, data-vn-empty" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-216 | sb7bf41846f78 | "form-select"                                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-218 | s0fbcbdcb7eea | "createVeneerCombobox"                            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-220 | s075d9026f2c9 | "createVeneerTagger"                              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-222 | se88bfc822cd2 | "command=--clear"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-224 | se37a6d6abc71 | "createVeneerPalette"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-226 | s519c977c7f21 | "createVeneerPalette"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-228 | s94ffe2d2933d | "search, input-group"                             |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                              | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | ------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-210 | s8293743750b3 | "Before a row that takes the reader to"           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-211 | s0a770251a3a2 | "Before a row that takes a value from"            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-212 | sc5335d0d0b50 | "createVeneerAutocomplete"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-214 | s01fcde0de31a | "data-vn-filter, data-vn-keywords, data-vn-empty" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-216 | sb7bf41846f78 | "form-select"                                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-218 | s0fbcbdcb7eea | "createVeneerCombobox"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-220 | s075d9026f2c9 | "createVeneerTagger"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-222 | se88bfc822cd2 | "command=--clear"                                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-224 | se37a6d6abc71 | "createVeneerPalette"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-226 | s519c977c7f21 | "createVeneerPalette"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-228 | s94ffe2d2933d | "search, input-group"                             | direction |      |       |      |          | Advice. | holds |       |
 
 ## Components
 
@@ -274,91 +272,92 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 
 ## Page blocks
 
-| id                  | statement     | lead                                      | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------- | ------------- | ----------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-372 | s04a7cc880248 | "Before a row that shows a set, follow"   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-373 | s8123f97b6be9 | "display-5, lead, btn btn-primary btn-lg" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-375 | sd7e02ce10a6d | "container, py-5, row row-cols-md-3 g-4"  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-377 | s3443fa89d9dd | "bento, bento-tall, bento-wide"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-379 | sdccc60ad1b56 | "figure, blockquote, blockquote-footer"   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-381 | sf46ed2f87fb3 | "card-subgrid, list-group-subgrid"        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-383 | s04a15ba28857 | "list-group beside a card, sticky-lg-top" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-385 | s55b6d945f6e2 | "input-group with type=email"             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-387 | s16d036823bec | "createVeneerTime"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-389 | sa28c61ed32cf | "h1, btn btn-primary, command=--copy"     |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                      | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | ----------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-372 | s04a7cc880248 | "Before a row that shows a set, follow"   | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-507 | sda1b8fe60c6d | "Before a row that takes a value from"    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-373 | s8123f97b6be9 | "display-5, lead, btn btn-primary btn-lg" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-375 | sd7e02ce10a6d | "container, py-5, row row-cols-md-3 g-4"  | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-377 | s3443fa89d9dd | "bento, bento-tall, bento-wide"           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-379 | sdccc60ad1b56 | "figure, blockquote, blockquote-footer"   | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-381 | sf46ed2f87fb3 | "card-subgrid, list-group-subgrid"        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-383 | s04a15ba28857 | "list-group beside a card, sticky-lg-top" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-508 | s92ce7efcb64c | "form-control with type=email"            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-387 | s16d036823bec | "createVeneerTime"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-389 | sa28c61ed32cf | "h1, btn btn-primary, command=--copy"     | direction |      |       |      |          | Advice. | holds |       |
 
 ## Helpers
 
-| id                  | statement     | lead                                                 | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------- | ------------- | ---------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-391 | s36848f1d2d5e | "text-bg-KEY"                                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-393 | s0be5cc9b7e86 | "link-KEY, link-body-emphasis"                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-395 | sf36595656c49 | "link-external, link-visited"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-397 | s688cdbb5f3c3 | "focus-ring focus-ring-KEY"                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-399 | sec2ebc345f5c | "icon-link, icon-link-hover"                         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-401 | s1afe8257f559 | "sticky-top, sticky-bottom, fixed-top, fixed-bottom" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-403 | s3e7b2a590c68 | "createVeneerSticky, sticky-offset, sticky-target"   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-405 | s30e563ebdf24 | "ratio ratio-16x9"                                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-407 | s87fc39399478 | "vstack, hstack, gap-N"                              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-409 | s701ea6ac1576 | "stretched-link"                                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-411 | se99a214013f0 | "text-truncate"                                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-413 | s305a2634900c | "min-w-0, max-lh-N"                                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-415 | s4ad6f955a438 | "vr"                                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-417 | s3b63f98ec4b3 | "visually-hidden, visually-hidden-focusable"         |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                                                       | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | -------------------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-391 | s36848f1d2d5e | "text-bg-KEY"                                                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-393 | s0be5cc9b7e86 | "link-KEY, link-body-emphasis"                                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-395 | sf36595656c49 | "link-external, link-visited"                                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-509 | s06a6bbbbc746 | "--bs-focus-ring-width"                                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-399 | sec2ebc345f5c | "icon-link, icon-link-hover"                                               | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-510 | sa0033b6894f9 | "fixed-top, fixed-bottom, sticky-BREAKPOINT-top, sticky-BREAKPOINT-bottom" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-403 | s3e7b2a590c68 | "createVeneerSticky, sticky-offset, sticky-target"                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-405 | s30e563ebdf24 | "ratio ratio-16x9"                                                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-407 | s87fc39399478 | "vstack, hstack, gap-N"                                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-409 | s701ea6ac1576 | "stretched-link"                                                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-411 | se99a214013f0 | "text-truncate"                                                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-413 | s305a2634900c | "min-w-0, max-lh-N"                                                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-415 | s4ad6f955a438 | "vr"                                                                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-417 | s3b63f98ec4b3 | "visually-hidden, visually-hidden-focusable"                               | direction |      |       |      |          | Advice. | holds |       |
 
 ## Utilities
 
-| id                  | statement     | lead                                                 | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------- | ------------- | ---------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-419 | sb08e7851e5f5 | "bg-body, bg-body-tertiary, bg-KEY-subtle"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-421 | s35e14c186f78 | "border, border-SIDE, rounded-N"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-423 | s274d460e5a39 | "text-body-secondary, text-KEY-emphasis"             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-425 | sd6749c6ce109 | "d-none, d-BREAKPOINT-block, d-print-none"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-427 | s3de08c1190bc | "d-flex align-items-center gap-N, ms-auto"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-429 | se0884966387f | "float-start, float-end, clearfix"                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-431 | s0fcd244c4b58 | "user-select-all"                                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-433 | sf66375a31d24 | "link-underline-opacity-N, link-offset-N"            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-435 | sfdcb3a716bd3 | "object-fit-cover, object-fit-contain"               |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-437 | scff02ee8f72e | "opacity-N"                                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-439 | s15ecbf57f63a | "overflow-auto with tabindex=0"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-441 | s4faf438c5b75 | "position-absolute top-0 start-100 translate-middle" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-443 | sed79b619f08b | "bg-body, shadow-lg"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-445 | s241b9e7b56d1 | "w-N, h-N, mw-100"                                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-447 | sb11320de5e0f | "svh-lg-75, max-svh-lg-50"                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-449 | s9813a8290aa8 | "mw-measure"                                         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-451 | sf3f7a51ddece | "mb-3, mb-4, row g-3"                                |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-453 | s0f3833589b5f | "p-N, m-N, mb-N"                                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-455 | sdddbe1973b4c | "text-SIDE, fw-semibold, text-nowrap, text-break"    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-457 | s6ce8f72c825c | "align-middle, align-top, align-baseline"            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-459 | sd53424c328ee | "invisible, visible"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-461 | s14329a01ec81 | "z-N, z-n1"                                          |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                                          | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | ------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-419 | sb08e7851e5f5 | "bg-body, bg-body-tertiary, bg-KEY-subtle"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-421 | s35e14c186f78 | "border, border-SIDE, rounded-N"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-423 | s274d460e5a39 | "text-body-secondary, text-KEY-emphasis"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-425 | sd6749c6ce109 | "d-none, d-BREAKPOINT-block, d-print-none"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-427 | s3de08c1190bc | "d-flex align-items-center gap-N, ms-auto"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-429 | se0884966387f | "float-start, float-end, clearfix"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-431 | s0fcd244c4b58 | "user-select-all"                                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-433 | sf66375a31d24 | "link-underline-opacity-N, link-offset-N"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-435 | sfdcb3a716bd3 | "object-fit-cover, object-fit-contain"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-437 | scff02ee8f72e | "opacity-N"                                                   | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-439 | s15ecbf57f63a | "overflow-auto with tabindex=0"                               | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-441 | s4faf438c5b75 | "position-absolute top-0 start-100 translate-middle"          | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-443 | sed79b619f08b | "bg-body, shadow-lg"                                          | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-445 | s241b9e7b56d1 | "w-N, h-N, mw-100"                                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-447 | sb11320de5e0f | "svh-lg-75, max-svh-lg-50"                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-449 | s9813a8290aa8 | "mw-measure"                                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-451 | sf3f7a51ddece | "mb-3, mb-4, row g-3"                                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-453 | s0f3833589b5f | "p-N, m-N, mb-N"                                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-503 | s954417c4b75d | "text-end, text-center, fw-semibold, text-nowrap, text-break" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-457 | s6ce8f72c825c | "align-middle, align-top, align-baseline"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-459 | sd53424c328ee | "invisible, visible"                                          | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-461 | s14329a01ec81 | "z-N, z-n1"                                                   | direction |      |       |      |          | Advice. | holds |       |
 
 ## Platform
 
-| id                  | statement     | lead                                           | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------- | ------------- | ---------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-463 | s745b3a88fa35 | "createVeneerCopierPlugin, command=--copy"     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-465 | s4988e911f012 | "createVeneerFullscreen, command=--fullscreen" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-467 | seefeacce37cf | "d-print-none, d-print-block"                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-469 | sae93357428a9 | "paper, paper-links, break-before-page"        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-471 | s29a45c17305e | "createVeneerWake, command=--wake"             |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                                 | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | ---------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-463 | s745b3a88fa35 | "createVeneerCopierPlugin, command=--copy"           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-511 | s5a1e9745362b | "createVeneerFullscreenPlugin, command=--fullscreen" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-467 | seefeacce37cf | "d-print-none, d-print-block"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-469 | sae93357428a9 | "paper, paper-links, break-before-page"              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-512 | s543d12f1d383 | "createVeneerWakePlugin, command=--wake"             | direction |      |       |      |          | Advice. | holds |       |
 
 ## Screens
 
-| id                  | statement     | lead                                                         | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------- | ------------- | ------------------------------------------------------------ | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsSelection-473 | s966ab5426cb6 | "Before a row that shows a set, follow"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-474 | sc472cb9363ff | "createVeneerDrag, modal"                                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-476 | s0f8e79eb4a5d | "createVeneerForm, tab-content level"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-478 | s179c0130853b | "createVeneerTable, createVeneerResizer"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-480 | s9601041f43b2 | "createVeneerTable, form-control-flush"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-482 | sfe2756fdfd0e | "createVeneerSplitter, createVeneerAttach"                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-484 | s3f5bcc5b2d71 | "createVeneerForm, modal"                                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-486 | s866cce566435 | "offcanvas-lg, createVeneerTable, timeline"                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-488 | sfeecc29cac0d | "createVeneerTimer, createVeneerWake, createVeneerToaster"   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-490 | s5e381dfef54f | "createVeneerWizard, createVeneerForm, createVeneerCalendar" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-492 | sa7e1ddd50cbb | "flex-lg-nowrap svh-lg-75, offcanvas-lg"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-494 | s546c4223862f | "createVeneerTable, offcanvas-end, createVeneerForm"         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-496 | s25cf10a5040b | "navbar, card-subgrid, accordion"                            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-498 | s98070874707e | "nav-tabs, tab-content level, createVeneerForm"              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsSelection-500 | sef2fe920169f | "mw-measure, data-bs-spy=scroll, command=--copy"             |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                  | statement     | lead                                                         | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | ------------------------------------------------------------ | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-473 | s966ab5426cb6 | "Before a row that shows a set, follow"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-474 | sc472cb9363ff | "createVeneerDrag, modal"                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-504 | s240770f8d948 | "createVeneerForm, card-footer"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-478 | s179c0130853b | "createVeneerTable, createVeneerResizer"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-480 | s9601041f43b2 | "createVeneerTable, form-control-flush"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-482 | sfe2756fdfd0e | "createVeneerSplitter, createVeneerAttach"                   | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-484 | s3f5bcc5b2d71 | "createVeneerForm, modal"                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-486 | s866cce566435 | "offcanvas-lg, createVeneerTable, timeline"                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-488 | sfeecc29cac0d | "createVeneerTimer, createVeneerWake, createVeneerToaster"   | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-490 | s5e381dfef54f | "createVeneerWizard, createVeneerForm, createVeneerCalendar" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-492 | sa7e1ddd50cbb | "flex-lg-nowrap svh-lg-75, offcanvas-lg"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-494 | s546c4223862f | "createVeneerTable, offcanvas-end, createVeneerForm"         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-496 | s25cf10a5040b | "navbar, card-subgrid, accordion"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-498 | s98070874707e | "nav-tabs, tab-content level, createVeneerForm"              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-505 | s0035abb7d911 | "mw-measure, createBootstrapScrollspy, command=--copy"       | direction |      |       |      |          | Advice. | holds |       |
