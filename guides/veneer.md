@@ -10185,10 +10185,10 @@ Bootstrap fills a `progress-bar` and a native `progress` with `--bs-primary`,
 which reads under 3:1 on the dark track in the default and One Half packs. Inside the scope, in dark,
 a `progress-bar` in a `progress` or a `progress-stacked` fills from `--bs-primary-text-emphasis` and
 labels its value in `--bs-body-bg`, and a native `progress` fills from `--bs-primary-text-emphasis`,
-so the fill reads 3:1 or more on the track and the label 4.5:1 or more on the fill. Light keeps
-Bootstrap's paint, and a light island under a dark root relights to it, as the meter fills do. The
-partial writes each mode selector inside `:is()`, which the scope does not bound, so a dark root
-above the scope root reaches its bars. A bar that carries one of Bootstrap's background-color
+so the fill reads 3:1 or more on the track and the label 4.5:1 or more on the fill. Light keeps Bootstrap's paint, and `light-dark()` reads the element's resolved `color-scheme` so the
+nearest `data-bs-theme` decides at any depth, whether it sits on an ancestor, on the scope root, or
+inside it: a light island under a dark root relights to Bootstrap's paint, and a dark part inside
+that light island lifts again. A bar that carries one of Bootstrap's background-color
 utilities, `bg-KEY`, `bg-KEY-subtle`, `bg-body`, `bg-body-secondary`, `bg-body-tertiary`,
 `bg-black`, `bg-white`, or `bg-transparent`, or Veneer's `bg-purple-subtle` or
 `bg-page`, keeps the paint it has outside the scope: the utility sets the fill
