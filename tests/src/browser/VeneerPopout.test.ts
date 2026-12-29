@@ -3,12 +3,20 @@ import {
 	VeneerPopout,
 	VeneerRegistry,
 	createBootstrapModal,
+	createBootstrapPlugins,
 	createVeneer,
+	createVeneerAutocompletePlugin,
 	createVeneerConfirm,
 	createVeneerConfirmPlugin,
+	createVeneerCopierPlugin,
+	createVeneerDragPlugin,
+	createVeneerFollowPlugin,
+	createVeneerFullscreenPlugin,
+	createVeneerModePlugin,
 	createVeneerPlayer,
 	createVeneerPopout,
 	createVeneerPopoutPlugin,
+	createVeneerWakePlugin,
 } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
 import {
@@ -67,6 +75,17 @@ describe('VeneerPopout', () => {
 			'exit.vn.popout',
 			'change.vn.popout',
 		])
+		// The browser closes the window of a video by the same call for a page and for a person.
+		moves.clear()
+		await userEvent.click(button)
+		await waitForCondition('the video moves again', () => button.ariaPressed === 'true')
+		await document.exitPictureInPicture()
+		await waitForCondition('the button follows the close', () => button.ariaPressed === 'false')
+		expect(moves.calls.map(([{ type }]) => type)).toStrictEqual([
+			'enter.vn.popout',
+			'change.vn.popout',
+			'change.vn.popout',
+		])
 		popout.destroy()
 		expect([popout.destroyed, button.hasAttribute('aria-pressed')]).toStrictEqual([true, false])
 	})
@@ -90,6 +109,294 @@ describe('VeneerPopout', () => {
 		await popout.exit()
 		expect([popout.active, errors.count]).toStrictEqual([false, 1])
 	})
+
+	it('tells of a move before and after it, and keeps the host where a handler prevents the move out or back', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone(
+			'<section id="berth">Northline Freight</section><button commandfor="berth" command="--popout" aria-pressed="mixed">Small window</button>',
+		)
+		teardown.add(() => root.remove())
+		const button = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector('section'))
+		const seen = createRecorder<readonly [name: string, active: boolean]>()
+		const popout = createVeneerPopout(host)
+		teardown.add(() => popout.destroy())
+		for (const name of ['enter.vn.popout', 'exit.vn.popout', 'change.vn.popout', 'error.vn.popout'])
+			host.addEventListener(name, () => seen.handler(name, popout.active))
+		await userEvent.click(requireValue(press.querySelector('button')))
+		host.addEventListener('enter.vn.popout', (event) => event.preventDefault(), { once: true })
+		await popout.enter()
+		expect([popout.active, root.contains(host)]).toStrictEqual([false, true])
+		await popout.enter()
+		expect([popout.active, root.contains(host)]).toStrictEqual([true, false])
+		host.addEventListener('exit.vn.popout', (event) => event.preventDefault(), { once: true })
+		await popout.exit()
+		expect([popout.active, root.contains(host)]).toStrictEqual([true, false])
+		expect(button.ariaPressed).toBe('true')
+		popout.hold.release()
+		expect([button.ariaPressed, button.classList.contains('active')]).toStrictEqual([
+			'mixed',
+			false,
+		])
+		await popout.exit()
+		expect([popout.active, root.contains(host)]).toStrictEqual([false, true])
+		expect(seen.calls).toStrictEqual([
+			['enter.vn.popout', false],
+			['enter.vn.popout', false],
+			['change.vn.popout', true],
+			['exit.vn.popout', true],
+			['exit.vn.popout', true],
+			['change.vn.popout', false],
+		])
+	})
+
+	it('reports a move that the browser refuses without a press, without a file, and without a window, and rejects no call', async () => {
+		const clip = await recordClip()
+		teardown.add(() => URL.revokeObjectURL(clip))
+		const root = render(
+			`<video muted src="${clip}"></video><video></video><video disablepictureinpicture></video><button>Press</button>`,
+		)
+		teardown.add(() => root.remove())
+		const button = requireValue(root.querySelector('button'))
+		const errors = createRecorder<readonly [VeneerPopoutEventMap['error']]>()
+		const moves = createRecorder<readonly [string]>()
+		const popouts = Array.from(root.querySelectorAll('video'), (host) =>
+			createVeneerPopout(host, {
+				on: {
+					enter: ({ type }) => moves.handler(type),
+					exit: ({ type }) => moves.handler(type),
+					change: ({ type }) => moves.handler(type),
+					error: (event) => {
+						moves.handler(event.type)
+						errors.handler(event)
+					},
+				},
+			}),
+		)
+		teardown.add(() => popouts.forEach((popout) => popout.destroy()))
+		const popout = requireValue(popouts[0])
+		await waitForCondition('the clip loads', () => root.querySelector('video')?.readyState !== 0)
+		await waitForCondition('the last press ends', () => !navigator.userActivation.isActive, {
+			budget: 10_000,
+		})
+		await expect(popout.enter()).resolves.toBeUndefined()
+		for (const refused of popouts.slice(1)) {
+			await userEvent.click(button)
+			await expect(refused.enter()).resolves.toBeUndefined()
+			await expect(refused.exit()).resolves.toBeUndefined()
+		}
+		expect(errors.calls.map(([{ detail }]) => detail.error)).toStrictEqual([
+			expect.objectContaining({ name: 'NotAllowedError' }),
+			expect.objectContaining({ name: 'InvalidStateError' }),
+			expect.objectContaining({ name: 'NotSupportedError' }),
+		])
+		await expect(popout.enter()).resolves.toBeUndefined()
+		expect(popout.active).toBe(true)
+		await expect(popout.exit()).resolves.toBeUndefined()
+		expect([popout.active, errors.count]).toStrictEqual([false, 3])
+		expect(moves.calls.map(([type]) => type)).toStrictEqual([
+			...['enter.vn.popout', 'error.vn.popout'],
+			...['enter.vn.popout', 'error.vn.popout'],
+			...['enter.vn.popout', 'error.vn.popout'],
+			...['enter.vn.popout', 'change.vn.popout', 'exit.vn.popout', 'change.vn.popout'],
+		])
+	})
+
+	it('leaves the scope of the page without a press in the small window, on each part that a plugin serves by its press', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone(
+			`<section id="berth">
+				<button data-bs-toggle="collapse" data-bs-target="#stops">Stops</button>
+				<div class="alert"><button data-bs-dismiss="alert">Close</button></div>
+				<button data-bs-target="#photos" data-bs-slide="next">Next</button>
+				<button data-bs-target="#photos" data-bs-slide-to="1">Second</button>
+				<ul id="loads" data-vn-drag><li aria-label="Load 1"><button command="--next" commandfor="loads">Later</button></li><li>Load 2</li></ul>
+				<button command="--clear" commandfor="port">Clear</button>
+				<button command="--copy" commandfor="stops">Copy</button>
+				<button command="--fullscreen" commandfor="berth">Fill</button>
+				<button command="--mode" commandfor="berth" value="dark">Dark</button>
+				<button command="--mode" commandfor="berth" value="light">Light</button>
+				<button command="--wake" commandfor="berth">Wake</button>
+				<button command="--follow" commandfor="log">Jump</button>
+				<p class="collapse" id="stops">Rotterdam</p>
+				<div class="carousel" id="photos"><div class="carousel-inner"><p class="carousel-item active">Dock 4</p><p class="carousel-item">Dock 5</p></div></div>
+				<input id="port" type="text">
+				<div id="log" tabindex="0" data-vn-follow><p data-vn-follow-end>Sealed</p></div>
+			</section>`,
+		)
+		teardown.add(() => root.remove())
+		const scope = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createVeneerAutocompletePlugin(),
+				createVeneerCopierPlugin(),
+				createVeneerDragPlugin(),
+				createVeneerFollowPlugin(),
+				createVeneerFullscreenPlugin(),
+				createVeneerModePlugin(),
+				createVeneerWakePlugin(),
+			],
+		})
+		teardown.add(() => scope.destroy())
+		const host = requireValue(root.querySelector('section'))
+		const log = requireValue(host.querySelector<HTMLElement>('#log'))
+		const heard = createRecorder<readonly [string]>()
+		const answers = [
+			'show.bs.collapse',
+			'close.bs.alert',
+			'slide.bs.carousel',
+			'slide.bs.carousel',
+			'start.vn.drag',
+			'input',
+			'copy.vn.copier',
+			'enter.vn.fullscreen',
+			'change.vn.mode',
+			'change.vn.mode',
+			'acquire.vn.wake',
+		]
+		for (const name of new Set(answers))
+			host.addEventListener(name, (event) => {
+				event.preventDefault()
+				heard.handler(event.type)
+			})
+		const popout = createVeneerPopout(host)
+		teardown.add(() => popout.destroy())
+		for (const active of [false, true, false]) {
+			for (const move of active === popout.active ? [] : [popout]) {
+				await userEvent.click(requireValue(press.querySelector('button')))
+				await move.toggle()
+			}
+			expect(popout.active).toBe(active)
+			heard.clear()
+			log.blur()
+			for (const button of host.querySelectorAll('button')) button.click()
+			await waitForDelay(50)
+			expect(heard.calls.map(([name]) => name)).toStrictEqual(active ? [] : answers)
+			// The press on Jump puts the focus on the log.
+			expect(log.ownerDocument.activeElement === log).toBe(!active)
+		}
+	})
+
+	it('hides the button that the page adds later where its host starts again', () => {
+		// This page stands in a frame, so it offers no small window to a section.
+		const root = render('<section id="yard"></section><section id="gate"></section>')
+		teardown.add(() => root.remove())
+		const plugin = createVeneerPopoutPlugin()
+		const scope = createVeneer(root, { plugins: [plugin] })
+		teardown.add(() => scope.destroy())
+		const buttons = ['yard', 'gate', 'yard'].map((name) => {
+			const button = document.createElement('button')
+			button.setAttribute('command', '--popout')
+			button.setAttribute('commandfor', name)
+			return button
+		})
+		const [first, other, later] = buttons
+		root.append(requireValue(first))
+		scope.start(root)
+		root.append(requireValue(other), requireValue(later))
+		expect(buttons.map(({ hidden }) => hidden)).toStrictEqual([true, false, false])
+		scope.start(root)
+		expect(createVeneerPopout(requireValue(root.querySelector('section'))).active).toBe(false)
+		expect(buttons.map(({ hidden }) => hidden)).toStrictEqual([true, true, false])
+		createVeneerPopout(requireValue(root.querySelector('section'))).destroy()
+		scope.start(root)
+		expect(buttons.map(({ hidden }) => hidden)).toStrictEqual([true, true, true])
+	})
+
+	it('copies the symbol of each icon that the host holds at the move, a hidden one included, and of none that it takes later', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const symbols = ['shown', 'hidden', 'later'].map(
+			(name) => `<symbol id="glyph-${name}" viewBox="0 0 16 16"><path d="M0 0h16v16z"/></symbol>`,
+		)
+		const { root } = renderAlone(
+			`<svg>${symbols.join('')}</svg><section><svg width="16" height="16"><use href="#glyph-shown"/></svg><svg width="16" height="16" class="d-none" style="display: none"><use href="#glyph-hidden"/></svg></section>`,
+		)
+		teardown.add(() => root.remove())
+		const host = requireValue(root.querySelector('section'))
+		const popout = createVeneerPopout(host)
+		teardown.add(() => popout.destroy())
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.enter()
+		const [shown, waiting] = host.querySelectorAll('svg')
+		requireValue(waiting).style.display = ''
+		const later = requireValue(shown).cloneNode(true)
+		host.append(later)
+		requireValue(host.querySelector('svg:last-child use')).setAttribute('href', '#glyph-later')
+		const drawn = Array.from(host.querySelectorAll('use'), (use) => use.getBBox().width)
+		expect([popout.active, drawn]).toStrictEqual([true, [16, 16, 0]])
+	})
+
+	it('pauses no exclusive player of the page by a start in the small window, which the play event of that player tells', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const clip = await recordClip()
+		teardown.add(() => URL.revokeObjectURL(clip))
+		// The browser starts a muted video in a window that took no press yet, and no sound.
+		const { root } = renderAlone(
+			`<section>Yard camera<video muted loop src="${clip}"></video></section><section data-vn-player-exclusive><audio src="${buildSilence(21)}"></audio></section>`,
+		)
+		teardown.add(() => root.remove())
+		const [host, other] = root.querySelectorAll('section')
+		const player = createVeneerPlayer(requireValue(host))
+		const left = createVeneerPlayer(requireValue(other))
+		const popout = createVeneerPopout(requireValue(host))
+		teardown.add(() => player.destroy())
+		teardown.add(() => left.destroy())
+		teardown.add(() => popout.destroy())
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await left.play()
+		await popout.enter()
+		await player.play()
+		await waitForDelay(50)
+		expect([popout.active, player.active, left.active]).toStrictEqual([true, true, true])
+		player.pause()
+		player.element.addEventListener('play.vn.player', () => left.pause())
+		await player.play()
+		await waitForCondition('the player of the page gives way', () => !left.active)
+		expect(player.active).toBe(true)
+		player.pause()
+	})
+
+	it.each(['the host', 'an element around the host'])(
+		'gates each confirm button in the host before the move from a scope at %s, and none that the page renders after enter',
+		async (place) => {
+			const press = render('<button>Press</button>')
+			teardown.add(() => press.remove())
+			const { root } = renderAlone('<section><p>Manifests</p></section>')
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector('section'))
+			const scope = createVeneer(place === 'the host' ? host : root, {
+				plugins: [createVeneerConfirmPlugin()],
+			})
+			teardown.add(() => scope.destroy())
+			const popout = createVeneerPopout(host)
+			teardown.add(() => popout.destroy())
+			const buttons = ['Earlier', 'During', 'Open'].map((name) => {
+				const button = document.createElement('button')
+				button.setAttribute('data-vn-confirm', '')
+				button.textContent = name
+				return button
+			})
+			const [earlier, during, open] = buttons
+			host.append(requireValue(earlier))
+			await userEvent.click(requireValue(press.querySelector('button')))
+			host.addEventListener('enter.vn.popout', () => host.append(requireValue(during)), {
+				once: true,
+			})
+			await popout.enter()
+			host.append(requireValue(open))
+			expect(popout.active).toBe(true)
+			const acts = createRecorder<readonly [Event]>()
+			host.addEventListener('click', acts.handler)
+			for (const button of buttons) button.click()
+			expect(acts.calls.map(([{ target }]) => target)).toStrictEqual([during, open])
+			requireValue(earlier).click()
+			expect(acts.count).toBe(3)
+		},
+	)
 
 	it.each([
 		{ left: 'leaves its window', removed: true, windows: 1 },
@@ -138,7 +445,7 @@ describe('VeneerPopout', () => {
 			setTimeout(() => video.remove())
 		})
 		await userEvent.click(button)
-		await waitForDelay(500)
+		await waitForCondition('the window closes', () => moves.count === 2, { budget: 10_000 })
 		expect(moves.calls.map(([{ type }]) => type)).toStrictEqual([
 			'enterpictureinpicture',
 			'leavepictureinpicture',
@@ -155,10 +462,10 @@ describe('VeneerPopout', () => {
 
 	it('hides its buttons where the page offers no small window, says so when a script asks, and shows them again after its teardown', async () => {
 		const root = render(
-			'<section id="panel">Northline Freight<button commandfor="panel" command="--popout">Small window</button></section><video id="kept" disablepictureinpicture></video><button commandfor="kept" command="--popout">Small window</button>',
+			'<section id="panel">Northline Freight<button commandfor="panel" command="--popout">Small window</button></section><video id="kept" disablepictureinpicture></video><button commandfor="kept" command="--popout">Small window</button><div role="listbox"><button role="option" commandfor="kept" command="--popout">Dock</button></div>',
 		)
 		teardown.add(() => root.remove())
-		const buttons = [...root.querySelectorAll('button')]
+		const [option, ...buttons] = [...root.querySelectorAll('button')].toReversed()
 		const errors = createRecorder<readonly [VeneerPopoutEventMap['error']]>()
 		const popouts = [
 			requireValue(root.querySelector('section')),
@@ -166,6 +473,7 @@ describe('VeneerPopout', () => {
 		].map((host) => createVeneerPopout(host, { on: { error: errors.handler } }))
 		teardown.add(() => popouts.forEach((popout) => popout.destroy()))
 		expect(buttons.map(({ hidden }) => hidden)).toStrictEqual([true, true])
+		expect(option?.hidden).toBe(false)
 		await Promise.all(popouts.map((popout) => popout.enter()))
 		expect(errors.calls.map(([{ detail }]) => detail.error)).toStrictEqual([
 			expect.objectContaining({ name: 'NotSupportedError' }),
@@ -245,7 +553,10 @@ describe('VeneerPopout', () => {
 		teardown.add(() => root.remove())
 		const host = requireValue(root.querySelector('section'))
 		const states = createRecorder<readonly [VeneerPopoutEventMap['change']]>()
-		const popout = createVeneerPopout(host, { on: { change: states.handler } })
+		const exits = createRecorder<readonly [Event]>()
+		const popout = createVeneerPopout(host, {
+			on: { change: states.handler, exit: exits.handler },
+		})
 		teardown.add(() => popout.destroy())
 		await userEvent.click(requireValue(press.querySelector('button')))
 		// A second call joins the move that runs.
@@ -253,7 +564,7 @@ describe('VeneerPopout', () => {
 		expect(popout.active).toBe(true)
 		host.ownerDocument.defaultView?.close()
 		await waitForCondition('the host returns', () => root.contains(host))
-		expect([popout.active, states.count]).toStrictEqual([false, 2])
+		expect([popout.active, states.count, exits.count]).toStrictEqual([false, 2, 0])
 		await userEvent.click(requireValue(press.querySelector('button')))
 		await popout.toggle()
 		expect(root.contains(host)).toBe(false)
@@ -314,6 +625,16 @@ describe('VeneerPopout', () => {
 			},
 		})
 		teardown.add(() => popout.destroy())
+		// The call moves the host as each button does, with the same events.
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.enter()
+		await popout.exit()
+		const called = moves.calls.map(([{ type }]) => type)
+		moves.clear()
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.toggle()
+		await popout.toggle()
+		expect(moves.calls.map(([{ type }]) => type)).toStrictEqual(called)
 		for (const control of [bound, choice]) {
 			moves.clear()
 			await userEvent.click(requireValue(press.querySelector('button')))
@@ -329,7 +650,8 @@ describe('VeneerPopout', () => {
 			control.click()
 			await waitForDelay(50)
 			expect([root.contains(host), bound.ariaPressed]).toStrictEqual([true, 'false'])
-			expect(moves.calls.map(([{ type }]) => type)).toStrictEqual([
+			expect(moves.calls.map(([{ type }]) => type)).toStrictEqual(called)
+			expect(called).toStrictEqual([
 				'enter.vn.popout',
 				'change.vn.popout',
 				'exit.vn.popout',

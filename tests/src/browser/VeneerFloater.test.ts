@@ -23,6 +23,7 @@ import {
 	createKeyboardEvent,
 	createPointerEvent,
 	parkPointer,
+	readAccessibilityNode,
 	releaseMedia,
 	render,
 	sendProtocol,
@@ -42,6 +43,7 @@ import {
 	createVeneerFloater,
 	createVeneerFloaterPlugin,
 	createVeneerRovePlugin,
+	createVeneerSticky,
 	readFloaterGeometry,
 } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -1599,7 +1601,7 @@ describe('Floater', () => {
 		await stageMedia({ motion: false })
 		const fixture = renderFloaterFixture({
 			place: 'bottom-end',
-			places: ['bottom-end', 'end'],
+			places: ['bottom-end', 'start', 'end'],
 			rove: true,
 		})
 		const buttons = Array.from(requireValue(fixture.toolbar).querySelectorAll('button'))
@@ -1617,14 +1619,21 @@ describe('Floater', () => {
 			expect(document.activeElement).toBe(first)
 			await userEvent.keyboard('{ArrowRight}')
 			expect(document.activeElement).toBe(second)
-			// Moving to end turns the toolbar vertical after VeneerRove has already booted.
-			expect(floater.move('end')).toBe(true)
-			expect(fixture.toolbar?.getAttribute('aria-orientation')).toBe('vertical')
-			first.focus()
-			await userEvent.keyboard('{ArrowRight}')
-			expect(document.activeElement).toBe(first)
-			await userEvent.keyboard('{ArrowDown}')
-			expect(document.activeElement).toBe(second)
+			// The toolbar turns after VeneerRove has already booted.
+			for (const side of ['start', 'end'] as const) {
+				expect(floater.move(side)).toBe(true)
+				expect(fixture.toolbar?.getAttribute('aria-orientation')).toBe('vertical')
+				first.focus()
+				await userEvent.keyboard('{ArrowRight}')
+				expect(document.activeElement).toBe(first)
+				await userEvent.keyboard('{ArrowDown}')
+				expect(document.activeElement).toBe(second)
+				await userEvent.keyboard('{ArrowUp}')
+				expect(document.activeElement).toBe(first)
+				// The tools make one Tab stop, so the next one is the grip.
+				await userEvent.tab()
+				expect(document.activeElement).toBe(fixture.grip)
+			}
 			// Returning to bottom-end restores horizontal roving.
 			expect(floater.move('bottom-end')).toBe(true)
 			expect(fixture.toolbar?.hasAttribute('aria-orientation')).toBe(false)
@@ -1772,36 +1781,819 @@ describe('Floater', () => {
 		}
 	})
 
-	it('refuses grip press, arrow keys, Home, and pointer drag when the host carries aria-disabled="true", while move still commits', async () => {
+	it.each([
+		{ mark: 'aria-disabled on the host', part: 'host', name: 'aria-disabled', value: 'true' },
+		{ mark: 'aria-disabled on the grip', part: 'grip', name: 'aria-disabled', value: 'true' },
+		{ mark: 'disabled on the grip', part: 'grip', name: 'disabled', value: '' },
+	] as const)(
+		'refuses each drag, press, and key by $mark, while move still commits',
+		async ({ part, name, value }) => {
+			await stageMedia({ motion: false })
+			const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+			const grip = requireValue(fixture.grip)
+			const starts = createRecorder<readonly [VeneerFloaterEventMap['start']]>()
+			const changes = createRecorder<readonly [VeneerFloaterEventMap['change']]>()
+			const floater = createVeneerFloater(fixture.host, {
+				on: { start: starts.handler, change: changes.handler },
+			})
+			try {
+				floater.move('top-end')
+				changes.clear()
+				requireValue(part === 'host' ? fixture.host : grip).setAttribute(name, value)
+				grip.click()
+				const arrow = createKeyboardEvent('keydown', { key: 'ArrowLeft' })
+				const home = createKeyboardEvent('keydown', { key: 'Home' })
+				grip.dispatchEvent(arrow)
+				grip.dispatchEvent(home)
+				grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+				grip.dispatchEvent(createPointerEvent('pointerdown', { button: 0, isPrimary: true }))
+				await (name === 'disabled' ? undefined : dragFloaterPointer(grip, 'mouse', -120, 120))
+				expect(floater.place).toBe('top-end')
+				expect(floater.captured).toBe(false)
+				expect(starts.count).toBe(0)
+				expect(changes.count).toBe(0)
+				expect([arrow.defaultPrevented, home.defaultPrevented]).toEqual([false, false])
+				expect(floater.move('bottom-start')).toBe(true)
+				expect(floater.place).toBe('bottom-start')
+				expect(changes.count).toBe(1)
+			} finally {
+				floater.destroy()
+				fixture.cleanup()
+			}
+		},
+	)
+
+	it('takes a grip named by a label, by another element, or by its own text, and refuses every other grip with FLOATER_NAME', () => {
+		const root = render('<p id="grip-name">Move tools</p><p id="grip-blank"> </p>')
+		try {
+			const answers = [
+				'<button data-vn-grip aria-label="Move tools"></button>',
+				'<button data-vn-grip aria-labelledby="grip-name"></button>',
+				'<button data-vn-grip>Move tools</button>',
+				'<button data-vn-grip></button>',
+				'<button data-vn-grip aria-label=" "></button>',
+				'<button data-vn-grip aria-labelledby="grip-blank"></button>',
+				'<button data-vn-grip aria-labelledby="grip-absent"></button>',
+				'<button data-vn-grip><span aria-hidden="true">Move tools</span></button>',
+			].map((grip) => {
+				const host = build('div', {
+					attributes: { 'data-vn-floater': '', style: 'position: absolute' },
+				})
+				host.innerHTML = grip
+				root.append(host)
+				const error = captureError(() => createVeneerFloater(host).destroy())
+				return isVeneerError(error) ? error.code : error
+			})
+			expect(answers).toStrictEqual([
+				...[undefined, undefined, undefined],
+				...['FLOATER_NAME', 'FLOATER_NAME', 'FLOATER_NAME', 'FLOATER_NAME', 'FLOATER_NAME'],
+			])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('refuses a host without its marker, its position, or its one grip button outside a group with FLOATER_ANATOMY', () => {
+		const grip = '<button data-vn-grip>Move tools</button>'
+		const answers = [
+			`<div data-vn-floater class="position-absolute">${grip}</div>`,
+			`<div data-vn-floater class="position-fixed">${grip}</div>`,
+			`<div class="position-absolute">${grip}</div>`,
+			'<div data-vn-floater class="position-absolute"></div>',
+			`<div data-vn-floater class="position-absolute">${grip}${grip}</div>`,
+			'<div data-vn-floater class="position-absolute"><span data-vn-grip>Move tools</span></div>',
+			`<div data-vn-floater class="position-absolute"><div data-vn-rove>${grip}</div></div>`,
+			`<div data-vn-floater class="position-absolute"><div focusgroup>${grip}</div></div>`,
+			`<div data-vn-floater>${grip}</div>`,
+		].map((markup) => {
+			const fixture = renderFloaterFixture()
+			fixture.box.innerHTML = markup
+			const host = requireValue(fixture.box.querySelector<HTMLElement>(':scope > div'))
+			try {
+				const error = captureError(() => createVeneerFloater(host).destroy())
+				return isVeneerError(error) ? error.code : error
+			} finally {
+				fixture.cleanup()
+			}
+		})
+		expect(answers).toStrictEqual([
+			...[undefined, undefined],
+			...['FLOATER_ANATOMY', 'FLOATER_ANATOMY', 'FLOATER_ANATOMY', 'FLOATER_ANATOMY'],
+			...['FLOATER_ANATOMY', 'FLOATER_ANATOMY', 'FLOATER_ANATOMY'],
+		])
+	})
+
+	it('refuses each option of another form with FLOATER_OPTIONS, from the options and from the markup', () => {
+		const point = { inline: 0.5, block: 0.5 }
+		for (const options of [
+			{ place: 'left' },
+			{ places: ['bottom-end', 'left'] },
+			{ places: 'bottom-end' },
+			{ places: [] },
+			{ place: 'top', places: ['bottom-end'] },
+			{ point },
+			{ point, free: true, place: 'bottom-end' },
+			{ point: { inline: -0.1, block: 0 }, free: true },
+			{ point: { inline: 0, block: 1.1 }, free: true },
+			{ step: 0 },
+			{ step: 100.5 },
+			{ on: 'start' },
+			{ snap: true },
+		]) {
+			const fixture = renderFloaterFixture()
+			try {
+				const error = captureError(() =>
+					Reflect.apply(createVeneerFloater, undefined, [fixture.host, options]),
+				)
+				expect([options, error]).toEqual([
+					options,
+					expect.objectContaining({ code: 'FLOATER_OPTIONS' }),
+				])
+			} finally {
+				fixture.cleanup()
+			}
+		}
+		for (const attributes of [
+			{ 'data-vn-place': 'left' },
+			{ 'data-vn-places': 'bottom-end left' },
+			{ 'data-vn-places': '' },
+			{ 'data-vn-place': 'top', 'data-vn-places': 'bottom-end' },
+			{ 'data-vn-inline': '0.5', 'data-vn-block': '0.5' },
+			{
+				'data-vn-inline': '0.5',
+				'data-vn-block': '0.5',
+				'data-vn-free': '',
+				'data-vn-place': 'top',
+			},
+			{ 'data-vn-inline': '-0.1', 'data-vn-block': '0', 'data-vn-free': '' },
+			{ 'data-vn-inline': '0', 'data-vn-block': '1.1', 'data-vn-free': '' },
+			{ 'data-vn-inline': '0.5', 'data-vn-free': '' },
+			{ 'data-vn-step': '0' },
+			{ 'data-vn-step': '100.5' },
+		]) {
+			const fixture = renderFloaterFixture()
+			for (const [name, value] of Object.entries(attributes)) fixture.host.setAttribute(name, value)
+			try {
+				const error = captureError(() => createVeneerFloater(fixture.host))
+				expect([attributes, error]).toEqual([
+					attributes,
+					expect.objectContaining({ code: 'FLOATER_OPTIONS' }),
+				])
+			} finally {
+				fixture.cleanup()
+			}
+		}
+		// A point of the options takes the turn of a place in the markup.
+		const layered = renderFloaterFixture({ place: 'top' })
+		const floater = createVeneerFloater(layered.host, { point, free: true })
+		try {
+			expect([floater.place, floater.point]).toStrictEqual([undefined, point])
+		} finally {
+			floater.destroy()
+			layered.cleanup()
+		}
+	})
+
+	it.each(['ltr', 'rtl'] as const)(
+		'rests at first at each of the nine places and at a point, from the markup and from the options, in %s',
+		async (dir) => {
+			await stageMedia({ motion: false })
+			for (const [place, point] of [
+				['top-start', { inline: 0, block: 0 }],
+				['top', { inline: 0.5, block: 0 }],
+				['top-end', { inline: 1, block: 0 }],
+				['start', { inline: 0, block: 0.5 }],
+				['center', { inline: 0.5, block: 0.5 }],
+				['end', { inline: 1, block: 0.5 }],
+				['bottom-start', { inline: 0, block: 1 }],
+				['bottom', { inline: 0.5, block: 1 }],
+				['bottom-end', { inline: 1, block: 1 }],
+				[undefined, { inline: 0.25, block: 0.75 }],
+			] as const) {
+				const rest = place === undefined ? { free: true, ...point } : { place, places: [place] }
+				const input =
+					place === undefined ? { free: true, point } : { place, places: [place] as const }
+				for (const [markup, options] of [
+					[rest, {}],
+					[{}, input],
+				] as const) {
+					const fixture = renderFloaterFixture({ ...markup, dir, toolbar: false })
+					const floater = createVeneerFloater(fixture.host, options)
+					try {
+						expect([floater.place, floater.point]).toStrictEqual([place, point])
+						// Each fraction is a share of the room between the gaps, from the start edge and from the top.
+						const bounds = fixture.box.getBoundingClientRect()
+						const box = fixture.host.getBoundingClientRect()
+						const near = dir === 'ltr' ? box.left - bounds.left : bounds.right - box.right
+						const inline = (near - 16) / (bounds.width - box.width - 32)
+						const block = (box.top - bounds.top - 16) / (bounds.height - box.height - 32)
+						expect(inline).toBeCloseTo(point.inline, 2)
+						expect(block).toBeCloseTo(point.block, 2)
+					} finally {
+						floater.destroy()
+						fixture.cleanup()
+					}
+				}
+			}
+		},
+	)
+
+	it('moves a free host by step percent of its room, and takes a step over 0 and up to 100', () => {
+		for (const [options, inline] of [
+			[{}, 0.95],
+			[{ step: 0.5 }, 0.995],
+			[{ step: 100 }, 0],
+		] as const) {
+			const fixture = renderFloaterFixture({ place: 'bottom-end', free: true })
+			const floater = createVeneerFloater(fixture.host, options)
+			try {
+				requireValue(fixture.grip).dispatchEvent(
+					createKeyboardEvent('keydown', { key: 'ArrowLeft' }),
+				)
+				expect(floater.point).toStrictEqual({ inline, block: 1 })
+			} finally {
+				floater.destroy()
+				fixture.cleanup()
+			}
+		}
+		for (const step of [0, -1, 100.5, Number.NaN]) {
+			const fixture = renderFloaterFixture({ free: true })
+			try {
+				expect(() => createVeneerFloater(fixture.host, { step })).toThrow(
+					expect.objectContaining({ code: 'FLOATER_OPTIONS' }),
+				)
+			} finally {
+				fixture.cleanup()
+			}
+		}
+	})
+
+	it('writes the rest as a place or as a pair, holds the pointer in the pair through a drag, and restores the markup without an end as it is destroyed', async () => {
+		await stageMedia({ motion: false })
+		for (const authored of [
+			{ place: 'bottom-end', free: true },
+			{ inline: 0.5, block: 0.5, free: true },
+		] as const) {
+			const fixture = renderFloaterFixture(authored)
+			const { host } = fixture
+			const grip = requireValue(fixture.grip)
+			const markup = host.cloneNode(true)
+			const names = ['data-vn-place', 'data-vn-inline', 'data-vn-block', 'data-vn-captured']
+			const ends = createRecorder<readonly [VeneerFloaterEventMap['end']]>()
+			const floater = createVeneerFloater(host, { on: { end: ends.handler } })
+			try {
+				expect(floater.move({ inline: 0.25, block: 0.75 })).toBe(true)
+				expect([floater.place, floater.point]).toStrictEqual([
+					undefined,
+					{ inline: 0.25, block: 0.75 },
+				])
+				expect(names.map((name) => host.getAttribute(name))).toEqual([null, '0.25', '0.75', null])
+				expect(floater.move('start')).toBe(true)
+				expect([floater.place, floater.point, floater.captured]).toStrictEqual([
+					'start',
+					{ inline: 0, block: 0.5 },
+					false,
+				])
+				expect(names.map((name) => host.getAttribute(name))).toEqual(['start', null, null, null])
+				// The press alone holds the grip, and the pair reads the rest until the pointer moves.
+				await dragFloaterPointer(grip, 'mouse', 0, 0)
+				expect([floater.captured, host.hasAttribute('data-vn-captured')]).toEqual([false, false])
+				expect(ends.count).toBe(1)
+				ends.clear()
+				expect(floater.move('start')).toBe(true)
+				const { end } = await dragFloaterPointer(grip, 'mouse', 0, 0, { release: false })
+				expect(floater.captured).toBe(true)
+				expect(names.map((name) => host.getAttribute(name))).toEqual(['start', '0', '0.5', ''])
+				await sendProtocol('Input.dispatchMouseEvent', {
+					type: 'mouseMoved',
+					x: end.x + 40,
+					y: end.y + 30,
+					button: 'left',
+					buttons: 1,
+				})
+				const [place, inline, block, captured] = names.map((name) => host.getAttribute(name))
+				expect([place, captured]).toEqual(['start', ''])
+				expect(Number(inline)).toBeGreaterThan(0)
+				expect(Number(block)).toBeGreaterThan(0.5)
+				expect(ends.count).toBe(0)
+				floater.destroy()
+				expect([floater.captured, ends.count]).toStrictEqual([false, 0])
+				expect(host.isEqualNode(markup)).toBe(true)
+			} finally {
+				floater.destroy()
+				fixture.cleanup()
+				await sendProtocol('Input.dispatchMouseEvent', {
+					type: 'mouseReleased',
+					x: 0,
+					y: 0,
+					button: 'left',
+					buttons: 0,
+				})
+			}
+		}
+	})
+
+	it('reports each press of the pointer, each change before and after it, and each end, with from, to, and by', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+		const { host } = fixture
+		const grip = requireValue(fixture.grip)
+		const seen = createRecorder<readonly [name: string, place: unknown, detail: unknown]>()
+		const floater = createVeneerFloater(host)
+		for (const name of [
+			'start.vn.floater',
+			'move.vn.floater',
+			'change.vn.floater',
+			'end.vn.floater',
+		])
+			host.addEventListener(name, (event) =>
+				seen.handler(name, floater.place, Reflect.get(event, 'detail')),
+			)
+		const release = {
+			type: 'mouseReleased',
+			x: 0,
+			y: 0,
+			button: 'left',
+			buttons: 0,
+		} as const
+		try {
+			await userEvent.click(grip)
+			const press = { from: 'bottom-end', to: 'bottom-start', by: 'pointer' }
+			expect(seen.calls).toEqual([
+				['start.vn.floater', 'bottom-end', { from: 'bottom-end' }],
+				['end.vn.floater', 'bottom-end', { from: 'bottom-end', to: 'bottom-end', aborted: false }],
+				['move.vn.floater', 'bottom-end', press],
+				['change.vn.floater', 'bottom-start', press],
+			])
+			seen.clear()
+			await userEvent.keyboard('{ArrowUp}')
+			const key = { from: 'bottom-start', to: 'top-start', by: 'keyboard' }
+			expect(floater.move('top-end')).toBe(true)
+			const call = { from: 'top-start', to: 'top-end', by: 'api' }
+			expect(seen.calls).toEqual([
+				['move.vn.floater', 'bottom-start', key],
+				['change.vn.floater', 'top-start', key],
+				['move.vn.floater', 'top-start', call],
+				['change.vn.floater', 'top-end', call],
+			])
+			seen.clear()
+			await dragFloaterPointer(grip, 'mouse', 0, 220)
+			const drag = { from: 'top-end', to: 'bottom-end', by: 'pointer' }
+			expect(seen.calls).toEqual([
+				['start.vn.floater', 'top-end', { from: 'top-end' }],
+				['move.vn.floater', 'top-end', drag],
+				['change.vn.floater', 'bottom-end', drag],
+				['end.vn.floater', 'bottom-end', { from: 'top-end', to: 'bottom-end', aborted: false }],
+			])
+			const back = { from: 'bottom-end', to: 'bottom-end', aborted: true }
+			seen.clear()
+			await dragFloaterPointer(grip, 'mouse', -260, -200, { release: false })
+			await userEvent.keyboard('{Escape}')
+			await sendProtocol('Input.dispatchMouseEvent', release)
+			expect(seen.calls).toEqual([
+				['start.vn.floater', 'bottom-end', { from: 'bottom-end' }],
+				['end.vn.floater', 'bottom-end', back],
+			])
+			seen.clear()
+			host.addEventListener('move.vn.floater', (event) => event.preventDefault(), { once: true })
+			await dragFloaterPointer(grip, 'mouse', -260, -200)
+			expect(seen.calls).toEqual([
+				['start.vn.floater', 'bottom-end', { from: 'bottom-end' }],
+				['move.vn.floater', 'bottom-end', { from: 'bottom-end', to: 'top-start', by: 'pointer' }],
+				['end.vn.floater', 'bottom-end', back],
+			])
+			seen.clear()
+			host.addEventListener('move.vn.floater', (event) => event.preventDefault(), { once: true })
+			expect([floater.move('top-start'), floater.place]).toStrictEqual([false, 'bottom-end'])
+			expect(seen.calls.map(([name]) => name)).toEqual(['move.vn.floater'])
+			seen.clear()
+			host.addEventListener('start.vn.floater', (event) => event.preventDefault(), { once: true })
+			await dragFloaterPointer(grip, 'mouse', -80, -60, { release: false })
+			expect([floater.captured, floater.place]).toStrictEqual([false, 'bottom-end'])
+			await sendProtocol('Input.dispatchMouseEvent', release)
+			expect(seen.calls.map(([name]) => name)).toEqual(['start.vn.floater'])
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+		const loose = renderFloaterFixture({ place: 'bottom-end', free: true })
+		const changes = createRecorder<readonly [VeneerFloaterEventMap['change']]>()
+		const free = createVeneerFloater(loose.host, { on: { change: changes.handler } })
+		try {
+			free.move({ inline: 0.5, block: 0.25 })
+			free.move('top')
+			expect(changes.calls.map(([{ detail }]) => detail)).toEqual([
+				{ from: 'bottom-end', to: { inline: 0.5, block: 0.25 }, by: 'api' },
+				{ from: { inline: 0.5, block: 0.25 }, to: 'top', by: 'api' },
+			])
+		} finally {
+			free.destroy()
+			loose.cleanup()
+		}
+	})
+
+	it('answers move by name and by point on a hidden host and beside a disabled grip, false to a rest it refuses, and FLOATER_PLACE to no rest', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES, free: true })
+		const grip = requireValue(fixture.grip)
+		const floater = createVeneerFloater(fixture.host)
+		try {
+			fixture.host.hidden = true
+			expect(floater.move('top-start')).toBe(true)
+			expect(floater.move({ inline: 0.25, block: 0.75 })).toBe(true)
+			fixture.host.hidden = false
+			grip.disabled = true
+			expect(floater.move('top-end')).toBe(true)
+			expect(floater.move({ inline: 0.5, block: 0.5 })).toBe(true)
+			expect(floater.point).toStrictEqual({ inline: 0.5, block: 0.5 })
+			grip.disabled = false
+			expect(floater.move({ inline: 0.5, block: 0.5 })).toBe(false)
+			expect(floater.move('center')).toBe(false)
+			for (const value of [
+				'left',
+				undefined,
+				{ inline: 0.5 },
+				{ inline: -0.1, block: 0 },
+				{ inline: 0, block: 1.1 },
+			])
+				expect(() => Reflect.apply(floater.move, floater, [value])).toThrow(
+					expect.objectContaining({ code: 'FLOATER_PLACE' }),
+				)
+			const answers = createRecorder<readonly [name: string, answer: boolean]>()
+			for (const name of Object.values(VENEER_FLOATER_EVENTS))
+				fixture.host.addEventListener(name, () =>
+					answers.handler(name, floater.move('bottom-start')),
+				)
+			expect(floater.move('top-end')).toBe(true)
+			await dragFloaterPointer(grip, 'mouse', 0, 0, { release: false })
+			expect([floater.captured, floater.move('top-start')]).toStrictEqual([true, false])
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...{ x: 0, y: 0, button: 'left', buttons: 0 },
+			})
+			expect(answers.calls).toStrictEqual([
+				['move.vn.floater', false],
+				['change.vn.floater', false],
+				['start.vn.floater', false],
+				['end.vn.floater', false],
+				// The press that the release completes goes to the next place.
+				['move.vn.floater', false],
+				['change.vn.floater', false],
+			])
+			expect([floater.captured, floater.place]).toStrictEqual([false, 'bottom-end'])
+			await dragFloaterPointer(grip, 'mouse', 0, 40, { release: false })
+			expect([floater.captured, floater.move('top-start')]).toStrictEqual([true, false])
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+		const snap = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+		const held = createVeneerFloater(snap.host)
+		try {
+			expect([
+				held.move({ inline: 0.5, block: 0.5 }),
+				held.move('top'),
+				held.move('bottom-end'),
+				held.place,
+			]).toStrictEqual([false, false, false, 'bottom-end'])
+		} finally {
+			held.destroy()
+			snap.cleanup()
+		}
+	})
+
+	it('stands the direct toolbar and its direct btn-group parts upright at start and end, and no other part', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({ place: 'bottom-end' })
+		const toolbar = requireValue(fixture.toolbar)
+		toolbar.insertAdjacentHTML(
+			'beforeend',
+			'<div class="btn-group"><button class="btn">Fit</button></div><div class="d-flex"><div class="btn-group"><button class="btn">Undo</button></div></div><button class="btn">Print</button>',
+		)
+		const deep = renderFloaterFixture({ place: 'bottom-end' })
+		const inner = requireValue(deep.toolbar)
+		const wrap = build('div')
+		inner.replaceWith(wrap)
+		wrap.append(inner)
+		const floaters = [fixture, deep].map(({ host }) => createVeneerFloater(host))
+		try {
+			const authored = [toolbar.outerHTML, inner.outerHTML]
+			for (const place of ['start', 'end'] as const) {
+				for (const floater of floaters) expect(floater.move(place)).toBe(true)
+				expect(toolbar.getAttribute('aria-orientation')).toBe('vertical')
+				expect(Array.from(toolbar.children, ({ className }) => className)).toEqual([
+					'btn-group-vertical',
+					'btn-group-vertical',
+					'd-flex',
+					'btn',
+				])
+				expect(toolbar.querySelectorAll('.d-flex > .btn-group')).toHaveLength(1)
+				expect(getComputedStyle(toolbar).flexDirection).toBe('column')
+				expect(inner.outerHTML).toBe(authored[1])
+				expect(getComputedStyle(inner).flexDirection).toBe('row')
+				for (const floater of floaters) expect(floater.move('top')).toBe(true)
+				expect([toolbar.outerHTML, inner.outerHTML]).toEqual(authored)
+				expect(getComputedStyle(toolbar).flexDirection).toBe('row')
+			}
+		} finally {
+			for (const floater of floaters) floater.destroy()
+			fixture.cleanup()
+			deep.cleanup()
+		}
+	})
+
+	it.each(['ltr', 'rtl'] as const)(
+		'keeps the gap and the room of each edge token of the host clear in %s, and adds the sticky banner and the phone insets on a fixed host alone',
+		async (dir) => {
+			await stageMedia({ motion: false })
+			const root = document.documentElement
+			const [right, left] = dir === 'ltr' ? [4, 18] : [18, 4]
+			for (const fixed of [false, true]) {
+				const fixture = renderFloaterFixture({ place: 'top-start', dir, fixed })
+				const { box, host } = fixture
+				const banner = build('div', {
+					attributes: { 'data-vn-sticky': '', style: 'position: fixed; top: 0; width: 100%' },
+				})
+				fixture.root.append(banner)
+				const sticky = createVeneerSticky(banner)
+				const floater = createVeneerFloater(host)
+				// The host takes its own value, never one of the box around it.
+				for (const name of ['--vn-floater-gap', '--vn-floater-top'])
+					box.style.setProperty(name, '40px')
+				try {
+					for (const { part, values, clear, view = clear } of [
+						{ part: host, values: {}, clear: [16, 16, 16, 16] },
+						{ part: host, values: { '--vn-floater-gap': '10px' }, clear: [10, 10, 10, 10] },
+						{
+							part: host,
+							values: {
+								'--vn-floater-top': '20px',
+								'--vn-floater-bottom': '12px',
+								'--vn-floater-start': '8px',
+								'--vn-floater-end': '14px',
+							},
+							clear: [30, 22, 18, 24],
+						},
+						{
+							part: banner,
+							values: { height: '40px' },
+							clear: [30, 22, 18, 24],
+							view: [70, 22, 18, 24],
+						},
+						{
+							part: root,
+							values: {
+								'--vn-inset-top': '6px',
+								'--vn-inset-right': '18px',
+								'--vn-inset-bottom': '10px',
+								'--vn-inset-left': '4px',
+							},
+							clear: [30, 22, 18, 24],
+							view: [76, 32, 18 + right, 24 + left],
+						},
+						// The keyboard covers the inset of the bottom, so the larger of the two counts alone.
+						{
+							part: root,
+							values: { '--vn-inset-keyboard': '30px' },
+							clear: [30, 22, 18, 24],
+							view: [76, 52, 18 + right, 24 + left],
+						},
+						{
+							part: root,
+							values: { '--vn-inset-keyboard': '4px' },
+							clear: [30, 22, 18, 24],
+							view: [76, 32, 18 + right, 24 + left],
+						},
+					]) {
+						for (const [name, value] of Object.entries(values)) part.style.setProperty(name, value)
+						await waitForCondition(
+							'the root takes the height of the banner',
+							() => sticky.size === banner.offsetHeight,
+						)
+						const bounds = fixed
+							? new DOMRect(0, 0, root.clientWidth, innerHeight)
+							: box.getBoundingClientRect()
+						floater.move('top-start')
+						const first = host.getBoundingClientRect()
+						floater.move('bottom-end')
+						const last = host.getBoundingClientRect()
+						const [start, end] =
+							dir === 'ltr'
+								? [first.left - bounds.left, bounds.right - last.right]
+								: [bounds.right - first.right, last.left - bounds.left]
+						expect(
+							[first.top - bounds.top, bounds.bottom - last.bottom, start, end].map(Math.round),
+						).toStrictEqual(fixed ? view : clear)
+					}
+				} finally {
+					floater.destroy()
+					sticky.destroy()
+					for (const side of ['top', 'right', 'bottom', 'left', 'keyboard'])
+						root.style.removeProperty(`--vn-inset-${side}`)
+					fixture.cleanup()
+				}
+			}
+		},
+	)
+
+	it('is as wide as its content at each place, up to its bounds less the gap and the room kept clear at each side', async () => {
+		await stageMedia({ motion: false })
+		for (const [count, start, end, width] of [
+			[2, 0, 0, 120],
+			[2, 20, 10, 120],
+			[15, 0, 0, 328],
+			[15, 20, 10, 298],
+		] as const) {
+			const fixture = renderFloaterFixture({ place: 'top-start', toolbar: false })
+			fixture.host.classList.remove('border', 'p-1', 'gap-1')
+			fixture.host.style.setProperty('--vn-floater-start', `${start}px`)
+			fixture.host.style.setProperty('--vn-floater-end', `${end}px`)
+			const grip = requireValue(fixture.grip)
+			// The line can wrap at each part, so a host held to the room after its inset turns narrow.
+			grip.innerHTML =
+				'<span style="display: inline-block; width: 60px; height: 20px"></span>'.repeat(count)
+			grip.style.cssText = 'padding: 0; border: 0'
+			const floater = createVeneerFloater(fixture.host)
+			try {
+				for (const place of ['top-start', 'top', 'end'] as const) {
+					floater.move(place)
+					expect(fixture.host.getBoundingClientRect().width).toBeCloseTo(width, 0)
+				}
+			} finally {
+				floater.destroy()
+				fixture.cleanup()
+			}
+		}
+	})
+
+	it('paints nothing by its sheet, and loses the shadow of the page alone under forced colors', async () => {
+		const fixture = renderFloaterFixture({ place: 'bottom-end' })
+		const { host } = fixture
+		const floater = createVeneerFloater(host)
+		try {
+			host.className = 'position-absolute'
+			const bare = getComputedStyle(host)
+			expect([bare.backgroundColor, bare.borderTopWidth, bare.boxShadow]).toEqual([
+				'rgba(0, 0, 0, 0)',
+				'0px',
+				'none',
+			])
+			host.className = 'position-absolute bg-body border shadow-sm'
+			expect(getComputedStyle(host).boxShadow).not.toBe('none')
+			await stageMedia({ forced: true })
+			const forced = getComputedStyle(host)
+			expect([forced.boxShadow, forced.borderTopWidth, forced.borderTopStyle]).toEqual([
+				'none',
+				'1px',
+				'solid',
+			])
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+	})
+
+	it('takes Tab after the tools, moves by Enter, Space, each arrow key, and Home, goes back on Escape, and keeps its focus and its name', async () => {
 		await stageMedia({ motion: false })
 		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
 		const grip = requireValue(fixture.grip)
-		const starts = createRecorder<readonly [VeneerFloaterEventMap['start']]>()
-		const changes = createRecorder<readonly [VeneerFloaterEventMap['change']]>()
-		const floater = createVeneerFloater(fixture.host, {
-			on: { start: starts.handler, change: changes.handler },
-		})
+		const tools = Array.from(requireValue(fixture.toolbar).querySelectorAll('button'))
+		const before = build('button', { text: 'Before' })
+		fixture.root.prepend(before)
+		const floater = createVeneerFloater(fixture.host)
 		try {
-			floater.move('top-end')
-			changes.clear()
-			fixture.host.setAttribute('aria-disabled', 'true')
-			grip.click()
-			const arrow = createKeyboardEvent('keydown', { key: 'ArrowLeft' })
-			const home = createKeyboardEvent('keydown', { key: 'Home' })
-			grip.dispatchEvent(arrow)
-			grip.dispatchEvent(home)
-			await dragFloaterPointer(grip, 'mouse', -120, 120)
-			expect(floater.place).toBe('top-end')
-			expect(floater.captured).toBe(false)
-			expect(starts.count).toBe(0)
-			expect(changes.count).toBe(0)
-			expect([arrow.defaultPrevented, home.defaultPrevented]).toEqual([false, false])
-			// Public move writes attributes alone and commits on an aria-disabled host.
-			expect(floater.move('bottom-start')).toBe(true)
-			expect(floater.place).toBe('bottom-start')
-			expect(changes.count).toBe(1)
+			before.focus()
+			for (const control of [...tools, grip]) {
+				await userEvent.tab()
+				expect(document.activeElement).toBe(control)
+			}
+			for (const [key, place] of [
+				['{Enter}', 'bottom-start'],
+				['{ }', 'top-start'],
+				['{ArrowRight}', 'top-end'],
+				['{ArrowDown}', 'bottom-end'],
+				['{ArrowLeft}', 'bottom-start'],
+				['{ArrowUp}', 'top-start'],
+				['{Home}', 'bottom-end'],
+			] as const) {
+				await userEvent.keyboard(key)
+				expect([key, floater.place]).toEqual([key, place])
+				expect(document.activeElement).toBe(grip)
+				expect((await readAccessibilityNode(grip)).name).toBe('Move tools')
+			}
+			await dragFloaterPointer(grip, 'mouse', -260, -200, { release: false })
+			await userEvent.keyboard('{Escape}')
+			expect([floater.captured, floater.place]).toStrictEqual([false, 'bottom-end'])
+			grip.focus()
+			await userEvent.tab({ shift: true })
+			expect(document.activeElement).toBe(tools.at(-1))
 		} finally {
 			floater.destroy()
+			fixture.cleanup()
+			before.remove()
+		}
+	})
+
+	it('steps a free host by its keys, and takes it from a point to the first of its places by each press', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({
+			place: 'bottom-end',
+			places: FOUR_PLACES,
+			free: true,
+			step: 10,
+		})
+		const grip = requireValue(fixture.grip)
+		const floater = createVeneerFloater(fixture.host)
+		try {
+			grip.focus()
+			for (const press of ['{Enter}', '{ }', 'click']) {
+				floater.move('bottom-end')
+				await userEvent.keyboard('{ArrowLeft}{ArrowUp}')
+				expect([floater.place, floater.point]).toStrictEqual([
+					undefined,
+					{ inline: 0.9, block: 0.9 },
+				])
+				await (press === 'click' ? userEvent.click(grip) : userEvent.keyboard(press))
+				expect([press, floater.place]).toEqual([press, 'top-start'])
+			}
+			await userEvent.keyboard('{Home}')
+			expect(floater.place).toBe('bottom-end')
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+	})
+
+	it('reaches each edge and each corner by presses where the page lists no places', () => {
+		const fixture = renderFloaterFixture()
+		const floater = createVeneerFloater(fixture.host)
+		try {
+			const reached = Array.from({ length: 8 }, () => {
+				requireValue(fixture.grip).click()
+				return floater.place
+			})
+			expect(reached).toEqual([
+				...['bottom', 'bottom-start', 'start', 'top-start'],
+				...['top', 'top-end', 'end', 'bottom-end'],
+			])
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+	})
+
+	it('reads the attribute of each option at its start alone', () => {
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+		const { host } = fixture
+		const grip = requireValue(fixture.grip)
+		const floater = createVeneerFloater(host)
+		try {
+			for (const [name, value] of [
+				['data-vn-place', 'top'],
+				['data-vn-places', 'top center'],
+				['data-vn-free', ''],
+				['data-vn-step', '50'],
+			] as const)
+				host.setAttribute(name, value)
+			expect(floater.place).toBe('bottom-end')
+			expect([floater.move('center'), floater.move({ inline: 0.5, block: 0.5 })]).toEqual([
+				false,
+				false,
+			])
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowLeft' }))
+			expect(floater.place).toBe('bottom-start')
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Home' }))
+			expect(floater.place).toBe('bottom-end')
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+	})
+
+	it('reads the grip and the toolbar at its start alone', () => {
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: ['bottom-end', 'end'] })
+		const { host } = fixture
+		const former = createVeneerFloater(host)
+		try {
+			const [grip, toolbar] = ['[data-vn-grip]', '[role="toolbar"]'].map((selector) => {
+				const part = requireValue(host.querySelector<HTMLElement>(selector))
+				const next = build(part instanceof HTMLButtonElement ? 'button' : 'div')
+				for (const { name, value } of part.attributes) next.setAttribute(name, value)
+				part.replaceWith(next)
+				return next
+			})
+			requireValue(grip).click()
+			expect(former.place).toBe('bottom-end')
+			expect(former.move('end')).toBe(true)
+			expect(requireValue(toolbar).hasAttribute('aria-orientation')).toBe(false)
+			former.destroy()
+			const floater = createVeneerFloater(host)
+			requireValue(grip).click()
+			expect(floater.place).toBe('end')
+			expect(requireValue(toolbar).getAttribute('aria-orientation')).toBe('vertical')
+			floater.destroy()
+		} finally {
+			former.destroy()
 			fixture.cleanup()
 		}
 	})
