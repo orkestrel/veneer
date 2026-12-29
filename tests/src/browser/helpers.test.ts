@@ -60,7 +60,7 @@ import {
 	compareOptionSteps,
 	describeOptionValue,
 } from '../../setupBrowser.js'
-import { attempt, isArray, isObject, isRecord } from '@orkestrel/contract'
+import { attempt, isArray, isFunction, isObject, isRecord } from '@orkestrel/contract'
 import { isFormBindingError } from '@orkestrel/form/browser'
 import {
 	captureError,
@@ -2521,6 +2521,77 @@ describe('markup options of the enterprise-veneer cards', () => {
 			'planted 3 dial: data-vn-clock-dial',
 			'planted 4 unit: data-vn-clock-unit',
 		])
+	})
+
+	it('takes no function from the markup of any engine, and no sanitizer option from the markup of a tip', () => {
+		const names = Object.values(ATTRIBUTE_NAMES.veneer).flatMap((family) =>
+			isRecord(family) ? Object.values(family).map(String) : [String(family)],
+		)
+		const host = build('div', {
+			attributes: {
+				...Object.fromEntries(names.map((name) => [name, '() => true'])),
+				'data-bs-title': '() => "Dock 4"',
+				'data-bs-content': '() => "Dock 4"',
+				'data-bs-custom-class': '() => "wide"',
+				'data-bs-offset': '() => [0, 8]',
+				'data-bs-popper-config': '() => ({})',
+				'data-bs-allow-list': '{"b":[]}',
+				'data-bs-sanitize': 'false',
+				'data-bs-sanitize-fn': '() => ""',
+			},
+		})
+		const reads = Object.keys(browser)
+			.filter((name) => /^read\w+Markup$/u.test(name))
+			.map((name) => {
+				const read: unknown = Reflect.get(browser, name)
+				return [name, attempt(() => (isFunction(read) ? read(host) : undefined))] as const
+			})
+		// These readers refuse the text of a function as an option of their own form.
+		expect(
+			reads
+				.filter(([, { success }]) => !success)
+				.map(([name]) => name)
+				.toSorted(),
+		).toStrictEqual([
+			'readCalendarMarkup',
+			'readClockMarkup',
+			'readFloaterMarkup',
+			'readTimerMarkup',
+			'readToasterMarkup',
+		])
+		const markup = {
+			...Object.fromEntries(
+				reads.map(([name, outcome]) => [name, outcome.success ? outcome.value : {}]),
+			),
+			parseBootstrapInput: parseBootstrapInput(host),
+			parseTipInput: parseTipInput(host),
+			resolveDropdownOptions: resolveDropdownOptions(parseBootstrapInput(host), {}, document),
+			resolveTipOptions: resolveTipOptions(parseTipInput(host), {}, 'popover'),
+		}
+		expect(
+			Object.entries(markup).flatMap(([name, options]) =>
+				Object.entries(Object(options))
+					.filter(([, value]) => isFunction(value))
+					.map(([option]) => `${name} ${option}`),
+			),
+		).toStrictEqual([])
+		const stock = resolveTipOptions({}, {}, 'popover')
+		const passed = resolveTipOptions(
+			parseTipInput(host),
+			{ title: () => 'Dock 4', allowList: { b: [] }, sanitize: false, sanitizeFn: () => '' },
+			'popover',
+		)
+		expect([
+			isFunction(passed.title),
+			passed.allowList,
+			passed.sanitize,
+			isFunction(passed.sanitizeFn),
+		]).toStrictEqual([true, { b: [] }, false, true])
+		expect(markup.resolveTipOptions).toMatchObject({
+			allowList: stock.allowList,
+			sanitize: stock.sanitize,
+			sanitizeFn: stock.sanitizeFn,
+		})
 	})
 })
 

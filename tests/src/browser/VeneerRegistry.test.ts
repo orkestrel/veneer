@@ -1,5 +1,6 @@
 import type { BootstrapButtonInterface, ComponentContext } from '@src/browser'
 import { isObject } from '@orkestrel/contract'
+import * as browser from '@src/browser'
 import {
 	BootstrapAlert,
 	BootstrapButton,
@@ -23,6 +24,7 @@ import {
 	createBootstrapDropdown,
 	createBootstrapModal,
 	createBootstrapOffcanvas,
+	createBootstrapPlugins,
 	createBootstrapPopover,
 	createBootstrapScrollspy,
 	createBootstrapTab,
@@ -74,6 +76,22 @@ describe('instance lookups', () => {
 		} finally {
 			root.remove()
 		}
+	})
+	it('gives getInstance and getOrCreateInstance to each Bootstrap class alone', () => {
+		const classes = Object.entries(browser).filter(([name]) =>
+			/^(?:Bootstrap|Veneer)[A-Z]\w+$/u.test(name),
+		)
+		const holders = classes.flatMap(([name, value]) =>
+			typeof value === 'function' && ('getInstance' in value || 'getOrCreateInstance' in value)
+				? [name]
+				: [],
+		)
+		expect(classes.length).toBeGreaterThan(holders.length)
+		expect(holders.toSorted()).toStrictEqual(
+			createBootstrapPlugins()
+				.map(({ name }) => `Bootstrap${name.charAt(0).toUpperCase()}${name.slice(1)}`)
+				.toSorted(),
+		)
 	})
 	it('answers null or refuses where no HTML element matches', () => {
 		const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -232,6 +250,11 @@ describe('document component contexts', () => {
 			expect(() => Reflect.apply(context.own, context, [null])).toThrow(
 				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
 			)
+			// The host of another document is as foreign as the engine of another family.
+			const outside = document.implementation.createHTMLDocument().createElement('button')
+			expect(() => new BootstrapButton(outside, context)).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
+			)
 			expect(context.component(host)).toBeUndefined()
 			expect(alert.isDisposed()).toBe(false)
 			const button = createBootstrapButton(host)
@@ -276,10 +299,15 @@ describe('document component contexts', () => {
 	})
 	it('refuses another live component on a held host', () => {
 		const host = build('button')
-		const context = new VeneerRegistry(document).context(createBootstrapButtonPlugin())
+		const plugin = createBootstrapButtonPlugin()
+		const registry = new VeneerRegistry(document)
+		const context = registry.context(plugin)
 		const button = new BootstrapButton(host, context)
 		try {
 			expect(() => new BootstrapButton(host, context)).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+			)
+			expect(() => plugin.create(host, registry)).toThrow(
 				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
 			)
 			expect(context.component(host)).toBe(button)

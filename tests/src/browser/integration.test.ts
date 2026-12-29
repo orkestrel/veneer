@@ -2,6 +2,7 @@ import type { FormSubmission } from '@orkestrel/form'
 import type { GridInterface } from '@orkestrel/table'
 import type { MatrixCase } from '@orkestrel/test'
 import type {
+	ComponentContract,
 	BootstrapAlertOptions,
 	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
@@ -9,6 +10,7 @@ import type {
 	BootstrapModalInterface,
 	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
+	BootstrapToastInterface,
 	BootstrapTooltipInterface,
 	FocusReturnOptions,
 	VeneerComponentInterface,
@@ -136,6 +138,7 @@ import {
 	createVeneerOverflowPlugin,
 	createVeneerRovePlugin,
 	describeListboxCount,
+	destroyComponent,
 	describeTaggerNotice,
 	readListboxAnatomy,
 	returnFocus,
@@ -206,6 +209,8 @@ import {
 	renderSplitterFixture,
 	renderStatusFixture,
 	renderTreeOutline,
+	VUE_ENGINES,
+	buildVueEngine,
 	DepartureLedger,
 } from '../../setupBrowser.js'
 import { readDepartures, readSkillFences } from '../../setup.js'
@@ -13527,6 +13532,601 @@ describe('Bootstrap family contracts', () => {
 })
 
 describe('browser composition', () => {
+	// Each act runs on a live engine; each event gives what it cancels and what it carries.
+	it.each<{
+		readonly family: string
+		readonly markup: string
+		readonly run: (
+			host: HTMLElement,
+			on: Readonly<Record<string, (event: Event) => void>>,
+			other: HTMLElement,
+		) => readonly [ComponentContract, ...ReadonlyArray<() => unknown>]
+		readonly events: ReadonlyArray<
+			readonly [type: string, cancels: boolean, carried: Readonly<Record<string, unknown>>]
+		>
+	}>([
+		{
+			family: 'Alert',
+			markup: '<div id="hook-host" class="alert">Saved</div><p id="hook-other"></p>',
+			run: (host, on) => {
+				const alert = createBootstrapAlert(host, { on })
+				return [alert, () => alert.close()]
+			},
+			events: [
+				['close.bs.alert', true, {}],
+				['closed.bs.alert', false, {}],
+			],
+		},
+		{
+			family: 'Button',
+			markup: '<button id="hook-host" class="btn">Filter</button><p id="hook-other"></p>',
+			run: (host, on) => {
+				const button = createBootstrapButton(host, { on })
+				return [button, () => button.toggle(), () => button.toggle()]
+			},
+			events: [
+				['toggle.vn.button', false, { detail: { active: true } }],
+				['toggle.vn.button', false, { detail: { active: false } }],
+			],
+		},
+		{
+			family: 'Carousel',
+			markup:
+				'<div id="hook-host" class="carousel"><div class="carousel-inner"><div class="carousel-item active">Gate</div><div id="hook-other" class="carousel-item">Yard</div></div></div>',
+			run: (host, on) => {
+				const carousel = createBootstrapCarousel(host, { ride: false, on })
+				return [carousel, () => carousel.next()]
+			},
+			events: [
+				[
+					'slide.bs.carousel',
+					true,
+					{ relatedTarget: 'hook-other', direction: 'left', from: 0, to: 1 },
+				],
+				[
+					'slid.bs.carousel',
+					false,
+					{ relatedTarget: 'hook-other', direction: 'left', from: 0, to: 1 },
+				],
+			],
+		},
+		{
+			family: 'Collapse',
+			markup:
+				'<div id="hook-host" class="collapse" style="transition:none">Rates</div><p id="hook-other"></p>',
+			run: (host, on) => {
+				const collapse = createBootstrapCollapse(host, { toggle: false, on })
+				return [collapse, () => collapse.show(), () => collapse.hide()]
+			},
+			events: [
+				['show.bs.collapse', true, {}],
+				['shown.bs.collapse', false, {}],
+				['hide.bs.collapse', true, {}],
+				['hidden.bs.collapse', false, {}],
+			],
+		},
+		{
+			family: 'Dropdown',
+			markup:
+				'<div class="dropdown"><button id="hook-host" data-bs-toggle="dropdown">Lanes</button><div class="dropdown-menu"><button class="dropdown-item">Boston</button></div></div><p id="hook-other"></p>',
+			run: (host, on) => {
+				const dropdown = createBootstrapDropdown(host, { on })
+				return [dropdown, () => dropdown.show(), () => dropdown.hide()]
+			},
+			events: [
+				['show.bs.dropdown', true, { relatedTarget: 'hook-host' }],
+				['shown.bs.dropdown', false, { relatedTarget: 'hook-host' }],
+				['hide.bs.dropdown', true, { relatedTarget: 'hook-host' }],
+				['hidden.bs.dropdown', false, { relatedTarget: 'hook-host' }],
+			],
+		},
+		{
+			family: 'Modal',
+			markup:
+				'<div id="hook-host" class="modal" tabindex="-1"><div class="modal-dialog"></div></div><button id="hook-other">Open</button>',
+			run: (host, on, other) => {
+				const modal = createBootstrapModal(host, { backdrop: false, keyboard: false, on })
+				return [
+					modal,
+					() => modal.show(other),
+					() => host.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' })),
+					() => modal.hide(),
+				]
+			},
+			events: [
+				['show.bs.modal', true, { relatedTarget: 'hook-other' }],
+				['shown.bs.modal', false, { relatedTarget: 'hook-other' }],
+				['hidePrevented.bs.modal', true, {}],
+				['hide.bs.modal', true, {}],
+				['hidden.bs.modal', false, {}],
+			],
+		},
+		{
+			family: 'Offcanvas',
+			markup:
+				'<div id="hook-host" class="offcanvas offcanvas-start" style="transition:none" tabindex="-1"></div><button id="hook-other">Open</button>',
+			run: (host, on, other) => {
+				const offcanvas = createBootstrapOffcanvas(host, { backdrop: false, keyboard: false, on })
+				return [
+					offcanvas,
+					() => offcanvas.show(other),
+					() => host.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' })),
+					() => offcanvas.hide(),
+				]
+			},
+			events: [
+				['show.bs.offcanvas', true, { relatedTarget: 'hook-other' }],
+				['shown.bs.offcanvas', false, { relatedTarget: 'hook-other' }],
+				['hidePrevented.bs.offcanvas', false, {}],
+				['hide.bs.offcanvas', true, {}],
+				['hidden.bs.offcanvas', false, {}],
+			],
+		},
+		{
+			family: 'Popover',
+			markup: '<button id="hook-host">Rates</button><p id="hook-other"></p>',
+			run: (host, on) => {
+				const popover = createBootstrapPopover(host, { animation: false, content: 'Fee', on })
+				return [popover, () => popover.show(), () => popover.hide()]
+			},
+			events: [
+				['show.bs.popover', true, {}],
+				['inserted.bs.popover', false, {}],
+				['shown.bs.popover', false, {}],
+				['hide.bs.popover', true, {}],
+				['hidden.bs.popover', false, {}],
+			],
+		},
+		{
+			family: 'Scrollspy',
+			markup:
+				'<nav id="hook-nav"><a id="hook-other" class="nav-link" href="#hook-section">Terms</a></nav><div id="hook-host" data-bs-spy="scroll" style="height:100px;overflow:auto;position:relative"><div style="height:300px"></div><h2 id="hook-section" style="height:300px;margin:0">Terms</h2></div>',
+			run: (host, on) => {
+				const scrollspy = createBootstrapScrollspy(host, { target: '#hook-nav', on })
+				return [scrollspy, () => host.scrollTo({ top: 320, behavior: 'instant' })]
+			},
+			events: [['activate.bs.scrollspy', false, { relatedTarget: 'hook-other' }]],
+		},
+		{
+			family: 'Tab',
+			markup:
+				'<div role="tablist"><button id="hook-other" class="nav-link active" data-bs-toggle="tab" data-bs-target="#hook-first">Open</button><button id="hook-host" class="nav-link" data-bs-toggle="tab" data-bs-target="#hook-second">Paid</button></div><div class="tab-content"><div id="hook-first" class="tab-pane active"></div><div id="hook-second" class="tab-pane"></div></div>',
+			run: (host, on, other) => {
+				const tab = createBootstrapTab(host, { on })
+				return [tab, () => tab.show(), () => createBootstrapTab(other).show()]
+			},
+			events: [
+				['show.bs.tab', true, { relatedTarget: 'hook-other' }],
+				['shown.bs.tab', false, { relatedTarget: 'hook-other' }],
+				['hide.bs.tab', true, { relatedTarget: 'hook-other' }],
+				['hidden.bs.tab', false, { relatedTarget: 'hook-other' }],
+			],
+		},
+		{
+			family: 'Toast',
+			markup: '<div id="hook-host" class="toast">Saved</div><p id="hook-other"></p>',
+			run: (host, on) => {
+				const toast = createBootstrapToast(host, { animation: false, autohide: false, on })
+				return [toast, () => toast.show(), () => toast.hide()]
+			},
+			events: [
+				['show.bs.toast', true, {}],
+				['shown.bs.toast', false, {}],
+				['hide.bs.toast', true, {}],
+				['hidden.bs.toast', false, {}],
+			],
+		},
+		{
+			family: 'Tooltip',
+			markup: '<button id="hook-host">Rates</button><p id="hook-other"></p>',
+			run: (host, on) => {
+				const tooltip = createBootstrapTooltip(host, { animation: false, title: 'Fee', on })
+				return [tooltip, () => tooltip.show(), () => tooltip.hide()]
+			},
+			events: [
+				['show.bs.tooltip', true, {}],
+				['inserted.bs.tooltip', false, {}],
+				['shown.bs.tooltip', false, {}],
+				['hide.bs.tooltip', true, {}],
+				['hidden.bs.tooltip', false, {}],
+			],
+		},
+	])(
+		'hears each event of a $family at its host by the hook of its first word, reads what the event carries, and changes the outcome by the cancelable ones alone',
+		async ({ markup, run, events }) => {
+			const types = [...new Set(events.map(([type]) => type))]
+			const outcomes: unknown[] = []
+			for (const held of [undefined, ...types]) {
+				const root = render(markup)
+				const host = requireValue(root.querySelector<HTMLElement>('#hook-host'))
+				const heard: unknown[] = []
+				const paints: Array<string | null> = []
+				root.addEventListener(String(held), (event) => event.preventDefault())
+				const observer = new MutationObserver((records) =>
+					paints.push(...records.map(({ oldValue }) => oldValue)),
+				)
+				observer.observe(root, {
+					subtree: true,
+					attributeFilter: ['class'],
+					attributeOldValue: true,
+				})
+				const on = Object.fromEntries(
+					types.map((type) => [
+						requireValue(type.split('.')[0]),
+						(event: Event) => {
+							heard.push([
+								event.type,
+								event.target === host,
+								Object.fromEntries(
+									['relatedTarget', 'direction', 'from', 'to', 'detail']
+										.filter((name) => Reflect.get(event, name) !== undefined)
+										.map((name) => {
+											const value: unknown = Reflect.get(event, name)
+											return [name, value instanceof Element ? value.id : value]
+										}),
+								),
+							])
+						},
+					]),
+				)
+				const [engine, ...acts] = run(
+					host,
+					on,
+					requireValue(root.querySelector<HTMLElement>('#hook-other')),
+				)
+				try {
+					for (const act of acts) {
+						act()
+						// No event marks an act that a handler prevented, so the wait outlasts each change.
+						await waitForDelay(60)
+					}
+					outcomes.push({ heard, paints })
+				} finally {
+					observer.disconnect()
+					destroyComponent(engine)
+					root.remove()
+				}
+			}
+			const [free, ...others] = outcomes
+			expect(free).toHaveProperty(
+				'heard',
+				events.map(([type, , carried]) => [type, true, carried]),
+			)
+			expect(
+				types.filter((_type, at) => JSON.stringify(others[at]) !== JSON.stringify(free)),
+			).toStrictEqual(
+				types.filter((name) => events.some(([type, cancels]) => cancels && type === name)),
+			)
+		},
+	)
+
+	it.each<{
+		readonly family: 'modal' | 'offcanvas' | 'toast'
+		readonly show: (
+			host: HTMLElement,
+			opener: HTMLElement,
+		) => BootstrapModalInterface | BootstrapOffcanvasInterface | BootstrapToastInterface
+	}>([
+		{
+			family: 'modal',
+			show: (host, opener) => {
+				const modal = createBootstrapModal(host, { returnFocus: true })
+				modal.show(opener)
+				return modal
+			},
+		},
+		{
+			family: 'offcanvas',
+			show: (host, opener) => {
+				const offcanvas = createBootstrapOffcanvas(host, { returnFocus: true })
+				offcanvas.show(opener)
+				return offcanvas
+			},
+		},
+		{
+			family: 'toast',
+			show: (host) => {
+				const toast = createBootstrapToast(host, { autohide: false })
+				toast.show()
+				return toast
+			},
+		},
+	])(
+		'hides a shown $family at once at dispose, with no motion, no event, no return of the focus, and no close of a menu inside it, and at hide with each',
+		async ({ family, show }) => {
+			const readings: unknown[] = []
+			for (const act of ['hide', 'dispose'] as const) {
+				const root = render(
+					`<button id="end-opener">Open</button><div id="end-host" class="${family} fade" tabindex="-1"><div class="${family === 'modal' ? 'modal-dialog' : ''}"><div class="modal-content"><div class="dropdown"><button id="end-toggle" data-bs-toggle="dropdown">Lanes</button><div class="dropdown-menu"><button class="dropdown-item">Boston</button></div></div></div></div></div>`,
+				)
+				const host = requireValue(root.querySelector<HTMLElement>('#end-host'))
+				const opener = requireValue(root.querySelector<HTMLElement>('#end-opener'))
+				const toggle = requireValue(root.querySelector<HTMLElement>('#end-toggle'))
+				const heard = createRecorder<readonly [string]>()
+				opener.focus()
+				const component = show(host, opener)
+				const dropdown = createBootstrapDropdown(toggle)
+				try {
+					await waitForCondition('the surface is shown', () => component.phase === 'shown')
+					toggle.focus()
+					dropdown.show()
+					for (const type of [
+						`hide.bs.${family}`,
+						`hidden.bs.${family}`,
+						'hide.bs.dropdown',
+						'hidden.bs.dropdown',
+					])
+						root.addEventListener(type, () => heard.handler(type))
+					component[act]()
+					const seen = host.checkVisibility({ visibilityProperty: true })
+					await waitForDelay(700)
+					readings.push({
+						act,
+						seen,
+						heard: heard.calls.map(([type]) => type).toSorted(),
+						returned: document.activeElement === opener,
+						menu: dropdown.isShown(),
+					})
+				} finally {
+					dropdown.dispose()
+					component.dispose()
+					root.remove()
+				}
+			}
+			expect(readings).toStrictEqual([
+				{
+					act: 'hide',
+					seen: true,
+					heard: [
+						`hidden.bs.${family}`,
+						'hidden.bs.dropdown',
+						`hide.bs.${family}`,
+						'hide.bs.dropdown',
+					].toSorted(),
+					returned: true,
+					menu: false,
+				},
+				{ act: 'dispose', seen: false, heard: [], returned: false, menu: true },
+			])
+		},
+	)
+
+	it.each<{
+		readonly family: 'modal' | 'offcanvas' | 'toast'
+		readonly route: string
+		readonly show: (
+			host: HTMLElement,
+			opener: HTMLElement,
+		) => BootstrapModalInterface | BootstrapOffcanvasInterface | BootstrapToastInterface
+	}>([
+		{
+			family: 'modal',
+			route: 'its option',
+			show: (host, opener) => {
+				const modal = createBootstrapModal(host, { returnFocus: true })
+				modal.show(opener)
+				return modal
+			},
+		},
+		{
+			family: 'modal',
+			route: 'its opener',
+			show: (host, opener) => {
+				opener.click()
+				return createBootstrapModal(host)
+			},
+		},
+		{
+			family: 'offcanvas',
+			route: 'its option',
+			show: (host, opener) => {
+				const offcanvas = createBootstrapOffcanvas(host, { returnFocus: true })
+				offcanvas.show(opener)
+				return offcanvas
+			},
+		},
+		{
+			family: 'offcanvas',
+			route: 'its opener',
+			show: (host, opener) => {
+				opener.click()
+				return createBootstrapOffcanvas(host)
+			},
+		},
+		{
+			family: 'toast',
+			route: 'its keyboard focus',
+			show: (host) => {
+				const toast = createBootstrapToast(host, { autohide: false })
+				toast.show()
+				return toast
+			},
+		},
+	])(
+		'returns the focus of a $family by $route after its hidden event, so a dispose in a later task keeps the return and one in the listener drops it',
+		async ({ family, show }) => {
+			const readings: unknown[] = []
+			for (const late of [true, false]) {
+				const root = render(
+					`<button id="end-opener" data-bs-toggle="${family}" data-bs-target="#end-host">Open</button><div id="end-host" class="${family} fade" tabindex="-1"><div class="${family === 'modal' ? 'modal-dialog' : ''}"><button id="end-inner">Hold</button></div></div>`,
+				)
+				const host = requireValue(root.querySelector<HTMLElement>('#end-host'))
+				const opener = requireValue(root.querySelector<HTMLElement>('#end-opener'))
+				const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+				const focused: unknown[] = []
+				opener.focus()
+				// The page listens before the opener is pressed, so its listener runs first.
+				host.addEventListener(`hidden.bs.${family}`, () => {
+					focused.push(document.activeElement === opener)
+					if (late) setTimeout(() => component.dispose())
+					else component.dispose()
+				})
+				const component = show(host, opener)
+				try {
+					await waitForCondition('the surface is shown', () => component.phase === 'shown')
+					requireValue(root.querySelector<HTMLElement>('#end-inner')).focus()
+					component.hide()
+					await waitForCondition('the page disposes the surface', () => component.isDisposed())
+					readings.push([late, ...focused, document.activeElement === opener])
+				} finally {
+					component.dispose()
+					scope.destroy()
+					root.remove()
+				}
+			}
+			expect(readings).toStrictEqual([
+				[true, false, true],
+				[false, false, false],
+			])
+		},
+	)
+
+	it.each([
+		{
+			family: 'modal',
+			stays: false,
+			closes: ['hidden.bs.popover', 'hidden.bs.tooltip', 'hide.bs.popover', 'hide.bs.tooltip'],
+		},
+		{ family: 'offcanvas', stays: true, closes: [] },
+	])(
+		'hides the shown $family of a scope at its destroy with no event of its own, and keeps the panel of a tip that a factory made inside it: $stays',
+		async ({ family, stays, closes }) => {
+			const root = render(
+				`<button data-bs-toggle="${family}" data-bs-target="#end-host">Open</button><div id="end-host" class="${family}" tabindex="-1" style="transition:none"><div class="${family === 'modal' ? 'modal-dialog' : ''}"><button title="Bay 4" data-bs-content="Sealed">Hint</button></div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('#end-host'))
+			const trigger = requireValue(host.querySelector('button'))
+			const heard = createRecorder<readonly [Event]>()
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const tips = [
+				createBootstrapTooltip(trigger, { animation: false, trigger: 'manual' }),
+				createBootstrapPopover(trigger, { animation: false, trigger: 'manual' }),
+			]
+			try {
+				const shown = createRecorder<readonly [Event]>()
+				host.addEventListener(`shown.bs.${family}`, shown.handler)
+				requireValue(root.querySelector('button')).click()
+				await waitForCondition('the surface is shown', () => shown.count === 1)
+				for (const tip of tips) tip.show()
+				const panels = tips.map(({ tip }) => requireValue(tip))
+				for (const type of [family, 'tooltip', 'popover'])
+					for (const name of ['hide', 'hidden'])
+						root.addEventListener(`${name}.bs.${type}`, heard.handler)
+				scope.destroy()
+				expect(host.checkVisibility({ visibilityProperty: true })).toBe(false)
+				// A tip closes a frame after its trigger loses its box.
+				await waitForDelay(100)
+				expect(heard.calls.map(([{ type }]) => type).toSorted()).toStrictEqual(closes)
+				expect(tips.map((tip) => [tip.isDisposed(), tip.isShown()])).toStrictEqual([
+					[false, stays],
+					[false, stays],
+				])
+				expect(panels.map((panel) => panel.isConnected)).toStrictEqual([stays, stays])
+				for (const tip of tips) tip.dispose()
+				expect(panels.map((panel) => panel.isConnected)).toStrictEqual([false, false])
+			} finally {
+				for (const tip of tips) tip.dispose()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it.for([
+		...VUE_ENGINES,
+		// These engines have no factory, so the engine table holds no row of them.
+		buildVueEngine({
+			name: 'VeneerListbox',
+			markup: () => renderListboxFixture().root.innerHTML,
+			host: '[data-vn-autocomplete]',
+			text: 'label',
+			create: (element: HTMLElement) =>
+				new VeneerListbox(readListboxAnatomy(element), { select: () => {} }),
+			act: (listbox) => listbox.show(),
+			settled: (listbox) => listbox.shown,
+		}),
+		buildVueEngine({
+			name: 'VeneerMenu',
+			markup: () =>
+				'<div class="dropdown"><button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="end-row">Actions</button><div class="dropdown-menu"><button class="dropdown-item" type="button">Rename</button></div></div><p id="end-row" tabindex="0">Bay 4</p>',
+			host: '[data-vn-menu]',
+			text: 'p',
+			create: (element: HTMLElement) =>
+				createVeneerMenuPlugin().create(element, new VeneerRegistry(document)),
+			act: (menu) => menu.dropdown.show(),
+			settled: (menu) => menu.dropdown.isShown(),
+		}),
+		buildVueEngine({
+			name: 'VeneerOverflow',
+			markup: () =>
+				'<nav class="nav flex-nowrap" style="width: 200px" data-vn-overflow><a class="nav-link" style="min-width: 120px" href="#parcels">Parcels</a><a class="nav-link" style="min-width: 120px" href="#claims">Claims</a><div class="dropdown" data-vn-overflow-more hidden><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">More</button><div class="dropdown-menu"></div></div></nav>',
+			host: '[data-vn-overflow]',
+			text: 'a',
+			create: (element: HTMLElement) =>
+				createVeneerOverflowPlugin().create(element, new VeneerRegistry(document)),
+			settled: (overflow) => overflow.element.querySelector('.dropdown-menu a') !== null,
+		}),
+		buildVueEngine({
+			name: 'VeneerRove',
+			markup: () =>
+				'<div role="toolbar" aria-label="Manifest" data-vn-rove><button type="button">Print</button><button type="button">Share</button></div>',
+			host: '[data-vn-rove]',
+			text: 'button',
+			create: (element: HTMLElement) =>
+				createVeneerRovePlugin().create(element, new VeneerRegistry(document)),
+			settled: (rove) => rove.current !== undefined,
+		}),
+	])(
+		'fires no event at the teardown of $name, keeps each value, and restores the markup but for the listed leftovers',
+		async ({ name, release }) => {
+			const { authored, written, left, values, heard } = await release()
+			expect(heard).toStrictEqual([])
+			expect(values[1]).toStrictEqual(values[0])
+			expect(written).not.toBe('')
+			// The state of a replacement stays as Bootstrap leaves it; a last text, a text of the reader, and an own model stay.
+			// The first list of a row holds what stays, and the second one the authored lines that it replaced.
+			const stays: Readonly<
+				Record<string, readonly [left: readonly string[], replaced: readonly string[]]>
+			> = {
+				createBootstrapScrollspy: [['nav-link active'], ['id="first-link" class="nav-link"']],
+				createBootstrapDropdown: [
+					['dropdown-toggle show', 'dropdown-menu show'],
+					['btn-secondary dropdown-toggle"', 'class="dropdown-menu"'],
+				],
+				createBootstrapAlert: [['class="alert fade"'], ['class="alert fade show"']],
+				createBootstrapButton: [['btn-primary active'], ['class="btn btn-primary"']],
+				createBootstrapToast: [['class="toast"'], ['class="toast hide"']],
+				createBootstrapModal: [['style="display: none;"'], ['id="modal" tabindex="-1"']],
+				createVeneerTable: [['<th hidden="">', 'Identity</th>'], []],
+				createVeneerTime: [['ago</time>'], ['</time>']],
+				createVeneerClock: [
+					['datetime="', '</time>'],
+					['<time data-vn-clock="">', '</time>'],
+				],
+				createVeneerTimer: [['00:00:00.0'], ['</span>']],
+				createVeneerEditor: [['<p>', 'Seal</p>'], []],
+				createVeneerPopout: [['src="blob:'], ['<video id="camera" muted="">']],
+				createVeneerPalette: [['aria-hidden="true"'], ['data-vn-palette=""']],
+				createVeneerTagger: [['ops@example.test', 'ops@example.test'], []],
+			}
+			const [before, after] = [authored, left].map((markup) =>
+				// The table fixture writes these marks and the hidden header cell for its own model.
+				markup.replaceAll(/ (?:style|class)=""| data-table-[a-z]+="[^"]*"/gu, '').split(/(?<=>)/u),
+			)
+			const [kept, replaced] = stays[name] ?? [[], []]
+			expect(after?.filter((line) => !before?.includes(line))).toStrictEqual(
+				kept.map((text) => expect.stringContaining(text)),
+			)
+			expect(before?.filter((line) => !after?.includes(line))).toStrictEqual(
+				replaced.map((text) => expect.stringContaining(text)),
+			)
+			// The other lines stand in their order, each as often as the page wrote it.
+			expect(after?.filter((line) => before?.includes(line))).toStrictEqual(
+				before?.filter((line) => after?.includes(line)),
+			)
+		},
+	)
+
 	it('retains each touch workaround owner through overlap and first release', async () => {
 		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 		const markup =

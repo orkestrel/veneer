@@ -8423,6 +8423,30 @@ describe('Vue fixtures', () => {
 		await expect(failing.execute()).rejects.toThrow('No berth is free')
 	})
 
+	it('reads the markup around the teardown of an engine, the values, and the events that the teardown fires', async () => {
+		const release = await buildVueEngine({
+			name: 'a teardown that writes and fires',
+			markup: () => '<input value="Kiel">',
+			host: 'input',
+			text: 'input',
+			settled: (engine) => !engine.destroyed,
+			create: (element: HTMLInputElement) =>
+				buildComponentLifetime(element, () => {
+					element.value = 'Tallinn'
+					element.className = 'left'
+					element.dispatchEvent(new Event('change.vn.mode'))
+				}),
+			act: ({ element }) => element.classList.add('written'),
+		}).release()
+		expect(release).toStrictEqual({
+			authored: '<input value="Kiel">',
+			written: '<input value="Kiel" class="written">',
+			left: '<input value="Kiel" class="left">',
+			values: [['Kiel'], ['Tallinn']],
+			heard: ['change.vn.mode'],
+		})
+	})
+
 	it('hands a press of a command and of a key to the engine that owns it', async () => {
 		const root = render(
 			'<ol><li draggable="true" tabindex="0">Kiel</li><li>Tallinn</li></ol><button command="--next">Next</button>',

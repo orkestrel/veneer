@@ -53,7 +53,7 @@ const splitter = createVeneerSplitter(host, {
 splitter.resize(40)
 ```
 
-- For one host, or for a controller to call, take the factory. For every marked host of the page, take the plugin. Copy the call from the `Create` cell of the card.
+- For one host, or where your script calls the controller, take the factory. For every marked host of the page, take the plugin. Copy the call from the `Create` cell of the card. Where that cell names a plugin alone, follow `engines-components.md` § Before a card.
 - Pass the factory the element that carries the `Host` attribute. Refuse a selector, a list, and `document`.
 - Narrow the element with `isHTMLElement`, `isHTMLButtonElement`, `isHTMLFormElement`, `isHTMLTableElement`, or `isHTMLInputElement`.
 - To reach the live engine of a host from any module, call the factory again without options. Where the scope starts that engine, wait for `load`.
@@ -69,7 +69,7 @@ Read the sources of an option in this order; the last source that sets it wins.
 4. The options of the factory call.
 
 - In a factory call that passes options, repeat the plugin's options: that call reads sources 1, 3, and 4 alone.
-- Pass options in the first factory call for a host: that call replaces an engine that the scope built from markup, and a later call ignores its options. To change them, end the engine by § Tear down, then call the factory.
+- Pass options in the first factory call for a host: that call replaces an engine that the scope or a call without options built, and a later call ignores its options. To change them, end the engine by § Tear down, then call the factory.
 - Write a number attribute as digits, as in `data-vn-min="20"`, with no unit and no `+`.
 - To keep off an attribute that a card marks `by presence`, leave it out: `data-vn-overlay="false"` turns it on. To turn a `data-bs-*` attribute off, write `"false"`.
 - Pass a function, `allowList`, `sanitize`, and `sanitizeFn` in a factory call: markup carries none of them.
@@ -110,7 +110,7 @@ Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following 
 - On a `button` with `type="button"`, name the target's id in `commandfor` and the command in `command`.
 - Meet the `Needs` cell of the command: without it, the press does nothing.
 - To refuse the press and keep the focus, write `aria-disabled="true"` on the button.
-- From a script, call the controller's method: `command` serves a press alone.
+- From a script, call the controller's method.
 
 | Command                                                                | Target                                                                          | Needs                                                                             |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -118,7 +118,7 @@ Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following 
 | `--clear`                                                              | The input                                                                       | `createVeneerAutocompletePlugin()`; `createVeneerComboboxPlugin()` for a combobox |
 | `--follow`                                                             | The `data-vn-follow` host                                                       | `createVeneerFollowPlugin()`                                                      |
 | `--fullscreen`                                                         | The element to enlarge                                                          | `createVeneerFullscreenPlugin()`                                                  |
-| `--popout`                                                             | The element to move out                                                         | `createVeneerPopoutPlugin()`                                                      |
+| `--popout`                                                             | The element to move out                                                         | `createVeneerPopoutPlugin()`; or a live `VeneerPopout`                            |
 | `--wake`                                                               | The element that keeps the screen on                                            | `createVeneerWakePlugin()`                                                        |
 | `--mode`                                                               | The element whose mode the press sets; the button carries the choice in `value` | `createVeneerModePlugin()`                                                        |
 | `--previous`, `--next`, `--first`, `--last`, `--backward`, `--forward` | The `data-vn-drag` host; the button stands in the item                          | `createVeneerDragPlugin()`                                                        |
@@ -169,18 +169,20 @@ export function mountPanes(host: HTMLElement): () => void {
 }
 ```
 
-| Lifetime                       | End it by   | Read its end by |
-| ------------------------------ | ----------- | --------------- |
-| A Veneer engine, and the scope | `destroy()` | `destroyed`     |
-| A Bootstrap replacement        | `dispose()` | `isDisposed()`  |
+| Lifetime                       | Call        | Then true      |
+| ------------------------------ | ----------- | -------------- |
+| A Veneer engine, and the scope | `destroy()` | `destroyed`    |
+| A Bootstrap replacement        | `dispose()` | `isDisposed()` |
 
 - Before its host leaves the page, end each engine that your factory call made. Then call `destroy()` on the scope that `createVeneer` returned: the scope ends only the engines that it started.
 - For markup that leaves a live page, call `stop(element)` by § Boot a scope.
-- In a Vue component, follow `vue.md`. In a component of another framework, construct in the mount hook and end in the unmount hook. Keep its bindings off each attribute, class, and child that the engine writes. When the framework swaps the element, end the engine and construct it on the element that stands.
-- Leave the cleanup to the teardown: it removes what the engine drew and restores the attributes, classes, and styles that it wrote. The values, the text, and the order that the reader set stay.
-- On a Modal, an Offcanvas, or a Toast whose `phase` is not `hidden`, call `hide()`, and call `dispose()` at its `hidden.bs.FAMILY` event: `dispose()` alone hides it at once, with no motion, no event, no return of the focus, and no close of a menu inside it.
-- Before you destroy a scope, call `dispose()` on each Popover and Tooltip that your factory made inside a Modal or an Offcanvas of that scope: the scope hides the panel with no event, and the tip keeps its panel.
-- To learn that an engine ended, read `destroyed` or `isDisposed()`: no teardown fires an event.
+- In a Vue component, follow `vue.md`. In a component of another framework, construct in the mount hook and end in the unmount hook. Keep its bindings off each attribute, class, and child that a card gives to the engine. When the framework swaps the element, end the engine and construct it on the element that stands.
+- Leave the cleanup of a Veneer engine to its teardown, and read in its card what stays. The values and the text that the reader set stay.
+- On an open Dropdown, call `hide()` before `dispose()`: without it, the menu stays open. A pressed Button stays pressed.
+- On a Modal, an Offcanvas, or a Toast whose `phase` is not `hidden`, call `hide()`. At its `hidden.bs.FAMILY` event, call `dispose()` in a `setTimeout`: the engine returns the focus after that event. `dispose()` alone hides it at once, with no motion, no event, no return of the focus, and no close of a menu inside it.
+- On a Modal whose `phase` is `showing`, call `hide()` at its `shown.bs.modal` event: it ignores an earlier call.
+- Before you destroy a scope, call `dispose()` on each Popover and Tooltip that your factory made inside an Offcanvas of that scope: the scope hides the Offcanvas with no event, and the tip keeps its panel.
+- No engine fires an event that tells its end: read `destroyed` or `isDisposed()`.
 
 ## Bootstrap families
 

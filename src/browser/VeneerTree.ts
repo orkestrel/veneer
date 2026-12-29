@@ -43,6 +43,7 @@ import {
 	computeMatch,
 	describeTreeMove,
 	emitVeneerEvent,
+	matchesDisabledElement,
 	matchesVisibleElement,
 	placeNode,
 	projectVeneerProperty,
@@ -818,7 +819,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				: undefined
 		if (step !== undefined && isHTMLElement(node) && isHTMLElement(command)) {
 			event.preventDefault()
-			this.#commit(node, step, 'command', command)
+			if (!matchesDisabledElement(command, true)) this.#commit(node, step, 'command', command)
 			return
 		}
 		// A drag grip inside a reorder-mode row neither toggles the row nor follows its link.
@@ -879,6 +880,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		const step = VeneerTree.#commands.get(command)
 		if (step === undefined || this.#reorder === undefined) return
 		const source = 'source' in event && isHTMLElement(event.source) ? event.source : undefined
+		if (source !== undefined && matchesDisabledElement(source, true)) return
 		if (source?.closest('[role="treeitem"]')?.parentElement === this.#element) return
 		if (this.#active) this.#commit(this.#active, step, 'command', source)
 	}

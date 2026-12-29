@@ -256,6 +256,7 @@ import {
 import { parseBootstrapInput, parsePopper, parseTipInput } from '../src/browser/parsers.js'
 import { isRealmElement } from '../src/browser/validators.js'
 import { BootstrapPlacement } from '../src/browser/bootstrap/BootstrapPlacement.js'
+import * as engines from '../src/browser/index.js'
 import {
 	BootstrapAlert,
 	BootstrapButton,
@@ -16084,10 +16085,72 @@ export interface VueEngineResult {
 	readonly errors: readonly unknown[]
 }
 
+/** Reports what the teardown of one engine left of its markup, and what it fired. */
+export interface EngineRelease {
+	/** Holds the markup before the engine was built. */
+	readonly authored: string
+	/** Holds the markup after the act settled. */
+	readonly written: string
+	/** Holds the markup after the teardown. */
+	readonly left: string
+	/** Lists the value of each control before the teardown, then after it. */
+	readonly values: readonly [before: readonly string[], after: readonly string[]]
+	/** Lists each event of an engine that the page heard from the teardown on. */
+	readonly heard: readonly string[]
+}
+
 /** Holds one row of the engine table, ready to run. */
 export interface VueEngine {
 	readonly name: string
 	readonly execute: () => Promise<VueEngineResult>
+	/** Runs the row without Vue, and ends the engine while its host stands in the page. */
+	readonly release: () => Promise<EngineRelease>
+}
+
+/**
+ * Builds one engine on its markup, acts, and ends it by its own teardown.
+ * @param input - The markup, the construction, the act, and its settled condition.
+ * @returns The markup before the engine, after the act, and after the teardown, and the events from the teardown on.
+ */
+export async function releaseEngine<
+	TElement extends HTMLElement,
+	TEngine extends ComponentContract,
+>(input: VueEngineInput<TElement, TEngine>): Promise<EngineRelease> {
+	const root = render(input.markup())
+	const heard = createRecorder<readonly [string]>()
+	const lifetime = new AbortController()
+	try {
+		const authored = root.innerHTML
+		const engine = input.create(requireValue(root.querySelector<TElement>(input.host)))
+		await input.act?.(engine)
+		await waitForCondition(`${input.name} settles`, () => input.settled(engine), { budget: 5000 })
+		const written = root.innerHTML
+		for (const [name, events] of Object.entries(engines))
+			for (const type of name.endsWith('_EVENTS') ? Object.values(events) : [])
+				document.addEventListener(String(type), (event) => heard.handler(event.type), {
+					capture: true,
+					signal: lifetime.signal,
+				})
+		const controls = [
+			...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select, textarea'),
+		]
+		const before = controls.map(({ value }) => value)
+		destroyComponent(engine)
+		const left = root.innerHTML
+		const after = controls.map(({ value }) => value)
+		// An event of the teardown can follow in a task of its own.
+		await waitForDelay(50)
+		return {
+			authored,
+			written,
+			left,
+			values: [before, after],
+			heard: heard.calls.map(([type]) => type),
+		}
+	} finally {
+		lifetime.abort()
+		root.remove()
+	}
 }
 
 /**
@@ -16145,12 +16208,16 @@ export async function driveVueEngine<
 /**
  * Builds one row of the engine table from its typed input.
  * @param input - The markup, the construction, the act, and its settled condition.
- * @returns The name of the factory and the run.
+ * @returns The name of the factory and its two runs.
  */
 export function buildVueEngine<TElement extends HTMLElement, TEngine extends ComponentContract>(
 	input: VueEngineInput<TElement, TEngine>,
 ): VueEngine {
-	return Object.freeze({ name: input.name, execute: () => driveVueEngine(input) })
+	return Object.freeze({
+		name: input.name,
+		execute: () => driveVueEngine(input),
+		release: () => releaseEngine(input),
+	})
 }
 
 /**
