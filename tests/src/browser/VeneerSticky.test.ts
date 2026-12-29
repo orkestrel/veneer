@@ -1,3 +1,4 @@
+import insets from '../../../src/styles/components/_insets.scss?inline'
 import composable from '../../../src/styles/composables/_sticky.scss?inline'
 import modifiers from '../../../src/styles/modifiers/_sticky.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
@@ -154,5 +155,69 @@ describe('sticky size', () => {
 		expect(document.documentElement.style.getPropertyValue(NAME)).toBe('')
 		scope.destroy()
 		expect(marked?.destroyed).toBe(true)
+	})
+
+	it('includes the computed top of a fixed or sticky part in the sticky size, clears a fixed-top banner under an inset, and keeps height alone on an unset top, a bottom-edge part, and an in-flow part', async () => {
+		const root = document.documentElement
+		root.style.removeProperty(NAME)
+		const sheets = [insets, composable, modifiers].map((text) => adoptSheet(text))
+		teardown.add(() => {
+			for (const adopted of sheets) adopted.release()
+		})
+		root.style.setProperty(TOKEN_NAMES.veneer.inset.top, '24px')
+		const banner = render(
+			`<header ${ATTRIBUTE_NAMES.veneer.sticky.host} class="fixed-top" style="position: fixed; height: 40px"></header>` +
+				'<main class="sticky-offset"><p>Berth</p></main>',
+		)
+		document.body.prepend(banner)
+		teardown.add(() => banner.remove())
+		const header = requireValue(banner.querySelector<HTMLElement>('header'))
+		const content = requireValue(banner.querySelector<HTMLElement>('main'))
+		const sticky = createVeneerSticky(header)
+		teardown.add(() => sticky.destroy())
+		expect([sticky.size, root.style.getPropertyValue(NAME)]).toEqual([64, '64px'])
+		expect([header.getBoundingClientRect().bottom, content.getBoundingClientRect().top]).toEqual([
+			64, 64,
+		])
+		header.style.height = '72px'
+		await waitForCondition('the root carries 96px', () => sticky.size === 96)
+		expect([root.style.getPropertyValue(NAME), content.getBoundingClientRect().top]).toEqual([
+			'96px',
+			96,
+		])
+		header.hidden = true
+		await waitForCondition('the root carries 0px', () => sticky.size === 0)
+		expect(root.style.getPropertyValue(NAME)).toBe('0px')
+		sticky.destroy()
+		banner.remove()
+
+		const parts = render(
+			'<div data-part="sticky-top" style="position: sticky; top: 24px; height: 40px"></div>' +
+				'<div data-part="sticky-auto" style="position: sticky; height: 40px"></div>' +
+				'<div style="height: 80px"></div>' +
+				'<div data-part="fixed-auto" style="position: fixed; height: 40px"></div>' +
+				'<div data-part="fixed-bottom" class="fixed-bottom" style="position: fixed; height: 40px"></div>' +
+				'<div data-part="fixed-zero" style="position: fixed; top: 0; height: 40px"></div>' +
+				'<div data-part="static-top" style="position: static; top: 24px; height: 40px"></div>' +
+				'<div data-part="relative-top" style="position: relative; top: 24px; height: 40px"></div>',
+		)
+		teardown.add(() => parts.remove())
+		const cases = [
+			['sticky-top', 64],
+			['sticky-auto', 40],
+			['fixed-auto', 40],
+			['fixed-bottom', 40],
+			['fixed-zero', 40],
+			['static-top', 40],
+			['relative-top', 40],
+		] as const
+		const readings = cases.map(([name]) => {
+			const part = requireValue(parts.querySelector<HTMLElement>(`[data-part="${name}"]`))
+			const measured = createVeneerSticky(part)
+			const value = [name, measured.size, root.style.getPropertyValue(NAME)] as const
+			measured.destroy()
+			return value
+		})
+		expect(readings).toStrictEqual(cases.map(([name, size]) => [name, size, `${size}px`]))
 	})
 })

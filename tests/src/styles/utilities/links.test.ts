@@ -34,6 +34,19 @@ describe('link utilities', () => {
 			visited: 'link-visited',
 		})
 		expect(TOKEN_NAMES.veneer.link.external.text).toBe('--vn-link-external-text')
+		const helpers = [
+			'body-emphasis',
+			'primary',
+			'secondary',
+			'success',
+			'info',
+			'warning',
+			'danger',
+			'light',
+			'dark',
+		]
+			.map((key) => `[class~="link-${key}"]`)
+			.join(', ')
 		const control = partial.replace('@layer utilities', '@layer bootstrap')
 		expect(control).not.toBe(partial)
 		const readings = [partial, control].map((text) => {
@@ -58,6 +71,7 @@ describe('link utilities', () => {
 					'.link-external',
 					'.link-external[target="_blank"]::after, .link-external [target="_blank"]::after',
 					'.link-visited :visited',
+					`.btn-link:is(${helpers}):where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]), :where(fieldset:disabled) .btn-link:is(${helpers})`,
 				],
 			})),
 		)

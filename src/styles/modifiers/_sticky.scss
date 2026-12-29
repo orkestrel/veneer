@@ -1,8 +1,8 @@
 @use 'sass:map';
 @use '../../bootstrap/maps';
 
-// Each class reads the size the sticky engine writes on the root, the rendered height of the part
-// fixed over the page, so content and sticky parts clear it at every width it wraps to. With no
+// Each class reads the size the sticky engine writes on the root, how far the part over the page
+// reaches, so content and sticky parts clear it at every width it wraps to. With no
 // engine running the size is zero, and each class places its element as Bootstrap's own would.
 @layer modifiers {
 	// The stuck element sits flush under the fixed part, and its height stops at the viewport's

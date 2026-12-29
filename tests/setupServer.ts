@@ -1409,8 +1409,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'endsWithComponent',
-				from: "\tif (state.phase === 'unmounted') return\n\tconst next = state.active ? state.host : 'none'\n\tif (next === 'none') return\n",
-				to: "\tconst next = state.active ? state.host : 'none'\n\tif (next === 'none') return\n",
+				from: "\tif (liveHost() !== next) {\n\t\tstate.held = 'none'\n\t\tstate.live[next] = false\n\t\treturn\n\t}\n",
+				to: '',
 			}),
 			Object.freeze({
 				target: 'servesPresentHost',
@@ -3973,6 +3973,7 @@ function buildFieldsSubjects(): readonly MatrixSubject[] {
 		...buildMatrixSubjects({ answer: ['date'], place: ['cell'] }),
 		...buildMatrixSubjects({ answer: ['date'], paired: [true] }),
 		...buildMatrixSubjects({ answer: ['time', 'datetime'] }),
+		...buildMatrixSubjects({ answer: ['time', 'datetime'], place: ['cell'] }),
 		...buildMatrixSubjects({ answer: ['time', 'datetime'], paired: [true] }),
 		...buildMatrixSubjects({ answer: ['files'] }),
 		...buildMatrixSubjects({ answer: ['files'], screened: [true] }),
@@ -4027,8 +4028,12 @@ function buildSurfacesSubjects(): readonly MatrixSubject[] {
 		...buildMatrixSubjects({ content: ['media'], asked: [true] }),
 		...buildMatrixSubjects({ content: ['media'], asked: [true], beside: [true] }),
 		...buildMatrixSubjects({ content: ['actions'], count: [0] }),
+		...buildMatrixSubjects({ content: ['actions'], count: [1, 2, 4], context: [true] }),
+		...buildMatrixSubjects({ content: ['actions'], count: [1, 2, 4], global: [true] }),
 		...dropdownBases,
 		...dropdownBases.flatMap((subject) => [
+			{ ...subject, over: 'work' },
+			{ ...subject, over: 'windows' },
 			{ ...subject, context: true },
 			{ ...subject, global: true },
 			{ ...subject, global: true, context: true },

@@ -1,6 +1,7 @@
 @use 'sass:list';
 @use 'sass:map';
 @use '../../bootstrap/maps';
+@use '../mixins' as *;
 
 // Opt-in scopes lift Bootstrap chrome without changing a default value.
 // A page outside these scopes renders as Bootstrap renders it. A modifier rule wins over the
@@ -11,44 +12,6 @@
 // Bootstrap's own paint, and a scope root nested inside that subtree lifts its own descendants again.
 // A reader who asks the browser for more contrast gets each scope on the whole page, with no class on
 // it, and `contrast-none` still ends it.
-
-// The surfaces that Bootstrap fills alike in both color modes, and the navbar that stands on one. The
-// tokens of the page can read under Bootstrap's own paint on a hue in both modes, on a pale fill in
-// dark, and on a deep fill in light. A tint of a quarter or less shows the page through it, so it is no
-// fixed fill. The attribute form adds no class to the sheet's own.
-// A scope that starts at a surface reads its mode from the elements around it. Where both modes stand
-// there, no selector tells the nearer, so the surface is under both, and each fill that one of them does
-// not suit ends the lift.
-$night: ":scope[data-bs-theme='dark'] *, [data-bs-theme='dark'] :scope:not([data-bs-theme]), [data-bs-theme='dark'] :scope:not([data-bs-theme]) *";
-$day: ":not(#{$night}), [data-bs-theme='light'] :scope:not([data-bs-theme]), [data-bs-theme='light'] :scope:not([data-bs-theme]) *";
-$hue: "[class*='text-bg-']:not([class~='text-bg-light'], [class~='text-bg-dark'])";
-$rows: "[class~='table-light']";
-@each $key in map.keys(map.remove(maps.$theme-colors, 'light', 'dark')) {
-	$hue: "#{$hue}, [class~='bg-#{$key}']";
-	$rows: "#{$rows}, [class~='table-#{$key}']";
-}
-$pale: ":is([class~='bg-white'], [class~='bg-light'], [class~='text-bg-light']):is(#{$night})";
-$deep: ":is([class~='bg-black'], [class~='bg-dark'], [class~='text-bg-dark']):is(#{$day})";
-$fixed: ":is(#{$hue}, #{$pale}, #{$deep}):not([class~='bg-opacity-10'], [class~='bg-opacity-25']), :is(#{$rows}):is(#{$night}), :is([class~='table-dark'], [class~='navbar-dark'], [class~='dropdown-menu-dark']):is(#{$day})";
-// Bootstrap's surfaces that paint the body fill, which suits the tokens of the page inside a fixed fill
-// too. A transparent or translucent background shows the fill behind it, and an expanded navbar clears
-// its offcanvas, which is open under the breakpoint alone. A surface with a fixed fill of its own starts a scope that ends at the surface itself.
-$surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu'], [class~='offcanvas'], [class~='popover'], [class~='toast'], [class*='bg-body']):not([class~='dropdown-menu-dark'], [class~='bg-transparent'], [class*='bg-opacity-'], [class*='navbar-expand'] [class~='offcanvas']:not([class~='show'], [class~='showing']))";
-
-@mixin lift($name) {
-	@scope (.contrast-#{$name}:not(.contrast-none)) to (.contrast-none) {
-		@content;
-	}
-
-	// The lift that no class asks for also stops at a fixed fill, and starts again at a surface with the
-	// body fill inside it. An element that sets its mode brings tokens of its own, so one scope ends
-	// there and the next starts. Each scope therefore holds one mode.
-	@media (prefers-contrast: more) {
-		@scope (:is(:root, [data-bs-theme], #{$surface}):not(.contrast-none, .contrast-none *)) to (.contrast-none, :scope [data-bs-theme], :is(#{$fixed}):not([data-bs-theme])) {
-			@content;
-		}
-	}
-}
 
 @layer modifiers {
 	// The outline scope lifts ink and borders only. Focus keeps Bootstrap's own button shadow.
@@ -182,9 +145,8 @@ $surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu
 		// Bootstrap component property. A `.placeholder` button is a loading mark, not a control, so the
 		// solid rule leaves it to Bootstrap's dimmed fill and to the forced-colors fill that the
 		// placeholder paint writes, at no added specificity.
-		$disabled: ':where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"])';
 
-		.btn#{$disabled}:where(:not(.placeholder)),
+		.btn#{$button-disabled}:where(:not(.placeholder)),
 		:where(fieldset:disabled) .btn:where(:not(.placeholder)) {
 			color: var(--bs-secondary-color);
 			background-color: var(--bs-secondary-bg);
@@ -192,14 +154,14 @@ $surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu
 		}
 
 		@each $key in map.keys(maps.$theme-colors) {
-			.btn-outline-#{$key}#{$disabled},
+			.btn-outline-#{$key}#{$button-disabled},
 			:where(fieldset:disabled) .btn-outline-#{$key} {
 				background-color: transparent;
 				border-color: var(--bs-secondary-color);
 			}
 		}
 
-		.btn-link#{$disabled},
+		.btn-link#{$button-disabled},
 		:where(fieldset:disabled) .btn-link {
 			background-color: transparent;
 			border-color: transparent;
@@ -238,7 +200,7 @@ $surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu
 		// The lifted colors replace Bootstrap's dimming. Forced colors drop those colors, so the dimming
 		// stays there as the one mark of a disabled control.
 		@media (forced-colors: none) {
-			.btn#{$disabled}:where(:not(.placeholder)),
+			.btn#{$button-disabled}:where(:not(.placeholder)),
 			:where(fieldset:disabled) .btn:where(:not(.placeholder)),
 			.btn-check:disabled + .btn,
 			.form-check-input:disabled ~ .form-check-label {

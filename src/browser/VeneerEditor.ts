@@ -607,6 +607,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const button = event.submitter
 		if (!isHTMLButtonElement(button) || !this.#buttons().includes(button)) return
 		event.preventDefault()
+		if (matchesDisabledElement(button, true)) return
 		this.#ask(button.getAttribute('command'), button)
 	}
 

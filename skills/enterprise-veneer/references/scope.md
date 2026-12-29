@@ -34,7 +34,7 @@ createVeneer(document, {
 - To change the plugins of a root, call `destroy()` on its scope, then `createVeneer`.
 - Spread `createBootstrapPlugins()` first. A later plugin of the same family replaces the earlier one in its place.
 - On a page that calls factories alone, boot the scope all the same: without the Dropdown plugin, no press outside a menu closes it.
-- For the marked hosts and the commands of an engine, add its plugin. The scope starts each marked host as it boots. It starts any other host at the first press that names it, but the host of a `--popout` button as it boots. While the document loads, it starts the marked hosts at the window's `load` event.
+- For the marked hosts and the commands of an engine, add its plugin. The scope starts each marked host as it boots. It starts a routed host at the first press that names it, and the host of a `--popout` button as it boots. Start a Popover, a Tooltip, and a Toast by § Bootstrap families. While the document loads, it starts every booted host at the window's `load` event.
 - After you add markup to a booted page, call `start(element)` on the scope that `createVeneer` returned, with the element that holds the markup. Before you remove markup, call `stop(element)`: the scope ends the engines that it started there, and stays live.
 - Refuse a host in a plugin factory, as in `createVeneerSplitterPlugin(host)`.
 - Give a scope on an element, `createVeneer(host, { plugins })`, its own full list: the nearest scope alone serves an element, and a family that its list lacks does nothing there.
@@ -56,7 +56,7 @@ splitter.resize(40)
 - For one host, or where your script calls the controller, take the factory. For every marked host of the page, take the plugin. Copy the call from the `Create` cell of the card. Where that cell names a plugin alone, follow `engines-components.md` § Before a card.
 - Pass the factory the element that carries the `Host` attribute. Refuse a selector, a list, and `document`.
 - Narrow the element with `isHTMLElement`, `isHTMLButtonElement`, `isHTMLFormElement`, `isHTMLTableElement`, or `isHTMLInputElement`.
-- To reach the live engine of a host from any module, call the factory again without options. Where the scope starts that engine, wait for `load`.
+- For the live engine of a host in another module, call its factory without options, and pass the same grid document to `createVeneerTable`. For an engine of the scope, read it at once after `createVeneer` when `document.readyState` is `'complete'`, or in a `load` listener added after `createVeneer`.
 - To reach a Bootstrap replacement without making one, call `getInstance` on its class, as in `BootstrapModal.getInstance(host)`: it returns `null` where none lives. `getOrCreateInstance(host, options)` makes a missing one. A Veneer engine has neither.
 
 ## Resolve options
@@ -69,17 +69,17 @@ Read the sources of an option in this order; the last source that sets it wins.
 4. The options of the factory call.
 
 - In a factory call that passes options, repeat the plugin's options: that call reads sources 1, 3, and 4 alone.
-- Pass options in the first factory call for a host: that call replaces an engine that the scope or a call without options built, and a later call ignores its options. To change them, end the engine by § Tear down, then call the factory.
+- Pass options in the first factory call for a host: that call replaces an engine that the scope or a call without options built, and a later call ignores its options. To change them, end the engine by § Tear down, then call the factory. Leave out an option key in the place of `undefined`, and pass no second `document` to a live `VeneerForm` or `VeneerTable`.
 - Write a number attribute as digits, as in `data-vn-min="20"`, with no unit and no `+`.
 - To keep off an attribute that a card marks `by presence`, leave it out: `data-vn-overlay="false"` turns it on. To turn a `data-bs-*` attribute off, write `"false"`.
-- Pass a function, `allowList`, `sanitize`, and `sanitizeFn` in a factory call: markup carries none of them.
+- Pass a function in a factory call or a Veneer plugin call, and pass Bootstrap's `allowList`, `sanitize`, and `sanitizeFn` in a factory call: markup carries none of them.
 
 ## Listen to events
 
 - Key a hook of the `on` option by the first word of the event: `on: { change }` hears `change.vn.splitter`. In TypeScript, take `on` first: it types `event.detail`.
 - Give `on` of a Veneer engine a function under each key, and no key but the `Listeners` of the card: the engine refuses any other with its `*_OPTIONS` code.
 - Pass `on` in the first factory call for a host: the engine binds its hooks at construction alone, and releases them at its teardown.
-- For many hosts, listen on an ancestor: `NAME.vn.ENGINE` fires on the host and bubbles, as `change.vn.mode` does. Where hosts nest, compare `event.target` with the host.
+- For many hosts, listen on an ancestor: `NAME.vn.ENGINE` fires on the host and bubbles, as `change.vn.mode` does. On a non-video `VeneerPopout`, listen by `on` or on the host instead. Where hosts nest, compare `event.target` with the host.
 - Call `preventDefault()` only on an event whose card reads `Yes` under `Cancelable`.
 - Read the first state from the controller, as in `createVeneerMode(host).mode`. To hear an event that fires as the engine starts, pass `on` in the factory call.
 
@@ -110,28 +110,28 @@ Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following 
 
 - On a `button` with `type="button"`, name the target's id in `commandfor` and the command in `command`.
 - Meet the `Needs` cell of the command: without it, the press does nothing.
-- To refuse the press and keep the focus, write `aria-disabled="true"` on the button.
-- From a script, call the controller's method.
+- To refuse the press and keep the focus, write `aria-disabled="true"` on the button. On a `VeneerEditor` command button and on `--previous`, `--next`, or `--captions` of a `VeneerPlayer`, write `disabled` instead.
+- From a script, call the controller's method where the engine's card names one. With none, act on the native element or press the command button.
 
-| Command                                                                | Target                                                                          | Needs                                                                             |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `--copy`                                                               | The element that holds the text                                                 | `createVeneerCopierPlugin()`                                                      |
-| `--clear`                                                              | The input                                                                       | `createVeneerAutocompletePlugin()`; `createVeneerComboboxPlugin()` for a combobox |
-| `--follow`                                                             | The `data-vn-follow` host                                                       | `createVeneerFollowPlugin()`                                                      |
-| `--fullscreen`                                                         | The element to enlarge                                                          | `createVeneerFullscreenPlugin()`                                                  |
-| `--popout`                                                             | The element to move out                                                         | `createVeneerPopoutPlugin()`; or a live `VeneerPopout`                            |
-| `--wake`                                                               | The element that keeps the screen on                                            | `createVeneerWakePlugin()`                                                        |
-| `--mode`                                                               | The element whose mode the press sets; the button carries the choice in `value` | `createVeneerModePlugin()`                                                        |
-| `--previous`, `--next`, `--first`, `--last`, `--backward`, `--forward` | The `data-vn-drag` host; the button stands in the item                          | `createVeneerDragPlugin()`                                                        |
-| `--previous`, `--next`, `--indent`, `--outdent`                        | The `data-vn-tree` host with `data-vn-reorder`                                  | A live `VeneerTree`                                                               |
-| `--previous`, `--today`, `--next`                                      | The `data-vn-calendar` host                                                     | A live `VeneerCalendar`                                                           |
-| `--previous`, `--next`                                                 | The `data-vn-wizard` form                                                       | A live `VeneerWizard`                                                             |
-| `--play`, `--mute`, `--captions`, `--previous`, `--next`               | The `data-vn-player` host                                                       | A live `VeneerPlayer`                                                             |
-| `--reveal`                                                             | The `data-vn-password` host                                                     | A live `VeneerPassword`                                                           |
-| `--browse`                                                             | The `data-vn-intake` host                                                       | A live `VeneerIntake`                                                             |
-| `--bold`, `--italic`, `--code`, `--link`, `--unlink`                   | The `data-vn-editor` host                                                       | A live `VeneerEditor`                                                             |
-| `--heading`, `--quote`, `--fence`, `--list`, `--ordered`               | The `data-vn-editor` host                                                       | A live `VeneerEditor`                                                             |
-| `--task`, `--check`, `--undo`, `--redo`                                | The `data-vn-editor` host                                                       | A live `VeneerEditor`                                                             |
+| Command                                                                | Target                                                                                                                          | Needs                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `--copy`                                                               | The element that holds the text                                                                                                 | `createVeneerCopierPlugin()`                                                      |
+| `--clear`                                                              | The `input`; outside autocomplete and combobox, take `text` or `search` alone; refuse a `textarea` and a `data-vn-tagger` input | `createVeneerAutocompletePlugin()`; `createVeneerComboboxPlugin()` for a combobox |
+| `--follow`                                                             | The `data-vn-follow` host                                                                                                       | `createVeneerFollowPlugin()`                                                      |
+| `--fullscreen`                                                         | The element to enlarge                                                                                                          | `createVeneerFullscreenPlugin()`                                                  |
+| `--popout`                                                             | The element to move out                                                                                                         | `createVeneerPopoutPlugin()`; or a live `VeneerPopout`                            |
+| `--wake`                                                               | The element that keeps the screen on                                                                                            | `createVeneerWakePlugin()`                                                        |
+| `--mode`                                                               | The element whose mode the press sets; the button carries the choice in `value`                                                 | `createVeneerModePlugin()`                                                        |
+| `--previous`, `--next`, `--first`, `--last`, `--backward`, `--forward` | The `data-vn-drag` host; the button stands in the item                                                                          | `createVeneerDragPlugin()`                                                        |
+| `--previous`, `--next`, `--indent`, `--outdent`                        | The `data-vn-tree` host with `data-vn-reorder`                                                                                  | A live `VeneerTree`                                                               |
+| `--previous`, `--today`, `--next`                                      | The `data-vn-calendar` host                                                                                                     | A live `VeneerCalendar`                                                           |
+| `--previous`, `--next`                                                 | The `data-vn-wizard` form                                                                                                       | A live `VeneerWizard`                                                             |
+| `--play`, `--mute`, `--captions`, `--previous`, `--next`               | The `data-vn-player` host                                                                                                       | A live `VeneerPlayer`                                                             |
+| `--reveal`                                                             | The `data-vn-password` host                                                                                                     | A live `VeneerPassword`                                                           |
+| `--browse`                                                             | The `data-vn-intake` host                                                                                                       | A live `VeneerIntake`                                                             |
+| `--bold`, `--italic`, `--code`, `--link`, `--unlink`                   | The `data-vn-editor` host                                                                                                       | A live `VeneerEditor`                                                             |
+| `--heading`, `--quote`, `--fence`, `--list`, `--ordered`               | The `data-vn-editor` host                                                                                                       | A live `VeneerEditor`                                                             |
+| `--task`, `--check`, `--undo`, `--redo`                                | The `data-vn-editor` host                                                                                                       | A live `VeneerEditor`                                                             |
 
 ## Catch errors
 
@@ -155,7 +155,7 @@ window.addEventListener('error', (event) => {
 | `VENEER_DESTROY`     | An engine failed as its scope ran `stop(element)` or `destroy()`; `context.errors` holds each failure      |
 | `REGISTRY_CONFLICT`  | `create()` or `new` meets a live engine of the same family on the host                                     |
 | `REGISTRY_COMPONENT` | The host belongs to another document, or the plugin does not admit the engine                              |
-| `DROPDOWN_MENU`      | `show()` on a Dropdown toggle with no `dropdown-menu`                                                      |
+| `DROPDOWN_MENU`      | `show()` on a Dropdown toggle with no `dropdown-menu`; a `VeneerMenu` whose toggle has no `dropdown-menu`  |
 | `TIP_HIDDEN`         | `show()` on a Tooltip or a Popover whose trigger has `display: none` in its `style`                        |
 | `TIP_OPTIONS`        | `data-vn-popover` names no template that holds an element; `trusted-types` of the page leaves out `veneer` |
 
@@ -180,7 +180,7 @@ export function mountPanes(host: HTMLElement): () => void {
 - In a Vue component, follow `vue.md`. In a component of another framework, construct in the mount hook and end in the unmount hook. Keep its bindings off each attribute, class, and child that a card gives to the engine. When the framework swaps the element, end the engine and construct it on the element that stands.
 - Leave the cleanup of a Veneer engine to its teardown, and read in its card what stays. The values and the text that the reader set stay.
 - On an open Dropdown, call `hide()` before `dispose()`: without it, the menu stays open. A pressed Button stays pressed.
-- On a Modal, an Offcanvas, or a Toast whose `phase` is not `hidden`, call `hide()`. At its `hidden.bs.FAMILY` event, call `dispose()` in a `setTimeout`: the engine returns the focus after that event. `dispose()` alone hides it at once, with no motion, no event, no return of the focus, and no close of a menu inside it.
+- On a Modal, an Offcanvas, or a Toast whose `phase` is not `hidden`, listen for `hidden.bs.FAMILY` with `{ once: true }` and call `dispose()` in a `setTimeout` there, then call `hide()`: the engine returns the focus after that event. `dispose()` alone hides it at once, with no motion, no event, no return of the focus, and no close of a menu inside it.
 - On a Modal whose `phase` is `showing`, call `hide()` at its `shown.bs.modal` event: it ignores an earlier call.
 - Before you destroy a scope, call `dispose()` on each Popover and Tooltip that your factory made inside an Offcanvas of that scope: the scope hides the Offcanvas with no event, and the tip keeps its panel.
 - No engine fires an event that tells its end: read `destroyed` or `isDisposed()`.
@@ -208,8 +208,8 @@ export function mountPanes(host: HTMLElement): () => void {
 | Tooltip   | `data-bs-toggle="tooltip"` and `title` on the trigger                                                                                                                                             |
 
 - Write `aria-expanded` on each trigger of a Collapse and on each toggle of a Dropdown, `true` where the page draws its panel open and `false` elsewhere. Leave each later change to the engine.
-- Leave to the engine what it writes: `hidden="until-found"` on a closed, searchable `collapse`; `aria-modal` on a shown Modal or Offcanvas, and `role="dialog"` where its markup names no role; `aria-describedby` on the trigger of a shown Tooltip; `aria-describedby` on the trigger of a shown Popover that is no dialog; `aria-label` on a `button` with no name of its own that opens a Tooltip or a Popover, from its `title` or its plain `data-bs-title`; `aria-haspopup`, `aria-expanded`, and `aria-controls` on the trigger of a dialog Popover.
-- Where the title of such a `button` is an option or HTML, write its `aria-label` yourself.
+- Leave to the engine what it writes: `hidden="until-found"` on a closed, searchable `collapse`; `aria-modal` on a shown Modal or Offcanvas, and `role="dialog"` where its markup names no role; `aria-describedby` on the trigger of a shown Tooltip; `aria-describedby` on the trigger of a shown Popover that is no dialog; `aria-label` on a `button` with no name of its own that opens a Tooltip or a Popover, from its `title` or its `data-bs-title` when `html` is `false`; `aria-haspopup`, `aria-expanded`, and `aria-controls` on the trigger of a dialog Popover.
+- Where the title of such a `button` is an option, where `html` is `true`, or where `selector` delegates the tip, write its `aria-label` yourself.
 
 Add an attribute of the following table to the host, or to the toggle of a Dropdown, a Popover, or a Tooltip. In a factory call, pass the words after `data-bs-` in camel case, as `returnFocus: true`.
 
@@ -229,7 +229,7 @@ Add an attribute of the following table to the host, or to the toggle of a Dropd
 
 - Put every space beside a `collapse` panel inside it, as padding of one child: write `div class="collapse"`, then `div class="pt-3"`, then the content. Refuse a `gap` of the parent, a margin on the content, and a border, a padding, or `card` on the panel: each makes the page jump at an end of the motion.
 - Put a `collapse-horizontal` panel in a `d-flex` row with no wrap, and give its content one width with `text-nowrap`. Refuse `flex-wrap`: the panel drops under the button as it grows.
-- In a factory call for a Collapse, pass `toggle: false`: without it, the call opens or closes the panel.
+- In a factory call that constructs a Collapse, pass `toggle: false`: without it, the call opens or closes the panel. For a live Collapse, call `BootstrapCollapse.getInstance(host)` or `BootstrapCollapse.getOrCreateInstance(host, { toggle: false })` instead.
 - A Collapse ignores `show()`, `hide()`, and `toggle()` while its panel moves, as Bootstrap does: read `phase`, or wait for `shown.bs.collapse` or `hidden.bs.collapse`. Refuse `dispose()` during the motion.
 - After a press on a `data-bs-toggle` opener, the focus of a Modal or an Offcanvas returns to that opener, with no option. For `show(opener)` in a script, pass `returnFocus: true`, or write `data-bs-return-focus="true"` on the host: the focus then returns to `opener`, or, with none, to the element that held the focus at the show. Where an item of a menu opens the part, hand over the toggle of the menu as `opener`: write no fallback for that.
 - Where the opener can leave the page, write `data-bs-return-focus='{"fallback":["#next-row"]}'`, or pass `returnFocus: { fallback: [row, '#create', find] }`: after the opener, the engine tries each entry in order, an element, a selector, or a function that returns one.
@@ -244,7 +244,7 @@ Add an attribute of the following table to the host, or to the toggle of a Dropd
 - At the `hide.bs.offcanvas` event, call `hide()` on each Popover and Tooltip inside the panel: a closed Offcanvas keeps the box of each trigger, and so its tip.
 - Open a submenu by a `dropdown-item dropdown-toggle` with `data-bs-toggle="dropdown"` and `aria-haspopup="menu"`, directly in a `dropend` of the menu.
 - On a Modal, write `aria-labelledby`, and `aria-describedby` where it asks a question.
-- Where a Modal or an Offcanvas refuses both Escape and a press on the backdrop, pass `backdrop: 'static'` and `keyboard: false`: a static backdrop alone refuses no Escape. Each refusal sends `hidePrevented`, and a Modal bounces. Where Back on a phone must close the part, pass neither: either option alone refuses the close request that Back sends.
+- Where a Modal or an Offcanvas refuses both Escape and a press on the backdrop, pass `backdrop: 'static'` and `keyboard: false`: with focus inside the panel, a static backdrop alone refuses no Escape. Each refusal sends `hidePrevented`, and a Modal bounces. Where Back on a phone or Escape with focus outside the panel must close the part, pass neither. Either option alone refuses the close request.
 - After the content of a shown Modal changes height, call `handleUpdate()`.
 - Where the page requires Trusted Types, name the policy `veneer` in `trusted-types`.
 

@@ -40,7 +40,13 @@ function discard(phase: 'showing' | 'hiding'): void {
 }
 
 function dismiss(wait: 'first' | 'second'): void {
-	if (state.destroyed || !state.shown) return
+	if (
+		state.destroyed ||
+		!state.shown ||
+		state.pending.first === 'hiding' ||
+		state.pending.second === 'hiding'
+	)
+		return
 	clear()
 	discard('showing')
 	state.intent = 'closed'

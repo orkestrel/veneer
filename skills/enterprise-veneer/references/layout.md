@@ -94,7 +94,7 @@
 ```
 
 - Construct the engine by `engines-platform.md` § VeneerSticky.
-- On the first part after the banner, write `sticky-offset`, one time. Refuse `m-N`, `mt-N`, and `my-N` beside it.
+- On the first part after the banner, write `sticky-offset`, one time. Refuse `m-*`, `mt-*`, and `my-*` beside it.
 - On a part that sticks as the page scrolls, write `sticky-below` or `sticky-BREAKPOINT-below`. Put the space over its words in its own padding.
 - On each part that a `#` link or a script goes to, write `sticky-target`. Call `scrollIntoView()` with no offset of your own.
 
@@ -135,7 +135,7 @@
 - Write one breakpoint on the panel, on the opener, and on each class that serves one side of it. Refuse `offcanvas` beside `offcanvas-lg`.
 - On each `nav` in the panel, a nested one included, write `nav-body`.
 - On a tab or a button in the panel whose press picks a view, write `data-bs-dismiss="offcanvas"`, beside a `data-bs-target` that names a `tab-pane` too.
-- On a menu inside the panel, write `data-bs-display="static"` and `w-100`. Write no script that closes it.
+- On a dropdown inside the panel, write `data-bs-display="static"` on its toggle and `w-100` on its `dropdown-menu`. Write no script that closes it.
 - Where a press in a list opens the record, call `show(link)` on `createBootstrapOffcanvas(element)`, and only where its `isFixed()` is `true`.
 
 ## Turn a column of links into a row

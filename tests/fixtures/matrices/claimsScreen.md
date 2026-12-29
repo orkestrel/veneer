@@ -67,13 +67,13 @@ Which case proves each statement of `references/screen.md` in the `enterprise-ve
 
 ## Draw an icon
 
-| id              | statement     | lead                                           | role      | home | proof | rows | evidence | why     | state | today |
-| --------------- | ------------- | ---------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
-| claimsScreen-36 | sa29b48244586 | "Take the project's icon set"                  | direction |      |       |      |          | Advice. | holds |       |
-| claimsScreen-37 | sfffb5f642877 | "Where the project has none, take the symbol"  | direction |      |       |      |          | Advice. | holds |       |
-| claimsScreen-38 | sc1744159c284 | "For a name that symbols.md does not hold,"    | direction |      |       |      |          | Advice. | holds |       |
-| claimsScreen-39 | s9332d626e271 | "Where neither holds the name, write the word" | direction |      |       |      |          | Advice. | holds |       |
-| claimsScreen-40 | se5d0185702c3 | "Refuse a path of your own, and an"            | direction |      |       |      |          | Advice. | holds |       |
+| id               | statement     | lead                                           | role      | home | proof | rows | evidence | why     | state | today |
+| ---------------- | ------------- | ---------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsScreen-36  | sa29b48244586 | "Take the project's icon set"                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-37  | sfffb5f642877 | "Where the project has none, take the symbol"  | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-121 | s934b30d34978 | "For a name that symbols.md does not hold,"    | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-39  | s9332d626e271 | "Where neither holds the name, write the word" | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-40  | se5d0185702c3 | "Refuse a path of your own, and an"            | direction |      |       |      |          | Advice. | holds |       |
 
 ## Set the space
 
@@ -117,7 +117,7 @@ Which case proves each statement of `references/screen.md` in the `enterprise-ve
 | claimsScreen-112 | sf8b19e9feef1 | "With no VeneerForm, write a div class=invalid-feedback after"   | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-113 | s80069b7b180b | "In an input-group, write it last in the"                        | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-118 | s3a653ebd642b | "Under neither VeneerForm nor VeneerWizard, write novalidate on" | direction |      |       |      |          | Advice. | holds |       |
-| claimsScreen-115 | s750520ca46d3 | "In its submit, where form.checkValidity() is false, call"       | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-122 | s97e1e8b72deb | "In its submit, where form.checkValidity() is false, call"       | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-119 | s70cb2cb0f9ba | "Under neither of the two, leave novalidate off"                 | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-120 | s541611700109 | "Add was-validated to that form in a capture"                    | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-72  | seb437532bc94 | "Refuse one sentence beside the button in the"                   | direction |      |       |      |          | Advice. | holds |       |
@@ -136,8 +136,9 @@ Which case proves each statement of `references/screen.md` in the `enterprise-ve
 
 | id               | statement     | lead                                                                  | role      | home | proof | rows | evidence | why     | state | today |
 | ---------------- | ------------- | --------------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
-| claimsScreen-78  | sec6c014f5874 | "On the step in progress of a steps"                                  | direction |      |       |      |          | Advice. | holds |       |
-| claimsScreen-79  | s429861d7b110 | "classes.md § Components"                                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-123 | s19d42b661039 | "On the step in progress of a steps"                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-124 | s2b6f8e5edb6b | "classes.md § Components"                                             | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-80  | s2b13778703f6 | "Put the data-vn-wizard-markers list inside the data-vn-wizard form," | direction |      |       |      |          | Advice. | holds |       |
+| claimsScreen-125 | s1fef1fe59bd4 | "Leave aria-current=step, disabled, and the completed word on"        | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-109 | s4dba542aa9cf | "Show the data-vn-wizard-status line at every width"                  | direction |      |       |      |          | Advice. | holds |       |
 | claimsScreen-110 | s64606a48b8e9 | "Outside a dialog, write visually-hidden on the legend"               | direction |      |       |      |          | Advice. | holds |       |

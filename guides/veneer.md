@@ -40,7 +40,7 @@ Load the sheets from a stylesheet that your entry module imports, in this order:
 
 Each line after `styles` holds one theme pack: the default pack, One Half, and High contrast.
 Leave out the line of each pack your page doesn't offer. A sheet face declares no types, so
-TypeScript reports TS2882 for a side-effect import of one in a module, such as
+TypeScript 6.0 and later report TS2882 for a side-effect import of one in a module, such as
 `import '@orkestrel/veneer/bootstrap'`. Import your stylesheet from the module instead. A consumer
 of the packed package on Vite 8.4.6 and TypeScript 7.1.2, with `vite/client` in its `types`,
 compiled, built, and loaded the stylesheet form on 2026-12-25 and refused the module form.
@@ -503,8 +503,8 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_FOLLOW_EVENTS`           | const     | `Readonly<Record<keyof VeneerFollowEventMap, string>>`                                                                                                                                                                                                                                                           | Maps settled following hooks to their wire events.                                                                                                                                        |
 | `createVeneerFollow`             | function  | `(element: HTMLElement, options?: VeneerFollowOptions) => VeneerFollowInterface`                                                                                                                                                                                                                                 | Creates or returns the registered following controller for a scroll host.                                                                                                                 |
 | `createVeneerFollowPlugin`       | function  | `(options?: VeneerFollowOptions) => PluginInterface<VeneerFollowInterface>`                                                                                                                                                                                                                                      | Creates the following plugin without registering components or listeners.                                                                                                                 |
-| `VeneerSticky`                   | class     | `new (element: HTMLElement, context: ComponentContext<VeneerStickyInterface>) => VeneerStickyInterface`                                                                                                                                                                                                          | Writes the rendered height of a part fixed over the page as the root's sticky size.                                                                                                       |
-| `VeneerStickyInterface`          | interface | `{ hold, size }`                                                                                                                                                                                                                                                                                                 | Describes a part fixed over the page whose rendered height the root's sticky size carries.                                                                                                |
+| `VeneerSticky`                   | class     | `new (element: HTMLElement, context: ComponentContext<VeneerStickyInterface>) => VeneerStickyInterface`                                                                                                                                                                                                          | Writes the rendered height of a part over the page, plus its computed top when it is fixed or sticky, as the root's sticky size.                                                          |
+| `VeneerStickyInterface`          | interface | `{ hold, size }`                                                                                                                                                                                                                                                                                                 | Describes a part over the page whose rendered height, plus its computed top when it is fixed or sticky, the root's sticky size carries.                                                   |
 | `createVeneerSticky`             | function  | `(element: HTMLElement) => VeneerStickyInterface`                                                                                                                                                                                                                                                                | Creates or returns the registered sticky size writer for a part fixed over the page.                                                                                                      |
 | `createVeneerStickyPlugin`       | function  | `() => PluginInterface<VeneerStickyInterface>`                                                                                                                                                                                                                                                                   | Creates the sticky size plugin without registering components or listeners.                                                                                                               |
 | `VeneerCopierFormat`             | type      | `'text/html' \| 'image/png' \| 'image/svg+xml'`                                                                                                                                                                                                                                                                  | Names the clipboard type a copy writes beside the plain text.                                                                                                                             |
@@ -2616,7 +2616,7 @@ host the plugin already built goes through the registry's `settle`, which rebuil
 from the engine defaults, the host's markup, and the call's own options alone: the scope plugin's
 options do not carry over, so a call that passes only `step` reads the default size. A bare call
 returns the plugin-built component unchanged, its plugin options included. The constructor
-resolves a frozen merge of its defaults, the host's markup where the family reads any, and its options, such as `Object.freeze({ ...VENEER_TOASTER_DEFAULTS, ...readToasterMarkup(element), ...options })`, where the family declares defaults,
+resolves a frozen merge of its defaults, the host's markup where the family reads any, and its options, such as `Object.freeze({ ...VENEER_TOASTER_DEFAULTS, ...readToasterMarkup(element), ...pickDefined(options) })`, where the family declares defaults,
 or `Object.freeze({ ...options })` otherwise, and reads only the resolved record afterward. The
 `data-vn-*` number leaves the Splitter, Toaster, and Intake read through `parseMarkupNumber`, HTML's
 valid floating-point grammar, and a presence attribute only turns its leaf on. Intake's options nest
@@ -2792,8 +2792,9 @@ An overlapping request on one component departs from Bootstrap 5.3.8 in these ca
   case pins.
 - **Offcanvas.** The engine drops the completion of a request after a later `show` or `hide` has
   completed, so no late `shown.bs.offcanvas` or `hidden.bs.offcanvas` event fires.
-- **Toast.** A `show` that a later `hide` superseded emits no `shown.bs.toast`, and a `hide` that a
-  later `show` superseded emits no `hidden.bs.toast`; the later request decides the end state.
+- **Toast.** A `show` that a later `hide` superseded emits no `shown.bs.toast`, a `hide` that a
+  later `show` superseded emits no `hidden.bs.toast`, and a second `hide` during a hide transition
+  does nothing; the later request decides the end state.
 - **Tooltip and popover, during the show fade.** A pointer that leaves and returns keeps the tip
   open, because the completed show clears the hide delay the leave armed.
 - **Tooltip and popover, during the hide fade.** A pointer that returns withholds the hidden event;
@@ -2823,7 +2824,7 @@ The following table records deliberate differences between Bootstrap’s JavaScr
 | helpers:aria-disabled                     | $::retained                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | An aria-disabled trigger on a restricted route is refused: a dismiss trigger leaves its alert, toast, modal, or offcanvas intact, and a tab or offcanvas toggle changes nothing; application click listeners still run. | helpers.test.ts: records the aria-disabled restricted-route departure from Bootstrap                                                                                                |
 | tab:orphan                                | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A missing tablist is treated as an unavailable selection.                                                                                                                                                               | bootstrap/BootstrapTab.test.ts: refuses activation for the orphan toggle                                                                                                            |
 | tab:selector                              | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An invalid pane selector cannot identify a pane, so the engine refuses selection without reporting an error.                                                                                                            | bootstrap/BootstrapTab.test.ts: refuses activation for the selector toggle                                                                                                          |
-| toast:overlay-dismiss                     | $::shown                                                   | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | With overlay enabled, a document show.bs.modal or show.bs.offcanvas event hides the toast. The default retains Bootstrap behavior.                                                                                      | bootstrap/BootstrapToast.test.ts: hides on document overlay show only when opted in and releases the listener                                                                       |
+| toast:overlay-dismiss                     | $::shown                                                   | true                                                                                                                                                                                                                                                                                                                                                                      | false                                                                                                                | With overlay enabled, an unprevented document show.bs.modal or show.bs.offcanvas event hides the toast. The default retains Bootstrap behavior.                                                                         | bootstrap/BootstrapToast.test.ts: hides on document overlay show only when opted in and releases the listener                                                                       |
 | toast:focus-return                        | $::returned                                                | false                                                                                                                                                                                                                                                                                                                                                                     | true                                                                                                                 | A key that closes a standalone toast returns the focus to the element that held it before the toast took it. Bootstrap leaves the focus on the body.                                                                    | bootstrap/BootstrapToast.test.ts: returns the focus to the element that held it when a key closes a toast without a stack                                                           |
 | toast:orphan-dismiss                      | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | A dismiss trigger without a toast host resolves no component, so the engine ignores the click without reporting an exception.                                                                                           | bootstrap/BootstrapToast.test.ts: records orphan dismiss errors against Bootstrap                                                                                                   |
 | offcanvas:instance-less                   | $::errors                                                  | 1                                                                                                                                                                                                                                                                                                                                                                         | 0                                                                                                                    | An unregistered shown panel does not block the target toggle.                                                                                                                                                           | bootstrap/BootstrapOffcanvas.test.ts: records a toggle beside an instance-less shown panel                                                                                          |
@@ -5339,8 +5340,11 @@ specimen and keeps `overflow-auto svh-25`.
 
 Mark the part fixed over the page, such as a `fixed-top` banner, with `data-vn-sticky`, and load
 the styles sheet. `createVeneerSticky(banner)` measures the part's rendered height in the task that
-calls it and writes it on the root as `--vn-sticky-size`, then follows each size change through a
-`ResizeObserver`; `size` reports the last height it wrote. Call it as soon as the part is in the
+calls it — adding its computed `top` when its computed `position` is `fixed` or `sticky` and `top`
+is set, so a `fixed-top` bar under `--vn-inset-top` clears the cutout while an unset `top`, a
+bottom-edge bar, or an in-flow part keeps its height alone — and writes the result on the root as
+`--vn-sticky-size`, then follows each size change through a `ResizeObserver`; `size` reports the
+last size it wrote. Call it as soon as the part is in the
 document: a fresh load's fragment scroll can run before an observer's first callback, and a late
 write does not correct a landing that already happened. `createVeneerStickyPlugin()` adopts a
 marked part when a scope boots, which runs after document load. `destroy` stops observing, and its
@@ -5349,9 +5353,9 @@ marked part when a scope boots, which runs after document load. `destroy` stops 
 The `composables/_sticky.scss` partial declares `--vn-sticky-size: 0px` on the root and sets the
 root's `scroll-padding-top` from it, so a fragment scroll and a keyboard focus scroll land below the
 fixed part. With no engine running the size is zero and the root scrolls as Bootstrap leaves it.
-The padding carries the part's height alone: a gap inside it would move the page on every focus
-inside a part stuck flush under the banner. The `modifiers/_sticky.scss` partial reads the size in
-opt-in classes:
+The padding carries the sticky size alone with no added gap: a gap inside it would move the page on
+every focus inside a part stuck flush under the banner. The `modifiers/_sticky.scss` partial reads
+the size in opt-in classes:
 
 | Class                                                                                              | Layer       | Declares                                                                                                                      |
 | -------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -5370,7 +5374,7 @@ reset `--vn-sticky-size` to `0px` at zero specificity in `modifiers/_sticky.scss
 form of the nine `overflow` scroll-container classes, such as `overflow-y-lg-auto`, resets it from
 its breakpoint up alone, and each `table-responsive-*` breakpoint form resets it under its
 breakpoint, so `sticky-below` sticks flush to the container's own top edge instead of inheriting
-the page banner's height. `overflow-clip` creates no scroll container and keeps the inherited
+the page banner's sticky size. `overflow-clip` creates no scroll container and keeps the inherited
 value. The block-axis visible forms (`overflow-visible`, `overflow-y-visible`, and their breakpoint
 forms such as `overflow-lg-visible` and `overflow-y-lg-visible`) follow the reset of their width at
 the same zero specificity with `--vn-sticky-size: inherit`, so a box that stops scrolling on the
@@ -5378,8 +5382,9 @@ block axis reads its parent's value again; inline-only and `hidden` forms keep t
 inside a scroll container that names its own `--vn-sticky-size` keeps that value.
 
 The `writes the part height on the root in its own task, before it observes, and follows each size change`,
-`restores the root's authored size on destroy and leaves the hold to its parent`, and
-`adopts a marked part when a scope boots its plugin and leaves an unmarked part alone` cases
+`restores the root's authored size on destroy and leaves the hold to its parent`,
+`adopts a marked part when a scope boots its plugin and leaves an unmarked part alone`, and
+`includes the computed top of a fixed or sticky part in the sticky size, clears a fixed-top banner under an inset, and keeps height alone on an unset top, a bottom-edge part, and an in-flow part` cases
 exercise the [sticky engine](../tests/src/browser/VeneerSticky.test.ts). The
 `pads the root by the sticky size alone, so a target lands flush under the fixed part and a focus inside a stuck part moves no page, beside the zero default and the bare root`
 case reads the [composable](../tests/src/styles/composables/sticky.test.ts), and the
@@ -5735,7 +5740,7 @@ transient; an error that needs action belongs in the page, not in a toast.
 
 The stack disables each Toast's automatic timer and owns the remaining delay. Five holds pause every timer, and all of them must end before the timers resume: a mouse or a pen inside the bounds of the shown toasts, with the gaps between them; a finger, from its press to its end; a focused element of the stack that matches `:focus-visible`, so a keyboard user has the time to act and a close by mouse or finger leaves the queue running; a hidden document; and the `overlay` hold. The host carries `data-vn-paused` while one holds. A toast that leaves from under the pointer ends the pointer's hold unless another toast or a gap takes its place. A resumed toast keeps at least 2000 ms, or its whole delay where that is shorter. The default delay is 5000 ms. Each toast's `data-bs-delay` and `data-bs-autohide`, and the same keys in its `data-bs-config`, resolve as Bootstrap's Toast resolves them; the stack's `delay` applies only to a toast that carries none, and a negative or non-finite delay hides the toast at once, as Bootstrap's timer does. `push` still refuses a negative or non-finite `delay` with `TOASTER_OPTIONS`. An alert or a toast containing an interactive control other than its dismiss button persists unless it carries `autohide`; an element with `tabindex="-1"` is no control. An explicit `push` delay or a resolved `autohide` of `true` opts such a toast into automatic dismissal, and a resolved `autohide` of `false` keeps any toast. To keep a pushed toast until it is dismissed, pass `autohide: false`; `delay` stays a finite number. `overlay: true`, or the host's `data-vn-overlay`, holds admission and timers while a visible surface carries `aria-modal="true"` or matches `:modal`, as a native `dialog` and a full-screen element do. This queue hold preserves existing visible receipts.
 
-Veneer puts no toast in the browser's top layer, so a native `dialog` or a full-screen part covers a stack that stands outside it. Place a host for that surface inside it: a surface that contains the host does not hold that host's queue. The hold covers an alert too, so show a failure that a dialog raises in the dialog, not in a toast. A standalone Toast instead takes `overlay: true`, or `data-bs-overlay="true"`, to hide on bubbling `show.bs.modal` and `show.bs.offcanvas`; its default follows Bootstrap.
+Veneer puts no toast in the browser's top layer, so a native `dialog` or a full-screen part covers a stack that stands outside it. Place a host for that surface inside it: a surface that contains the host does not hold that host's queue. The hold covers an alert too, so show a failure that a dialog raises in the dialog, not in a toast. A standalone Toast instead takes `overlay: true`, or `data-bs-overlay="true"`, to hide on unprevented bubbling `show.bs.modal` and `show.bs.offcanvas`; its default follows Bootstrap.
 
 A toast that holds focus when its hide begins hands focus off at release, before `release.vn.toaster`: to the first control of the next shown toast in the stack, else of the previous one, else to the control focus entered the stack from while that control is still connected, visible, enabled, and not inert, else to the host. The stack gives a host without a `tabindex` the value `-1` for that fallback and restores the host's own value on teardown. It writes no role or name on the host, so the page names the region. Focus the person moved out of the toast stays where it went, and a toast that did not hold focus moves none. Escape inside a shown toast hides it and stops the key there, and a prevented `hide.bs.toast` keeps the toast and focus in place. A toast the renderer removes, as Mail's receipt replacement does, hands nothing off. The `hands focus off when Enter closes $name: pushed=$pushed`, `hides the focused toast on Escape, keeps the key in the stack, and hands focus off: pushed=%s`, and `keeps the toast and focus in place when a hide veto refuses Escape: pushed=%s` cases in the [stack proofs](../tests/src/browser/VeneerToaster.test.ts) pin the order, and `schedules Bootstrap's toast timer for %s: interactive=%s` compares each toast's timer with Bootstrap's.
 
@@ -8482,8 +8487,10 @@ event on the engine's host. Both composables follow these rules:
 
 - Call each composable in `setup`, before the first `await`.
 - Pass every option in `create`. It runs one time for each element, and again at each activation
-  under `KeepAlive`, and no reactive value that it reads builds the engine again. To build an engine with other options, change the `key` of the host.
-  `create` never unmounts its component. `create` never writes its host.
+  under `KeepAlive`, and no reactive value that it reads builds the engine again. To build an engine
+  with other options, change the `key` of the host. Where `create` unmounts the component, stops
+  its scope, or changes the host ref before it returns, `useEngine` ends the returned engine and
+  keeps the ref `undefined` while no host stands.
 - Read each ref as `undefined` while no engine lives: before Vue renders the host, while a `v-if`
   keeps the host out, and after the component unmounts.
 - Write to neither ref. Both are readonly at run time, and a write leaves the value as it was.
@@ -9039,8 +9046,10 @@ engine's write changes them, as § Toast stack states. The following partials na
 the attribute form, as `[class~='collapse']`, and stay out: `utilities/_scriptless.scss` paints only a
 page that runs no script, as § Without script states, one rule of `components/_heading.scss`
 returns a heading to Bootstrap's own size, as § Heading sizes states, one rule of `components/_button.scss` hides a direct-child spinner under `aria-busy="false"`, as
-§ Pending paint and motion preference states, one rule of
-`components/_paint.scss` turns the caret of an open inline submenu, as § Submenus states, one rule
+§ Pending paint and motion preference states, three rules of
+`components/_paint.scss` turn the caret of an open inline submenu, as § Submenus states, and draw
+the focus ring on keyboard-focused carousel arrows and plaintext fields, as § Pending paint and
+motion preference states, one rule
 of `modifiers/_sticky.scss` and its form at each breakpoint reset `--vn-sticky-size` to `0px` on direct
 children of scroll containers, as § Sticky offset states, and two rules
 of `components/_forced.scss` paint the label of a checked `btn-check` and a pressed `btn` that carries `active` in `Highlight` under forced colors
@@ -9526,7 +9535,7 @@ The sheet holds the following partials:
 | `utilities/_snap.scss`         | `utilities`   | The `scroll-snap-type-x` and `scroll-snap-align-start` classes of a row that stops at each child                                                                                                                                                                                                                                          |
 | `utilities/_flex.scss`         | `utilities`   | The `flex-wrap-balance` class of a wrapped row with even lines                                                                                                                                                                                                                                                                            |
 | `utilities/_scrollbars.scss`   | `utilities`   | The `scrollbar-width-thin` and `scrollbar-gutter-stable` classes                                                                                                                                                                                                                                                                          |
-| `utilities/_links.scss`        | `utilities`   | The `link-underline-dotted`, `link-underline-thick`, `link-external`, and `link-visited` classes                                                                                                                                                                                                                                          |
+| `utilities/_links.scss`        | `utilities`   | The `link-underline-dotted`, `link-underline-thick`, `link-external`, and `link-visited` classes, and the ink of a disabled `btn-link` with a `link-KEY` class under `contrast-disabled`                                                                                                                                                  |
 | `utilities/_reading.scss`      | `utilities`   | The `reading-flow-visual` class, which sends Tab and a screen reader along the shown order of a row                                                                                                                                                                                                                                       |
 | `utilities/_searchable.scss`   | `utilities`   | The `until-found` value of the `hidden` attribute, which keeps the element within reach of the browser's search                                                                                                                                                                                                                           |
 | `utilities/_break.scss`        | `utilities`   | The `break-inside-avoid`, `break-before-page`, and `break-after-page` classes of a printed page                                                                                                                                                                                                                                           |
@@ -10156,7 +10165,9 @@ the placeholder's forced-colors fill. The
 `leaves a disabled placeholder button the stock paint in every form that disables a button, beside a plain disabled button that the scope lifts, in $name`
 case reads each form beside its stock twin. An outline button keeps a transparent fill and a secondary border, a link button a
 transparent fill and border, a checked toggle inverts to the page color on the secondary color, and
-the check input keeps Bootstrap's own dimming. A disabled text control, select, nav link, page link,
+the check input keeps Bootstrap's own dimming. Bootstrap's `link-body-emphasis` and `link-KEY` declare
+their ink `!important`, so `utilities/_links.scss` declares the secondary ink of a disabled `btn-link`
+with one of them `!important` in the `utilities` layer, away from forced colors. A disabled text control, select, nav link, page link,
 list item, and navbar link keep Bootstrap's paint, but for the edge of a field in an `input-group`, which already reads 4.5:1 or more or, for a navbar
 link, shows on no page. In a `btn-group`, a `btn-group-vertical`, and an `input-group`, neighbors share
 one edge, and the later one, or the one that Bootstrap raises, paints it. Inside `contrast-outline`,
@@ -10179,7 +10190,9 @@ and
 `paints a disabled control in a nested color-mode island from the island's own secondary color, in $name`
 cases read the two scopes together and a nested mode, and the
 `lifts a disabled btn-body to the solid pair the scope gives a disabled btn-secondary, undimmed at 4.5:1, where Bootstrap's own dimming tells the two apart, in $name`
-case reads the neutral button; see the
+and
+`paints a disabled link button carrying link-body-emphasis or a theme link helper in the secondary ink of a plain disabled link button under contrast-disabled and prefers-contrast: more, and keeps stock paint under contrast-none, in $name`
+cases read the neutral button and colored link buttons; see the
 [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
 Add `contrast-progress` to a page root or to any container to lift a progress bar on its dark track.
@@ -11431,7 +11444,8 @@ belong to the consuming interface.
 Add `form-control-flush` beside `form-control` for an editable field that keeps Bootstrap's padding
 and uses a secondary-color underline at rest with square corners. On hover-capable devices the
 field shows its full `--bs-border-color` box at `--bs-border-radius`. Focus shows the full
-`--vn-form-focus-border` box, the radius, and Bootstrap's focus ring. Readonly and disabled fields keep their dimensions, transparent surface,
+`--vn-form-focus-border` box, the radius, and Bootstrap's focus ring, including on a readonly field.
+At rest, readonly and disabled fields keep their dimensions, transparent surface,
 and text color. Validation classes retain their validation paint. The underline clears 3:1 on the
 body in the default and One Half packs, in light and dark; a custom surface needs its own reading.
 A field that `VeneerForm` marks with `data-vn-changed` draws its bottom edge dashed in
@@ -12318,7 +12332,7 @@ shape takes the `text-bg-KEY` fill and the sign takes the ink of that badge, bla
 text-emphasis token in one part, because the fill of each is the page of one color mode. Inside an
 `alert` or a `bg-KEY-subtle` part, every mark is one glyph in the text-emphasis token, as
 the icon of an alert is. On a solid `text-bg-KEY` fill of its own color, use the unkeyed `status-dot`,
-which reads `currentColor`, in place of `status-dot-primary` and `status-dot-light`, which hold no sign.
+which reads `currentColor`, in place of `status-dot-primary`, `status-dot-light`, and `status-dot-dark`, which draw one part.
 Forced colors paints the shape in `CanvasText` and the sign in `Canvas`. Give the mark adjacent visible words and `aria-hidden="true"`,
 or use `role="img"` and an `aria-label` when it stands alone. The Status dots reference shows every
 key beside its word, three marks that stand alone with a name, and a rail of marks where each list
@@ -12867,8 +12881,16 @@ Bootstrap alone those controls show no focus. Under `forced-colors: active`, the
 each of those focuses as a `Highlight` outline of twice the border width, as the `ring` mixin draws
 Veneer's own rings. A focus that Bootstrap leaves to the browser's outline, such as a dropdown
 item's, takes the reset floor's outline, which returns under forced colors as the same `Highlight`
-outline; a plaintext field, which declares `outline: 0` with no shadow, reads the same with and
-without `./styles`. Each of these rules takes the `forced` admission of § Additions.
+outline. Bootstrap also clears the outline on the carousel arrows (`.carousel-control-prev` and
+`.carousel-control-next`) and on `.form-control-plaintext` without drawing a shadow;
+`components/_paint.scss` draws the package ring under `:focus-visible` on those controls (inset on
+the carousel arrows so the ring stays inside the carousel box) and returns each ring as a
+`Highlight` outline under forced colors through the `ring` mixin, as the
+`draws the inset focus ring of the pack on keyboard-focused carousel arrows inside the carousel box, and draws none at rest or on a pointer click, in $name`
+case and the
+`draws the focus ring of the pack on a keyboard-focused form-control-plaintext, and draws none at rest, in $name`
+case read; see the [paint proofs](../tests/src/styles/components/paint.test.ts). Each rule in
+`components/_forced.scss` takes the `forced` admission of § Additions.
 
 The
 `fills each placeholder, grow spinner, and vertical rule in the text color under forced colors, where Bootstrap alone fills them with the canvas, and keeps a bg-KEY placeholder its utility color`
@@ -12876,8 +12898,10 @@ case, the
 `reads the vertical rule at 3:1 or more against its surface under forced colors, where Bootstrap's opacity of 0.25 would leave the restored fill below it, and leaves the placeholder and the grow spinner their Bootstrap opacity`
 case, the
 `draws each arrow as one point in the text color under forced colors, where Bootstrap alone paints its transparent borders too, and leaves the arrow as Bootstrap draws it otherwise`
+case, the
+`draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none`
 case, and the
-`draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it`
+`draws a Highlight outline on keyboard-focused carousel arrows and form-control-plaintext under forced colors, inset on the arrows, where Bootstrap alone draws none`
 case read the rules with Bootstrap alone and with `./styles` added, in light and dark, under forced
 colors and away from them; see the [forced proofs](../tests/src/styles/components/forced.test.ts).
 
@@ -14277,7 +14301,8 @@ that waits for its last day leaves the hidden `window` field empty, and a closed
 hook reads `day` and writes `The depot is closed at weekends.` or `The depot is closed on 17 March.`
 Review states Route, Goods, and Collection as the terms of one `dl`, each with an Edit button
 named for its group, as in `Edit goods`, that shows its step. Book submits through the Form: the
-Order status reads `Booking.`, Book and Back take `disabled`, and a second press sends nothing. A
+Order status reads `Booking.`, Book takes `aria-busy="true"` with its spinner and keeps the focus,
+Back takes `disabled`, and a second press sends nothing. A
 Reference of `offline` fails the first answer, which shows an `alert alert-danger` with Retry and
 keeps every entry. A window inside `SHIPMENT_REFUSED_WINDOW`, 24 to 25 March 2027, is refused with
 `No carrier has room on those days. Choose a wider window.`, shows Collection, and focuses the
@@ -14291,7 +14316,7 @@ to their opening state. The
 `refuses empty route fields, focuses Account, and advances on Enter from free text in Deliver to`,
 `refuses invalid pallets, weight, file format, file size, a sixth paper, and hazardous goods lacking a note`,
 `refuses an unchosen window, weekends, and 17 March on Collection`,
-`edits review groups, holds Book and Back during submission, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal`,
+`edits review groups, marks Book busy while holding Back, keeps Book focused and steady, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal`,
 `aligns the wizard status line with the legend, structures the hidden summary region, and opens papers through the browse command`,
 and
 `completes the shipment journey at %i px, copies the code, and resets the form on Another`

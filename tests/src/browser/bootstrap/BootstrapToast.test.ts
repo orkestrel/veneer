@@ -1046,6 +1046,60 @@ describe('Toast', () => {
 		}
 	})
 
+	it('ignores a second hide during the hide transition and returns focus', async () => {
+		const root = render(
+			'<button type="button" id="origin">Origin</button><div class="toast fade" data-bs-animation="true" data-bs-autohide="false"><button type="button" data-bs-dismiss="toast">Close</button></div>',
+		)
+		const origin = requireValue(root.querySelector<HTMLElement>('#origin'))
+		const host = requireValue(root.querySelector<HTMLElement>('.toast'))
+		const close = requireValue(host.querySelector<HTMLElement>('button'))
+		const events = createRecorder<readonly [string]>()
+		for (const name of ['hide', 'hidden'])
+			host.addEventListener(`${name}.bs.toast`, () => events.handler(name))
+		const toast = createBootstrapToast(host)
+		try {
+			toast.show()
+			await waitForCondition('toast finishes the show transition', () => toast.phase === 'shown')
+			origin.focus()
+			await pressKeys('{Tab}')
+			expect(document.activeElement).toBe(close)
+			toast.hide()
+			expect(toast.phase).toBe('hiding')
+			close.blur()
+			toast.hide()
+			await waitForCondition('toast finishes the hide transition', () => toast.phase === 'hidden')
+			await waitForDelay(200)
+			expect(events.calls).toStrictEqual([['hide'], ['hidden']])
+			expect(document.activeElement).toBe(origin)
+		} finally {
+			toast.dispose()
+			root.remove()
+		}
+	})
+
+	it('keeps an overlay toast shown when a listener prevents show.bs.modal or show.bs.offcanvas', () => {
+		const root = render(
+			'<div class="toast" data-bs-animation="false" data-bs-autohide="false"></div><div class="modal"></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('.toast'))
+		const surface = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const toast = createBootstrapToast(host, { overlay: true })
+		try {
+			for (const name of ['show.bs.modal', 'show.bs.offcanvas']) {
+				toast.show()
+				surface.addEventListener(name, (event) => event.preventDefault(), { once: true })
+				surface.dispatchEvent(new Event(name, { bubbles: true, cancelable: true }))
+				expect(toast.isShown()).toBe(true)
+				// Control: the same event hides the toast when no listener prevents it.
+				surface.dispatchEvent(new Event(name, { bubbles: true, cancelable: true }))
+				expect(toast.isShown()).toBe(false)
+			}
+		} finally {
+			toast.dispose()
+			root.remove()
+		}
+	})
+
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

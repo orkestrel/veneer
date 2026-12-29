@@ -287,8 +287,9 @@ export class Shipment implements PageInterface {
 		retryButton.addEventListener(
 			'click',
 			() => {
+				this.#bookButton.focus()
 				this.#failedAlert.hidden = true
-				this.#formElement.requestSubmit()
+				this.#bookButton.click()
 			},
 			listenerOptions,
 		)
@@ -461,7 +462,6 @@ export class Shipment implements PageInterface {
 	#onSubmit(submission: FormSubmission): void {
 		if (this.#busy || this.#form.document.pending !== submission) return
 		this.#busy = true
-		this.#bookButton.disabled = true
 		this.#reviewBackButton.disabled = true
 		this.#failedAlert.hidden = true
 		this.#statusOutput.textContent = 'Booking.'
@@ -476,7 +476,6 @@ export class Shipment implements PageInterface {
 		)
 			return
 		this.#busy = false
-		this.#bookButton.disabled = false
 		this.#reviewBackButton.disabled = false
 		this.#statusOutput.textContent = ''
 		const reference = String(submission.values.reference ?? '').trim()
@@ -529,7 +528,6 @@ export class Shipment implements PageInterface {
 	#onReset(): void {
 		this.#busy = false
 		this.#window = undefined
-		this.#bookButton.disabled = false
 		this.#reviewBackButton.disabled = false
 		this.#failedAlert.hidden = true
 		this.#statusOutput.textContent = ''

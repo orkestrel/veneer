@@ -6594,4 +6594,34 @@ describe('VeneerDrag', () => {
 			}
 		},
 	)
+
+	it('refuses a click through receive on an aria-disabled command button', () => {
+		const root = render(
+			'<div id="drag-disabled" data-vn-drag><div draggable="true"><span>First</span><button type="button" command="--next" commandfor="drag-disabled">Down</button></div><div draggable="true"><span>Second</span></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('#drag-disabled'))
+		const first = requireValue(host.querySelector<HTMLElement>('[draggable="true"]'))
+		const button = requireValue(first.querySelector('button'))
+		const starts = createRecorder<readonly [Event]>()
+		const drag = createVeneerDrag(host, { on: { start: starts.handler } })
+		first.addEventListener('click', (event) => drag.receive(event, first))
+		try {
+			button.setAttribute('aria-disabled', 'true')
+			button.click()
+			expect([
+				starts.count,
+				Array.from(host.children, (child) => child.querySelector('span')?.textContent),
+			]).toStrictEqual([0, ['First', 'Second']])
+			// Control: the same click moves the item without aria-disabled.
+			button.removeAttribute('aria-disabled')
+			button.click()
+			expect([
+				starts.count,
+				Array.from(host.children, (child) => child.querySelector('span')?.textContent),
+			]).toStrictEqual([1, ['Second', 'First']])
+		} finally {
+			drag.destroy()
+			root.remove()
+		}
+	})
 })

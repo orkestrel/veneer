@@ -1,3 +1,7 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+@use '../mixins' as *;
+
 @layer utilities {
 	// Bootstrap's `link-underline-KEY`, `link-underline-opacity-KEY`, and `link-offset-KEY` classes set
 	// the color, the opacity, and the distance of an underline. These set its style and its weight,
@@ -27,5 +31,22 @@
 	// `--bs-secondary-color` would read as the body color. The mix is that color over the body surface.
 	.link-visited :visited {
 		color: color-mix(in srgb, var(--bs-body-color) 75%, var(--bs-body-bg));
+	}
+
+	// Bootstrap's link helpers declare their ink and their underline color `!important` outside every
+	// layer, so the lift of a disabled `btn-link` declares both `!important` in this one.
+	$helper: "[class~='link-body-emphasis']";
+	@each $key in map.keys(maps.$theme-colors) {
+		$helper: "#{$helper}, [class~='link-#{$key}']";
+	}
+
+	@include lift(disabled) {
+		@media (forced-colors: none) {
+			.btn-link:is(#{$helper})#{$button-disabled},
+			:where(fieldset:disabled) .btn-link:is(#{$helper}) {
+				color: var(--bs-secondary-color) !important;
+				text-decoration-color: currentcolor !important;
+			}
+		}
 	}
 }

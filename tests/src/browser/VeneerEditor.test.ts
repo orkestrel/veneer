@@ -3506,6 +3506,47 @@ describe('VeneerEditor', () => {
 		)
 		expect(codes).toStrictEqual(['EDITOR_ANATOMY', 'EDITOR_ANATOMY'])
 	})
+
+	it('refuses an aria-disabled bound submit button and prevents the form submit', async () => {
+		const root = render(
+			'<div id="editor-submit" data-vn-editor><div contenteditable="true" data-vn-editor-region><p>Load</p></div></div><form><button type="submit" command="--bold" commandfor="editor-submit">Bold</button></form>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('#editor-submit'))
+		const region = requireValue(root.querySelector<HTMLElement>('[data-vn-editor-region]'))
+		const form = requireValue(root.querySelector('form'))
+		const button = requireValue(form.querySelector('button'))
+		const editor = createVeneerEditor(host)
+		const submits = createRecorder<readonly [boolean]>()
+		const commands = createRecorder<readonly [Event]>()
+		form.addEventListener('submit', (event) => {
+			submits.handler(event.defaultPrevented)
+			event.preventDefault()
+		})
+		host.addEventListener(VENEER_EDITOR_EVENTS.command, commands.handler)
+		try {
+			region.focus()
+			selectText(region, 0, 4)
+			await waitForFrame()
+			button.setAttribute('aria-disabled', 'true')
+			form.requestSubmit(button)
+			expect([submits.calls, commands.count, editor.value]).toStrictEqual([
+				[[true]],
+				0,
+				'<p>Load</p>',
+			])
+			// Control: the same submit runs the command without aria-disabled.
+			button.setAttribute('aria-disabled', 'false')
+			form.requestSubmit(button)
+			expect([submits.calls, commands.count, editor.value]).toStrictEqual([
+				[[true], [true]],
+				1,
+				'<p><strong>Load</strong></p>',
+			])
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
 })
 
 describe('renderEditorMarkup', () => {

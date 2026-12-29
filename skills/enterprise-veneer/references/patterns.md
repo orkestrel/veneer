@@ -28,7 +28,7 @@ Take the task of each message from `notices.md` § Resolve each notice. Refuse a
 - Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`, as `describe: () => 'Press Discard again to drop your changes.'`. Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button.
 - Where a press can lose nothing, pass `when`, as `when: () => model.dirty`.
 - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
-- Where the task asks that no slip runs an action and also that the reader can take it back, guard the button by `engines-components.md` § VeneerConfirm. In its `click`, show the `Undo` toast of `engines-components.md` § VeneerToaster, with the `delay` that the task states, or else `5000`. Run the action at the press or after the toast, by the rules of that card. Before a removal, read the index of the record. Add the `click` listener of `Undo` with `{ once: true }`. In it, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, focus it, and call `toaster.toasts.get(toast)?.hide()`.
+- Where the task asks that no slip runs an action and also that the reader can take it back, guard the button by `engines-components.md` § VeneerConfirm. In its `click`, show the `Undo` toast of `engines-components.md` § VeneerToaster, with the `delay` that the task states, or else `5000`. Run the action at the press or after the toast, by the rules of that card. Before a removal, read the index of the record in `model.rows.rows()` or in the full list. Add the `click` listener of `Undo` with `{ once: true }`. In it, where the removal ran, put the record back at that index, in a grid by `model.rows.add(row)`, `model.rows.move(key, index)`, and `model.pagination.move(page)` for a defined `page` from `model.pagination.locate(key)`. Where the removal waits for the toast, mark it undone and add no row. Focus the record and call `toaster.toasts.get(toast)?.hide()`.
 - After a removal, focus the next row, then the row before it, then the button that adds one.
 
 ## Save a form
@@ -199,7 +199,7 @@ export function bindRates(
 - Store formatted words as Markdown, and write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: the call writes a `script` of the source as text, and leaves out its event attributes and its `javascript:` addresses.
 - For words of another person, take `markup` from `renderMarkdownHTML(parseMarkdown(text))`, and write `host.innerHTML = renderHTML(createHTML(markup).sanitize({ elements, attributes }).document)` of `@orkestrel/html`. List in `elements` and `attributes` the names that those words need, and refuse `img`, `div`, and `class` there.
 - Where the column is wide, put `mw-measure` beside `prose`. Where an address can be long, put `text-break` beside it.
-- Where the reader edits those words, load `renderMarkdownHTML(parseMarkdown(text))` through the `textarea` of `engines-forms.md` § VeneerEditor, and store `renderMarkdown(htmlToMarkdown(parseDocument(editor.value)))`, with `parseDocument` of `@orkestrel/html`: a task, the `start` of a list, and the language of a code block return as they left.
+- Where the reader edits those words, write `renderMarkdownHTML(parseMarkdown(text))` into the `textarea` of `engines-forms.md` § VeneerEditor before the start, through `VeneerForm`, or with `editor.refresh()`, and store `renderMarkdown(htmlToMarkdown(parseDocument(editor.value)))`, with `parseDocument` of `@orkestrel/html`: a task, the `start` of a list, and the language of a top-level code block return as they left.
 
 ## Compose a screen
 
@@ -277,12 +277,12 @@ export function bindRates(
 - Take the time of the place from `engines-content.md` § VeneerClock, each countdown from `engines-content.md` § VeneerTimer, the screen lock from `engines-platform.md` § VeneerWake, and the toast from `engines-components.md` § VeneerToaster.
 - Lay the slots in `col-12 col-lg-7` and the queue in `col-12 col-lg-5` of one `row g-3`, each under an `h2` with `tabindex="-1"`.
 - Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span, after a space, as in `Depart KLM-418`.
-- For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
+- For each taken slot, insert its row in the list first, then call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
 - In `end`, take `hidden` off the `badge`, write `hidden` on the countdown, and write `status-dot-danger` on the dot in the place of `status-dot-primary`.
 - Write every sentence on the slots and the queue in the one status line, by `writeStatus` of § Report a result. Write the count that waits and the free slot in `secondary`, a refusal in `warning`, and a late slot in `danger`. Name every late slot in one sentence, as in `Docks 1 and 2 are late.`
 - Where no slot is free, write the refusal in the status line and leave the focus on the button. Refuse `disabled` on that button.
 - Before a row with the focus leaves, call `returnFocus(button, undefined, { fallback })`, with the next button of its kind, then the first button of the other list, then the `h2` of the list in `fallback`.
-- After a departure, call `push({ text, template, delay })` on the toaster, with the `template` that holds `Undo`, and store the slot and its item. Remove them at `release.vn.toaster` of that toast.
+- After a departure, call `push({ text, template, delay })` on the toaster, with the `template` that holds `Undo`, and store the slot and its item. Remove them in `release.vn.toaster` on the toaster where `event.detail.toast` is that toast.
 - In the `click` of `Undo`, take the stored slot and item out of the store, and do nothing where none stands. Put the item back in its slot. Where another item took the slot, put the item first in the queue and say so in `warning`. Focus the button of the item, then call `toaster.toasts.get(toast)?.hide()`.
 - Write the wake button and its status line in one `col-12 col-md-auto ms-md-auto` group of the bar.
 
@@ -388,6 +388,6 @@ export function choosePack(
 - Open it from a search icon alone in the header, named `Go to`, at every width.
 - Write the `data-vn-recent` group first, labeled `Recent`, and leave its options to the engine. Then write one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.
 - Write each place as `a class="dropdown-item text-wrap ps-4"` with `role="option"`, its title alone, and no icon.
-- Word the count by `describe`, as `1 matching page`, `4 matching pages`, and `No matching pages`.
+- Word the count by `describe`, with `''` where `query.trim() === ''`, and `1 matching page`, `4 matching pages`, or `No matching pages` otherwise.
 - Where your script draws the place, focus its heading in the `click` of the option, with `tabindex="-1"` on the heading. On a fresh load, move no focus.
 - At a move to another place under an open palette, call `hide()` on the `modal` of the controller.

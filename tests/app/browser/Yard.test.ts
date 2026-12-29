@@ -9,7 +9,7 @@ import {
 	scanMatrixIdle,
 	waitForCondition,
 } from '@orkestrel/test'
-import { pressKeys, readName, readPerception, readText } from '@orkestrel/test/browser'
+import { pressKeys, readName, readPerception, readStyle, readText } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -149,6 +149,25 @@ describe('Yard', () => {
 			spill: 'nothing',
 			region: 'nothing',
 		})
+	})
+
+	it('sets font-monospace on the timer digits and leaves the countdown label in the body font', async () => {
+		await page.viewport(1280, 900)
+		const harness = await mountYardStage()
+		try {
+			const countdown = requireValue(
+				harness.stage.querySelector<HTMLElement>('[data-yard-dock="1"] [data-yard-countdown]'),
+			)
+			const digits = requireValue(countdown.querySelector<HTMLElement>('[data-vn-timer-text]'))
+			expect([
+				countdown.classList.contains('font-tabular'),
+				countdown.classList.contains('font-monospace'),
+				digits.classList.contains('font-monospace'),
+				readStyle(digits, 'font-family') !== readStyle(countdown, 'font-family'),
+			]).toStrictEqual([false, false, true, true])
+		} finally {
+			harness.destroy()
+		}
 	})
 
 	it('clears Awake and writes the browser refusal sentence when screen wake permission is denied', async () => {

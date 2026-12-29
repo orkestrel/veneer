@@ -308,4 +308,16 @@
 	.form-select.is-invalid:not([multiple])[size='1'] {
 		--bs-form-select-bg-icon: var(--vn-form-invalid-icon);
 	}
+
+	// Bootstrap clears the outline on the carousel arrows and the plaintext field and draws no ring.
+	// The inset ring keeps the arrows' ring inside the carousel box. The attribute form adds no rule
+	// on Bootstrap classes alone.
+	[class~='carousel-control-prev']:focus-visible,
+	[class~='carousel-control-next']:focus-visible {
+		@include ring($inset: true);
+	}
+
+	[class~='form-control-plaintext']:focus-visible {
+		@include ring;
+	}
 }

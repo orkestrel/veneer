@@ -1,6 +1,6 @@
 @layer composables {
-	// The sticky engine writes the rendered height of the part fixed over the page on the root, and
-	// the root pads its scrollport by that height, so a fragment scroll and a keyboard focus scroll
+	// The sticky engine writes how far the part over the page reaches on the root, and the root pads
+	// its scrollport by that size, so a fragment scroll and a keyboard focus scroll
 	// land the target below the fixed part instead of under it. With no engine running the size is
 	// zero and the root scrolls as Bootstrap leaves it.
 	:root {

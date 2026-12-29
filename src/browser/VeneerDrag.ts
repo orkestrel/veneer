@@ -1109,7 +1109,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const button = isRealmElement(event.target)
 			? event.target.closest('button[command][commandfor]')
 			: null
-		if (!button || !anchor.contains(button)) return
+		if (!button || !anchor.contains(button) || matchesDisabledElement(button, true)) return
 		const command = button.getAttribute('command')
 		if (!command || !VeneerDrag.#commands.includes(command)) return
 		const session = this.#resolve(anchor)
