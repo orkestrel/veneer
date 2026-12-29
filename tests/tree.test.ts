@@ -5629,6 +5629,16 @@ describe('enterprise-veneer claims', () => {
 		},
 	)
 
+	it('owes no row in any claims file', () => {
+		expect(
+			files.flatMap(({ scope }) =>
+				readMatrix(MATRIX_ROOT, scope)
+					.rows.filter(({ state }) => state === 'owed')
+					.map(({ id }) => id),
+			),
+		).toStrictEqual([])
+	})
+
 	it('rules each claim by a case that runs in the home of its section, and each direction by words that state no behavior', () => {
 		expect(
 			files
