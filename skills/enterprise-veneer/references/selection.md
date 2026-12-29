@@ -150,17 +150,17 @@ Before a row that takes the reader to a place, follow the line of `ways.md` unde
 
 Before a row that takes a value from a person, follow the line under § Forms.
 
-| Task                                              | Take                                                  | Layer     | Open                                    |
-| ------------------------------------------------- | ----------------------------------------------------- | --------- | --------------------------------------- |
-| Suggest values as the reader types                | `createVeneerAutocomplete`                            | engine    | `engines-lists.md` § VeneerAutocomplete |
-| Set how a suggestion list matches and looks       | `data-vn-filter`, `data-vn-keywords`, `data-vn-empty` | engine    | `engines-lists.md` § VeneerListbox      |
-| Choose one of a short list                        | `form-select`                                         | bootstrap | Inputs § Select                         |
-| Choose one of a long list                         | `createVeneerCombobox`                                | engine    | `engines-lists.md` § VeneerCombobox     |
-| Pick many values in one field                     | `createVeneerTagger`                                  | engine    | `engines-lists.md` § VeneerTagger       |
-| Empty a field in one press                        | `command="--clear"`                                   | engine    | `engines-lists.md` § VeneerAutocomplete |
-| Run a command or go to a record from the keyboard | `createVeneerPalette`                                 | engine    | `engines-lists.md` § VeneerPalette      |
-| Go to a page of the product from the keyboard     | `createVeneerPalette`                                 | engine    | `patterns.md` § Offer Go to             |
-| Search the records of a page                      | `search`, `input-group`                               | bootstrap | Bootstrap deep § Filter & search bars   |
+| Task                                              | Take                                                                   | Layer     | Open                                                                                    |
+| ------------------------------------------------- | ---------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
+| Suggest values as the reader types                | `createVeneerAutocomplete`                                             | engine    | `engines-lists.md` § VeneerAutocomplete                                                 |
+| Set how a suggestion list matches and looks       | `data-vn-filter`, `data-vn-keywords`, `data-vn-empty`                  | engine    | `engines-lists.md` § VeneerListbox                                                      |
+| Choose one of a short list                        | `form-select`                                                          | bootstrap | Inputs § Select                                                                         |
+| Choose one of a long list                         | `createVeneerCombobox`                                                 | engine    | `engines-lists.md` § VeneerCombobox                                                     |
+| Pick many values in one field                     | `createVeneerTagger`                                                   | engine    | `engines-lists.md` § VeneerTagger                                                       |
+| Empty a field in one press                        | `command="--clear"` on a text, search, autocomplete, or combobox input | engine    | `scope.md` § Invoke commands; `engines-lists.md` § VeneerAutocomplete, § VeneerCombobox |
+| Run a command or go to a record from the keyboard | `createVeneerPalette`                                                  | engine    | `engines-lists.md` § VeneerPalette                                                      |
+| Go to a page of the product from the keyboard     | `createVeneerPalette`                                                  | engine    | `patterns.md` § Offer Go to                                                             |
+| Search the records of a page                      | `form` with `role="search"`, `input-group`                             | bootstrap | Bootstrap deep § Filter & search bars                                                   |
 
 ## Components
 
@@ -207,7 +207,7 @@ Before a row that takes the reader to a place, by tabs, a `nav`, a sidebar, a pa
 | List records or links                                    | `list-group`, `list-group-item-action`                       | bootstrap | Lists § Group                                                     |
 | List rows that are each one button                       | `list-group-rows`                                            | class     | `classes.md` § Components                                         |
 | Open a list of many rows fast                            | `content-visibility-auto`                                    | class     | `classes.md` § Utilities                                          |
-| Mark the chosen row or tile                              | `aria-current`, `table-active`, `border-primary`             | class     | `paint.md` § Paint focus and selection                            |
+| Mark the chosen row or tile                              | `aria-current`, `table-active`, `tile`                       | class     | `paint.md` § Paint focus and selection; `classes.md` § Modifiers  |
 | Show the steps of a process                              | `steps`                                                      | class     | `classes.md` § Components                                         |
 | Show a history                                           | `timeline`, `timeline-alternate`, `timeline-horizontal`      | class     | `classes.md` § Components                                         |
 | Show the days ahead                                      | `list-group`, `svh-lg-50`                                    | class     | Lists § Group; `layout.md` § Own one scroll region                |
@@ -241,7 +241,7 @@ Before a row that takes the reader to a place, by tabs, a `nav`, a sidebar, a pa
 | Report a result in one notice                            | `toast`, `toast-container`                                   | bootstrap | Signals § Toast; `scope.md` § Bootstrap families                  |
 | Report results that have no place beside a control       | `createVeneerToaster`                                        | engine    | `engines-components.md` § VeneerToaster                           |
 | Show a chat or a thread                                  | `createVeneerFollow`                                         | engine    | `engines-content.md` § VeneerFollow                               |
-| Gather notices behind a bell                             | `dropdown`, `offcanvas-bottom`, `badge`                      | bootstrap | Overlays § Dropdown, § Offcanvas; `scope.md` § Bootstrap families |
+| Gather notices behind a bell                             | `dropdown`, `offcanvas offcanvas-bottom`, `badge`            | bootstrap | Overlays § Dropdown, § Offcanvas; `scope.md` § Bootstrap families |
 | Tick off tasks                                           | `form-check-input` in a `list-group`                         | bootstrap | Lists § Group                                                     |
 
 ## Page blocks
@@ -322,19 +322,19 @@ Before a row that takes a value from a person, follow the line under § Forms.
 
 Before a row that shows a set, follow the line of `records.md` under § Components.
 
-| Task                                             | Take                                                             | Layer  | Open                                                                   |
-| ------------------------------------------------ | ---------------------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
-| Move cards through stages                        | `createVeneerDrag`, `modal`                                      | engine | `patterns.md` § Compose a screen; `engines-components.md` § VeneerDrag |
-| Change preferences                               | `createVeneerForm`, `card-footer`                                | engine | `patterns.md` § Compose a screen                                       |
-| Work through records                             | `createVeneerTable`, `createVeneerResizer`                       | engine | `patterns.md` § Compose a screen                                       |
-| Edit rows in place                               | `createVeneerTable`, `form-control-flush`                        | engine | `patterns.md` § Edit rows in place                                     |
-| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerAttach`                     | engine | `patterns.md` § Compose a screen                                       |
-| Write and keep documents                         | `createVeneerForm`, `modal`                                      | engine | `patterns.md` § Compose a screen                                       |
-| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`                  | engine | `patterns.md` § Compose a screen                                       |
-| Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board                                       |
-| Create a record in steps and hand out a receipt  | `createVeneerWizard`, `createVeneerForm`, `createVeneerCalendar` | engine | `patterns.md` § Create a record in steps                               |
-| Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`                       | class  | `layout.md` § Hold a window at one height                              |
-| Open a record beside its list                    | `createVeneerTable`, `offcanvas-end`, `createVeneerForm`         | engine | `patterns.md` § Compose a screen                                       |
-| Present a product                                | `navbar`, `card-subgrid`, `accordion`                            | class  | `patterns.md` § Compose a screen                                       |
-| Sign in or register                              | `nav-tabs`, `tab-content level`, `createVeneerForm`              | engine | `patterns.md` § Compose a screen                                       |
-| Read a long article                              | `mw-measure`, `createBootstrapScrollspy`, `command="--copy"`     | engine | `patterns.md` § Compose a screen                                       |
+| Task                                             | Take                                                               | Layer  | Open                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------- |
+| Move cards through stages                        | `createVeneerDrag`, `modal`                                        | engine | `patterns.md` § Compose a screen; `engines-components.md` § VeneerDrag |
+| Change preferences                               | `createVeneerForm`, `card-footer`                                  | engine | `patterns.md` § Compose a screen                                       |
+| Work through records                             | `createVeneerTable`, `createVeneerResizer`                         | engine | `patterns.md` § Compose a screen                                       |
+| Edit rows in place                               | `createVeneerTable`, `form-control-flush`                          | engine | `patterns.md` § Edit rows in place                                     |
+| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerAttach`                       | engine | `patterns.md` § Compose a screen                                       |
+| Write and keep documents                         | `createVeneerForm`, `modal`                                        | engine | `patterns.md` § Compose a screen                                       |
+| Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`                    | engine | `patterns.md` § Compose a screen                                       |
+| Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`     | engine | `patterns.md` § Run a live board                                       |
+| Create a record in steps and hand out a receipt  | `createVeneerWizard`, `createVeneerForm`, `createVeneerCalendar`   | engine | `patterns.md` § Create a record in steps                               |
+| Show a list, a reader, and folders in one window | `flex-lg-nowrap svh-lg-75`, `offcanvas-lg`                         | class  | `layout.md` § Hold a window at one height                              |
+| Open a record beside its list                    | `createVeneerTable`, `offcanvas offcanvas-end`, `createVeneerForm` | engine | `patterns.md` § Compose a screen                                       |
+| Present a product                                | `navbar`, `card-subgrid`, `accordion`                              | class  | `patterns.md` § Compose a screen                                       |
+| Sign in or register                              | `nav-tabs`, `tab-content level`, `createVeneerForm`                | engine | `patterns.md` § Compose a screen                                       |
+| Read a long article                              | `mw-measure`, `createBootstrapScrollspy`, `command="--copy"`       | engine | `patterns.md` § Compose a screen                                       |
