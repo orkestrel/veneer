@@ -233,10 +233,10 @@ Rules:
 </section>
 ```
 
-| Part                     | On                     | Written by | Meaning                             |
-| ------------------------ | ---------------------- | ---------- | ----------------------------------- |
-| `aria-pressed`, `active` | Each `--popout` button | Engine     | The host stands in the small window |
-| `hidden`                 | Each `--popout` button | Engine     | The browser offers no small window  |
+| Part                     | On                                          | Written by | Meaning                             |
+| ------------------------ | ------------------------------------------- | ---------- | ----------------------------------- |
+| `aria-pressed`, `active` | Each `--popout` button with no other `role` | Engine     | The host stands in the small window |
+| `hidden`                 | Each `--popout` button with no other `role` | Engine     | The browser offers no small window  |
 
 | Option | Attribute | Default | Effect                                       |
 | ------ | --------- | ------- | -------------------------------------------- |
@@ -247,7 +247,7 @@ Rules:
 | `active`             | `boolean`             | The host stands in the small window                |
 | `enter()`, `exit()`  | `Promise<void>`       | Moves the host out; moves it back; neither rejects |
 | `toggle()`           | `Promise<void>`       | Runs `enter()` or `exit()` by `active`             |
-| `hold`               | `VeneerHoldInterface` | Owns what the engine wrote                         |
+| `hold`               | `VeneerHoldInterface` | Owns what the engine wrote on the buttons          |
 | `command="--popout"` | none                  | Runs `toggle()`                                    |
 
 | Event                               | Cancelable | Detail       | Fires                                                                                                             |
@@ -262,27 +262,30 @@ Rules:
 
 After:
 
-- `destroy()`: a moved element returns to its place, and a video stays in its window.
+- `destroy()`: a moved element returns to its place, where the page still holds that place; a video that stays in the page stays in its window.
 
 Rules:
 
-- Write the button in the markup before `load`: the plugin starts the host of each `--popout` button at boot. For a button that you insert later, call the factory.
+- Write the button in the markup before `load`: the plugin starts the host of each `--popout` button at boot. For a button that you insert later, call `start(element)` by `scope.md` § Boot a scope. Where its host already has a controller, call `destroy()` on that controller first: a controller hides only the buttons that stand in the page at its start.
 - Put the button in a host that moves whole, such as the whole player for sound, and beside a `video`.
-- Call `enter()` in the handler of a press: the browser refuses it anywhere else.
+- Call `enter()` in the handler of a press: the browser refuses it without a press.
 - Offer a host other than a `video` only on a page that stands in no frame.
 - Reach a part of the host by `host.querySelector()`, and hear its events by `on`, never by `document`: the host leaves the page's document.
-- Leave a `data-bs-toggle` part and a `--copy` button out of the host: the scope hears no press in the small window.
-- For a `data-vn-confirm` button that you render after `enter.vn.popout`, while the window opens or stands open, call `createVeneerConfirm(button)`: without it, the first press acts. The plugin gates every earlier one inside the host where the root of its scope is the host or stands around it.
+- Leave out of the host each `data-bs-toggle`, `data-bs-dismiss`, `data-bs-slide`, and `data-bs-slide-to` part, each `data-vn-drag` list, and each `--clear`, `--copy`, `--follow`, `--fullscreen`, `--mode`, and `--wake` button: the scope hears no press in the small window.
+- Before the move, write in the host each icon that the small window shows, and hide the ones that wait: the engine copies the symbols of those icons alone.
+- Where the page removed the place of a host in the small window, insert the host yourself after its return: it comes back with no parent.
+- Where a player of the host starts in the small window, call `pause()` on each other player of the page on its `play.vn.player`.
+- For a `data-vn-confirm` button that you render between `enter.vn.popout` and the return, call `createVeneerConfirm(button)`: without it, the first press acts. The plugin gates every earlier one inside the host where the root of its scope is the host or stands around it.
 - In a scope whose root stands inside the host, call `createVeneerConfirm(button)` for each `data-vn-confirm` button that you render after boot.
 
 ## VeneerResizer
 
-| Field     | Value                                                                                                                                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | Values of a table are cut or wrap, and the reader sets the widths                                                                                                    |
-| Refuse    | A pointer handler of your own; a separator in the last column; `colspan` in the last header row; a `rowspan` cell of an earlier header row that reaches the last row |
-| Create    | `createVeneerResizer(table, options)`; `createVeneerResizerPlugin(options)`                                                                                          |
-| Host      | `data-vn-resizer` on a `table` with a `thead`                                                                                                                        |
+| Field     | Value                                                                                                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | Values of a table are cut or wrap, and the reader sets the widths                                                                                                                             |
+| Refuse    | A pointer handler of your own; a separator in the last column; a separator in, or directly before, a cell with `colspan`; a `rowspan` cell of an earlier header row that reaches the last row |
+| Create    | `createVeneerResizer(table, options)`; `createVeneerResizerPlugin(options)`                                                                                                                   |
+| Host      | `data-vn-resizer` on a `table` with a `thead`                                                                                                                                                 |
 
 ```html
 <div class="table-responsive position-relative">
@@ -303,11 +306,13 @@ Rules:
 </div>
 ```
 
-| Part                | On                                                   | Written by | Meaning                                                                                                                                         |
-| ------------------- | ---------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-separator` | An empty `span`, a direct child of a header cell     | You        | The edge between this column and the next one that shows; needs `aria-label`; `aria-disabled="true"`, here or on the table, refuses each change |
-| `data-vn-captured`  | The table and the separator                          | Engine     | A drag runs                                                                                                                                     |
-| `aria-label`        | A header cell that holds a separator and has no name | Engine     | The text of the cell                                                                                                                            |
+| Part                                                                                                        | On                                                   | Written by | Meaning                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-separator`                                                                                         | A direct child of a cell in the last header row      | You        | The edge between this column and the next one that shows; needs `aria-label` or `aria-labelledby`; `aria-disabled="true"` refuses each change by this separator, or, on the table, every change |
+| `role`, `tabindex`, `aria-orientation`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` | Each separator                                       | Engine     | The role, the place in the tab order, and the percent of the column                                                                                                                             |
+| `width` in `style`                                                                                          | Each cell of the last header row                     | Engine     | The percent of the column, from the first change on                                                                                                                                             |
+| `data-vn-captured`                                                                                          | The table and the separator                          | Engine     | A pointer holds a separator                                                                                                                                                                     |
+| `aria-label`                                                                                                | A header cell that holds a separator and has no name | Engine     | The text of the cell                                                                                                                                                                            |
 
 | Option | Attribute | Default | Effect                                                                   |
 | ------ | --------- | ------- | ------------------------------------------------------------------------ |
@@ -315,24 +320,24 @@ Rules:
 | `step` | none      | `2`     | Percent of the row that Left or Right moves; Home and End go to the ends |
 | `on`   | none      | none    | Listeners `start`, `resize`, `change`, `end`                             |
 
-| Member                 | Returns                          | Effect                                                                                                                                                                                                                  |
-| ---------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column that shows gives the rest. `false` where none shows, while a drag runs, and while the table or the separator is hidden or refuses changes |
-| `clear()`              | `boolean`                        | Returns the authored widths, as Enter and a double press on a separator do                                                                                                                                              |
-| `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                                                                                                                                                         |
-| `captured`             | `boolean`                        | A drag runs                                                                                                                                                                                                             |
+| Member                 | Returns                          | Effect                                                                                                                                                                                                                                                                         |
+| ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column that shows gives the rest. `false` where no width changes, while a pointer holds a separator, while the table or the separator is hidden or refuses changes, and in a listener of its own events |
+| `clear()`              | `boolean`                        | Returns the authored widths, as Enter and a double press on a separator do. `false` at the authored widths, while a pointer holds a separator, while the table is hidden or refuses changes, and in a listener of its own events                                               |
+| `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                                                                                                                                                                                                                |
+| `captured`             | `boolean`                        | A pointer holds a separator                                                                                                                                                                                                                                                    |
 
-| Event               | Cancelable | Detail                | Fires                                                                                                            |
-| ------------------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `start.vn.resizer`  | Yes        | `{ column }`          | Before a drag by pointer; prevented, none starts                                                                 |
-| `resize.vn.resizer` | Yes        | `{ from, to, by }`    | Before each change; `from` and `to` read as `sizes`, and `by` as in § VeneerSplitter; prevented, the widths stay |
-| `change.vn.resizer` | No         | `{ from, to, by }`    | After each change                                                                                                |
-| `end.vn.resizer`    | No         | `{ column, aborted }` | After a drag; `aborted` reads `true` where the widths went back                                                  |
+| Event               | Cancelable | Detail                | Fires                                                                                                                                     |
+| ------------------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.resizer`  | Yes        | `{ column }`          | As a pointer presses a separator, before a drag; prevented, none starts                                                                   |
+| `resize.vn.resizer` | Yes        | `{ from, to, by }`    | Before each change but the one by `restore`; `from` and `to` read as `sizes`, and `by` as in § VeneerSplitter; prevented, the widths stay |
+| `change.vn.resizer` | No         | `{ from, to, by }`    | After each change                                                                                                                         |
+| `end.vn.resizer`    | No         | `{ column, aborted }` | After each drag, and after a press with no drag; `aborted` reads `true` where Escape or an interruption ended the press or the drag       |
 
 | Code              | Thrown when                                                                                                                                                                                                                                                 |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RESIZER_ANATOMY` | The host is no `table` with `data-vn-resizer` and a header row; the last header row holds no separator; one stands in the last cell, twice in a cell, or in or before a cell with `colspan`; a `rowspan` cell of an earlier header row reaches the last row |
-| `RESIZER_NAME`    | A separator lacks `aria-label` and `aria-labelledby`                                                                                                                                                                                                        |
+| `RESIZER_NAME`    | A separator has no `aria-label`, and no `aria-labelledby` that names text                                                                                                                                                                                   |
 | `RESIZER_OPTIONS` | `min` is under `0`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row                                                                                                                                                          |
 | `RESIZER_COLUMN`  | `resize()` names a column with no separator                                                                                                                                                                                                                 |
 | `RESIZER_SIZE`    | `resize()` receives no finite number                                                                                                                                                                                                                        |
@@ -343,9 +348,10 @@ After:
 
 Rules:
 
-- Write the separator after the text or the sort button of its cell, never in the button.
+- Write the separator as an empty `span` after the text or the sort button of its cell, never in the button.
 - Write `data-vn-resizer` beside `data-vn-table` where the rows also sort, and construct both engines.
-- Store `event.detail.to` of `change.vn.resizer`. Restore it by one `resize(column, size)` for each separator, from the first column on, while the table shows.
+- Store `event.detail.to` of `change.vn.resizer`, and remove the stored value where `to` reads `undefined`. To restore it while the table shows, call `resize(column, 100)` for each separator from the last to the first, then `resize(column, size)` for each from the first on.
+- After you change the last header row or its words, call `destroy()`, then the factory: the engine reads its cells, its separators, and its words at its start alone.
 
 ## VeneerSplitter
 
@@ -489,46 +495,46 @@ const stored: unknown = JSON.parse(localStorage.getItem('tools') ?? 'null')
 if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
 ```
 
-| Part                                                                                | On                                                     | Written by | Meaning                                                                                                                                                                       |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-grip`                                                                      | One `button` in the host                               | You        | The control that moves the host; needs `aria-label`, `aria-labelledby`, or text; `disabled`, or `aria-disabled="true"` here or on the host, refuses each drag, press, and key |
-| `role="toolbar"`                                                                    | A direct child of the host                             | You        | The bar that stands upright at `start` and `end`                                                                                                                              |
-| `--vn-floater-gap`                                                                  | The host                                               | You        | Distance from each edge of the bounds; `1rem` by default                                                                                                                      |
-| `--vn-floater-top`, `--vn-floater-bottom`, `--vn-floater-start`, `--vn-floater-end` | The host                                               | You        | Room to keep clear at one edge beyond the gap; `0px` by default                                                                                                               |
-| `data-vn-place`, or `data-vn-inline` and `data-vn-block`                            | The host                                               | Engine     | The rest: one of the two, never both. In a drag the pair holds the pointer, and `data-vn-place` keeps the rest that the drag left                                             |
-| `data-vn-captured`                                                                  | The host                                               | Engine     | A drag runs                                                                                                                                                                   |
-| `aria-orientation="vertical"`                                                       | The toolbar                                            | Engine     | The host rests at `start` or `end`                                                                                                                                            |
-| `btn-group-vertical`                                                                | Each `btn-group` that is a direct child of the toolbar | Engine     | Takes the place of `btn-group` while the host rests at `start` or `end`                                                                                                       |
+| Part                                                                                | On                                                     | Written by                              | Meaning                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-grip`                                                                      | One `button` in the host                               | You                                     | The control that moves the host; needs `aria-label`, `aria-labelledby`, or text; `disabled`, or `aria-disabled="true"` here or on the host, refuses each drag, press, and key |
+| `role="toolbar"`                                                                    | A direct child of the host                             | You                                     | The bar that stands upright at `start` and `end`                                                                                                                              |
+| `--vn-floater-gap`                                                                  | The host                                               | You                                     | Distance from each edge of the bounds; `1rem` by default                                                                                                                      |
+| `--vn-floater-top`, `--vn-floater-bottom`, `--vn-floater-start`, `--vn-floater-end` | The host                                               | You                                     | Room to keep clear at one edge beyond the gap; `0px` by default                                                                                                               |
+| `data-vn-place`, or `data-vn-inline` and `data-vn-block`                            | The host                                               | You, as the first rest; then the engine | The rest: one of the two, never both. In a drag the pair holds the pointer, and `data-vn-place` keeps the place that the drag left                                            |
+| `data-vn-captured`                                                                  | The host                                               | Engine                                  | A pointer holds the grip                                                                                                                                                      |
+| `aria-orientation="vertical"`                                                       | The toolbar                                            | Engine                                  | The host rests at `start` or `end`                                                                                                                                            |
+| `btn-group-vertical`                                                                | Each `btn-group` that is a direct child of the toolbar | Engine                                  | Takes the place of `btn-group` while the host rests at `start` or `end`                                                                                                       |
 
-| Option   | Attribute                             | Default                                                                                   | Effect                                                                                                                                                                          |
-| -------- | ------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `place`  | `data-vn-place`                       | `'bottom-end'`                                                                            | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                                       |
-| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                                                      | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place`; the option takes `{ inline, block }`                        |
-| `places` | `data-vn-places`, separated by spaces | `['top-start', 'top', 'top-end', 'end', 'bottom-end', 'bottom', 'bottom-start', 'start']` | Places that a release, a press, and an arrow key reach, in the order of the press; the option takes a list                                                                      |
-| `free`   | `data-vn-free`, by presence           | `false`                                                                                   | A release keeps its point; without it, a quick release goes to the place of `places` on the way that the hand was going, and a release after the hand rests goes to the nearest |
-| `step`   | `data-vn-step`                        | `5`                                                                                       | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                                               |
-| `on`     | none                                  | none                                                                                      | Listeners `start`, `move`, `change`, `end`                                                                                                                                      |
+| Option   | Attribute                             | Default                                                                                   | Effect                                                                                                                                                                                 |
+| -------- | ------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `place`  | `data-vn-place`                       | `'bottom-end'`                                                                            | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                                              |
+| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                                                      | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place` in the same markup or options; the option takes `{ inline, block }` |
+| `places` | `data-vn-places`, separated by spaces | `['top-start', 'top', 'top-end', 'end', 'bottom-end', 'bottom', 'bottom-start', 'start']` | Places that a press reaches, in this order, and, without `free`, a release and an arrow key; the option takes a list                                                                   |
+| `free`   | `data-vn-free`, by presence           | `false`                                                                                   | A release keeps its point; without it, a release goes to the nearest place of `places`, measured ahead of a pointer that still moves                                                   |
+| `step`   | `data-vn-step`                        | `5`                                                                                       | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                                                      |
+| `on`     | none                                  | none                                                                                      | Listeners `start`, `move`, `change`, `end`                                                                                                                                             |
 
-| Member     | Returns                           | Effect                                                                                                                                                                                                            |
-| ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `move(to)` | `boolean`                         | Rests the host at a place name or at `{ inline, block }`, on a hidden host and beside a disabled grip too. `false` for a place outside `places`, a point without `free`, the rest it holds, and while a drag runs |
-| `place`    | `VeneerFloaterPlace \| undefined` | The named rest; `undefined` at a point                                                                                                                                                                            |
-| `point`    | `VeneerFloaterPoint`              | The fractions of the rest, of a named place too                                                                                                                                                                   |
-| `captured` | `boolean`                         | A drag runs                                                                                                                                                                                                       |
+| Member     | Returns                           | Effect                                                                                                                                                                                                                                                          |
+| ---------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `move(to)` | `boolean`                         | Rests the host at a place name or at `{ inline, block }`, on a hidden host and beside a disabled grip too. `false` for a place outside `places`, a point without `free`, the rest it holds, while a pointer holds the grip, and in a listener of its own events |
+| `place`    | `VeneerFloaterPlace \| undefined` | The named rest; `undefined` at a point                                                                                                                                                                                                                          |
+| `point`    | `VeneerFloaterPoint`              | The fractions of the rest, of a named place too                                                                                                                                                                                                                 |
+| `captured` | `boolean`                         | A pointer holds the grip                                                                                                                                                                                                                                        |
 
 | Event               | Cancelable | Detail                  | Fires                                                                                                                                                                                                              |
 | ------------------- | ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `start.vn.floater`  | Yes        | `{ from }`              | Before a drag by pointer; prevented, none starts                                                                                                                                                                   |
+| `start.vn.floater`  | Yes        | `{ from }`              | As a pointer presses the grip, before a drag; prevented, none starts                                                                                                                                               |
 | `move.vn.floater`   | Yes        | `{ from, to, by }`      | Before each change of the rest, one for a whole drag; `from` and `to` read as a place name or `{ inline, block }`, and `by` reads `pointer`, `keyboard`, or `api`; prevented, the host stays, and a drag goes back |
 | `change.vn.floater` | No         | `{ from, to, by }`      | After each change                                                                                                                                                                                                  |
-| `end.vn.floater`    | No         | `{ from, to, aborted }` | After a drag; `aborted` reads `true` where the host went back                                                                                                                                                      |
+| `end.vn.floater`    | No         | `{ from, to, aborted }` | After each drag, and after a press with no drag; `aborted` reads `true` where Escape, an interruption, or a prevented `move.vn.floater` ended the press or the drag                                                |
 
-| Code              | Thrown when                                                                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FLOATER_ANATOMY` | The host lacks `data-vn-floater`, holds no `button` with `data-vn-grip` or more than one, holds the grip in a `data-vn-rove` or `focusgroup` part, or has `position: static`                                                                                        |
-| `FLOATER_NAME`    | The grip has no `aria-label`, no `aria-labelledby` that names text, and no text outside an `aria-hidden` part                                                                                                                                                       |
-| `FLOATER_OPTIONS` | `place` or a name of `places` is no place, `places` is empty, `place` stands outside `places`, `point` comes without `free` or beside `place`, a fraction stands outside `0` to `1`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row |
-| `FLOATER_PLACE`   | `move()` receives neither a place name nor `{ inline, block }` of two fractions from `0` to `1`                                                                                                                                                                     |
+| Code              | Thrown when                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLOATER_ANATOMY` | The host lacks `data-vn-floater`, holds no `button` with `data-vn-grip` or more than one, holds the grip in a `data-vn-rove` or `focusgroup` part, or has `position: static`                                                                                                                      |
+| `FLOATER_NAME`    | The grip has no `aria-label`, no `aria-labelledby` that names text, and no text outside an `aria-hidden` part                                                                                                                                                                                     |
+| `FLOATER_OPTIONS` | `place` or a name of `places` is no place, `places` is empty, `place` stands outside `places`, `point` comes without `free` or beside `place` in the same markup or options, a fraction stands outside `0` to `1`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row |
+| `FLOATER_PLACE`   | `move()` receives neither a place name nor `{ inline, block }` of two fractions from `0` to `1`                                                                                                                                                                                                   |
 
 After:
 
@@ -540,18 +546,19 @@ Rules:
 - Where a page holds more than one floater, name each grip by what it moves, as `Move tools`.
 - Write `bg-body border` on the host: the sheet paints nothing, and forced colors drop the shadow.
 - Choose a first place that covers no control.
-- Leave `data-vn-places` out, so that the reader reaches both sides. Write it only where a place covers a control, and leave out that place alone. Refuse a list that drops one side for taste.
-- Beside a bar at an edge of the bounds, set its height as `--vn-floater-top`, `--vn-floater-bottom`, `--vn-floater-start`, or `--vn-floater-end` on the host, by `paint.md` § Set a token.
+- Leave `data-vn-places` out: the default reaches both sides. Write it only where a place covers a control, and leave out that place alone. Refuse a list that drops one side for taste.
+- Beside a bar at an edge of the bounds, set its height as `--vn-floater-top` or `--vn-floater-bottom`, or its width as `--vn-floater-start` or `--vn-floater-end`, on the host, by `paint.md` § Set a token.
 - On a `position-fixed` host, write no `--vn-floater-top` for a `data-vn-sticky` banner: the sheet adds the height of that banner to the top gap.
-- On a `position-fixed` host, add no space for the edges of a phone: the sheet adds `--vn-inset-*` to each gap.
-- Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
+- On a `position-fixed` host, add no space for the edges or the keyboard of a phone: the sheet adds the inset of each side to its gap, and at the bottom the larger of `--vn-inset-bottom` and `--vn-inset-keyboard`.
+- Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap and the room kept clear at each side.
 - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
 - For one Tab stop on the tools, write `data-vn-rove` on the toolbar by `engines-components.md` § VeneerRove: its keys turn to Up and Down at `start` and `end`.
 - Name these keys in the help of the page, and bind none of them on the grip: Enter and Space go to the next place of `places`; an arrow key goes to the place that way, or by `step` with `free`; Home goes to the first rest; Escape ends a drag where it began.
-- With `free`, list in `data-vn-places` the places that a press visits: a press with no drag takes the host from its point to the first of them.
-- After the engine starts, change the rest by `move()`, never by an attribute: the engine reads the attributes at its start alone.
+- With `free`, a press with no drag takes the host from its point to the first of `places`.
+- Change the rest by `move()`, never by an attribute: the engine reads the attribute of each option at its start alone.
+- After you replace the grip or the toolbar, call `destroy()`, then the factory: the engine reads both at its start alone.
 - Store `event.detail.to` of `change.vn.floater`, as the script does. At the next visit, check it with `isFloaterPlace` and `isFloaterPoint`, then pass it to `move()`: `move()` answers `false` to a rest that the markup no longer admits.
-- Refuse a status line for a move: the host keeps its name and its place in the Tab order.
+- Refuse a status line for a move: the grip keeps its name, its focus, and its place in the Tab order.
 
 ## VeneerTable
 

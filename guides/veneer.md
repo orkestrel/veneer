@@ -3629,14 +3629,14 @@ of `shadow-sm`.
 
 The following table gives the options; `place` and `point` name the rest that the host starts at.
 
-| Option   | Attribute                             | Default                                     | Meaning                                                                        |
-| -------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `place`  | `data-vn-place`                       | `'bottom-end'`                              | A named place of `VeneerFloaterPlace`; it must appear in `places`              |
-| `point`  | `data-vn-inline`, `data-vn-block`     | None                                        | A free rest of two fractions from 0 to 1; requires `free` and no `place`       |
-| `places` | `data-vn-places`, separated by spaces | The edge places, clockwise from `top-start` | The places that a release, a press, and an arrow key can reach, in press order |
-| `free`   | `data-vn-free`, by presence           | `false`                                     | A release keeps its point in place of the nearest listed place                 |
-| `step`   | `data-vn-step`                        | `5`                                         | The percentage of the free room that one arrow key moves a free host           |
-| `on`     | None                                  | None                                        | Hooks for the events of the later table                                        |
+| Option   | Attribute                             | Default                                     | Meaning                                                                                          |
+| -------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `place`  | `data-vn-place`                       | `'bottom-end'`                              | A named place of `VeneerFloaterPlace`; it must appear in `places`                                |
+| `point`  | `data-vn-inline`, `data-vn-block`     | None                                        | A free rest of two fractions from 0 to 1; requires `free`, and no `place` in the same layer      |
+| `places` | `data-vn-places`, separated by spaces | The edge places, clockwise from `top-start` | The places that a press can reach, in its order, and, without `free`, a release and an arrow key |
+| `free`   | `data-vn-free`, by presence           | `false`                                     | A release keeps its point in place of the nearest listed place                                   |
+| `step`   | `data-vn-step`                        | `5`                                         | The percentage of the free room that one arrow key moves a free host                             |
+| `on`     | None                                  | None                                        | Hooks for the events of the later table                                                          |
 
 On the boot path each leaf resolves from the default, then the plugin's option, then the host's markup. A factory call
 that passes options rebuilds the floater from the default, the host's markup, and its own options alone. A rest from a
@@ -3651,7 +3651,7 @@ layer, and a `step` outside 0 < step <= 100 throw `FLOATER_OPTIONS`. The
 
 At rest the host carries `data-vn-place` or the pair `data-vn-inline` and `data-vn-block`, never both. During a
 pointer gesture the host also carries `data-vn-captured`, the pair follows the pointer, and `data-vn-place` keeps the
-rest that the gesture left, so a toolbar keeps its shape under the pointer. The engine reads these attributes at
+place that the gesture left, so a toolbar keeps its shape under the pointer. The engine reads these attributes at
 construction alone; change the rest afterward through `move(to)`. While the host rests at `start` or `end` and a
 direct child has `role="toolbar"`, the engine writes `aria-orientation="vertical"` on that toolbar and exchanges
 `btn-group` for `btn-group-vertical` on its direct children, and the sheet turns the flex direction of the host and
@@ -3676,9 +3676,10 @@ The host dispatches the bubbling events of the following table.
 | `end.vn.floater`    | `from`, `to`, `aborted` | Follows the cleanup of a pointer gesture. Not cancelable.                                              |
 
 A pointer drag reports start, one move and one change at its release, then end, as the
-`completes a real %s drag across the bounds and reports ordered events` case reads by mouse, pen, and touch. A press,
-a key, and a call report move and change alone. `from` and `to` hold a place or a point, and `by` is `pointer`,
-`keyboard`, or `api`.
+`completes a real %s drag across the bounds and reports ordered events` case reads by mouse, pen, and touch. A press by a
+pointer reports start and end, and then move and change; a key and a call report move and change alone. `from` and
+`to` hold a place or a point, and `by` is `pointer`, `keyboard`, or `api`, as the
+`reports each press of the pointer, each change before and after it, and each end, with from, to, and by` case reads.
 
 On the grip, Enter and Space are a press. A press sends the host to the next place of `places` and from the last to
 the first, sends a host at a point or at an unlisted place to the first, and keeps a host whose list holds one place.
@@ -4833,11 +4834,12 @@ host, so there, call `createVeneerConfirm(button)` for each marked button that y
 case pins.
 
 The engine writes `aria-pressed` on each bound button at every move, with Bootstrap's `active` while the
-element is in the small window. It hides each bound button while it lives
-in a page without such a window: a page inside a frame offers one for a `video` alone, and a `video` with
-`disablepictureinpicture` stays in its place. `destroy()` shows the buttons again, returns a moved element to its
-place, and leaves a video in its window while the video stands in the page. Where the page removes the video in
-the same task, as Vue does, the window closes, as the
+element is in the small window. In a page without such a window, it hides the buttons that are bound at its
+construction, and no button that the page adds later, as the
+`hides the button that the page adds later where its host starts again` case pins. A page inside a frame offers a
+window for a `video` alone, and a `video` with `disablepictureinpicture` stays in its place. `destroy()` shows the
+buttons again, returns a moved element to its place, and leaves a video in its window while the video stands in the
+page. Where the page removes the video in the same task, as Vue does, the window closes, as the
 `ends a controller whose video $left, where removed by the page is $removed` case pins. An element whose place the
 page removed returns to the page's document without a parent, so the page can insert `popout.element` where it
 belongs.
