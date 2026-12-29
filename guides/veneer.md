@@ -1003,7 +1003,7 @@ Component-imposed marker and presentation refusals carry their family's code:
 | `AUTOCOMPLETE_MARKER`       | The host lacks the Autocomplete marker.                                                    |
 | `AUTOCOMPLETE_PRESENTATION` | The frame is not a manual popover.                                                         |
 | `COMBOBOX_MARKER`           | The host lacks the Combobox marker.                                                        |
-| `COMBOBOX_PRESENTATION`     | The frame is not a manual popover, lacks an empty row, or holds authored options.          |
+| `COMBOBOX_PRESENTATION`     | The frame lacks `popover` or an empty row, or the listbox holds authored options.          |
 | `PALETTE_MARKER`            | The modal lacks the Palette marker.                                                        |
 | `PALETTE_PRESENTATION`      | The listbox frame is a popover.                                                            |
 | `TAGGER_PARENT`             | The Tagger host has no parent for its status output.                                       |
@@ -6666,8 +6666,7 @@ when disabled options alone match, the status reads `1 result, not available`. T
 `keeps an option barred by $bar out of movement, commits, and the count, and says that it is not available`
 and `paints a disabled option in Bootstrap's disabled link color, at rest and under the pointer, and in GrayText under forced colors`
 cases pin the rule and the paint. The text of a long option and of a long group label wraps, so the
-popup never scrolls sideways. A display utility such as `d-flex` on an option overrides the `hidden`
-attribute the filter writes; put a flex row inside the option instead. The
+popup never scrolls sideways. Put a flex row inside the option. The
 `filters options and emptied groups by folded tokens and shows the empty row only when nothing matches`
 and `paints matched text through the vn-match highlight and releases only its own ranges` cases pin
 the filter and the paint.
@@ -6967,7 +6966,7 @@ empty popup. The page owns its wording. The
 case pins the rows. The
 showcase's row is a `dropdown-item-text` holding a `d-flex align-items-center gap-2` line with a
 `spinner-border spinner-border-sm` that carries `aria-hidden="true"` beside the words; the flex line
-sits inside the row because `d-flex` would override the row's `hidden` attribute.
+sits inside the row.
 On completion, the engine reads the replaced options, moves the active descendant to the option
 with its value or clears it, hides the loading row, and announces the resulting count through `describe`. An empty result shows
 `[data-vn-empty]` where supplied. Dismissal aborts the source and prevents a late popup reopening.
@@ -7074,8 +7073,7 @@ the styles sheet keeps at Bootstrap's `$gray-600` on every menu without `dropdow
 color modes, 3.29:1 on the dark menu, so the label carries `text-body-secondary` instead.
 
 Compose a row with a glyph, a second line, and a trailing value inside one `span.d-flex.gap-3`, never
-with `d-flex` on the option itself, because the utility's `!important` display would outrank the
-`[hidden]` of a filtered option. Name the option with `data-vn-label`, and write `data-vn-aside` on
+with `d-flex` on the option itself. Name the option with `data-vn-label`, and write `data-vn-aside` on
 the second line, the value, and the keycap, so no typed text matches them. The following row shows
 each part, where `GLYPH` stands for the path of the row's icon:
 
@@ -7900,8 +7898,8 @@ offers ports grouped by sea:
 
 A host without exactly one select, a `multiple` select, a select inside the frame, and a select
 another live combobox owns each throw `COMBOBOX_CONTROL`. An unmarked host throws
-`COMBOBOX_MARKER`. A frame that isn't `popover="manual"`, a frame without an empty row, and a
-listbox that holds authored options each throw `COMBOBOX_PRESENTATION`. Anatomy that
+`COMBOBOX_MARKER`. A frame without `popover`, a frame without an empty row, and a listbox that holds
+authored options each throw `COMBOBOX_PRESENTATION`. Anatomy that
 `readListboxAnatomy` refuses throws `LISTBOX_ANATOMY`, as the
 `rejects invalid anatomy and rolls back registry construction failures` case pins.
 
@@ -7909,7 +7907,7 @@ The engine renders one `div.dropdown-item[role="option"]` per option of the sele
 option's value in `data-vn-value`, and one `[role="group"]` per `optgroup`, labelled by a
 `role="presentation"` element that wears the label form of every list of the showcase,
 `small text-uppercase fw-semibold font-monospace text-body-secondary`, with `px-3 pt-2 pb-1`. The engine writes `ps-4` on each option inside a group, so its text
-starts further in than its group label's text, and it leaves a top-level option as it is. An option with `hidden` is left out, an option
+starts further in than its group label's text, and it leaves a top-level option as it is. An option with `hidden` and each option of an `optgroup` with `hidden` are left out, an option
 with `data-vn-pinned` renders as a pinned row, an option with `data-vn-keywords` answers a query for
 those words, and a disabled option or an option of a disabled group renders with `aria-disabled="true"`.
 

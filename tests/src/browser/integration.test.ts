@@ -4740,6 +4740,8 @@ describe('decision matrix parity', () => {
 			written: [true, false],
 		})) {
 			const fixture = renderComboboxFixture({ form: true, value: 'gdansk' })
+			const changes = createRecorder<readonly [Event]>()
+			fixture.host.addEventListener(VENEER_COMBOBOX_EVENTS.change, changes.handler)
 			const field = createVeneerCombobox(fixture.host)
 			try {
 				for (const value of subject.written === true ? ['kiel'] : []) field.control.value = value
@@ -4755,6 +4757,7 @@ describe('decision matrix parity', () => {
 						reflected:
 							fixture.input.value === fixture.control.selectedOptions[0]?.label ? 'label' : 'typed',
 						standing: fixture.input.validity.customError ? 'refused' : 'valid',
+						announced: changes.count > 0 ? 'change' : 'nothing',
 					},
 				})
 			} finally {

@@ -52,6 +52,7 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | refusal   | outcome   | the custom validity after Escape: valid or refused                                                                                                |
 | reflected | outcome   | the input's text after the cause: label or typed                                                                                                  |
 | standing  | outcome   | the custom validity after the cause: valid or refused                                                                                             |
+| announced | outcome   | whether the cause dispatches `change.vn.combobox`: change or nothing                                                                              |
 | answer    | outcome   | accepted or refused                                                                                                                               |
 | key       | condition | Enter, Escape, ArrowDown, or ArrowUp, pressed over typed text in a closed field                                                                   |
 | guard     | condition | nothing, prevented, composing, or held, read from the event                                                                                       |
@@ -164,11 +165,11 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 
 ## Reflection
 
-| id          | cause              | written | reflected | standing | why                                                                 | state | today |
-| ----------- | ------------------ | ------- | --------- | -------- | ------------------------------------------------------------------- | ----- | ----- |
-| combobox-40 | refresh \| reset   |         | label     | valid    | A requested reread writes the chosen label over typed text.         | holds |       |
-| combobox-41 | change \| pageshow | true    | label     | valid    | A value the page or the browser wrote replaces typed text.          | holds |       |
-| combobox-42 | change \| pageshow | false   | typed     | refused  | An unchanged value leaves typed text and its refusal as they stand. | holds |       |
+| id          | cause              | written | reflected | standing | announced | why                                                                 | state | today |
+| ----------- | ------------------ | ------- | --------- | -------- | --------- | ------------------------------------------------------------------- | ----- | ----- |
+| combobox-40 | refresh \| reset   |         | label     | valid    | nothing   | A requested reread writes the chosen label over typed text.         | holds |       |
+| combobox-41 | change \| pageshow | true    | label     | valid    | nothing   | A value the page or the browser wrote replaces typed text.          | holds |       |
+| combobox-42 | change \| pageshow | false   | typed     | refused  | nothing   | An unchanged value leaves typed text and its refusal as they stand. | holds |       |
 
 ## Unavailable field
 

@@ -88,7 +88,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	 * @param context - Component registry ownership.
 	 * @param options - Refusal message, status wording, and hooks.
 	 * @throws Thrown for a host without exactly one single native select, a select inside the frame, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
-	 * @throws Thrown for an unmarked host with code COMBOBOX_MARKER, a frame that is not a manual popover, a missing empty row, or authored options with code COMBOBOX_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
+	 * @throws Thrown for an unmarked host with code COMBOBOX_MARKER, a frame without `popover`, a missing empty row, or authored options with code COMBOBOX_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -423,6 +423,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				options.push(option)
 				nodes.push(option)
 			} else if (isHTMLOptGroupElement(child)) {
+				if (child.hidden) continue
 				const members = Array.from(child.children).filter(
 					(member): member is HTMLOptionElement => isHTMLOptionElement(member) && !member.hidden,
 				)

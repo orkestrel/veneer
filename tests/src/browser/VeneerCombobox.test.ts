@@ -84,6 +84,19 @@ describe('Combobox', () => {
 			expect(event.detail.current?.textContent).toBe('Gdynia')
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
 			expect(events.calls.at(-1)?.[0]).toBe(event)
+			await userEvent.keyboard('{Backspace}')
+			await waitForCondition(
+				'the wider text reports',
+				() => hooks.calls.at(-1)?.[0].detail.count === 2,
+			)
+			const before = hooks.count
+			await userEvent.keyboard('{ArrowDown}')
+			await waitForCondition('the active option reports', () => hooks.count > before)
+			expect(hooks.calls.at(-1)?.[0].detail).toEqual({
+				shown: true,
+				current: fixture.listbox.querySelector('[data-vn-value="gdynia"]'),
+				count: 2,
+			})
 			const reported = hooks.count
 			combobox.hide()
 			combobox.destroy()
@@ -95,12 +108,100 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('calls each listener of on for its own event alone', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const calls = createRecorder<readonly [string, string]>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: ({ type }) => calls.handler('query', type),
+				select: ({ type }) => calls.handler('select', type),
+				change: ({ type }) => calls.handler('change', type),
+				refuse: ({ type }) => calls.handler('refuse', type),
+				state: ({ type }) => calls.handler('state', type),
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('zz')
+			await waitForCondition('the text is asked', () => calls.count > 0)
+			await userEvent.keyboard('{Enter}')
+			expect(
+				combobox.select(
+					requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]')),
+				),
+			).toBe(true)
+			await waitForCondition('the state reports', () =>
+				calls.calls.some(([hook]) => hook === 'state'),
+			)
+			expect(
+				[...new Set(calls.calls.map((call) => call.join(' ')))].toSorted((left, right) =>
+					left.localeCompare(right, 'en'),
+				),
+			).toEqual([
+				'change change.vn.combobox',
+				'query query.vn.combobox',
+				'refuse refuse.vn.combobox',
+				'select select.vn.combobox',
+				'state state.vn.combobox',
+			])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('announces the sentence that describe returns for the matches of the text', async () => {
+		const fixture = renderComboboxFixture()
+		requireValue(
+			fixture.control.querySelector<HTMLOptionElement>('option[value="gdynia"]'),
+		).disabled = true
+		const notices = createRecorder<readonly [number, string, number, boolean]>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			describe: (count, query, disabled, more) => {
+				notices.handler(count, query, disabled, more)
+				return `${count} open and ${disabled} closed for ${query}`
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('gd')
+			await waitForCondition(
+				'the sentence is announced',
+				() => fixture.host.querySelector('output')?.textContent === '1 open and 1 closed for gd',
+			)
+			expect(notices.calls).toEqual([[1, 'gd', 1, false]])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses an option it does not take and a value of another form with COMBOBOX_OPTIONS', () => {
+		const fixture = renderComboboxFixture()
+		try {
+			for (const text of ['{"min":2}', '{"message":1}', '{"describe":"count"}', '{"on":true}'])
+				expect(() => createVeneerCombobox(fixture.host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'COMBOBOX_OPTIONS' }),
+				)
+			const combobox = createVeneerCombobox(fixture.host, JSON.parse('{"message":"Pick a port."}'))
+			expect(combobox.destroyed).toBe(false)
+			combobox.destroy()
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
 	it('renders the elements an option holds, and matches, shows, and settles it by its text outside its asides', async () => {
 		const fixture = renderComboboxFixture()
 		fixture.control.innerHTML =
-			'<option value="">Choose a carrier</option><option value="TERN"><span class="avatar" data-vn-aside aria-hidden="true">TH</span> Tern\n Haulage <small data-vn-aside>Reefer, Gdynia</small></option><option value="HARB" label="Harborline"><span>Harborline <small data-vn-aside>Bulk, Riga</small></span></option>'
+			'<option value="">Choose a carrier</option><option value="TERN"><span class="avatar" data-vn-aside aria-hidden="true">TH</span> Tern\n Haulage <small data-vn-aside>Reefer, Gdynia</small></option><option value="HARB" label="Harborline Bulk"><span>Harborline <small data-vn-aside>Bulk, Riga</small></span></option>'
 		const combobox = createVeneerCombobox(fixture.host)
 		try {
+			// The `label` names an option in the field alone: the list shows the elements.
+			expect(combobox.listbox.querySelector('[data-vn-value="HARB"]')?.textContent).toBe(
+				'Harborline Bulk, Riga',
+			)
 			const option = requireValue(combobox.listbox.querySelector('[data-vn-value="TERN"]'))
 			expect(option.querySelector('.avatar')?.textContent).toBe('TH')
 			expect(option.querySelector('small')?.textContent).toBe('Reefer, Gdynia')
@@ -116,7 +217,7 @@ describe('Combobox', () => {
 			expect(combobox.option).toBe(option)
 			fixture.input.select()
 			await userEvent.keyboard('harborline{Tab}')
-			expect([combobox.value, fixture.input.value]).toStrictEqual(['HARB', 'Harborline'])
+			expect([combobox.value, fixture.input.value]).toStrictEqual(['HARB', 'Harborline Bulk'])
 			fixture.input.focus()
 			fixture.input.select()
 			await userEvent.keyboard('tern haulage{Escape}{Enter}')
@@ -190,9 +291,16 @@ describe('Combobox', () => {
 		const fixture = renderComboboxFixture()
 		const other = new Option('Another port', 'other')
 		other.setAttribute('data-vn-keywords', 'harbor quay')
+		other.setAttribute('data-vn-value', 'berth')
+		other.setAttribute('data-vn-label', 'Berth')
 		fixture.control.add(other)
 		const combobox = createVeneerCombobox(fixture.host)
 		try {
+			const row = requireValue(fixture.listbox.querySelector('[data-vn-keywords]'))
+			expect(['data-vn-value', 'data-vn-label'].map((name) => row.getAttribute(name))).toEqual([
+				'other',
+				null,
+			])
 			combobox.show()
 			expect(combobox.choices?.filter('quay')).toBe(1)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Another port'])
@@ -513,6 +621,23 @@ describe('Combobox', () => {
 			combobox.refresh()
 			expect(fixture.input.value).toBe('Tallinn')
 			expect(combobox.option?.textContent).toBe('Tallinn')
+			const baltic = requireValue(fixture.control.querySelector('optgroup[label="Baltic"]'))
+			for (const option of baltic.children) option.toggleAttribute('hidden', true)
+			await waitForCondition(
+				'a group with no option left leaves the list',
+				() => fixture.listbox.querySelectorAll('[role="group"]').length === 1,
+			)
+			expect(readListboxOptions(fixture.listbox)).not.toContain('Tallinn')
+			sea.toggleAttribute('hidden', true)
+			await waitForCondition(
+				'a hidden group leaves the list with its options',
+				() => fixture.listbox.querySelector('[role="group"]') === null,
+			)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Choose a port'])
+			sea.toggleAttribute('hidden', false)
+			await waitForCondition('the shown group lists its options again', () =>
+				readListboxOptions(fixture.listbox).includes('Oslo'),
+			)
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
@@ -764,11 +889,14 @@ describe('Combobox', () => {
 		const changes = createRecorder<readonly [VeneerComboboxEventMap['change']]>()
 		const inputs = createRecorder<readonly [Event]>()
 		fixture.control.addEventListener('input', inputs.handler)
+		const bare = renderComboboxFixture({ blank: false, value: 'riga' })
 		const combobox = createVeneerCombobox(fixture.host, { on: { change: changes.handler } })
+		const other = createVeneerCombobox(bare.host)
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Control>}a{/Control}nowhere{Escape}{Tab}')
 			expect(fixture.input.validity.customError).toBe(true)
+			expect(combobox.option?.textContent).toBe('Tallinn')
 			combobox.clear()
 			expect([fixture.control.value, fixture.control.selectedIndex, fixture.input.value]).toEqual([
 				'',
@@ -785,9 +913,33 @@ describe('Combobox', () => {
 			combobox.clear()
 			expect(inputs.count).toBe(1)
 			expect(changes.count).toBe(1)
+			// A value that a script writes reports no change; a pick after it does.
+			fixture.control.value = 'kiel'
+			combobox.refresh()
+			expect([combobox.value, fixture.input.value, changes.count]).toEqual(['kiel', 'Kiel', 1])
+			combobox.select(
+				requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-value="riga"]')),
+			)
+			expect(changes.calls[1]?.[0].detail).toEqual({
+				from: { value: 'kiel', label: 'Kiel' },
+				to: { value: 'riga', label: 'Rīga' },
+				by: 'api',
+			})
+			fixture.input.value = 'kiel'
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+			expect(changes.calls[2]?.[0].detail).toEqual({
+				from: { value: 'riga', label: 'Rīga' },
+				to: { value: 'kiel', label: 'Kiel' },
+				by: 'keyboard',
+			})
+			// A select with no empty value ends with no choice.
+			other.clear()
+			expect([bare.control.selectedIndex, other.value, other.option]).toEqual([-1, '', undefined])
 		} finally {
 			combobox.destroy()
+			other.destroy()
 			fixture.root.remove()
+			bare.root.remove()
 		}
 	})
 
@@ -856,6 +1008,12 @@ describe('Combobox', () => {
 				to: { value: 'kiel', label: 'Kiel' },
 				by: 'api',
 			})
+			fixture.input.select()
+			await userEvent.keyboard('riga{Escape}{Tab}')
+			expect(proposals.calls.slice(2).map(([{ detail }]) => [detail.value, detail.by])).toEqual([
+				['kiel', 'api'],
+				['riga', 'blur'],
+			])
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
@@ -1519,6 +1677,15 @@ describe('Combobox', () => {
 				expect.objectContaining({ code: 'COMBOBOX_CONTROL' }),
 			)
 			extra.remove()
+			fixture.control.remove()
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'COMBOBOX_CONTROL' }),
+			)
+			fixture.frame.append(fixture.control)
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'COMBOBOX_CONTROL' }),
+			)
+			fixture.host.prepend(fixture.control)
 			fixture.empty.remove()
 			expect(() => createVeneerCombobox(fixture.host)).toThrow(
 				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
@@ -1527,6 +1694,10 @@ describe('Combobox', () => {
 			fixture.frame.removeAttribute('popover')
 			expect(() => createVeneerCombobox(fixture.host)).toThrow(
 				expect.objectContaining({ code: 'COMBOBOX_PRESENTATION' }),
+			)
+			fixture.frame.setAttribute('popover', 'auto')
+			expect(() => createVeneerCombobox(fixture.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
 			)
 			fixture.frame.setAttribute('popover', 'manual')
 			fixture.listbox.insertAdjacentHTML('beforeend', '<div role="option">Authored</div>')
@@ -1648,6 +1819,8 @@ describe('Combobox', () => {
 		fixture.root.addEventListener('refuse.vn.combobox', (event) =>
 			events.handler(event, input.getAttribute('aria-invalid'), input.validity.customError),
 		)
+		requireValue(control.querySelector<HTMLOptionElement>('option[value="kiel"]')).disabled = true
+		control.append(new Option('Twin port', 'east'), new Option('Twin port', 'west'))
 		const combobox = createVeneerCombobox(fixture.host, { on: { refuse: hooks.handler } })
 		try {
 			input.focus()
@@ -1673,6 +1846,13 @@ describe('Combobox', () => {
 			expect(hooks.calls.map(([{ detail }]) => detail).slice(1)).toEqual([
 				{ text: 'Parisx', by: 'keyboard' },
 			])
+			// A disabled option and a name that two options share settle no text.
+			for (const text of ['Kiel', 'Twin port']) {
+				input.value = text
+				input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+				expect(hooks.calls.at(-1)?.[0].detail).toEqual({ text, by: 'keyboard' })
+				expect([input.getAttribute('aria-invalid'), control.value]).toEqual(['true', 'gdansk'])
+			}
 			control.classList.add('is-invalid')
 			await waitForDelay()
 			combobox.refresh()
@@ -1682,6 +1862,11 @@ describe('Combobox', () => {
 				input.hasAttribute('aria-invalid'),
 				input.classList.contains('is-invalid'),
 			]).toEqual(['Gdańsk', true, false, true])
+			control.setAttribute('aria-invalid', 'true')
+			await waitForCondition(
+				'the input takes the mark of the select',
+				() => input.getAttribute('aria-invalid') === 'true',
+			)
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
@@ -2519,6 +2704,12 @@ describe('Combobox', () => {
 		try {
 			expect(readListboxOptions(listbox, chosen)).toEqual(['Kiel'])
 			await userEvent.click(input)
+			// The sheet draws the check on the chosen option alone.
+			expect(
+				Array.from(listbox.querySelectorAll('[role="option"]'))
+					.filter((option) => getComputedStyle(option, '::after').maskImage.startsWith('url('))
+					.map(({ textContent }) => textContent),
+			).toEqual(['Kiel'])
 			await userEvent.keyboard('{ArrowDown}')
 			expect([
 				combobox.option?.hasAttribute('aria-selected'),

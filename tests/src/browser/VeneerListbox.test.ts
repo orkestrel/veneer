@@ -270,9 +270,12 @@ describe('Listbox', () => {
 				expect.stringMatching(new RegExp(`^${fixture.listbox.id}-\\d+$`, 'u')),
 				'authored-gdynia',
 			])
+			expect(listbox.current).toBe(authored)
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe('authored-gdynia')
 			fixture.input.setAttribute('aria-controls', 'author-list')
 			listbox.destroy()
 			expect(listbox.destroyed).toBe(true)
+			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 			expect(
 				['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'spellcheck'].map((name) =>
 					fixture.input.getAttribute(name),
@@ -1616,7 +1619,7 @@ describe('Listbox', () => {
 			await waitForCondition('the query is asked', () => queries.count === 1)
 			expect(listbox.fail()).toBe(true)
 			expect([failed.hidden, fixture.empty?.hidden]).toEqual([false, true])
-			expect([listbox.shown, listbox.count]).toEqual([true, 0])
+			expect([listbox.shown, listbox.count, listbox.failed]).toEqual([true, 0, true])
 			expect(readListboxOptions(fixture.listbox)).toEqual([])
 			expect(fixture.host.getAttribute('aria-busy')).toBe('false')
 			expect(listbox.fail()).toBe(false)
@@ -1628,7 +1631,7 @@ describe('Listbox', () => {
 			expect(listbox.show()).toBe(true)
 			expect(failed.hidden).toBe(false)
 			await userEvent.keyboard('d')
-			expect(failed.hidden).toBe(true)
+			expect([failed.hidden, listbox.failed]).toEqual([true, false])
 			await waitForCondition('the next query is asked', () => queries.count === 2)
 			fixture.host.setAttribute('aria-busy', 'false')
 			await Promise.resolve()
@@ -1726,8 +1729,10 @@ describe('Listbox', () => {
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
 		const answers: Array<PromiseWithResolvers<void>> = []
+		const requests = createRecorder<readonly [string, AbortSignal]>()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
-			query: () => {
+			query: ({ query, signal }) => {
+				requests.handler(query, signal)
 				const answer = Promise.withResolvers<void>()
 				answers.push(answer)
 				return answer.promise
@@ -1740,6 +1745,10 @@ describe('Listbox', () => {
 			await waitForCondition('the first query is asked', () => answers.length === 1)
 			await userEvent.keyboard('d')
 			await waitForCondition('the second query is asked', () => answers.length === 2)
+			expect(requests.calls.map(([query, signal]) => [query, signal.aborted])).toEqual([
+				['g', true],
+				['gd', false],
+			])
 			requireValue(answers[0]).reject(new Error('The first source failed'))
 			await waitForDelay(10)
 			expect([failed.hidden, fixture.host.getAttribute('aria-busy')]).toEqual([true, 'true'])
@@ -2075,6 +2084,212 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('refuses a missing select, an option it does not take, and a value of another form with LISTBOX_OPTIONS', () => {
+		const fixture = renderListboxFixture()
+		const anatomy = readListboxAnatomy(fixture.host)
+		try {
+			expect(() => new VeneerListbox(anatomy, JSON.parse('{}'))).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_OPTIONS' }),
+			)
+			for (const text of ['{"debounce":80}', '{"min":"2"}', '{"admit":true}', '{"select":"api"}'])
+				expect(
+					() => new VeneerListbox(anatomy, { select: () => undefined, ...JSON.parse(text) }),
+				).toThrow(expect.objectContaining({ code: 'LISTBOX_OPTIONS' }))
+			const listbox = new VeneerListbox(anatomy, {
+				select: () => undefined,
+				...JSON.parse('{"min":2}'),
+			})
+			expect(listbox.destroyed).toBe(false)
+			listbox.destroy()
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
+	it('sends the last text the milliseconds of data-vn-debounce after it, and a task after it without the attribute', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const queries = createRecorder<readonly [string]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: ({ query }) => queries.handler(query),
+			select: () => undefined,
+		})
+		try {
+			fixture.input.value = 'g'
+			fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			expect(queries.count).toBe(0)
+			await waitForDelay(0)
+			expect(queries.calls).toEqual([['g']])
+			fixture.host.setAttribute('data-vn-debounce', '250')
+			fixture.input.value = 'gd'
+			fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForDelay(0)
+			expect(queries.count).toBe(1)
+			fixture.input.value = 'gda'
+			fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			const typed = performance.now()
+			await waitForCondition('the last text is asked', () => queries.count > 1)
+			// A timer can fire a fraction of a millisecond before its time.
+			expect(performance.now() - typed).toBeGreaterThan(248)
+			expect(queries.calls).toEqual([['g'], ['gda']])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the loading row the milliseconds of delay after the query leaves, and at once without it', async () => {
+		const fixture = renderListboxFixture({ rows: ['slow'] })
+		const plain = renderListboxFixture({ rows: ['slow'] })
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-slow]'))
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		plain.host.setAttribute('data-vn-filter', 'none')
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			delay: 250,
+			query: () => undefined,
+			select: () => undefined,
+		})
+		const other = new VeneerListbox(readListboxAnatomy(plain.host), {
+			query: () => undefined,
+			select: () => undefined,
+		})
+		try {
+			for (const { input } of [plain, fixture]) {
+				input.value = 'g'
+				input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			}
+			const typed = performance.now()
+			await waitForDelay(0)
+			expect(plain.frame.querySelector('[data-vn-slow]:not([hidden])')).not.toBeNull()
+			expect(loading.hidden).toBe(true)
+			await waitForCondition('the loading row shows', () => !loading.hidden)
+			// A timer can fire a fraction of a millisecond before its time.
+			expect(performance.now() - typed).toBeGreaterThan(248)
+		} finally {
+			listbox.destroy()
+			other.destroy()
+			fixture.root.remove()
+			plain.root.remove()
+		}
+	})
+
+	it('lists an option that admit answers with true, hides one that it answers with false, and leaves the others to the text', () => {
+		const fixture = renderListboxFixture()
+		const answers = new Map([
+			['Kiel', true],
+			['Gdynia', false],
+		])
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			admit: ({ textContent }) => answers.get(String(textContent)),
+			select: () => undefined,
+		})
+		try {
+			listbox.filter('gd')
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Kiel'])
+			listbox.filter('')
+			expect(readListboxOptions(fixture.listbox)).toHaveLength(15)
+			expect(readListboxOptions(fixture.listbox)).not.toContain('Gdynia')
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows no more matches than limit, and announces the sentence that describe returns for them', async () => {
+		const fixture = renderListboxFixture()
+		const plain = renderListboxFixture()
+		requireValue(fixture.options[1]).setAttribute('aria-disabled', 'true')
+		const notices = createRecorder<readonly [number, string, number, boolean]>()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			limit: 2,
+			describe: (count, query, disabled, more) => {
+				notices.handler(count, query, disabled, more)
+				return `${count} open and ${disabled} closed for ${query}`
+			},
+			select: () => undefined,
+		})
+		const other = new VeneerListbox(readListboxAnatomy(plain.host), { select: () => undefined })
+		try {
+			expect(other.filter('g')).toBe(6)
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			await waitForCondition(
+				'the sentence is announced',
+				() => fixture.host.querySelector('output')?.textContent === '1 open and 1 closed for g',
+			)
+			expect(notices.calls).toEqual([[1, 'g', 1, true]])
+		} finally {
+			listbox.destroy()
+			other.destroy()
+			fixture.root.remove()
+			plain.root.remove()
+		}
+	})
+
+	it('keeps an option and a group that the author hid out under every query, and tells them through excludes from an option the query hid', () => {
+		const fixture = renderListboxFixture({ groups: true })
+		const [gdansk, gdynia] = fixture.options.map((option) => requireValue(option))
+		const kiel = requireValue(fixture.options[7])
+		const hamburg = requireValue(fixture.options[11])
+		const north = requireValue(hamburg.closest<HTMLElement>('[role="group"]'))
+		requireValue(gdynia).hidden = true
+		north.hidden = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			for (const query of ['', 'gd', 'hamburg']) {
+				listbox.filter(query)
+				expect([gdynia?.hidden, north.hidden]).toEqual([true, true])
+			}
+			listbox.filter('gd')
+			expect([gdansk?.hidden, kiel.hidden]).toEqual([false, true])
+			expect(
+				[gdansk, gdynia, kiel, hamburg].map((option) => listbox.excludes(requireValue(option))),
+			).toEqual([false, true, false, true])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('writes a text into the field with one input and one change event', () => {
+		const fixture = renderListboxFixture()
+		const events = createRecorder<readonly [string, string]>()
+		for (const type of ['input', 'change'])
+			fixture.host.addEventListener(type, () => events.handler(type, fixture.input.value))
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			expect(listbox.write('Kiel')).toBe(true)
+			expect(fixture.input.value).toBe('Kiel')
+			expect(events.calls).toEqual([
+				['input', 'Kiel'],
+				['change', 'Kiel'],
+			])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each([true, false])(
+		'answers a press on the closed field by the pressable option: %s',
+		async (pressable) => {
+			const fixture = renderListboxFixture()
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				pressable,
+				select: () => undefined,
+			})
+			try {
+				await userEvent.click(fixture.input)
+				expect(document.activeElement).toBe(fixture.input)
+				expect(listbox.shown).toBe(pressable)
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
 
 	it.each([{ rows: ['slow'] as const }, { rows: [] as const }])(
 		'asks for the blank text on a press after its query was dismissed before it left, and never shows the rows of the text before it, with the state rows $rows',

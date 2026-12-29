@@ -2,7 +2,7 @@
 
 ## Before a card
 
-- Open § VeneerListbox beside each other card: its parts, its rules, and its codes hold for all four.
+- Open § VeneerListbox beside each other card for its parts, its rules, and its `LISTBOX_ANATOMY` code.
 - Read `by` as `keyboard`, `pointer`, `api`, or `blur`.
 
 ## VeneerAutocomplete
@@ -124,12 +124,12 @@
 </div>
 ```
 
-| Part                                | On                        | Written by | Meaning                                                                   |
-| ----------------------------------- | ------------------------- | ---------- | ------------------------------------------------------------------------- |
-| `label`                             | An `option` of the select | You        | The name in the field, for an `option` that holds elements                |
-| `role="option"`, `role="group"`     | The listbox               | Engine     | One option for each `option` of the select, one group for each `optgroup` |
-| `data-vn-chosen`                    | An option of the listbox  | Engine     | The choice of the select; the sheet draws a check on it                   |
-| `is-invalid`, `aria-invalid="true"` | The input                 | Engine     | The text names no option                                                  |
+| Part                                | On                        | Written by | Meaning                                                                                                |
+| ----------------------------------- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `label`                             | An `option` of the select | You        | The name in the field, for an `option` that holds elements                                             |
+| `role="option"`, `role="group"`     | The listbox               | Engine     | One option for each `option`, in a group where an `optgroup` holds it; `hidden` on either keeps it out |
+| `data-vn-chosen`                    | An option of the listbox  | Engine     | The choice of the select; the sheet draws a check on it                                                |
+| `is-invalid`, `aria-invalid="true"` | The input                 | Engine     | The field refused its text, or the select carries the same mark                                        |
 
 | Option     | Attribute | Default                             | Effect                                                            |
 | ---------- | --------- | ----------------------------------- | ----------------------------------------------------------------- |
@@ -137,40 +137,43 @@
 | `describe` | none      | `describeListboxCount`              | Returns the status sentence from `(count, query, disabled, more)` |
 | `on`       | none      | none                                | Listeners `query`, `select`, `change`, `refuse`, `state`          |
 
-| Member                        | Returns                               | Effect                                                                                      |
-| ----------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `show()`, `hide()`            | `boolean`                             | Opens every option with the chosen one active; closes the list and keeps the text           |
-| `select(option)`              | `boolean`                             | Commits an option of `listbox`                                                              |
-| `refresh()`                   | `void`                                | Reads the select again and clears a refusal                                                 |
-| `clear()`                     | `void`                                | Chooses the option with an empty value, or none, and clears a refusal                       |
-| `value`                       | `string`                              | The value of the select                                                                     |
-| `shown`                       | `boolean`                             | The list shows                                                                              |
-| `option`, `current`           | `HTMLElement \| undefined`            | The chosen option of the listbox; the active option                                         |
-| `input`, `control`, `listbox` | elements                              | The field, the select, and the option list                                                  |
-| `choices`                     | `VeneerListboxInterface \| undefined` | The listbox controller                                                                      |
-| `command="--clear"`           | none                                  | On a `button` whose `commandfor` holds the input's id: runs `clear()` and focuses the field |
+| Member                        | Returns                               | Effect                                                                                                                           |
+| ----------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `show()`                      | `boolean`                             | Opens every option with the chosen one active; under `data-vn-filter="none"`, asks the source where the rows answer another text |
+| `hide()`                      | `boolean`                             | Closes the list and keeps the text                                                                                               |
+| `select(option)`              | `boolean`                             | Commits an option of `listbox`                                                                                                   |
+| `refresh()`                   | `void`                                | Reads the select again, writes its label over typed text, and clears a refusal                                                   |
+| `clear()`                     | `void`                                | Chooses the option with an empty value, or none, and clears a refusal                                                            |
+| `value`                       | `string`                              | The value of the select                                                                                                          |
+| `shown`                       | `boolean`                             | The list shows                                                                                                                   |
+| `option`, `current`           | `HTMLElement \| undefined`            | The chosen option of the listbox; the active option                                                                              |
+| `input`, `control`, `listbox` | elements                              | The field, the select, and the option list                                                                                       |
+| `choices`                     | `VeneerListboxInterface \| undefined` | The listbox controller                                                                                                           |
+| `command="--clear"`           | none                                  | On a `button` whose `commandfor` holds the input's id: clears the choice and focuses the field                                   |
 
-| Event                | Cancelable | Detail                         | Fires                                                                                  |
-| -------------------- | ---------- | ------------------------------ | -------------------------------------------------------------------------------------- |
-| `query.vn.combobox`  | No         | `{ query, signal }`            | When a host with `data-vn-filter="none"` needs options                                 |
-| `select.vn.combobox` | Yes        | `{ option, value, label, by }` | Before a pick writes; prevented, the text and the choice stay                          |
-| `change.vn.combobox` | No         | `{ from, to, by }`             | After the value changed; `from` and `to` hold `{ value, label }`, absent for no choice |
-| `refuse.vn.combobox` | No         | `{ text, by }`                 | After text that names no option marked the field invalid                               |
-| `state.vn.combobox`  | No         | `{ shown, current, count }`    | After `shown`, `current`, or `count` changed                                           |
+| Event                | Cancelable | Detail                         | Fires                                                                                                                                                                                              |
+| -------------------- | ---------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `query.vn.combobox`  | No         | `{ query, signal }`            | When a host with `data-vn-filter="none"` needs options                                                                                                                                             |
+| `select.vn.combobox` | Yes        | `{ option, value, label, by }` | Before a pick writes; prevented, the text and the choice stay                                                                                                                                      |
+| `change.vn.combobox` | No         | `{ from, to, by }`             | After a pick, typed text, or `clear()` changed the value; a form reset and a value that the browser or your script writes fire none; `from` and `to` hold `{ value, label }`, absent for no choice |
+| `refuse.vn.combobox` | No         | `{ text, by }`                 | After Enter or a blur marked the text invalid                                                                                                                                                      |
+| `state.vn.combobox`  | No         | `{ shown, current, count }`    | After `shown`, `current`, or `count` changed                                                                                                                                                       |
 
 | Code                    | Thrown when                                                                                                  |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `COMBOBOX_MARKER`       | The host lacks `data-vn-combobox`                                                                            |
 | `COMBOBOX_CONTROL`      | The host lacks one `select` without `multiple`, the frame holds the select, or another live combobox owns it |
-| `COMBOBOX_PRESENTATION` | The frame lacks `popover="manual"` or a `data-vn-empty` row, or the listbox holds options                    |
+| `COMBOBOX_PRESENTATION` | The frame lacks `popover` or a `data-vn-empty` row, or the listbox holds options                             |
 | `COMBOBOX_OPTIONS`      | An option stands in no `Option` row, or its value is of another form than its row states                     |
 
 - Leave `hidden` on the input: the engine shows it in the place of the select.
 - Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input. Give the input an `id` only for `--clear`.
+- Name the select by a `label` element, never by `aria-label`.
 - Write every option in the select, in an `optgroup` for a group, and leave the listbox empty.
 - Give the option that chooses nothing an empty `value`.
-- On an `option` of the select, write `data-vn-pinned` or `data-vn-keywords`, and `data-vn-aside` on an element in it: the engine reads no other option part there.
-- Answer a query in the select: replace its options with `new Option(label, value)`, and keep the chosen one.
+- On an `option` of the select, write `data-vn-pinned` or `data-vn-keywords`, and `data-vn-aside` on an element in it: the engine reads no other `data-vn-` attribute of the option.
+- On an `option` that cannot be chosen, write `disabled`, never `aria-disabled`.
+- Answer a query in the select: replace its options with `new Option(label, value)`, keep the chosen one, and call no `refresh()`.
 - For unlisted text, write no validity of your own: the engine sets the message on the input and on the select.
 - After your script writes the value of the select, call `refresh()`. After a form reset, call nothing: the engine reads the select itself.
 - After `destroy()`, expect the select shown again with its value.
@@ -245,38 +248,38 @@ host
 	?.addEventListener('click', () => field.choices?.retry())
 ```
 
-| Part                                                                         | On                                                 | Written by | Meaning                                                                  |
-| ---------------------------------------------------------------------------- | -------------------------------------------------- | ---------- | ------------------------------------------------------------------------ |
-| `data-vn-filter`                                                             | An Autocomplete, Combobox, Palette, or Tagger host | You        | `none`, its one value, leaves the matches and their order to your source |
-| `data-vn-debounce`                                                           | The same host                                      | You        | Milliseconds between typing and the query; `0` without it                |
-| `data-vn-value`                                                              | An option of the listbox                           | You        | The committed value; the label without it                                |
-| `data-vn-label`                                                              | An option of the listbox                           | You        | The label; the option's whole text without it                            |
-| `data-vn-keywords`                                                           | An option of the listbox                           | You        | More words that match                                                    |
-| `data-vn-pinned`                                                             | An option                                          | You        | Stays under every query, outside the count                               |
-| `data-vn-aside`                                                              | An element in an option                            | You        | Text that does not match                                                 |
-| `data-vn-empty`                                                              | One row in the frame, after the listbox            | You        | Shows while nothing matches                                              |
-| `data-vn-slow`                                                               | A row beside it                                    | You        | Shows while a query runs                                                 |
-| `data-vn-failed`                                                             | A row beside it                                    | You        | Shows after a failed query                                               |
-| `data-vn-short`                                                              | A row beside it                                    | You        | Shows while the text is shorter than `min`                               |
-| `data-vn-shown`                                                              | The host                                           | Engine     | The list shows                                                           |
-| `data-vn-current`                                                            | An option                                          | Engine     | The active option, beside `aria-selected="true"`                         |
-| `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` | The input                                          | Engine     | The state of the list                                                    |
-| `hidden`                                                                     | An option, a group, a state row                    | Engine     | No match; a `hidden` that you write keeps the part out under every query |
-| A `visually-hidden` `output`                                                 | The host                                           | Engine     | Says the count of matches after the typing rests                         |
+| Part                                                                         | On                                        | Written by | Meaning                                                                                           |
+| ---------------------------------------------------------------------------- | ----------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| `data-vn-filter`                                                             | The host                                  | You        | `none` leaves the matches to your source                                                          |
+| `data-vn-debounce`                                                           | The host                                  | You        | Milliseconds between the last text and the query; `0` without it                                  |
+| `data-vn-value`                                                              | An option of the listbox                  | You        | The value; the label without it                                                                   |
+| `data-vn-label`                                                              | An option of the listbox                  | You        | The label; the option's whole text without it                                                     |
+| `data-vn-keywords`                                                           | An option of the listbox                  | You        | More words that match                                                                             |
+| `data-vn-pinned`                                                             | An option                                 | You        | Stays under every query, outside the count                                                        |
+| `data-vn-aside`                                                              | An element in an option                   | You        | Text that does not match                                                                          |
+| `data-vn-empty`                                                              | One row in the frame, outside the listbox | You        | Shows while nothing matches                                                                       |
+| `data-vn-slow`                                                               | A row beside it                           | You        | Shows while a query runs                                                                          |
+| `data-vn-failed`                                                             | A row beside it                           | You        | Shows after a failed query                                                                        |
+| `data-vn-short`                                                              | A row beside it                           | You        | Shows while the text is shorter than `min`                                                        |
+| `data-vn-shown`                                                              | The host                                  | Engine     | The list shows                                                                                    |
+| `data-vn-current`                                                            | An option                                 | Engine     | The active option, beside `aria-selected="true"`                                                  |
+| `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` | The input                                 | Engine     | The state of the list                                                                             |
+| `hidden`                                                                     | An option, a group, a state row           | Engine     | The part does not show; a `hidden` that you write on an option or a group stays under every query |
+| A `visually-hidden` `output`                                                 | The host                                  | Engine     | Says the count of matches after the typing rests                                                  |
 
-| Option      | Attribute | Default                | Effect                                                                             |
-| ----------- | --------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| `select`    | none      | required               | Receives each commit as `(option, by)`                                             |
-| `query`     | none      | none                   | Receives each query as `{ query, signal }`; a promise that rejects fails the query |
-| `automatic` | none      | `false`                | Makes the best match active as the text changes                                    |
-| `min`       | none      | `0`                    | Fewest characters that list a match or send a query                                |
-| `pressable` | none      | `false`                | A press on the closed field opens the list                                         |
-| `admit`     | none      | none                   | Lists an option on `true`, hides it on `false`                                     |
-| `limit`     | none      | none                   | Most matches that show                                                             |
-| `delay`     | none      | none                   | Milliseconds before the `data-vn-slow` row shows                                   |
-| `describe`  | none      | `describeListboxCount` | Returns the status sentence from `(count, query, disabled, more)`                  |
-| `when`      | none      | none                   | Holds the list closed for typed text on `false`, from `(count, query)`             |
-| `state`     | none      | none                   | Receives `{ shown, current, count }` after a change                                |
+| Option      | Attribute | Default                | Effect                                                                               |
+| ----------- | --------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| `select`    | none      | required               | Receives each commit as `(option, by)`                                               |
+| `query`     | none      | none                   | Receives each query as `{ query, signal }`; a promise that rejects fails the query   |
+| `automatic` | none      | `false`                | Makes the best match active as the text changes                                      |
+| `min`       | none      | `0`                    | Fewest characters that list a match or send a query                                  |
+| `pressable` | none      | `false`                | A press on the closed field opens the list                                           |
+| `admit`     | none      | none                   | Lists an option on `true`, hides it on `false`, leaves it to the text on `undefined` |
+| `limit`     | none      | none                   | Most matches that show                                                               |
+| `delay`     | none      | none                   | Milliseconds from the query to the `data-vn-slow` row                                |
+| `describe`  | none      | `describeListboxCount` | Returns the status sentence from `(count, query, disabled, more)`                    |
+| `when`      | none      | none                   | Holds the list closed for typed text on `false`, from `(count, query)`               |
+| `state`     | none      | none                   | Receives `{ shown, current, count }` after a change                                  |
 
 | Member                      | Returns                    | Effect                                               |
 | --------------------------- | -------------------------- | ---------------------------------------------------- |
@@ -300,16 +303,16 @@ host
 - On an option that holds a `data-vn-aside` element, write `data-vn-label`.
 - Group options in a `role="group"` whose `aria-labelledby` names a `role="presentation"` label in `small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1`.
 - In a group, add `ps-4` to each option that leads with no icon.
-- Refuse `dropdown-header` for a group label: its color misses the contrast bar in dark.
-- Put a flex row inside an option, a group, or a state row. Refuse a display utility on the part itself: it overrides `hidden`.
+- Refuse `dropdown-header` for a group label.
+- Put a flex row inside an option, a group, or a state row. Refuse a display utility on the part itself.
 - On an option that cannot be chosen, write `aria-disabled="true"`, and its reason in a `data-vn-aside` element.
 - Pass `signal` to the source, and write no option after it aborts.
 - After each answer, an empty one included, set the host's `aria-busy` to `false`.
-- For a failure, let the promise of the `query` listener under `on` reject: the `data-vn-failed` row shows. In a listener added to the host, catch the rejection and call `choices.fail()`.
+- For a failure, let the promise of the `query` listener under `on` reject: the `data-vn-failed` row shows. In a listener added to the host, catch the rejection and, unless `signal` aborted, call `choices.fail()`.
 - From the Retry button of the `data-vn-failed` row, call `choices.retry()`.
 - Size the popup with `listbox-sm` or `listbox-lg` on the host, or with `--vn-listbox-height` by `paint.md` § Set a token.
 - For a phone, write `interactive-widget=resizes-content` in the viewport `meta` of the page.
-- After a form reset, expect a closed list.
+- After a form reset, expect a closed popup.
 - After `destroy()`, expect each `hidden` that you wrote to stay.
 
 ## VeneerPalette

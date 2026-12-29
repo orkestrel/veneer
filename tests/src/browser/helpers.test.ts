@@ -6691,6 +6691,30 @@ describe('listbox leaves', () => {
 					message: 'The listbox requires a frame inside its host that does not hold the input',
 				}),
 			)
+			// Under `data-vn-caret` the field is a text area, and the host names its mark.
+			const area = document.createElement('textarea')
+			area.setAttribute('autocomplete', 'off')
+			inflow.frame.setAttribute('popover', 'manual')
+			inflow.host.setAttribute('data-vn-caret', '@')
+			expect(() => browser.readAutocompleteAnatomy(inflow.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
+			inflow.host.prepend(area)
+			expect(browser.readAutocompleteAnatomy(inflow.host).input).toBe(area)
+			area.after(area.cloneNode())
+			expect(() => browser.readAutocompleteAnatomy(inflow.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
+			area.nextSibling?.remove()
+			area.removeAttribute('autocomplete')
+			expect(() => browser.readAutocompleteAnatomy(inflow.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
+			area.setAttribute('autocomplete', 'off')
+			inflow.host.setAttribute('data-vn-caret', ' ')
+			expect(() => browser.readAutocompleteAnatomy(inflow.host)).toThrow(
+				expect.objectContaining({ code: 'LISTBOX_ANATOMY' }),
+			)
 		} finally {
 			fixture.root.remove()
 			inflow.root.remove()
