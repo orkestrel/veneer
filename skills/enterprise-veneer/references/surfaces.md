@@ -21,6 +21,7 @@ Resolve every content before its markup. Never take a row of `selection.md` for 
 7. Where that section is a heading of Overlays, write its markup by `scope.md` § Bootstrap families. Where it is a section of this skill, keep each part that its fence writes.
 8. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 9. Copy each `assumed:` line into the report.
+10. Take `Open a menu from a menu` and `Gather notices behind a bell` each by its own row of `selection.md`, with no `task` of this file.
 
 The following command resolves the delete of one row that no press brings back, where the word on the button names the loss.
 

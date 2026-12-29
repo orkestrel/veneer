@@ -22,6 +22,8 @@ Resolve every question before its markup. Never take a row of `selection.md` for
 8. When the script prints `opens`, resolve the text field that it names as one more question whose `answer` is `text`.
 9. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 10. Copy each `assumed:` line into the report.
+11. Take `Step a number by two buttons`, `Stand a slider or a gauge upright`, `Join a unit or a button to a field`, `Put the label inside the field`, `Set how a suggestion list matches and looks`, and `Empty a field in one press` beside the `task`, each by its own row of `selection.md` and never in the place of the `task`.
+12. Take `Let the reader edit code in color` by its own row of `selection.md`, with no `task` of this file.
 
 The following command resolves a password that the person sets.
 

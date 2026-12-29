@@ -22,6 +22,8 @@ Resolve every set before its markup. Never take a row of `selection.md` for a li
 8. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 9. Copy each `assumed:` line into the report.
 10. Take a set that the page draws on a second axis by its own row of `selection.md`, with no `task` of this file: a chart, a map, the steps of a process, bookings by hour, work across months, and who leads whom.
+11. Take `Show the days ahead` and `Tick off tasks` the same way.
+12. Take `Number clauses, or mark points as done`, `Keep a table's head in view`, `Let the reader set column widths`, `Open a list of many rows fast`, and `Scroll a row of cards sideways` beside the `task`, each by its own row and never in the place of the `task`.
 
 The following command resolves the loads of a depot, where the reader reads the state from load to load, sorts by the weight, and checks several loads for one action.
 
