@@ -55,7 +55,7 @@
 | Part                         | On                          | Written by | Meaning                                         |
 | ---------------------------- | --------------------------- | ---------- | ----------------------------------------------- |
 | A `table` with `role="grid"` | The host, after its content | Engine     | The month; its caption speaks the month in view |
-| `aria-disabled="true"`       | A refused day               | Engine     | Takes the focus, and a press on it does nothing |
+| `aria-disabled="true"`       | A refused day               | Engine     | Takes the focus; a press on it chooses nothing  |
 
 | Option     | Attribute                              | Default                 | Effect                                                                                                                   |
 | ---------- | -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -68,15 +68,15 @@
 | `describe` | none                                   | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                      |
 | `on`       | none                                   | none                    | Listeners `select`, `change`, `refuse`, `view`                                                                           |
 
-| Member                                                          | Returns                       | Effect                                                                                |
-| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
-| `value`                                                         | `{ start, end } \| undefined` | The chosen days; one day has equal ends                                               |
-| `partial`                                                       | `boolean`                     | `true` while a ranged calendar holds its first day and waits for its last             |
-| `month`                                                         | `string`                      | The month in view, as `YYYY-MM`                                                       |
-| `select(day)`                                                   | `boolean`                     | Chooses a day as a press does; `false` for a refused day and for a prevented `select` |
-| `clear()`                                                       | `void`                        | Drops the choice                                                                      |
-| `refresh()`                                                     | `void`                        | Reads the marks, `refuse`, `lang`, and the present day again                          |
-| `command="--previous"`, `command="--today"`, `command="--next"` | none                          | Shows the month before, the present month, or the month after                         |
+| Member                                                          | Returns                       | Effect                                                                                                 |
+| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `value`                                                         | `{ start, end } \| undefined` | The chosen days; one day has equal ends                                                                |
+| `partial`                                                       | `boolean`                     | `true` while a ranged calendar holds its first day and waits for its last                              |
+| `month`                                                         | `string`                      | The month in view, as `YYYY-MM`                                                                        |
+| `select(day)`                                                   | `boolean`                     | Chooses a day as a press does; `false` for a refused day, a range across one, and a prevented `select` |
+| `clear()`                                                       | `void`                        | Drops the choice                                                                                       |
+| `refresh()`                                                     | `void`                        | Reads the marks, `lang`, and the present day again, and asks the `refuse` function again               |
+| `command="--previous"`, `command="--today"`, `command="--next"` | none                          | Shows the month before, the present month, or the month after                                          |
 
 | Event                | Cancelable | Detail               | Fires                                                                                                                       |
 | -------------------- | ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -85,21 +85,22 @@
 | `refuse.vn.calendar` | No         | `{ value, day }`     | After a press, a key, or `select(day)` on a refused day or on a range across one; `day` is the first refused day of `value` |
 | `view.vn.calendar`   | No         | `{ month }`          | After another month came into view                                                                                          |
 
-| Code               | Thrown when                                                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CALENDAR_OPTIONS` | A month, a day, or a refused day is no date, `min` is after `max`, `data-vn-calendar-marks` names no element, or an option stands in no `Option` row |
+| Code               | Thrown when                                                                                                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CALENDAR_OPTIONS` | A month, a day, or a refused day is no date; `min` is after `max`; `data-vn-calendar-marks` names no element; an option stands in no `Option` row, or is no text, `boolean`, function, `Map`, or object, as its row asks; the entries of `marks` and the keys of `on` are not checked |
 
 After:
 
-- `reset` of the form that holds the host: no choice and the opening month, with one `change.vn.calendar` and one `view.vn.calendar` where each changed. Outside a form, call `clear()`.
+- `reset` of the form that holds the host: no choice and the opening month, with one `change.vn.calendar` and one `view.vn.calendar` where each changed. Outside a form, call `clear()`. It keeps the month in view.
 - `destroy()`: the month table is gone, and the host stays.
 
 Rules:
 
-- Write `value` from `change.vn.calendar` into the hidden `input` and the `output`: the engine writes no field. Take a range with equal ends as one day.
+- Write `value` from `change.vn.calendar` into the hidden `input` and the `output`. Take a range with equal ends as one day.
 - Under `ranged`, where `partial` reads `true`, empty the hidden `input` and ask for the last day in the `output`. Write the range only where `partial` reads `false`.
 - In a listener of `refuse.vn.calendar`, say in the `output` why `day` is refused.
-- Set `lang` on the host or a parent for the words and the first day of the week.
+- Write every day as `YYYY-MM-DD` in `data-vn-calendar-refuse`, in the keys of `marks`, in `select(day)`, and in the test of a `refuse` function.
+- Set `lang` on the host or a parent for the names of the months and the days, the numerals, and the first day of the week. Pass `describe` for the count in that language.
 - Call `refresh()` after the entries of the marks list change, or after your script changes the `marks` map in place.
 
 ## VeneerConfirm
@@ -458,12 +459,12 @@ Rules:
 
 ## VeneerToaster
 
-| Field     | Value                                                                                                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | A result has no place beside its control, or results arrive in a burst                                                                                                      |
-| Refuse    | A toast for an error that needs action: write it in the page or the dialog; one timer for each toast; a padding utility on a fixed host; a `role` or `aria-live` on a toast |
-| Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`                                                                                                  |
-| Host      | `data-vn-toaster` on the `toast-container`                                                                                                                                  |
+| Field     | Value                                                                                                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | A result has no place beside its control, or results arrive in a burst                                                                                                             |
+| Refuse    | A toast for an error that needs action: write it in the page or the dialog; a timer of your own for a toast; a padding utility on a fixed host; a `role` or `aria-live` on a toast |
+| Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`                                                                                                         |
+| Host      | `data-vn-toaster` on the `toast-container`                                                                                                                                         |
 
 ```html
 <div
@@ -490,24 +491,24 @@ Rules:
 </div>
 ```
 
-| Part                                        | On                              | Written by | Meaning                                                                                  |
-| ------------------------------------------- | ------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
-| `data-vn-toast`                             | A direct `template` of the host | You        | One look that holds one `toast`; its value is the `template` of a push                   |
-| `data-vn-toast-text`, `data-vn-toast-title` | An element of the template      | You        | Receives `text`, required; receives `title`                                              |
-| `data-vn-toast-arrivals`                    | An element of the template      | You        | Receives the arrivals of a `key`, from the second push                                   |
-| `data-vn-toast-time`                        | An element of the template      | You        | Draws the time left                                                                      |
-| `data-vn-toaster-more`                      | An element after the templates  | You        | Receives the words for the queued toasts                                                 |
-| `data-vn-severity`, `data-vn-silent`        | A `toast` that you author       | You        | `alert` speaks at once and counts outside `limit`; speaks nothing                        |
-| `data-vn-toaster-queued`, `data-vn-paused`  | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or the focus is on a toast |
-| An `output` and a `role="alert"` part       | The host                        | Engine     | Speak each toast                                                                         |
-| `--vn-toaster-size`                         | The root                        | Engine     | How far a stack at the foot of the view reaches up: the sheet keeps the page clear of it |
+| Part                                        | On                              | Written by | Meaning                                                                                         |
+| ------------------------------------------- | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| `data-vn-toast`                             | A direct `template` of the host | You        | One look that holds one `toast`; its value is the `template` of a push                          |
+| `data-vn-toast-text`, `data-vn-toast-title` | An element of the template      | You        | Receives `text`, required; receives `title`                                                     |
+| `data-vn-toast-arrivals`                    | An element of the template      | You        | Receives the arrivals of a `key`, from the second push                                          |
+| `data-vn-toast-time`                        | An element of the template      | You        | Draws the time left                                                                             |
+| `data-vn-toaster-more`                      | A direct child of the host      | You        | Receives the words for the queued toasts                                                        |
+| `data-vn-severity`, `data-vn-silent`        | A `toast` that you author       | You        | `alert` speaks at once and counts outside `limit`; speaks nothing                               |
+| `data-vn-toaster-queued`, `data-vn-paused`  | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or a keyboard focus is on a toast |
+| An `output` and a `role="alert"` part       | The host                        | Engine     | Speak each toast but a silent one                                                               |
+| `--vn-toaster-size`                         | The root                        | Engine     | How far a fixed stack at the foot of the view reaches up: the sheet keeps the page clear of it  |
 
 | Option      | Attribute                        | Default                | Effect                                                                                     |
 | ----------- | -------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
 | `limit`     | `data-vn-limit`                  | `3`                    | Most status toasts that show together                                                      |
 | `delay`     | `data-vn-delay`                  | `5000`                 | Milliseconds for a toast that carries no delay                                             |
-| `order`     | `data-vn-order`                  | `'ascending'`          | `'descending'` puts an arrival first                                                       |
-| `swipeable` | `data-vn-swipeable`, by presence | `false`                | A sideways swipe by touch dismisses                                                        |
+| `order`     | `data-vn-order`                  | `'ascending'`          | `'descending'` puts a pushed toast first                                                   |
+| `swipeable` | `data-vn-swipeable`, by presence | `false`                | On a touch screen, a sideways swipe by a finger or a pen dismisses                         |
 | `shortcut`  | `data-vn-shortcut`               | none                   | One letter or digit; Control or Meta with it moves the focus into the stack and back       |
 | `overlay`   | `data-vn-overlay`, by presence   | `false`                | Holds arrivals and timers while a dialog, a drawer, or a full-screen part covers the stack |
 | `describe`  | none                             | `describeToasterCount` | Words for the queued toasts, from `(count)`                                                |
@@ -522,10 +523,10 @@ Rules:
 | `holds`        | `ReadonlyMap<HTMLElement, VeneerHoldInterface>`     | The owner of what the engine wrote on each toast, by its element                                                                                                                 |
 | `hold`, `room` | `VeneerHoldInterface`                               | The owners of what the engine wrote on the stack and on the root                                                                                                                 |
 
-| Event                | Cancelable | Detail              | Fires                                                                                |
-| -------------------- | ---------- | ------------------- | ------------------------------------------------------------------------------------ |
-| `admit.vn.toaster`   | Yes        | `{ toast }`         | Before a toast shows; prevented, a pushed one is removed                             |
-| `release.vn.toaster` | No         | `{ toast, reason }` | After a toast left; `reason` reads `delay`, `dismiss`, `escape`, `swipe`, or `clear` |
+| Event                | Cancelable | Detail              | Fires                                                                                                        |
+| -------------------- | ---------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `admit.vn.toaster`   | Yes        | `{ toast }`         | Before a toast shows; prevented, a pushed one is removed                                                     |
+| `release.vn.toaster` | No         | `{ toast, reason }` | After a toast hid, or `clear()` dropped it; `reason` reads `delay`, `dismiss`, `escape`, `swipe`, or `clear` |
 
 | Code              | Thrown when                                                                                                                                                                                                     |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -534,7 +535,7 @@ Rules:
 
 After:
 
-- `destroy()`: each pushed toast is gone, each authored one stays, and the host is as you wrote it.
+- `destroy()`: each pushed toast is gone, each authored one stays, and the host is as you wrote it, except that an authored toast that was refused or released before keeps no `show`.
 
 Rules:
 
@@ -543,9 +544,9 @@ Rules:
 - Pass `autohide: false` to keep a toast until it is dismissed. Pass `delay` to end an alert, or a toast that holds a control beside its close button.
 - Pass one `key` to turn work that waits into its result in the same toast.
 - For `Undo`, write one more `template` with a `button` beside `data-vn-toast-text`, push it by `template` with a `delay`, and hear the `click` of that button on the element that `push` returns.
-- Where the page can put the thing back, run the action at the press, and put the thing back in the `click` of `Undo`. Where a server or a send cannot take the action back, hold that call until `release.vn.toaster` names the toast, and make it only where your `Undo` handler recorded no press for that toast.
+- Where the page can put the thing back, run the action at the press, and put the thing back in the `click` of `Undo`. Where a server or a send cannot take the action back, hold that call until `release.vn.toaster` names the toast, and make it only where your `Undo` handler recorded no press for that toast. After `destroy()`, a prevented `admit.vn.toaster` or `show.bs.toast`, or a removal by your script, no `release.vn.toaster` comes: make or drop the held call there yourself. Give each `Undo` toast a `key` of its own, or none.
 - Put `data-vn-toast-text` on a `span` beside a button or a glyph, never around it. Give an alert a glyph.
-- Phone: write no width. Under `sm`, a `position-fixed` stack and its toasts take the full width.
+- Write no width for a phone. Under `sm`, a `position-fixed` stack takes the full width of the view, and each toast the width inside its padding.
 
 ## VeneerTree
 

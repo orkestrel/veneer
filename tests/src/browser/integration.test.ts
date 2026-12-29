@@ -6854,7 +6854,10 @@ describe('decision matrix parity', () => {
 					subject.modal ? 'modal' : '',
 				])
 					await TOASTER_HOLDS[name]?.(toast)
-				await waitForDelay(1000)
+				await waitForDelay(400)
+				const paused = host.hasAttribute('data-vn-paused')
+				await waitForDelay(600)
+				expect(paused).toBe(toast.classList.contains('show'))
 				cases.push({
 					subject,
 					observed: { timers: toast.classList.contains('show') ? 'paused' : 'run' },
@@ -10830,6 +10833,7 @@ describe('decision matrix parity', () => {
 		const matrix = parseMatrix('calendar', calendarMatrix)
 		const choices: MatrixCase[] = []
 		const reports: MatrixCase[] = []
+		const partials: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
 			takes: Object.keys(CALENDAR_STATES),
 			from: ['empty', 'open', 'chosen', 'destroyed'],
@@ -10850,6 +10854,10 @@ describe('decision matrix parity', () => {
 					CALENDAR_STATES[String(subject.takes)]?.[String(subject.from)],
 				))
 					requireValue(CALENDAR_STEPS[step])(calendar)
+				partials.push({
+					subject: { takes: String(subject.takes), from: String(subject.from) },
+					observed: { partial: calendar.partial ? 'yes' : 'no' },
+				})
 				const event = String(subject.event)
 				events.clear()
 				requireValue(CALENDAR_STEPS[event])(calendar)
@@ -10873,10 +10881,16 @@ describe('decision matrix parity', () => {
 		}
 		const kept = filterMatrixRows(matrix, (row) => row.section === 'Choices')
 		const notices = filterMatrixRows(matrix, (row) => row.section === 'Events')
+		const states = filterMatrixRows(matrix, (row) => row.section === 'Partial')
 		expect(choices).toHaveLength(49)
-		expect([...scanMatrixCases(kept, choices), ...scanMatrixCases(notices, reports)]).toStrictEqual(
-			[],
-		)
+		expect([
+			...scanMatrixCases(kept, choices),
+			...scanMatrixCases(notices, reports),
+			...scanMatrixCases(
+				states,
+				partials.filter(({ subject }) => subject.from !== 'destroyed'),
+			),
+		]).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'calendar-5', 'to', 'chosen'), choices),
 		).not.toStrictEqual([])

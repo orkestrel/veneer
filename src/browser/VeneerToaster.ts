@@ -63,6 +63,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	// Each toast that held the focus when its hide began, with the origin of that moment.
 	#handoffs = new WeakMap<HTMLElement, HTMLElement | undefined>()
 	#delays = new WeakMap<HTMLElement, number>()
+	// What each part for the queued count held before the first sentence, put back at teardown.
+	#texts = new Map<Element, readonly ChildNode[]>()
 	// The element the focus entered the stack from, held until the focus leaves the stack.
 	#origin: HTMLElement | undefined
 	// The control in the stack that the focus left for a modal surface, which gives it back as it closes.
@@ -295,6 +297,13 @@ export class VeneerToaster implements VeneerToasterInterface {
 			() => this.#entries.clear(),
 			() => this.#output.remove(),
 			() => this.#alert.remove(),
+			...Array.from(
+				this.#texts,
+				([part, nodes]) =>
+					() =>
+						part.replaceChildren(...nodes),
+			),
+			() => this.#texts.clear(),
 			() => this.#resize(0),
 			() => this.#hold.release(),
 			() => this.#unbind?.(),
@@ -704,7 +713,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.queued, value)
 		const more = this.#element.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.more}]`)
 		const sentence = (this.#options.describe ?? describeToasterCount)(count)
-		if (more && more.textContent !== sentence) more.textContent = sentence
+		if (!more || more.textContent === sentence) return
+		if (!this.#texts.has(more)) this.#texts.set(more, [...more.childNodes])
+		more.textContent = sentence
 	}
 
 	#active(): ReadonlySet<HTMLElement> {

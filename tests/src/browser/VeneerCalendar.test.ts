@@ -10,7 +10,7 @@ import {
 	createVeneerForm,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
-import { pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
+import { pressKeys, readAccessibilityNode, render, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { findCalendarDay, readCalendarDays } from '../../setupBrowser.js'
@@ -85,9 +85,14 @@ describe('VeneerCalendar', () => {
 		(lang, caption, weekday, name, first, numeral) => {
 			const root = render(FIXTURE)
 			const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
-			host.lang = lang
 			const calendar = createVeneerCalendar(host)
 			try {
+				// The parent of the host writes British English, until the host names its own language.
+				expect(findCalendarDay(host, '2027-03-03').getAttribute('aria-label')).toBe(
+					'Wednesday, 3 March 2027',
+				)
+				host.lang = lang
+				calendar.refresh()
 				expect(host.querySelector('caption')?.textContent).toBe(caption)
 				expect(host.querySelector('th')?.textContent).toBe(weekday)
 				expect(findCalendarDay(host, '2027-03-03').getAttribute('aria-label')).toBe(name)
@@ -100,18 +105,72 @@ describe('VeneerCalendar', () => {
 		},
 	)
 
-	it('opens on the present month, and marks the present day alone as the current date', () => {
+	it('opens on the present month, and marks the present day alone as the current date', async () => {
 		const root = render('<div id="calendar-host"></div>')
-		// Swedish writes a day as the engine does.
-		const today = new Date().toLocaleDateString('sv-SE')
-		const calendar = createVeneerCalendar(
-			requireValue(root.querySelector<HTMLElement>('#calendar-host')),
-		)
+		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
+		const presents = createRecorder<readonly [string]>()
 		try {
-			expect(calendar.month).toBe(today.slice(0, 7))
-			expect(readCalendarDays(root, '[aria-current="date"]')).toStrictEqual([today])
-			expect(readCalendarDays(root, '[tabindex="0"]')).toStrictEqual([today])
+			// The two zones stand 26 hours apart, so they never share a day.
+			for (const timezoneId of ['Pacific/Kiritimati', 'Etc/GMT+12']) {
+				await sendProtocol('Emulation.setTimezoneOverride', { timezoneId })
+				// Swedish writes a day as the engine does.
+				const today = new Date().toLocaleDateString('sv-SE')
+				const calendar = createVeneerCalendar(host)
+				presents.handler(today)
+				expect(calendar.month).toBe(today.slice(0, 7))
+				expect(readCalendarDays(root, '[aria-current="date"]')).toStrictEqual([today])
+				expect(readCalendarDays(root, '[tabindex="0"]')).toStrictEqual([today])
+				calendar.destroy()
+			}
+			expect(new Set(presents.calls.map(([today]) => today)).size).toBe(2)
 		} finally {
+			await sendProtocol('Emulation.setTimezoneOverride', { timezoneId: '' })
+			root.remove()
+		}
+	})
+
+	it('reads the marks, the language, and the present day, and asks the refuse function, again at refresh', async () => {
+		const root = render('<div id="calendar-host" data-vn-calendar-refuse="2027-03-10"></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
+		const refused = new Set(['2027-03-02'])
+		const marks = new Map<string, number>()
+		const booted = createVeneerCalendar(host, { month: '2027-03' })
+		try {
+			// The attribute is read one time, so its later value refuses no other day.
+			host.setAttribute('data-vn-calendar-refuse', '2027-03-11')
+			booted.refresh()
+			expect(readCalendarDays(host, '[aria-disabled="true"]')).toStrictEqual(['2027-03-10'])
+		} finally {
+			booted.destroy()
+		}
+		const calendar = createVeneerCalendar(host, {
+			month: '2027-03',
+			marks,
+			refuse: (day) => refused.has(day),
+		})
+		try {
+			refused.add('2027-03-04')
+			marks.set('2027-03-05', 1)
+			host.lang = 'de'
+			calendar.refresh()
+			expect(readCalendarDays(host, '[aria-disabled="true"]')).toStrictEqual([
+				'2027-03-02',
+				'2027-03-04',
+			])
+			expect(readCalendarDays(host, '.calendar-day-marked')).toStrictEqual(['2027-03-05'])
+			expect(host.querySelector('caption')?.textContent).toBe('März 2027')
+			const presents = createRecorder<readonly [string]>()
+			for (const timezoneId of ['Pacific/Kiritimati', 'Etc/GMT+12']) {
+				await sendProtocol('Emulation.setTimezoneOverride', { timezoneId })
+				const today = new Date().toLocaleDateString('sv-SE')
+				presents.handler(today)
+				calendar.select(today)
+				calendar.refresh()
+				expect(readCalendarDays(host, '[aria-current="date"]')).toStrictEqual([today])
+			}
+			expect(new Set(presents.calls.map(([today]) => today)).size).toBe(2)
+		} finally {
+			await sendProtocol('Emulation.setTimezoneOverride', { timezoneId: '' })
 			calendar.destroy()
 			root.remove()
 		}
@@ -185,19 +244,28 @@ describe('VeneerCalendar', () => {
 		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
 		const present = new Date().toLocaleDateString('sv-SE')
 		const [previous, today, next] = root.querySelectorAll('button')
-		const views = createRecorder<readonly [VeneerCalendarEventMap['view']]>()
-		const calendar = createVeneerCalendar(host, { on: { view: views.handler } })
+		const views = createRecorder<readonly [string, string | null]>()
+		const calendar = createVeneerCalendar(host, {
+			on: { view: ({ detail }) => views.handler(detail.month, caption.textContent) },
+		})
+		const caption = requireValue(host.querySelector('caption'))
 		try {
 			for (const button of [next, next, previous, today, today])
 				await userEvent.click(requireValue(button))
 			expect(document.activeElement).toBe(today)
-			expect(views.calls.map(([{ detail }]) => detail.month)).toStrictEqual([
-				'2027-04',
-				'2027-05',
-				'2027-04',
-				present.slice(0, 7),
+			expect(views.calls).toStrictEqual([
+				['2027-04', 'April 2027'],
+				['2027-05', 'May 2027'],
+				['2027-04', 'April 2027'],
+				[
+					present.slice(0, 7),
+					new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+				],
 			])
-			expect(host.querySelector('caption')?.getAttribute('aria-live')).toBe('polite')
+			expect([host.contains(caption), caption.getAttribute('aria-live')]).toStrictEqual([
+				true,
+				'polite',
+			])
 			expect(readCalendarDays(host, '[tabindex="0"]')).toStrictEqual([present])
 			expect(calendar.value).toBeUndefined()
 		} finally {
@@ -235,6 +303,14 @@ describe('VeneerCalendar', () => {
 			events.clear()
 			expect(calendar.select('2027-03-05')).toBe(true)
 			expect(events.calls.map(([name]) => name)).toStrictEqual(['select'])
+			// A call chooses another day as a press does.
+			events.clear()
+			expect(calendar.select('2027-03-08')).toBe(true)
+			expect(events.calls).toStrictEqual([
+				['select', { start: '2027-03-08', end: '2027-03-08' }],
+				['change', { start: '2027-03-08', end: '2027-03-08' }],
+			])
+			expect(readCalendarDays(host, '.active')).toStrictEqual(['2027-03-08'])
 			await userEvent.click(findCalendarDay(host, '2027-04-02'))
 			expect([calendar.month, calendar.value?.start]).toStrictEqual(['2027-04', '2027-04-02'])
 			expect(document.activeElement).toBe(findCalendarDay(host, '2027-04-02'))
@@ -248,7 +324,10 @@ describe('VeneerCalendar', () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
 		const changes = createRecorder<readonly [VeneerCalendarEventMap['change']]>()
-		const calendar = createVeneerCalendar(host, { on: { change: changes.handler } })
+		const former = createRecorder<readonly [string | undefined]>()
+		const calendar = createVeneerCalendar(host, {
+			on: { change: changes.handler, select: () => former.handler(calendar.value?.start) },
+		})
 		try {
 			expect(calendar.select('2027-03-03')).toBe(true)
 			host.addEventListener(VENEER_CALENDAR_EVENTS.select, (event) => event.preventDefault(), {
@@ -256,6 +335,7 @@ describe('VeneerCalendar', () => {
 			})
 			expect(calendar.select('2027-03-04')).toBe(false)
 			expect(calendar.value).toStrictEqual({ start: '2027-03-03', end: '2027-03-03' })
+			expect(former.calls).toStrictEqual([[undefined], ['2027-03-03']])
 			calendar.clear()
 			calendar.clear()
 			expect(calendar.value).toBeUndefined()
@@ -486,6 +566,72 @@ describe('VeneerCalendar', () => {
 	})
 
 	it.each([
+		['a key that no option has', { depth: 2 }],
+		['a month that is no text', { month: 3 }],
+		['a day of another form', { min: '3 March 2027' }],
+		['a switch that is no boolean', { ranged: 'true' }],
+		['refused days in a list', { refuse: ['2027-03-10'] }],
+		['marks that are no map', { marks: { '2027-03-10': 1 } }],
+		['a sentence that is no function', { describe: 'entries' }],
+		['hooks that are no record', { on: 'change' }],
+	])('refuses %s with CALENDAR_OPTIONS before it takes the host', (_, options) => {
+		const host = document.createElement('div')
+		expect(
+			attempt(() => Reflect.apply(createVeneerCalendar, undefined, [host, options])),
+		).toMatchObject({ success: false, error: { code: 'CALENDAR_OPTIONS' } })
+		expect(host.outerHTML).toBe('<div></div>')
+	})
+
+	it('takes a mark of no day and a hook of no event where it refuses an option of no name, marks no day, and calls no hook', () => {
+		const host = document.createElement('div')
+		const strays = createRecorder<readonly [Event]>()
+		const options = {
+			month: '2027-03',
+			marks: new Map([['3 March', 'two']]),
+			on: { select: 'chosen', chosen: strays.handler },
+		}
+		expect(
+			attempt(() =>
+				Reflect.apply(createVeneerCalendar, undefined, [host, { ...options, chosen: 'two' }]),
+			),
+		).toMatchObject({ success: false, error: { code: 'CALENDAR_OPTIONS' } })
+		expect(
+			attempt(() => Reflect.apply(createVeneerCalendar, undefined, [host, options])),
+		).toMatchObject({ success: true })
+		try {
+			expect(readCalendarDays(host, '.calendar-day-marked')).toStrictEqual([])
+			findCalendarDay(host, '2027-03-04').click()
+			expect(readCalendarDays(host, '.active')).toStrictEqual(['2027-03-04'])
+			expect(strays.count).toBe(0)
+		} finally {
+			new VeneerRegistry(document).component(createVeneerCalendarPlugin(), host)?.destroy()
+		}
+	})
+
+	it('calls the hook of each event that a choice and a refusal report', () => {
+		const events = createRecorder<readonly [Event]>()
+		const calendar = createVeneerCalendar(document.createElement('div'), {
+			month: '2027-03',
+			max: '2027-04-10',
+			on: {
+				select: events.handler,
+				change: events.handler,
+				refuse: events.handler,
+				view: events.handler,
+			},
+		})
+		calendar.select('2027-04-02')
+		calendar.select('2027-04-11')
+		calendar.destroy()
+		expect(events.calls.map(([{ type }]) => type)).toStrictEqual([
+			'select.vn.calendar',
+			'view.vn.calendar',
+			'change.vn.calendar',
+			'refuse.vn.calendar',
+		])
+	})
+
+	it.each([
 		['0000-01', '0000-01-01', 'Saturday', '0000-01-02', ['ArrowLeft', 'PageUp'], 'ArrowRight'],
 		['9999-12', '9999-12-31', 'Friday', '9999-12-30', ['ArrowRight', 'PageDown'], 'ArrowLeft'],
 	] as const)(
@@ -526,6 +672,7 @@ describe('VeneerCalendar', () => {
 	it('removes its table and answers nothing after destroy', async () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
+		host.innerHTML = '<p>Pick a day.</p>'
 		const before = host.outerHTML
 		const events = createRecorder<readonly [Event]>()
 		for (const name of Object.values(VENEER_CALENDAR_EVENTS))
@@ -533,9 +680,14 @@ describe('VeneerCalendar', () => {
 		const calendar = createVeneerCalendar(host)
 		try {
 			expect(calendar).toBeInstanceOf(VeneerCalendar)
+			expect(host.querySelector('p + table[role="grid"]:last-child')).not.toBeNull()
 			calendar.destroy()
 			calendar.destroy()
-			expect([calendar.destroyed, host.outerHTML]).toStrictEqual([true, before])
+			expect([calendar.destroyed, host.isConnected, host.outerHTML]).toStrictEqual([
+				true,
+				true,
+				before,
+			])
 			await userEvent.click(requireValue(root.querySelector('button')))
 			expect(calendar.select('2027-03-03')).toBe(false)
 			calendar.clear()
@@ -657,6 +809,13 @@ describe('VeneerCalendar', () => {
 				['view', '2027-03'],
 				['change', undefined],
 			])
+
+			// A call of clear reports the empty choice, and keeps the month in view.
+			expect(calendar.select('2027-05-09')).toBe(true)
+			events.clear()
+			calendar.clear()
+			expect([calendar.value, calendar.month]).toStrictEqual([undefined, '2027-05'])
+			expect(events.calls).toStrictEqual([['change', undefined]])
 		} finally {
 			calendar.destroy()
 			root.remove()
@@ -951,6 +1110,10 @@ describe('VeneerCalendar', () => {
 		try {
 			// Press on a refused day.
 			await userEvent.click(findCalendarDay(host, '2027-03-10'), { force: true })
+			expect([document.activeElement, calendar.value]).toStrictEqual([
+				findCalendarDay(host, '2027-03-10'),
+				undefined,
+			])
 			// Key on a refused day.
 			findCalendarDay(host, '2027-03-12').focus()
 			await pressKeys('{Enter}')
