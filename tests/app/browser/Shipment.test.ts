@@ -1211,4 +1211,428 @@ describe('Shipment', () => {
 			),
 		).toStrictEqual([])
 	})
+
+	it('keeps Collection open with the window refusal on Next and books after another range clears the fault', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('4')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('1200')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const form = requireValue(document.querySelector<HTMLFormElement>('#shipment-form'))
+		const receipt = requireValue(document.querySelector<HTMLElement>('#shipment-receipt'))
+		const collectionStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-collection"]'),
+		)
+		const reviewStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-review"]'),
+		)
+		const status = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-vn-wizard-status]'),
+		)
+		const calendar = requireValue(document.querySelector<HTMLElement>('#shipment-calendar'))
+		const windowFeedback = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-vn-feedback="window"]'),
+		)
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-24"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('button', { name: 'Book', exact: true }).click()
+		await waitForCondition(
+			'the 24 to 25 March refusal returns to Collection',
+			() => !collectionStep.hidden,
+			COMPONENT_WAIT,
+		)
+
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect([
+			collectionStep.hidden,
+			reviewStep.hidden,
+			windowFeedback.checkVisibility(),
+			readText(windowFeedback),
+			calendar.contains(document.activeElement),
+			document.activeElement?.getAttribute('tabindex'),
+		]).toStrictEqual([
+			false,
+			true,
+			true,
+			'No carrier has room on those days. Choose a wider window.',
+			true,
+			'0',
+		])
+		expect(readText(status)).toContain('1')
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-23"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		expect(windowFeedback.checkVisibility()).toBe(false)
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect([collectionStep.hidden, reviewStep.hidden]).toStrictEqual([true, false])
+
+		await page.getByRole('button', { name: 'Book', exact: true }).click()
+		await waitForCondition(
+			'the widened window books and shows the receipt',
+			() => !receipt.hidden,
+			COMPONENT_WAIT,
+		)
+		expect(form.hidden).toBe(true)
+		expect(readText(requireValue(receipt.querySelector('#shipment-code')))).toBe('HL-24083')
+	})
+
+	it('keeps Review open for each edit button, marker, and Back while a booking runs, and lets them leave it after each end', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('4')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('1200')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const form = requireValue(document.querySelector<HTMLFormElement>('#shipment-form'))
+		const receipt = requireValue(document.querySelector<HTMLElement>('#shipment-receipt'))
+		const routeStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-route"]'),
+		)
+		const goodsStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-goods"]'),
+		)
+		const collectionStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-collection"]'),
+		)
+		const reviewStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-review"]'),
+		)
+		const calendar = requireValue(document.querySelector<HTMLElement>('#shipment-calendar'))
+		const bookButton = requireValue(
+			document.querySelector<HTMLButtonElement>('#shipment [data-shipment-book]'),
+		)
+		const backButton = requireValue(
+			document.querySelector<HTMLButtonElement>(
+				'#shipment [name="step-review"] button[command="--previous"]',
+			),
+		)
+		const failedAlert = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-shipment-failed]'),
+		)
+		const editButtons = [
+			...document.querySelectorAll<HTMLButtonElement>('#shipment [data-shipment-edit]'),
+		]
+		const markerButtons = [
+			...document.querySelectorAll<HTMLButtonElement>('#shipment [data-vn-wizard-markers] button'),
+		]
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-24"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		await page.getByRole('textbox', { name: 'Reference', exact: true }).fill('OFFLINE')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		await page.elementLocator(bookButton).click()
+		expect([
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+			document.activeElement === bookButton,
+		]).toStrictEqual([true, [true, true, true], true])
+		await page.elementLocator(requireValue(editButtons[2])).click({ force: true })
+		await page.elementLocator(requireValue(markerButtons[2])).click({ force: true })
+		expect([reviewStep.hidden, collectionStep.hidden]).toStrictEqual([false, true])
+
+		await waitForCondition(
+			'the offline desk alert settles the first run',
+			() => !failedAlert.hidden,
+			COMPONENT_WAIT,
+		)
+		expect([
+			form.getAttribute('aria-busy'),
+			bookButton.getAttribute('aria-busy'),
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual(['false', 'false', false, [false, false, false]])
+
+		await page.elementLocator(requireValue(editButtons[1])).click()
+		expect(goodsStep.hidden).toBe(false)
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.elementLocator(requireValue(markerButtons[0])).click()
+		expect(routeStep.hidden).toBe(false)
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		await page.elementLocator(bookButton).click()
+		expect([
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+			document.activeElement === bookButton,
+		]).toStrictEqual([true, [true, true, true], true])
+		await waitForCondition(
+			'refused days return to Collection',
+			() => !collectionStep.hidden,
+			COMPONENT_WAIT,
+		)
+		expect([
+			form.getAttribute('aria-busy'),
+			bookButton.getAttribute('aria-busy'),
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual(['false', 'false', false, [false, false, false]])
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-23"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect([
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual([false, [false, false, false]])
+
+		await page.elementLocator(bookButton).click()
+		expect([
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+			document.activeElement === bookButton,
+		]).toStrictEqual([true, [true, true, true], true])
+		await waitForCondition(
+			'the accepted order shows the receipt',
+			() => !receipt.hidden,
+			COMPONENT_WAIT,
+		)
+		expect([
+			form.getAttribute('aria-busy'),
+			bookButton.getAttribute('aria-busy'),
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual(['false', 'false', false, [false, false, false]])
+
+		await page.getByRole('button', { name: 'Another', exact: true }).click()
+		await waitForCondition(
+			'Another returns to Route before the reset-while-busy check',
+			() => !form.hidden && receipt.hidden && !routeStep.hidden,
+			COMPONENT_WAIT,
+		)
+
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('4')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('1200')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-15"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		await page.elementLocator(bookButton).click()
+		expect([
+			form.getAttribute('aria-busy'),
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual(['true', true, [true, true, true]])
+
+		form.reset()
+		await waitForCondition(
+			'reset during a busy order returns to Route',
+			() => !routeStep.hidden,
+			COMPONENT_WAIT,
+		)
+		expect([
+			form.getAttribute('aria-busy'),
+			bookButton.getAttribute('aria-busy'),
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual(['false', 'false', false, [false, false, false]])
+
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('4')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('1200')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-15"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect([
+			backButton.disabled,
+			editButtons.map((button) => button.disabled),
+		]).toStrictEqual([false, [false, false, false]])
+		await page.elementLocator(bookButton).click()
+		await waitForCondition(
+			'the order books cleanly after the earlier reset',
+			() => !receipt.hidden,
+			COMPONENT_WAIT,
+		)
+	})
+
+	it('settles an order without a chosen window by returning to Collection and clearing the busy state', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('4')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('1200')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const form = requireValue(document.querySelector<HTMLFormElement>('#shipment-form'))
+		const receipt = requireValue(document.querySelector<HTMLElement>('#shipment-receipt'))
+		const collectionStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-collection"]'),
+		)
+		const reviewStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-review"]'),
+		)
+		const calendar = requireValue(document.querySelector<HTMLElement>('#shipment-calendar'))
+		const windowOutput = requireValue(
+			document.querySelector<HTMLOutputElement>('#shipment [data-shipment-window]'),
+		)
+		const bookButton = requireValue(
+			document.querySelector<HTMLButtonElement>('#shipment [data-shipment-book]'),
+		)
+		const orderStatus = requireValue(
+			document.querySelector<HTMLOutputElement>('#shipment [data-shipment-status]'),
+		)
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-15"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		// Open a partial range so Review holds no chosen window when the form submits.
+		requireValue(
+			calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-15"])'),
+		).click()
+		form.requestSubmit()
+		expect([form.getAttribute('aria-busy'), bookButton.getAttribute('aria-busy')]).toStrictEqual([
+			'true',
+			'true',
+		])
+
+		await waitForCondition(
+			'the order without a chosen window settles',
+			() => readText(orderStatus) === '',
+			COMPONENT_WAIT,
+		)
+		expect([
+			form.getAttribute('aria-busy'),
+			bookButton.getAttribute('aria-busy'),
+			collectionStep.hidden,
+			reviewStep.hidden,
+			readText(windowOutput),
+			calendar.contains(document.activeElement),
+			document.activeElement?.getAttribute('tabindex'),
+		]).toStrictEqual(['false', 'false', false, true, 'Choose a first and a last day.', true, '0'])
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.elementLocator(bookButton).click()
+		await waitForCondition(
+			'a closed window books after the unchosen-window return',
+			() => !receipt.hidden,
+			COMPONENT_WAIT,
+		)
+		expect(form.hidden).toBe(true)
+	})
 })

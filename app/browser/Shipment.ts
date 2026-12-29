@@ -62,6 +62,7 @@ export class Shipment implements PageInterface {
 	readonly #retryButton: HTMLButtonElement
 	readonly #bookButton: HTMLButtonElement
 	readonly #reviewBackButton: HTMLButtonElement
+	readonly #editButtons: readonly HTMLButtonElement[]
 	readonly #goodsStep: HTMLFieldSetElement
 	readonly #collectionStep: HTMLFieldSetElement
 	readonly #reviewStep: HTMLFieldSetElement
@@ -189,6 +190,7 @@ export class Shipment implements PageInterface {
 		this.#retryButton = retryButton
 		this.#bookButton = bookButton
 		this.#reviewBackButton = reviewBackButton
+		this.#editButtons = [...formElement.querySelectorAll<HTMLButtonElement>('[data-shipment-edit]')]
 		this.#goodsStep = goodsStep
 		this.#collectionStep = collectionStep
 		this.#reviewStep = reviewStep
@@ -269,12 +271,19 @@ export class Shipment implements PageInterface {
 			listenerOptions,
 		)
 		formElement.addEventListener(
+			VENEER_WIZARD_EVENTS.show,
+			(event) => {
+				if (this.#busy) event.preventDefault()
+			},
+			listenerOptions,
+		)
+		formElement.addEventListener(
 			VENEER_WIZARD_EVENTS.change,
 			() => this.#onStepChange(),
 			listenerOptions,
 		)
 		formElement.addEventListener('reset', () => this.#onReset(), listenerOptions)
-		for (const button of formElement.querySelectorAll<HTMLButtonElement>('[data-shipment-edit]')) {
+		for (const button of this.#editButtons) {
 			button.addEventListener(
 				'click',
 				() => {
@@ -337,9 +346,13 @@ export class Shipment implements PageInterface {
 			if (active) this.#papersOutput.textContent = 'Add the dangerous goods note.'
 			return [this.#papersHost]
 		}
-		if (step === this.#collectionStep && this.#window === undefined) {
-			if (active) this.#windowOutput.textContent = 'Choose a first and a last day.'
-			return [this.#calendarHost]
+		if (step === this.#collectionStep) {
+			if (this.#window === undefined) {
+				if (active) this.#windowOutput.textContent = 'Choose a first and a last day.'
+				return [this.#calendarHost]
+			}
+			if (this.#form.document.errors.some((error) => error.field === 'window'))
+				return [this.#calendarHost]
 		}
 		return []
 	}
@@ -462,7 +475,7 @@ export class Shipment implements PageInterface {
 	#onSubmit(submission: FormSubmission): void {
 		if (this.#busy || this.#form.document.pending !== submission) return
 		this.#busy = true
-		this.#reviewBackButton.disabled = true
+		this.#lockReview(true)
 		this.#failedAlert.hidden = true
 		this.#statusOutput.textContent = 'Booking.'
 		delayAnswer(submission.signal, () => this.#settleOrder(submission))
@@ -476,7 +489,7 @@ export class Shipment implements PageInterface {
 		)
 			return
 		this.#busy = false
-		this.#reviewBackButton.disabled = false
+		this.#lockReview(false)
 		this.#statusOutput.textContent = ''
 		const reference = String(submission.values.reference ?? '').trim()
 		if (!this.#deskFailed && reference.toLowerCase() === 'offline') {
@@ -497,16 +510,17 @@ export class Shipment implements PageInterface {
 				submission,
 			)
 			this.#form.document.abort(submission)
-			this.#wizard.show(this.#collectionStep)
-			this.#focusCalendar()
-			queueMicrotask(() => {
-				if (!this.#lifetime.signal.aborted && this.#wizard.step === this.#collectionStep)
-					this.#focusCalendar()
-			})
+			this.#returnCollection()
 			return
 		}
 		const chosen = this.#window
-		if (chosen === undefined || !this.#form.document.accept(submission)) return
+		if (chosen === undefined) {
+			this.#form.document.abort(submission)
+			this.#windowOutput.textContent = 'Choose a first and a last day.'
+			this.#returnCollection()
+			return
+		}
+		if (!this.#form.document.accept(submission)) return
 		const code = `HL-${this.#sequence}`
 		this.#sequence += 1
 		this.#codeNode.textContent = code
@@ -514,6 +528,20 @@ export class Shipment implements PageInterface {
 		this.#receiptSection.hidden = false
 		returnFocus(this.#formElement, undefined, { fallback: [this.#receiptTitle] })
 		this.#formElement.hidden = true
+	}
+
+	#lockReview(locked: boolean): void {
+		this.#reviewBackButton.disabled = locked
+		for (const button of this.#editButtons) button.disabled = locked
+	}
+
+	#returnCollection(): void {
+		this.#wizard.show(this.#collectionStep)
+		this.#focusCalendar()
+		queueMicrotask(() => {
+			if (!this.#lifetime.signal.aborted && this.#wizard.step === this.#collectionStep)
+				this.#focusCalendar()
+		})
 	}
 
 	#onAnother(): void {
@@ -528,7 +556,7 @@ export class Shipment implements PageInterface {
 	#onReset(): void {
 		this.#busy = false
 		this.#window = undefined
-		this.#reviewBackButton.disabled = false
+		this.#lockReview(false)
 		this.#failedAlert.hidden = true
 		this.#statusOutput.textContent = ''
 		this.#papersOutput.textContent = ''
