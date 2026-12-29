@@ -89,11 +89,174 @@ describe('Palette', () => {
 			})
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
 			expect(events.calls.at(-1)?.[0]).toBe(event)
+			await userEvent.keyboard('{ArrowDown}')
+			await waitForCondition(
+				'the active option reports',
+				() => hooks.calls.at(-1)?.[0].detail.current === fixture.options[1],
+			)
+			await userEvent.keyboard('files')
+			await waitForCondition('the count reports', () => hooks.calls.at(-1)?.[0].detail.count === 1)
 			const reported = hooks.count
 			palette.modal.hide()
 			palette.destroy()
 			await waitForDelay(30)
 			expect(hooks.count).toBe(reported)
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('calls each listener of on for its own event alone', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const calls = createRecorder<readonly [string, string]>()
+		const palette = createVeneerPalette(fixture.host, {
+			on: {
+				query: ({ type }) => calls.handler('query', type),
+				select: ({ type }) => calls.handler('select', type),
+				state: ({ type }) => calls.handler('state', type),
+			},
+		})
+		try {
+			palette.modal.show()
+			await userEvent.keyboard('n')
+			await waitForCondition('the text is asked', () =>
+				calls.calls.some(([hook]) => hook === 'query'),
+			)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition('the state reports', () =>
+				calls.calls.some(([hook]) => hook === 'state'),
+			)
+			expect(palette.select(requireValue(fixture.options[4]))).toBe(true)
+			expect(
+				[...new Set(calls.calls.map((call) => call.join(' ')))].toSorted((left, right) =>
+					left.localeCompare(right, 'en'),
+				),
+			).toEqual(['query query.vn.palette', 'select select.vn.palette', 'state state.vn.palette'])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('announces the sentence that describe returns from the count, the query, the disabled options, and the matches held back', async () => {
+		const fixture = renderPaletteFixture()
+		const notices = createRecorder<readonly [number, string, number, boolean]>()
+		const palette = createVeneerPalette(fixture.host, {
+			limit: 2,
+			describe: (count, query, disabled, more) => {
+				notices.handler(count, query, disabled, more)
+				return `${count} open and ${disabled} closed for ${query}`
+			},
+		})
+		try {
+			palette.modal.show()
+			const output = requireValue(fixture.host.querySelector('output'))
+			await userEvent.keyboard('the')
+			await waitForCondition(
+				'the capped sentence is announced',
+				() => output.textContent === '2 open and 0 closed for the',
+			)
+			expect(notices.calls.at(-1)).toEqual([2, 'the', 0, true])
+			await userEvent.keyboard('{Escape}archive')
+			await waitForCondition(
+				'the sentence of the disabled option is announced',
+				() => output.textContent === '0 open and 1 closed for archive',
+			)
+			expect(notices.calls.at(-1)).toEqual([0, 'archive', 1, false])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses an option it does not take and a value of another form with PALETTE_OPTIONS', () => {
+		const fixture = renderPaletteFixture()
+		try {
+			for (const text of [
+				'{"min":2}',
+				'{"shortcut":7}',
+				'{"limit":"2"}',
+				'{"delay":"80"}',
+				'{"recent":["print"]}',
+				'{"recent":{"size":5}}',
+				'{"recent":{"limit":"5"}}',
+				'{"recent":{"values":[5]}}',
+				'{"describe":"none"}',
+				'{"on":true}',
+			])
+				expect(() => createVeneerPalette(fixture.host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'PALETTE_OPTIONS' }),
+				)
+			const palette = createVeneerPalette(
+				fixture.host,
+				JSON.parse('{"shortcut":"k","limit":2,"delay":80,"recent":{"limit":5,"values":["print"]}}'),
+			)
+			expect(palette.destroyed).toBe(false)
+			palette.destroy()
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
+	it('takes its Recent group and its pages from the listbox alone', () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML('beforeend', PAGES)
+		fixture.frame.insertAdjacentHTML(
+			'afterbegin',
+			'<div role="group" data-vn-recent></div><div data-vn-page="outside"><div role="option">Kiel</div></div>',
+		)
+		const groups = Array.from(fixture.frame.querySelectorAll('[data-vn-recent]'))
+		const palette = createVeneerPalette(fixture.host, { recent: { values: ['print'] } })
+		try {
+			palette.modal.show()
+			expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([
+				0, 1,
+			])
+			expect([palette.open({ page: 'outside' }), palette.open({ page: 'status' })]).toEqual([
+				false,
+				true,
+			])
+			palette.destroy()
+			fixture.recent?.removeAttribute('role')
+			const plain = createVeneerPalette(fixture.host, { recent: { values: ['print'] } })
+			plain.modal.show()
+			expect(fixture.recent?.querySelectorAll('[role="option"]')).toHaveLength(0)
+			plain.destroy()
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the spinner of its header in the place of the glyph after a query runs past the delay, until the answer', async () => {
+		const fixture = renderPaletteFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.input.insertAdjacentHTML(
+			'beforebegin',
+			'<svg class="flex-shrink-0" width="1em" height="1.5em" aria-hidden="true"></svg><span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>',
+		)
+		const parts = Array.from(fixture.host.querySelectorAll('.modal-header > [aria-hidden]'))
+		const queries = createRecorder<readonly [string]>()
+		const palette = createVeneerPalette(fixture.host, {
+			delay: 80,
+			on: { query: ({ detail }) => queries.handler(detail.query) },
+		})
+		try {
+			palette.modal.show()
+			expect(parts.map((part) => part.checkVisibility())).toEqual([true, false])
+			await userEvent.keyboard('n')
+			await waitForCondition('the source is asked', () => queries.count === 1)
+			expect(parts.map((part) => part.checkVisibility())).toEqual([true, false])
+			await waitForCondition('the query is late', () => fixture.host.hasAttribute('data-vn-slow'))
+			expect(parts.map((part) => part.checkVisibility())).toEqual([false, true])
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'the answer ends the wait',
+				() => !fixture.host.hasAttribute('data-vn-slow'),
+			)
+			expect(parts.map((part) => part.checkVisibility())).toEqual([true, false])
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -454,6 +617,8 @@ describe('Palette', () => {
 		try {
 			const choices = requireValue(palette.choices)
 			expect(choices.listbox).toBe(palette.listbox)
+			expect(palette.listbox).toBe(fixture.listbox)
+			expect(palette.input).toBe(fixture.input)
 			palette.modal.show()
 			expect(choices.shown).toBe(true)
 			const option = requireValue(
@@ -809,9 +974,18 @@ describe('Palette', () => {
 			expect(
 				new VeneerRegistry(document).component(createBootstrapModalPlugin(), second.host),
 			).toBeUndefined()
-			const other = createVeneerPalette(second.host, { shortcut: 'j' })
-			expect(other.input.getAttribute('aria-keyshortcuts')).toBe('Control+J Meta+J')
-			other.destroy()
+			for (const key of ['j', '4']) {
+				const other = createVeneerPalette(second.host, { shortcut: key })
+				const letter = key.toUpperCase()
+				expect(other.input.getAttribute('aria-keyshortcuts')).toBe(
+					`Control+${letter} Meta+${letter}`,
+				)
+				for (const phase of ['shown', 'hidden']) {
+					document.body.dispatchEvent(createKeyboardEvent('keydown', { key, ctrlKey: true }))
+					expect([palette.modal.phase, other.modal.phase]).toEqual(['hidden', phase])
+				}
+				other.destroy()
+			}
 			palette.destroy()
 			const successor = createVeneerPalette(second.host, { shortcut: 'k' })
 			expect(successor.input.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
@@ -1329,6 +1503,7 @@ describe('Palette', () => {
 
 	it('destroys a modal it constructed and leaves a borrowed one', async () => {
 		const owned = renderPaletteFixture()
+		owned.listbox.insertAdjacentHTML('beforeend', PAGES)
 		const borrowed = renderPaletteFixture()
 		const modal = createBootstrapModal(borrowed.host)
 		const first = createVeneerPalette(owned.host, { shortcut: 'k' })
@@ -1342,7 +1517,10 @@ describe('Palette', () => {
 			expect(first.select(requireValue(owned.options[4]))).toBe(true)
 			first.modal.show()
 			expect(owned.recent?.querySelectorAll('[role="option"]')).toHaveLength(1)
+			expect(first.open({ page: 'status' })).toBe(true)
+			expect(owned.host.querySelector('.chip')?.textContent).toBe('Choose a status')
 			first.destroy()
+			expect(owned.host.querySelector('.chip')).toBeNull()
 			expect(first.modal.isDisposed()).toBe(true)
 			expect(
 				new VeneerRegistry(document).component(createBootstrapModalPlugin(), owned.host),
@@ -1901,6 +2079,13 @@ describe('Palette', () => {
 				)
 			expect(defaults.calls).toEqual([[true], [true], [true]])
 			expect([palette.modal.phase, selects.count]).toEqual(['shown', 0])
+			// A link that asks for two presses arms on the first one.
+			link.setAttribute('data-vn-confirm', '')
+			link.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ctrlKey: true }),
+			)
+			expect([defaults.count, link.hasAttribute('data-vn-armed')]).toEqual([3, true])
+			link.removeAttribute('data-vn-confirm')
 			link.setAttribute('aria-disabled', 'true')
 			link.dispatchEvent(
 				new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ctrlKey: true }),
@@ -2220,6 +2405,11 @@ describe('Palette', () => {
 			// Absence window: a query leaves after its debounce, one task here.
 			await waitForDelay(30)
 			expect(queries.count).toBe(3)
+			// The control: a host without the attribute asks no source.
+			fixture.host.removeAttribute('data-vn-filter')
+			await userEvent.keyboard('q')
+			await waitForDelay(30)
+			expect(queries.count).toBe(3)
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -2295,6 +2485,42 @@ describe('Palette', () => {
 			// The option that repeats typed text is no choice to repeat, so Recent lists the other alone.
 			palette.modal.show()
 			expect(readListboxOptions(requireValue(fixture.recent))).toEqual(['Notify the desk'])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('copies the last choices into Recent, and no option that stands in a page, opens one, opens more results, or repeats typed text', () => {
+		const fixture = renderPaletteFixture()
+		fixture.listbox.insertAdjacentHTML(
+			'beforeend',
+			`${PAGES}<div role="option" class="dropdown-item" data-vn-pinned>Look up <span data-vn-query></span></div><div role="option" class="dropdown-item" data-vn-pinned data-vn-more>All results</div>`,
+		)
+		const door = requireValue(fixture.options[0])
+		const notify = requireValue(fixture.options[4])
+		const print = requireValue(fixture.options[5])
+		door.setAttribute('data-vn-opens', 'status')
+		const booked = requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-page] > *'))
+		const lookup = requireValue(
+			fixture.listbox.querySelector<HTMLElement>(':scope > [role="option"]:has([data-vn-query])'),
+		)
+		const more = requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-more]'))
+		const palette = createVeneerPalette(fixture.host, { limit: 6 })
+		try {
+			palette.modal.show()
+			expect(palette.select(door)).toBe(true)
+			for (const option of [booked, lookup, more, notify, print]) {
+				expect(palette.select(option)).toBe(true)
+				expect(palette.modal.phase).toBe('hidden')
+				palette.modal.show()
+			}
+			expect(
+				Array.from(
+					requireValue(fixture.recent).querySelectorAll('[role="option"]'),
+					({ textContent }) => textContent,
+				),
+			).toEqual(['Print the manifest', 'Notify the desk'])
 		} finally {
 			palette.destroy()
 			fixture.root.remove()

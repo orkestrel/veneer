@@ -998,17 +998,17 @@ Import the composables and the host type from `@orkestrel/veneer/vue`:
 
 Component-imposed marker and presentation refusals carry their family's code:
 
-| Code                        | Refusal                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| `AUTOCOMPLETE_MARKER`       | The host lacks the Autocomplete marker.                                                    |
-| `AUTOCOMPLETE_PRESENTATION` | The frame is not a manual popover.                                                         |
-| `COMBOBOX_MARKER`           | The host lacks the Combobox marker.                                                        |
-| `COMBOBOX_PRESENTATION`     | The frame is not a manual popover, lacks an empty row, or holds authored options.          |
-| `PALETTE_MARKER`            | The modal lacks the Palette marker.                                                        |
-| `PALETTE_PRESENTATION`      | The listbox frame is a popover.                                                            |
-| `TAGGER_PARENT`             | The Tagger host has no parent for its status output.                                       |
-| `TAGGER_PRESENTATION`       | The popup is not manual, sits inside an input group, or contains the select or token list. |
-| `LISTBOX_ANATOMY`           | The shared `readListboxAnatomy` contract refuses the anatomy.                              |
+| Code                        | Refusal                                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `AUTOCOMPLETE_MARKER`       | The host lacks the Autocomplete marker.                                                                   |
+| `AUTOCOMPLETE_PRESENTATION` | The frame is not a manual popover.                                                                        |
+| `COMBOBOX_MARKER`           | The host lacks the Combobox marker.                                                                       |
+| `COMBOBOX_PRESENTATION`     | The frame is not a manual popover, lacks an empty row, or holds authored options.                         |
+| `PALETTE_MARKER`            | The modal lacks the Palette marker.                                                                       |
+| `PALETTE_PRESENTATION`      | The listbox frame is a manual popover.                                                                    |
+| `TAGGER_PARENT`             | The Tagger host has no parent for its status output.                                                      |
+| `TAGGER_PRESENTATION`       | The popup has no `popover`, it contains the select or token list, or the host sits inside an input group. |
+| `LISTBOX_ANATOMY`           | The shared `readListboxAnatomy` contract refuses the anatomy.                                             |
 
 ### Collaborator properties
 
