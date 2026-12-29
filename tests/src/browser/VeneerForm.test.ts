@@ -1,16 +1,24 @@
-import type { FormInterface, FormSubmission } from '@orkestrel/form'
+import type {
+	FieldRule,
+	FieldValue,
+	FormField,
+	FormInterface,
+	FormSubmission,
+} from '@orkestrel/form'
 import type { PluginInterface, VeneerFormEventMap, VeneerFormInterface } from '@src/browser'
 import { attempt, STRING_LIMIT } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import {
 	createAdapterFormDocument,
+	createCodeErrorListener,
 	createPortFormDocument,
 	renderComboboxFixture,
 } from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { readContrast, readPixels, readStyle, render } from '@orkestrel/test/browser'
+import { adoptSheet, readContrast, readPixels, readStyle, render } from '@orkestrel/test/browser'
 import {
 	VeneerForm,
+	createVeneer,
 	createVeneerCombobox,
 	createVeneerComboboxPlugin,
 	createVeneerForm,
@@ -91,20 +99,26 @@ describe('VeneerForm', () => {
 
 	it('emits render after each binding render, after its own projection, without a veto', async () => {
 		const root = render(
-			'<form><input class="form-control" name="title"><button type="submit">Save</button></form>',
+			'<form><input class="form-control" name="title"><input name="note" value="Old"><button type="submit">Save</button></form>',
 		)
 		document.body.append(root)
 		const host = requireValue(root.querySelector('form'))
 		const input = requireValue(host.querySelector('input'))
+		const note = requireValue(host.querySelector<HTMLInputElement>('[name="note"]'))
 		const model = createForm({
-			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{ name: 'note', control: 'text', default: 'Dispatch' },
+			],
 		})
 		const native = createRecorder<readonly []>()
 		const renders = createRecorder<readonly [Event]>()
 		const projected: boolean[] = []
-		host.addEventListener(VENEER_FORM_EVENTS.render, () =>
-			projected.push(input.classList.contains('is-invalid')),
-		)
+		const written: string[] = []
+		host.addEventListener(VENEER_FORM_EVENTS.render, () => {
+			projected.push(input.classList.contains('is-invalid'))
+			written.push(note.value)
+		})
 		const adapter = createVeneerForm(host, {
 			document: model,
 			binding: { on: { render: native.handler } },
@@ -113,6 +127,7 @@ describe('VeneerForm', () => {
 		})
 		try {
 			expect([native.count, renders.count]).toEqual([1, 1])
+			expect(written).toStrictEqual(['Dispatch'])
 			expect(renders.calls[0]?.[0]).toMatchObject({
 				type: VENEER_FORM_EVENTS.render,
 				detail: null,
@@ -277,7 +292,19 @@ describe('VeneerForm', () => {
 			window.dispatchEvent(event)
 			expect(event.defaultPrevented).toBe(false)
 			input.classList.add('external')
+			model.invalidate('title', 'Taken')
+			expect([
+				input.hasAttribute(CHANGED),
+				input.classList.contains('is-invalid'),
+				feedback.textContent,
+			]).toStrictEqual([true, true, 'Taken'])
 			adapter.destroy()
+			expect([
+				input.hasAttribute(CHANGED),
+				input.hasAttribute('aria-invalid'),
+				feedback.textContent,
+				summary.textContent,
+			]).toStrictEqual([false, false, '', ''])
 			expect(input.className).toBe('form-control authored external')
 			expect(input.getAttribute('aria-describedby')).toBe('hint')
 			expect(feedback.className).toBe('authored-feedback')
@@ -521,7 +548,19 @@ describe('VeneerForm', () => {
 			host.addEventListener(VENEER_FORM_EVENTS[name], (event) =>
 				seen.set(event.type, event.cancelable),
 			)
-		const adapter = createVeneerForm(host, { document: model, guarded: false })
+		const hooks = new Set<string>()
+		const adapter = createVeneerForm(host, {
+			document: model,
+			guarded: false,
+			on: {
+				submit: ({ type }) => hooks.add(type),
+				refuse: ({ type }) => hooks.add(type),
+				dirty: ({ type }) => hooks.add(type),
+				clean: ({ type }) => hooks.add(type),
+				render: ({ type }) => hooks.add(type),
+				error: ({ type }) => hooks.add(type),
+			},
+		})
 		try {
 			input.setCustomValidity('Needs attention')
 			host.requestSubmit()
@@ -534,6 +573,7 @@ describe('VeneerForm', () => {
 			input.dispatchEvent(new Event('input', { bubbles: true }))
 			for (const [name, cancelable] of declared)
 				expect([name, seen.get(VENEER_FORM_EVENTS[name])]).toEqual([name, cancelable])
+			expect([...hooks].sort()).toStrictEqual(Object.values(VENEER_FORM_EVENTS).sort())
 		} finally {
 			adapter.destroy()
 			model.destroy()
@@ -689,13 +729,15 @@ describe('VeneerForm', () => {
 		host.addEventListener('formdata', entries.handler)
 		const sentinel = createVeneerForm(host, { document: createAdapterFormDocument() })
 		host.addEventListener('submit', submits.handler)
+		const saves = createRecorder<readonly [Event]>()
+		host.addEventListener(VENEER_FORM_EVENTS.submit, saves.handler)
 		try {
 			await userEvent.type(requireValue(host.querySelector('input')), 'saved')
 			expect(entries.count).toBe(0)
 			host.submit()
 			expect(entries.count).toBe(1)
 			expect(entries.calls[0]?.[0].formData.get('title')).toBe(host.querySelector('input')?.value)
-			expect(submits.count).toBe(0)
+			expect([submits.count, saves.count]).toStrictEqual([0, 0])
 			expect(sentinel.document.dirty).toBe(true)
 			const departure = new Event('beforeunload', { cancelable: true })
 			window.dispatchEvent(departure)
@@ -1930,6 +1972,7 @@ describe('VeneerForm', () => {
 	})
 
 	it('discovers feedback, summary, and reserved hosts from markup and lets caller feedback entries win', async () => {
+		const sheets = [stylesheet, styles].map((text) => adoptSheet(text))
 		const root = render(
 			'<form data-vn-reserved>' +
 				'<aside data-vn-summary></aside>' +
@@ -1967,7 +2010,10 @@ describe('VeneerForm', () => {
 				callerTitle.classList.contains('min-lh-1'),
 				markupTitle.classList.contains('invalid-feedback'),
 			]).toStrictEqual([true, true, true, true, true, false])
+			const rest = markupNote.getBoundingClientRect().height
+			expect(rest).toBeGreaterThan(0)
 			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(markupNote.getBoundingClientRect().height).toBe(rest)
 			expect([
 				summary.hidden,
 				summary.classList.contains('alert-danger'),
@@ -1976,6 +2022,7 @@ describe('VeneerForm', () => {
 				markupNote.querySelector('[data-form-feedback="note"]')?.textContent,
 			]).toStrictEqual([false, true, 'This field is required', null, 'This field is required'])
 		} finally {
+			for (const sheet of sheets) sheet.release()
 			adapter.destroy()
 			model.destroy()
 			root.remove()
@@ -2174,12 +2221,39 @@ describe('VeneerForm', () => {
 	it('refuses invalid markup with FORM_MARKUP carrying the cause, refuses unknown rules keys with FORM_OPTIONS, and ignores messages and rules beside a borrowed document', () => {
 		const empty = render('<form></form>')
 		const unsupported = render('<form><input type="month" name="period"></form>')
-		const nameless = render('<form><input required></form>')
+		const nameless = render('<form><input name="vessel"><input required></form>')
+		const radios = render(
+			'<form><input type="radio" name="x" value="a"><input type="radio" name="x" value="a"></form>',
+		)
+		const boxes = render(
+			'<form><input type="checkbox" name="x" value="a"><input type="checkbox" name="x" value="a"></form>',
+		)
+		const bare = render('<form><input type="radio" name="x"><input type="radio" name="x"></form>')
+		const options = render(
+			'<form><select name="x"><option>a</option><option>a</option></select></form>',
+		)
+		const spare = render(
+			'<form><select name="x"><option value="">Choose</option><option value="">None</option><option>a</option></select><select name="y" multiple><option>a</option><option>a</option></select></form>',
+		)
 		const mixed = render('<form><input name="x"><textarea name="x"></textarea></form>')
+		const anonymous = render('<form><input></form>')
+		const weekly = render('<form><input type="week" name="period"></form>')
+		const twins = render('<form><input name="x"><input name="x"></form>')
+		const ghost = render(
+			'<form><input name="x"><div data-vn-feedback="y">Enter a port.</div></form>',
+		)
 		const valid = render('<form><input name="title" required></form>')
 		const borrowed = createAdapterFormDocument()
+		const strict = createForm({
+			fields: [{ control: 'text', name: 'title', rule: { required: true } }],
+		})
+		const refused = [
+			...[empty, unsupported, nameless, mixed, anonymous, weekly, twins],
+			...[radios, boxes, bare, options],
+		]
 		try {
-			for (const container of [empty, unsupported, nameless, mixed]) {
+			createVeneerForm(requireValue(spare.querySelector('form')), { guarded: false }).destroy()
+			for (const container of refused) {
 				const form = requireValue(container.querySelector('form'))
 				const outcome = attempt(() => createVeneerForm(form, { guarded: false }))
 				expect(outcome.success).toBe(false)
@@ -2189,6 +2263,10 @@ describe('VeneerForm', () => {
 					true,
 				)
 			}
+			const nowhere = attempt(() =>
+				createVeneerForm(requireValue(ghost.querySelector('form')), { guarded: false }),
+			)
+			expect(nowhere.success ? undefined : nowhere.error).toMatchObject({ code: 'FORM_MARKUP' })
 			const host = requireValue(valid.querySelector('form'))
 			const badRules = attempt(() =>
 				createVeneerForm(host, {
@@ -2210,9 +2288,25 @@ describe('VeneerForm', () => {
 			expect(adapter.document).toBe(borrowed)
 			adapter.destroy()
 			expect(borrowed.status).toBe('editing')
+			const second = createVeneerForm(host, {
+				document: strict,
+				guarded: false,
+				messages: { required: 'Ignored' },
+				rules: { title: { minimum: 99 } },
+			})
+			host.requestSubmit()
+			expect(host.querySelector('[data-form-feedback]')?.textContent).toBe('This field is required')
+			strict.fill('title', 'Dispatch')
+			host.requestSubmit()
+			expect(strict.pending?.values).toStrictEqual({ title: 'Dispatch' })
+			second.destroy()
 		} finally {
 			borrowed.destroy()
-			for (const container of [empty, unsupported, nameless, mixed, valid]) container.remove()
+			strict.destroy()
+			for (const container of refused) container.remove()
+			spare.remove()
+			ghost.remove()
+			valid.remove()
 		}
 	})
 
@@ -2240,6 +2334,7 @@ describe('VeneerForm', () => {
 			// Adding an unknown named control reports FORM_MARKUP once per name.
 			const extra = document.createElement('input')
 			extra.name = 'extra'
+			extra.required = true
 			host.append(extra)
 			await waitForCondition('unknown control error arrives', () => errors.count === 1)
 			expect(errors.calls[0]?.[0]).toMatchObject({
@@ -3885,6 +3980,1155 @@ describe('VeneerForm', () => {
 			root.remove()
 		}
 	})
+
+	it('places a message with no element after the last control of its field and keeps no line for it under reserved', () => {
+		const sheets = [stylesheet, styles].map((text) => adoptSheet(text))
+		const root = render(
+			'<form data-vn-reserved>' +
+				'<input class="form-control" name="vessel" required aria-label="Vessel">' +
+				'<input type="radio" name="berth" value="north" required aria-label="North">' +
+				'<input type="radio" name="berth" value="south" aria-label="South">' +
+				'<input type="checkbox" name="crew" value="pilot" aria-label="Pilot">' +
+				'<input type="checkbox" name="crew" value="mate" aria-label="Mate">' +
+				'</form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const adapter = createVeneerForm(host, { guarded: false, rules: { crew: { minimum: 1 } } })
+		try {
+			const spans = ['vessel', 'berth', 'crew'].map((name) =>
+				requireValue(host.querySelector<HTMLElement>(`[data-form-feedback="${name}"]`)),
+			)
+			const places = ['[name="vessel"]', '[value="south"]', '[value="mate"]']
+			expect(spans.map((span, index) => span.matches(`${places[index]} + span`))).toStrictEqual([
+				true,
+				true,
+				true,
+			])
+			expect(
+				spans.map((span) => [
+					span.classList.contains('min-lh-1'),
+					span.getBoundingClientRect().height,
+				]),
+			).toStrictEqual([
+				[false, 0],
+				[false, 0],
+				[false, 0],
+			])
+			host.requestSubmit()
+			expect(
+				spans.map((span) => span.textContent !== '' && span.getBoundingClientRect().height > 0),
+			).toStrictEqual([true, true, true])
+		} finally {
+			adapter.destroy()
+			root.remove()
+			for (const sheet of sheets) sheet.release()
+		}
+	})
+
+	it('paints the changed mark on form-control-flush alone', () => {
+		const sheets = [stylesheet, styles].map((text) => adoptSheet(text))
+		const root = render(
+			'<form>' +
+				'<input class="form-control" name="plain" aria-label="Plain">' +
+				'<input class="form-control form-control-flush" name="flush" aria-label="Flush">' +
+				'<textarea class="form-control" name="note" aria-label="Note"></textarea>' +
+				'<select class="form-select" name="port" aria-label="Port"><option>Riga</option><option>Oslo</option></select>' +
+				'<input class="form-check-input" type="checkbox" name="terms" aria-label="Terms">' +
+				'<input class="form-range" type="range" name="speed" aria-label="Speed">' +
+				'</form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const adapter = createVeneerForm(host, { guarded: false })
+		try {
+			const controls = [...host.querySelectorAll<HTMLElement>('[name]')]
+			for (const control of controls) control.style.transition = 'none'
+			for (const [name, value] of Object.entries({
+				plain: 'A',
+				flush: 'A',
+				note: 'A',
+				port: 'Oslo',
+				terms: true,
+				speed: 9,
+			}))
+				adapter.document.fill(name, value)
+			expect(controls.map((control) => control.hasAttribute(CHANGED))).toStrictEqual(
+				controls.map(() => true),
+			)
+			const painted = controls.filter((control) => {
+				const [marked, bare] = [true, false].map((mark) => {
+					control.toggleAttribute(CHANGED, mark)
+					const style = getComputedStyle(control)
+					return [...style].map((name) => style.getPropertyValue(name)).join('|')
+				})
+				return marked !== bare
+			})
+			expect(painted.map((control) => control.getAttribute('name'))).toStrictEqual(['flush'])
+		} finally {
+			adapter.destroy()
+			root.remove()
+			for (const sheet of sheets) sheet.release()
+		}
+	})
+
+	it('hands feedback, summary, defer, reveal, presentations, on, and error of the binding option to the binding', async () => {
+		const root = render(
+			'<form><input name="vessel" required><input name="port" required><button type="button">Port</button><button type="submit">Save</button></form><p></p><aside></aside>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const vessel = requireValue(host.querySelector<HTMLInputElement>('[name="vessel"]'))
+		const port = requireValue(host.querySelector<HTMLInputElement>('[name="port"]'))
+		const proxy = requireValue(host.querySelector<HTMLButtonElement>('[type="button"]'))
+		const save = requireValue(host.querySelector<HTMLButtonElement>('[type="submit"]'))
+		const feedback = requireValue(root.querySelector('p'))
+		const summary = requireValue(root.querySelector('aside'))
+		const reveals = createRecorder<readonly [string]>()
+		const receipts = createRecorder<readonly [FormSubmission]>()
+		const errors = createRecorder<readonly [unknown, string]>()
+		const failure = new Error('No berth')
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			binding: {
+				feedback: new Map([['vessel', feedback]]),
+				summary,
+				defer: true,
+				reveal: (name) => {
+					reveals.handler(name)
+					vessel.hidden = false
+				},
+				presentations: new Map([[port, proxy]]),
+				on: {
+					submit: (receipt) => {
+						receipts.handler(receipt)
+						throw failure
+					},
+				},
+				error: errors.handler,
+			},
+		})
+		try {
+			const press = { bubbles: true, isPrimary: true, pointerId: 1 }
+			save.dispatchEvent(new PointerEvent('pointerdown', press))
+			vessel.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+			expect(vessel.classList.contains('is-invalid')).toBe(false)
+			save.dispatchEvent(new PointerEvent('pointercancel', press))
+			await waitForCondition('the held blur ends', () => vessel.classList.contains('is-invalid'))
+			vessel.hidden = true
+			proxy.hidden = true
+			host.requestSubmit()
+			expect(reveals.calls).toStrictEqual([['vessel']])
+			expect(document.activeElement).toBe(vessel)
+			expect([
+				feedback.textContent,
+				summary.querySelectorAll('li').length,
+				proxy.getAttribute('aria-invalid'),
+			]).toStrictEqual(['This field is required', 2, 'true'])
+			adapter.document.fill('vessel', 'Dispatch')
+			adapter.document.fill('port', 'Riga')
+			host.requestSubmit()
+			expect(receipts.count).toBe(1)
+			expect(errors.calls).toStrictEqual([[failure, 'submit']])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('prevents the native submission of a passed submit and of a refused one with no listener of its own', async () => {
+		const root = render(
+			'<form action="/tests/fixtures/bootstrap/pass.json"><input name="vessel" required></form><iframe title="Native submission destination"></iframe>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
+		const frame = requireValue(root.querySelector('iframe'))
+		frame.name = crypto.randomUUID()
+		host.target = frame.name
+		const sends = createRecorder<readonly [Event]>()
+		const states: boolean[] = []
+		host.addEventListener('formdata', sends.handler)
+		root.addEventListener('submit', (event) => states.push(event.defaultPrevented))
+		const adapter = createVeneerForm(host, { guarded: false })
+		try {
+			host.requestSubmit()
+			input.value = 'Dispatch'
+			host.requestSubmit()
+			await waitForDelay()
+			expect(adapter.document.pending?.values).toStrictEqual({ vessel: 'Dispatch' })
+			expect(states).toStrictEqual([true, true])
+			expect(sends.count).toBe(0)
+			adapter.document.accept(requireValue(adapter.document.pending))
+			const passes = createRecorder<readonly [Event]>()
+			host.addEventListener('submit.vn.form', passes.handler)
+			host.requestSubmit()
+			await waitForDelay()
+			expect([passes.count, states, sends.count]).toStrictEqual([1, [true, true, true], 0])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports a failed read, a failed write, a submit under a waiting receipt, and a control of an unknown name in error.vn.form', async () => {
+		const root = render(
+			'<form><input name="vessel" value="Dispatch"><input name="port" value="Riga"></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const vessel = requireValue(host.querySelector<HTMLInputElement>('[name="vessel"]'))
+		const port = requireValue(host.querySelector<HTMLInputElement>('[name="port"]'))
+		const codes: unknown[] = []
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			on: { error: ({ detail }) => codes.push(Reflect.get(Object(detail.error), 'code')) },
+		})
+		try {
+			vessel.value = 'x'.repeat(STRING_LIMIT + 1)
+			vessel.dispatchEvent(new Event('input', { bubbles: true }))
+			expect([...new Set(codes.splice(0))]).toStrictEqual(['CONTROL'])
+			expect(adapter.document.values.vessel).toBe('Dispatch')
+			vessel.value = 'Dispatch'
+			vessel.dispatchEvent(new Event('input', { bubbles: true }))
+			port.type = 'number'
+			adapter.document.fill('port', 'Oslo')
+			expect([...new Set(codes.splice(0))]).toStrictEqual(['CONTROL'])
+			expect(port.value).toBe('')
+			port.type = 'text'
+			adapter.binding.refresh()
+			await waitForDelay()
+			expect([port.value, codes]).toStrictEqual(['Oslo', []])
+			host.requestSubmit()
+			expect(codes).toStrictEqual([])
+			host.requestSubmit()
+			expect(codes.splice(0)).toStrictEqual(['PENDING'])
+			const extra = document.createElement('input')
+			extra.name = 'extra'
+			host.append(extra)
+			await waitForCondition('the unknown name is reported', () => codes.length > 0)
+			expect(codes).toStrictEqual(['FORM_MARKUP'])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses an option of no row, a value of another form, and a resolver of another value with FORM_OPTIONS', () => {
+		const root = render('<form><input name="vessel"></form>')
+		const host = requireValue(root.querySelector('form'))
+		try {
+			const outcomes = [
+				...[
+					'{ "documents": true }',
+					'{ "document": 5 }',
+					'{ "rules": 5 }',
+					'{ "rules": { "vessel": { "required": "yes" } } }',
+					'{ "messages": 5 }',
+					'{ "messages": { "required": 5 } }',
+					'{ "binding": 5 }',
+					'{ "guarded": "yes" }',
+					'{ "reserved": 1 }',
+					'{ "on": 5 }',
+				].map((raw) => ({
+					raw,
+					outcome: attempt(() => createVeneerForm(host, JSON.parse(raw))),
+				})),
+				...['{}', 'null'].map((raw) => ({
+					raw,
+					outcome: attempt(() => createVeneerForm(host, { document: () => JSON.parse(raw) })),
+				})),
+			]
+			for (const { raw, outcome } of outcomes)
+				expect([
+					raw,
+					!outcome.success && isVeneerError(outcome.error) ? outcome.error.code : undefined,
+				]).toStrictEqual([raw, 'FORM_OPTIONS'])
+			expect(host.hasAttribute('novalidate')).toBe(false)
+			const rows: ReadonlyArray<{ readonly markup: string; readonly rule: FieldRule }> = [
+				{ markup: '<select name="entry"><option>a</option></select>', rule: { minimum: 1 } },
+				{ markup: '<input name="entry" type="checkbox">', rule: { maximum: 1 } },
+				{ markup: '<input name="entry">', rule: { step: 5 } },
+				{ markup: '<input name="entry" type="number">', rule: { pattern: '^1' } },
+				{ markup: '<input name="entry" type="date">', rule: { minimum: 5 } },
+				{ markup: '<input name="entry" type="file">', rule: { email: true } },
+			]
+			for (const { markup, rule } of rows) {
+				const container = render(`<form>${markup}</form>`)
+				const outcome = attempt(() =>
+					createVeneerForm(requireValue(container.querySelector('form')), {
+						rules: { entry: rule },
+					}),
+				)
+				container.remove()
+				expect([
+					markup,
+					!outcome.success && isVeneerError(outcome.error) ? outcome.error.code : undefined,
+				]).toStrictEqual([markup, 'FORM_OPTIONS'])
+			}
+			const adapter = createVeneerForm(host, { document: () => undefined })
+			expect(adapter.document.field('vessel')?.control).toBe('text')
+			adapter.destroy()
+			const unread = createVeneerForm(host, JSON.parse('{ "on": { "submit": 5 } }'))
+			expect(unread.destroyed).toBe(false)
+			unread.destroy()
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('sets novalidate while it lives and leaves the checks of a form that the plugin refused to the browser', () => {
+		const root = render(
+			'<form data-vn-form><input name="vessel" required aria-label="Vessel"></form>' +
+				'<form data-vn-form><input name="period" type="month" required aria-label="Period"></form>',
+		)
+		const [bound, refused] = [...root.querySelectorAll('form')]
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const listener = createCodeErrorListener('FORM_MARKUP', errors.handler)
+		window.addEventListener('error', listener, { capture: true })
+		const scope = createVeneer(root, { plugins: [createVeneerFormPlugin()] })
+		const submits = createRecorder<readonly [EventTarget | null]>()
+		const checks = createRecorder<readonly [Event]>()
+		root.addEventListener('submit', ({ target }) => submits.handler(target))
+		requireValue(refused).addEventListener('invalid', checks.handler, { capture: true })
+		try {
+			expect([
+				errors.count,
+				requireValue(bound).noValidate,
+				requireValue(refused).noValidate,
+			]).toStrictEqual([1, true, false])
+			requireValue(refused).requestSubmit()
+			expect([submits.count, checks.count]).toStrictEqual([0, 1])
+			requireValue(bound).requestSubmit()
+			expect(submits.calls).toStrictEqual([[bound]])
+			scope.destroy()
+			expect(requireValue(bound).noValidate).toBe(false)
+		} finally {
+			scope.destroy()
+			window.removeEventListener('error', listener, { capture: true })
+			root.remove()
+		}
+	})
+
+	it('hides the sentence of a field before the start and shows it for each rule of an attribute and of rules but custom', async () => {
+		const sheets = [stylesheet, styles].map((text) => adoptSheet(text))
+		const words = 'Enter a vessel.'
+		const rows: ReadonlyArray<{
+			readonly attributes: string
+			readonly rule?: FieldRule
+			readonly value: string
+		}> = [
+			{ attributes: 'required', value: '' },
+			{ attributes: 'minlength="4"', value: 'ab' },
+			{ attributes: 'pattern="[A-Z]+"', value: 'ab' },
+			{ attributes: 'type="email"', value: 'ab' },
+			{ attributes: 'type="url"', value: 'ab' },
+			{ attributes: 'type="number" min="5"', value: '1' },
+			{ attributes: 'type="number" max="5"', value: '9' },
+			{ attributes: 'type="number" step="5"', value: '3' },
+			{ attributes: '', rule: { required: true }, value: '' },
+			{ attributes: '', rule: { minimum: 4 }, value: 'ab' },
+			{ attributes: '', rule: { maximum: 1 }, value: 'ab' },
+			{ attributes: 'type="number"', rule: { step: 5 }, value: '3' },
+			{ attributes: '', rule: { pattern: '^[A-Z]+$' }, value: 'ab' },
+			{ attributes: '', rule: { email: true }, value: 'ab' },
+			{ attributes: '', rule: { url: true }, value: 'ab' },
+			{ attributes: '', rule: { integer: true }, value: 'ab' },
+			{ attributes: '', rule: { alphanumeric: true }, value: 'a b' },
+		]
+		try {
+			for (const { attributes, rule, value } of rows) {
+				const root = render(
+					`<form><input name="vessel" aria-label="Vessel" ${attributes}><div class="invalid-feedback" data-vn-feedback="vessel">${words}</div></form>`,
+				)
+				const host = requireValue(root.querySelector('form'))
+				const feedback = requireValue(host.querySelector<HTMLElement>('.invalid-feedback'))
+				expect(readStyle(feedback, 'display')).toBe('none')
+				const adapter = createVeneerForm(host, {
+					guarded: false,
+					rules: rule === undefined ? {} : { vessel: rule },
+				})
+				try {
+					await userEvent.fill(requireValue(host.querySelector('input')), value)
+					host.requestSubmit()
+					expect([
+						attributes,
+						rule,
+						readStyle(feedback, 'display'),
+						feedback.innerText,
+					]).toStrictEqual([attributes, rule, 'block', words])
+				} finally {
+					adapter.destroy()
+					root.remove()
+				}
+			}
+			// The browser counts a text over its maxlength only after a person edited it.
+			for (const { attributes, answer, shown } of [
+				{ attributes: 'maxlength="4"', answer: true, shown: words },
+				{ attributes: 'required', answer: 'That name is taken.', shown: 'That name is taken.' },
+			] as const) {
+				const root = render(
+					`<form><input name="vessel" value="Dispatch" aria-label="Vessel" ${attributes}><div class="invalid-feedback" data-vn-feedback="vessel">${words}</div></form>`,
+				)
+				const host = requireValue(root.querySelector('form'))
+				const adapter = createVeneerForm(host, {
+					guarded: false,
+					rules: { vessel: { custom: () => answer } },
+				})
+				try {
+					await userEvent.type(requireValue(host.querySelector('input')), '{End}{Backspace}')
+					host.requestSubmit()
+					expect([
+						attributes,
+						requireValue(host.querySelector<HTMLElement>('.invalid-feedback')).innerText,
+					]).toStrictEqual([attributes, shown])
+				} finally {
+					adapter.destroy()
+					root.remove()
+				}
+			}
+		} finally {
+			for (const sheet of sheets) sheet.release()
+		}
+	})
+
+	it('words the required attribute and each rule of rules by messages, and no rule that an attribute alone states', async () => {
+		const worded = [
+			'<input name="vessel" required>',
+			'<textarea name="note" required></textarea>',
+			'<select name="port" required><option value="">Choose</option><option>Riga</option></select>',
+			'<select name="ports" multiple required><option>Riga</option></select>',
+			'<input name="berth" type="radio" value="north" required>',
+			'<input name="count" type="number" required>',
+			'<input name="day" type="date" required>',
+			'<input name="seal" type="password" required>',
+		]
+		const root = render(
+			`<form>${worded.join('')}` +
+				'<input name="terms" type="checkbox" required>' +
+				'<input name="paper" type="file" required>' +
+				'<input name="email" type="email">' +
+				'<input name="site" type="url">' +
+				'</form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			rules: { email: { email: true } },
+			messages: { required: 'Enter it.', email: 'Enter an address.', url: 'Enter a link.' },
+		})
+		try {
+			await userEvent.fill(requireValue(host.querySelector('[name="email"]')), 'ab')
+			await userEvent.fill(requireValue(host.querySelector('[name="site"]')), 'ab')
+			host.requestSubmit()
+			const read = new Map(
+				[...host.querySelectorAll<HTMLElement>('[data-form-feedback]')].map((span) => [
+					span.dataset.formFeedback,
+					span.textContent,
+				]),
+			)
+			expect(
+				['vessel', 'note', 'port', 'ports', 'berth', 'count', 'day', 'seal', 'email'].map((name) =>
+					read.get(name),
+				),
+			).toStrictEqual([...worded.map(() => 'Enter it.'), 'Enter an address.'])
+			for (const name of ['terms', 'paper', 'site']) {
+				expect(read.get(name)).not.toBe('')
+				expect(['Enter it.', 'Enter a link.']).not.toContain(read.get(name))
+			}
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+		const rows: ReadonlyArray<{ readonly rule: FieldRule; readonly attributes: string }> = [
+			{ rule: { required: true }, attributes: '' },
+			{ rule: { minimum: 4 }, attributes: 'value="ab"' },
+			{ rule: { maximum: 1 }, attributes: 'value="ab"' },
+			{ rule: { step: 5 }, attributes: 'type="number" value="3"' },
+			{ rule: { pattern: '^[A-Z]+$' }, attributes: 'value="ab"' },
+			{ rule: { email: true }, attributes: 'value="ab"' },
+			{ rule: { url: true }, attributes: 'value="ab"' },
+			{ rule: { integer: true }, attributes: 'value="ab"' },
+			{ rule: { alphanumeric: true }, attributes: 'value="a b"' },
+		]
+		const names = rows.map(({ rule }) => Object.keys(rule).join(''))
+		const ruled = render(
+			`<form>${rows.map(({ attributes }, index) => `<input name="${names[index]}" ${attributes}>`).join('')}</form>`,
+		)
+		const form = requireValue(ruled.querySelector('form'))
+		const second = createVeneerForm(form, {
+			guarded: false,
+			rules: Object.fromEntries(rows.map(({ rule }, index) => [names[index], rule])),
+			messages: Object.fromEntries(names.map((name) => [name, `Words of ${name}.`])),
+		})
+		try {
+			form.requestSubmit()
+			expect(
+				[...form.querySelectorAll('[data-form-feedback]')].map((span) => span.textContent),
+			).toStrictEqual(names.map((name) => `Words of ${name}.`))
+		} finally {
+			second.destroy()
+			ruled.remove()
+		}
+	})
+
+	it('writes back a required that a script removes, and refuses a blank field at times by custom', async () => {
+		const root = render(
+			'<form><input name="vessel" required><input name="port"><input name="route" value="sea"></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const vessel = requireValue(host.querySelector('input'))
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			rules: {
+				port: {
+					custom: (value, values) =>
+						value !== undefined || values.route !== 'sea' || 'Choose a port.',
+				},
+			},
+		})
+		try {
+			vessel.required = false
+			await waitForCondition('the attribute returns', () => vessel.required)
+			host.requestSubmit()
+			expect(adapter.document.errors.map(({ field, message }) => [field, message])).toStrictEqual([
+				['vessel', 'This field is required'],
+				['port', 'Choose a port.'],
+			])
+			adapter.document.fill({ vessel: 'Dispatch', route: 'road' })
+			host.requestSubmit()
+			expect(adapter.document.pending?.values).toStrictEqual({ vessel: 'Dispatch', route: 'road' })
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('writes the control, its message, and its changed mark on fill with no input and no change event', () => {
+		const root = render('<form><input name="vessel" required></form>')
+		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
+		const events = createRecorder<readonly [Event]>()
+		for (const type of ['input', 'change']) host.addEventListener(type, events.handler)
+		const adapter = createVeneerForm(host, { guarded: false })
+		try {
+			host.requestSubmit()
+			expect(input.classList.contains('is-invalid')).toBe(true)
+			adapter.document.fill('vessel', 'Dispatch')
+			expect([
+				input.value,
+				input.classList.contains('is-invalid'),
+				input.hasAttribute(CHANGED),
+				events.count,
+			]).toStrictEqual(['Dispatch', false, true, 0])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('ends a waiting receipt and aborts its signal on a form reset and on clear', () => {
+		const root = render('<form><input name="vessel" value="Dispatch"></form>')
+		const host = requireValue(root.querySelector('form'))
+		const adapter = createVeneerForm(host, { guarded: false })
+		const model = adapter.document
+		try {
+			host.requestSubmit()
+			const first = requireValue(model.pending)
+			expect(first.signal.aborted).toBe(false)
+			host.reset()
+			expect([first.signal.aborted, model.pending, model.accept(first)]).toStrictEqual([
+				true,
+				undefined,
+				false,
+			])
+			host.requestSubmit()
+			const second = requireValue(model.pending)
+			expect(second.signal.aborted).toBe(false)
+			model.clear()
+			expect([second.signal.aborted, model.pending, model.accept(second)]).toStrictEqual([
+				true,
+				undefined,
+				false,
+			])
+			host.requestSubmit()
+			expect(model.pending?.values).toStrictEqual({ vessel: 'Dispatch' })
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports CONTROL and passes no submit under a radio or a checkbox added with a value that its set lacked at the start', () => {
+		for (const type of ['radio', 'checkbox']) {
+			const root = render(
+				`<form><input type="${type}" name="route" value="road"><input type="${type}" name="route" value="sea"></form>`,
+			)
+			const host = requireValue(root.querySelector('form'))
+			const codes: unknown[] = []
+			const adapter = createVeneerForm(host, {
+				guarded: false,
+				on: { error: ({ detail }) => codes.push(Reflect.get(Object(detail.error), 'code')) },
+			})
+			try {
+				const added = document.createElement('input')
+				added.type = type
+				added.name = 'route'
+				added.value = 'air'
+				host.append(added)
+				added.checked = true
+				host.requestSubmit()
+				expect([type, [...new Set(codes)], adapter.document.pending]).toStrictEqual([
+					type,
+					['CONTROL'],
+					undefined,
+				])
+				added.remove()
+				host.requestSubmit()
+				expect(adapter.document.pending).toBeDefined()
+			} finally {
+				adapter.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('keeps a field of a passed document in the check while its control is off the page', () => {
+		const root = render('<form><input name="vessel"><input name="port" value="Riga"></form>')
+		const host = requireValue(root.querySelector('form'))
+		const model = createForm({
+			fields: [
+				{ control: 'text', name: 'vessel', rule: { required: true } },
+				{ control: 'text', name: 'port' },
+			],
+		})
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
+		try {
+			requireValue(host.querySelector('input')).remove()
+			host.requestSubmit()
+			expect([
+				model.pending,
+				model.disabled.size,
+				model.errors.map(({ field }) => field),
+			]).toStrictEqual([undefined, 0, ['vessel']])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('names a message on its control after the authored help while the message shows', () => {
+		const root = render(
+			'<form><small id="help">As painted on the hull.</small><input name="vessel" required aria-describedby="help"><div data-vn-feedback="vessel"></div></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
+		const adapter = createVeneerForm(host, { guarded: false })
+		try {
+			const span = requireValue(host.querySelector('[data-vn-feedback] [data-form-feedback]'))
+			expect(input.getAttribute('aria-describedby')).toBe('help')
+			host.requestSubmit()
+			expect(span.id).not.toBe('')
+			expect(input.getAttribute('aria-describedby')).toBe(`help ${span.id}`)
+			adapter.document.fill('vessel', 'Dispatch')
+			expect(input.getAttribute('aria-describedby')).toBe('help')
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('binds each element under its control of a passed document over the value of the markup and refuses it under another control', () => {
+		const choices = ['a', 'b', 'c'].map((value) => ({ value, label: value }))
+		const options = '<option selected>a</option><option>b</option><option>c</option>'
+		const rows: ReadonlyArray<{
+			readonly markup: string
+			readonly field: FormField
+			readonly value: FieldValue
+			readonly entries: readonly string[]
+		}> = [
+			...['text', 'email', 'url', 'tel', 'search'].map((type) => ({
+				markup: `<input type="${type}" name="entry" value="old">`,
+				field: { control: 'text', name: 'entry' } as const,
+				value: 'fresh',
+				entries: ['fresh'],
+			})),
+			{
+				markup: '<textarea name="entry">old</textarea>',
+				field: { control: 'editor', name: 'entry' },
+				value: 'fresh',
+				entries: ['fresh'],
+			},
+			{
+				markup: `<select name="entry">${options}</select>`,
+				field: { control: 'select', name: 'entry', choices },
+				value: 'b',
+				entries: ['b'],
+			},
+			{
+				markup: choices
+					.map(({ value }) => `<input type="radio" name="entry" value="${value}">`)
+					.join(''),
+				field: { control: 'select', name: 'entry', choices },
+				value: 'b',
+				entries: ['b'],
+			},
+			{
+				markup: `<select name="entry" multiple>${options}</select>`,
+				field: { control: 'list', name: 'entry' },
+				value: ['b', 'c'],
+				entries: ['b', 'c'],
+			},
+			{
+				markup: '<input type="checkbox" name="entry" value="yes">',
+				field: { control: 'confirm', name: 'entry' },
+				value: true,
+				entries: ['yes'],
+			},
+			{
+				markup: choices
+					.map(({ value }) => `<input type="checkbox" name="entry" value="${value}">`)
+					.join(''),
+				field: { control: 'checkbox', name: 'entry', choices },
+				value: ['b', 'c'],
+				entries: ['b', 'c'],
+			},
+			{
+				markup: '<input type="datetime-local" name="entry" value="2026-01-01T08:00">',
+				field: { control: 'datetime', name: 'entry' },
+				value: '2026-02-03T10:00',
+				entries: ['2026-02-03T10:00'],
+			},
+			...['range', 'number'].map((type) => ({
+				markup: `<input type="${type}" name="entry" value="3">`,
+				field: { control: 'number', name: 'entry' } as const,
+				value: 7,
+				entries: ['7'],
+			})),
+			{
+				markup: '<input type="date" name="entry" value="2026-01-01">',
+				field: { control: 'date', name: 'entry' },
+				value: '2026-02-03',
+				entries: ['2026-02-03'],
+			},
+			{
+				markup: '<input type="time" name="entry" value="08:00">',
+				field: { control: 'time', name: 'entry' },
+				value: '10:00',
+				entries: ['10:00'],
+			},
+			{
+				markup: '<input type="color" name="entry" value="#000000">',
+				field: { control: 'color', name: 'entry' },
+				value: '#aabbcc',
+				entries: ['#aabbcc'],
+			},
+			{
+				markup: '<input type="password" name="entry" value="old">',
+				field: { control: 'password', name: 'entry' },
+				value: 'fresh',
+				entries: ['fresh'],
+			},
+		]
+		for (const { markup, field, value, entries } of rows) {
+			const root = render(`<form>${markup}</form>`)
+			const host = requireValue(root.querySelector('form'))
+			const model = createForm({ fields: [field] }, { values: { entry: value } })
+			const other = createForm({ fields: [{ control: 'file', name: 'entry' }] })
+			try {
+				const wrong = attempt(() => createVeneerForm(host, { document: other, guarded: false }))
+				expect([
+					markup,
+					!wrong.success && isFormBindingError(wrong.error) ? wrong.error.code : undefined,
+				]).toStrictEqual([markup, 'CONTROL'])
+				const adapter = createVeneerForm(host, { document: model, guarded: false })
+				expect([markup, new FormData(host).getAll('entry')]).toStrictEqual([markup, entries])
+				adapter.destroy()
+			} finally {
+				model.destroy()
+				other.destroy()
+				root.remove()
+			}
+		}
+		const root = render('<form><input type="file" name="entry"></form>')
+		const host = requireValue(root.querySelector('form'))
+		const model = createForm({ fields: [{ control: 'file', name: 'entry' }] })
+		try {
+			const adapter = createVeneerForm(host, { document: model, guarded: false })
+			const files = new DataTransfer()
+			files.items.add(new File(['Dispatch'], 'papers.txt'))
+			const input = requireValue(host.querySelector('input'))
+			input.files = files.files
+			input.dispatchEvent(new Event('input', { bubbles: true }))
+			expect(model.values.entry).toStrictEqual(['papers.txt'])
+			adapter.destroy()
+		} finally {
+			model.destroy()
+			root.remove()
+		}
+		for (const control of ['select', 'checkbox'])
+			expect(
+				attempt(() =>
+					createForm(JSON.parse(`{"fields":[{"control":"${control}","name":"entry"}]}`)),
+				).success,
+			).toBe(false)
+	})
+
+	it('throws each refusal at a factory call and reports it one time at the start of a plugin, a wrong pair of element and control excepted', () => {
+		const root = render(
+			'<form id="markup" data-vn-form><input name="period" type="month"></form>' +
+				'<form id="options" data-vn-form><input name="vessel"></form>' +
+				'<form id="pair" data-vn-form><input name="count" type="number"></form>',
+		)
+		const forms = [...root.querySelectorAll('form')]
+		const model = createForm({ fields: [{ control: 'text', name: 'count' }] })
+		const rules = { port: { required: true } }
+		const reports = createRecorder<readonly [ErrorEvent]>()
+		const listeners = ['FORM_MARKUP', 'FORM_OPTIONS'].map((code) =>
+			createCodeErrorListener(code, reports.handler),
+		)
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		window.addEventListener('error', errors.handler, { capture: true })
+		for (const listener of listeners) window.addEventListener('error', listener, { capture: true })
+		const plugin = createVeneerFormPlugin({
+			rules,
+			document: (element) => (element.id === 'pair' ? model : undefined),
+		})
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(
+				forms.map((form) => {
+					const outcome = attempt(() =>
+						createVeneerForm(form, {
+							rules,
+							document: (element) => (element.id === 'pair' ? model : undefined),
+						}),
+					)
+					return outcome.success ? undefined : Reflect.get(Object(outcome.error), 'code')
+				}),
+			).toStrictEqual(['FORM_MARKUP', 'FORM_OPTIONS', 'CONTROL'])
+			expect(errors.count).toBe(0)
+			const scope = createVeneer(root, { plugins: [plugin] })
+			for (const form of forms)
+				for (const type of ['input', 'change', 'focusin'])
+					requireValue(form.querySelector('input')).dispatchEvent(
+						new Event(type, { bubbles: true }),
+					)
+			expect([
+				errors.count,
+				reports.calls.map(([event]) => Reflect.get(Object(event.error), 'code')),
+				forms.map((form) => [registry.component(plugin, form), form.noValidate]),
+			]).toStrictEqual([
+				2,
+				['FORM_MARKUP', 'FORM_OPTIONS'],
+				[
+					[undefined, false],
+					[undefined, false],
+					[undefined, false],
+				],
+			])
+			scope.destroy()
+		} finally {
+			for (const listener of listeners)
+				window.removeEventListener('error', listener, { capture: true })
+			window.removeEventListener('error', errors.handler, { capture: true })
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('gives the rules and the binding of a plugin to every form and stops a form that lacks a key of the rules with FORM_OPTIONS', () => {
+		const root = render(
+			'<form data-vn-form><input name="port"></form>' +
+				'<form data-vn-form><input name="port"></form>' +
+				'<form data-vn-form><input name="vessel"></form>',
+		)
+		const forms = [...root.querySelectorAll('form')]
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const listener = createCodeErrorListener('FORM_OPTIONS', errors.handler)
+		window.addEventListener('error', listener, { capture: true })
+		const receipts = createRecorder<readonly [FormSubmission]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerFormPlugin({
+					guarded: false,
+					rules: { port: { required: true } },
+					binding: { on: { submit: receipts.handler } },
+				}),
+			],
+		})
+		try {
+			expect([errors.count, forms.map((form) => form.noValidate)]).toStrictEqual([
+				1,
+				[true, true, false],
+			])
+			for (const form of forms.slice(0, 2)) {
+				form.requestSubmit()
+				const input = requireValue(form.querySelector('input'))
+				expect(input.classList.contains('is-invalid')).toBe(true)
+				input.value = 'Riga'
+				form.requestSubmit()
+			}
+			expect(receipts.calls.map(([receipt]) => receipt.values)).toStrictEqual([
+				{ port: 'Riga' },
+				{ port: 'Riga' },
+			])
+		} finally {
+			scope.destroy()
+			window.removeEventListener('error', listener, { capture: true })
+			root.remove()
+		}
+	})
+
+	it('counts characters, compares numbers and dates, and counts chosen values for minimum and maximum', () => {
+		const rows: ReadonlyArray<{
+			readonly type: string
+			readonly rule: FieldRule
+			readonly values: readonly string[]
+		}> = [
+			{ type: 'text', rule: { minimum: 3, maximum: 5 }, values: ['ab', 'abc', 'abcde', 'abcdef'] },
+			{ type: 'number', rule: { minimum: 3, maximum: 5 }, values: ['2', '3', '5', '6'] },
+			{
+				type: 'date',
+				rule: { minimum: '2026-02-02', maximum: '2026-02-04' },
+				values: ['2026-02-01', '2026-02-02', '2026-02-04', '2026-02-05'],
+			},
+			{
+				type: 'time',
+				rule: { minimum: '08:00', maximum: '10:00' },
+				values: ['07:59', '08:00', '10:00', '10:01'],
+			},
+			{
+				type: 'datetime-local',
+				rule: { minimum: '2026-02-02T08:00', maximum: '2026-02-02T10:00' },
+				values: ['2026-02-02T07:59', '2026-02-02T08:00', '2026-02-02T10:00', '2026-02-02T10:01'],
+			},
+		]
+		for (const { type, rule, values } of rows) {
+			const root = render(`<form><input name="entry" type="${type}"></form>`)
+			const host = requireValue(root.querySelector('form'))
+			const input = requireValue(host.querySelector('input'))
+			const adapter = createVeneerForm(host, { guarded: false, rules: { entry: rule } })
+			const refusals = values.map((value) => {
+				input.value = value
+				input.dispatchEvent(new Event('input', { bubbles: true }))
+				return adapter.document.errors.map((error) => error.rule)
+			})
+			adapter.destroy()
+			root.remove()
+			expect([type, refusals]).toStrictEqual([type, [['minimum'], [], [], ['maximum']]])
+		}
+		const chosen = { minimum: 1, maximum: 1 }
+		const root = render(
+			'<form><input name="crew" type="checkbox" value="pilot"><input name="crew" type="checkbox" value="mate">' +
+				'<select name="ports" multiple><option>Riga</option><option>Oslo</option></select>' +
+				'<input name="papers" type="file" multiple></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const select = requireValue(host.querySelector('select'))
+		const papers = requireValue(host.querySelector<HTMLInputElement>('[type="file"]'))
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			rules: { crew: chosen, ports: chosen, papers: chosen },
+		})
+		try {
+			const refusals = [0, 1, 2].map((count) => {
+				for (const [index, tick] of [
+					...host.querySelectorAll<HTMLInputElement>('[name="crew"]'),
+				].entries())
+					tick.checked = index < count
+				for (const [index, option] of [...select.options].entries()) option.selected = index < count
+				const files = new DataTransfer()
+				for (const name of ['a.txt', 'b.txt'].slice(0, count)) files.items.add(new File([], name))
+				papers.files = files.files
+				for (const control of host.querySelectorAll('[name]'))
+					control.dispatchEvent(new Event('input', { bubbles: true }))
+				return adapter.document.errors.map(({ field, message }) => [field, message])
+			})
+			expect(refusals).toStrictEqual([
+				['crew', 'ports', 'papers'].map((name) => [name, 'Must be at least 1']),
+				[],
+				['crew', 'ports', 'papers'].map((name) => [name, 'Must be at most 1']),
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses an empty list for required and hands custom the chosen values, and passes empty checkboxes, an empty file, and an unticked confirm', () => {
+		const lists = createRecorder<readonly [string, FieldValue | undefined]>()
+		const [ports, crew, papers, terms] = ['ports', 'crew', 'papers', 'terms'].map(
+			(name): FieldRule => ({
+				required: true,
+				custom: (value) => {
+					lists.handler(name, value)
+					return true
+				},
+			}),
+		)
+		const rules = {
+			ports: requireValue(ports),
+			crew: requireValue(crew),
+			papers: requireValue(papers),
+			terms: requireValue(terms),
+		}
+		const choices = ['pilot', 'mate'].map((value) => ({ value, label: value }))
+		const model = createForm({
+			fields: [
+				{ control: 'list', name: 'ports', rule: rules.ports },
+				{ control: 'checkbox', name: 'crew', choices, rule: rules.crew },
+				{ control: 'file', name: 'papers', rule: rules.papers },
+				{ control: 'confirm', name: 'terms', rule: rules.terms },
+			],
+		})
+		expect(lists.calls.slice(0, 2)).toStrictEqual([
+			['ports', undefined],
+			['crew', undefined],
+		])
+		lists.clear()
+		createForm(model.schema, { values: { ports: [], crew: [] } }).destroy()
+		expect(lists.calls.slice(0, 2)).toStrictEqual([
+			['ports', []],
+			['crew', []],
+		])
+		for (const options of [{ rules }, { document: model }]) {
+			lists.clear()
+			const root = render(
+				'<form><select name="ports" multiple><option>Riga</option><option>Oslo</option></select>' +
+					'<input name="crew" type="checkbox" value="pilot"><input name="crew" type="checkbox" value="mate">' +
+					'<input name="papers" type="file"><input name="terms" type="checkbox"></form>',
+			)
+			const host = requireValue(root.querySelector('form'))
+			const adapter = createVeneerForm(host, { ...options, guarded: false })
+			try {
+				host.requestSubmit()
+				expect(adapter.document.errors.map(({ field, rule }) => [field, rule])).toStrictEqual([
+					['ports', 'required'],
+				])
+				expect(Object.fromEntries(lists.calls)).toMatchObject({ ports: [], crew: [] })
+				for (const option of requireValue(host.querySelector('select')).options)
+					option.selected = true
+				for (const tick of host.querySelectorAll<HTMLInputElement>('[name="crew"]'))
+					tick.checked = true
+				lists.clear()
+				host.requestSubmit()
+				expect(Object.fromEntries(lists.calls)).toMatchObject({
+					ports: ['Riga', 'Oslo'],
+					crew: ['pilot', 'mate'],
+				})
+				expect(adapter.document.errors).toStrictEqual([])
+			} finally {
+				adapter.destroy()
+				root.remove()
+			}
+		}
+		model.destroy()
+	})
+
+	it('hands one receipt to a listener of submit.vn.form, to on, and to on of the binding', () => {
+		const root = render(
+			'<form><input name="vessel" value="Dispatch"><input name="papers" type="file"></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const file = new File(['Dispatch'], 'papers.txt')
+		const files = new DataTransfer()
+		files.items.add(file)
+		requireValue(host.querySelector<HTMLInputElement>('[type="file"]')).files = files.files
+		const receipts: FormSubmission[] = []
+		root.addEventListener('submit.vn.form', (event) =>
+			receipts.push(
+				requireValue(event instanceof CustomEvent ? event : undefined).detail.submission,
+			),
+		)
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			on: { submit: ({ detail }) => receipts.push(detail.submission) },
+			binding: { on: { submit: (receipt) => receipts.push(receipt) } },
+		})
+		try {
+			host.requestSubmit()
+			expect(receipts.map((receipt) => receipt === adapter.document.pending)).toStrictEqual([
+				true,
+				true,
+				true,
+			])
+			expect(receipts[0]?.values).toStrictEqual({ vessel: 'Dispatch', papers: ['papers.txt'] })
+			expect(new FormData(host).get('papers')).toBeInstanceOf(File)
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns the saved values and no message on a reset, and a multiple select to the options that it held before the start', () => {
+		const root = render(
+			'<form><input name="vessel" value="Dispatch" required>' +
+				'<select name="ports" multiple><option selected>Riga</option><option>Oslo</option><option>Turku</option></select></form>',
+		)
+		const host = requireValue(root.querySelector('form'))
+		const vessel = requireValue(host.querySelector('input'))
+		const select = requireValue(host.querySelector('select'))
+		requireValue(select.options[1]).selected = true
+		const adapter = createVeneerForm(host, { guarded: false })
+		const model = adapter.document
+		try {
+			vessel.value = ''
+			host.requestSubmit()
+			expect(vessel.classList.contains('is-invalid')).toBe(true)
+			host.reset()
+			const span = requireValue(host.querySelector<HTMLElement>('[data-form-feedback="vessel"]'))
+			expect([vessel.value, vessel.classList.contains('is-invalid'), span.hidden]).toStrictEqual([
+				'Dispatch',
+				false,
+				true,
+			])
+			model.fill('vessel', 'Second')
+			model.fill('ports', ['Turku'])
+			host.requestSubmit()
+			expect(model.accept(requireValue(model.pending))).toBe(true)
+			model.fill('vessel', 'Third')
+			host.reset()
+			expect([vessel.value, model.baseline.ports]).toStrictEqual(['Second', ['Turku']])
+			expect([...select.selectedOptions].map((option) => option.value)).toStrictEqual([
+				'Riga',
+				'Oslo',
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('opens a kept document on its saved values under a second form and returns to them on clear', () => {
+		const model = createForm(
+			{ fields: [{ control: 'text', name: 'vessel' }] },
+			{ values: { vessel: 'Dispatch' } },
+		)
+		const readings = [0, 1].map(() => {
+			const root = render('<form><input name="vessel"></form>')
+			const host = requireValue(root.querySelector('form'))
+			const input = requireValue(host.querySelector('input'))
+			const adapter = createVeneerForm(host, { document: model, guarded: false })
+			const opened = [input.value, model.dirty]
+			model.fill('vessel', `${input.value} two`)
+			model.accept(requireValue(host.requestSubmit() ?? model.pending))
+			model.fill('vessel', 'Draft')
+			model.clear()
+			const cleared = [input.value, model.dirty]
+			adapter.destroy()
+			root.remove()
+			return [opened, cleared]
+		})
+		model.destroy()
+		expect(readings).toStrictEqual([
+			[
+				['Dispatch', false],
+				['Dispatch two', false],
+			],
+			[
+				['Dispatch two', false],
+				['Dispatch two two', false],
+			],
+		])
+	})
+
 	// Proves form-77.
 	it.each([
 		{
