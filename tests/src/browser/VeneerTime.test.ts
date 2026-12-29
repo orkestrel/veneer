@@ -112,6 +112,21 @@ describe('VeneerTime', () => {
 		}
 	})
 
+	it.each([
+		['Z', 0],
+		['+05:30', 330],
+		['-08:00', -480],
+	] as const)('reads the instant of a datetime that ends in %s', (ending, offset) => {
+		const host = document.createElement('time')
+		host.lang = 'en'
+		host.dateTime = new Date(Date.now() - 12_600_000 + offset * 60_000)
+			.toISOString()
+			.replace('Z', ending)
+		const time = createVeneerTime(host)
+		expect(host.textContent).toBe('3 hours ago')
+		time.destroy()
+	})
+
 	it('follows the closest language attribute including the host itself', () => {
 		const root = document.createElement('section')
 		root.lang = 'fr'
@@ -209,6 +224,12 @@ describe('VeneerTime', () => {
 				expect(time.active).toBe(true)
 				expect(errors.count).toBe(1)
 				expect(changes.count).toBe(1)
+				const text = host.textContent
+				host.dateTime = 'Wednesday'
+				time.refresh()
+				time.refresh()
+				expect([errors.count, changes.count, host.textContent]).toStrictEqual([2, 1, text])
+				expect(time.active).toBe(false)
 				console.log(
 					'time-refusal',
 					JSON.stringify({
@@ -254,6 +275,29 @@ describe('VeneerTime', () => {
 		}
 	})
 
+	it('stops as its page hides, and writes again as the page shows', () => {
+		const page = document.implementation.createHTMLDocument()
+		const host = document.createElement('time')
+		host.lang = 'en'
+		host.dateTime = new Date(Date.now() - 210_000).toISOString()
+		const time = createVeneerTime(host)
+		try {
+			expect([time.active, host.textContent]).toStrictEqual([true, '3 minutes ago'])
+			// A hidden page adopts the host, so the same listener reads that page.
+			page.body.append(host)
+			expect(page.visibilityState).toBe('hidden')
+			document.dispatchEvent(new Event('visibilitychange'))
+			expect(time.active).toBe(false)
+			host.lang = 'de'
+			document.body.append(host)
+			document.dispatchEvent(new Event('visibilitychange'))
+			expect([time.active, host.textContent]).toStrictEqual([true, 'vor 3 Minuten'])
+		} finally {
+			time.destroy()
+			host.remove()
+		}
+	})
+
 	it('dispatches change and error as not cancelable', () => {
 		const valid = document.createElement('time')
 		valid.dateTime = new Date(Date.now() - 210000).toISOString()
@@ -281,13 +325,13 @@ describe('VeneerTime', () => {
 		}
 	})
 
-	it('refuses an option it does not declare with TIME_OPTIONS and retains no ownership', () => {
+	it('refuses an option it does not declare, and hooks that are no record, with TIME_OPTIONS and retains no ownership', () => {
 		const host = document.createElement('time')
 		host.dateTime = new Date().toISOString()
-		const options = { on: {}, unit: 'second' }
-		expect(() => createVeneerTime(host, options)).toThrow(
-			expect.objectContaining({ code: 'TIME_OPTIONS' }),
-		)
+		for (const text of ['{"on":{},"unit":"second"}', '{"on":"change"}'])
+			expect(() => createVeneerTime(host, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'TIME_OPTIONS' }),
+			)
 		expect(new VeneerRegistry(document).component(createVeneerTimePlugin(), host)).toBeUndefined()
 	})
 

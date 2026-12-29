@@ -783,29 +783,29 @@ createVeneerTable(table, model, {
 })
 ```
 
-| Part                                          | On                                                                          | Written by | Meaning                                                                                                                                 |
-| --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                                                         |
-| `data-table-column`                           | A header cell; each cell of an authored row under it                        | You        | The key of the column; leave it out on an empty body cell                                                                               |
-| `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                                                             |
-| `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                                                        |
-| `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                                                          |
-| `data-table-select`, `data-table-page`        | A checkbox in a row; one in the header or the scope                         | You        | Selects the row; selects each row of the page                                                                                           |
-| `data-table-expand`                           | A `button` in a row; one in the scope                                       | You        | Opens the row's detail; with the value `page`, the details of the page                                                                  |
-| `data-table-move`                             | A `button` in the scope                                                     | You        | `previous` or `next` page; disabled at the ends                                                                                         |
-| `data-table-filter`                           | An `input` in the scope                                                     | You        | Filters the column that it names by the typed text, from page 1. Write no listener on it, and clear it by `model.filter.remove(COLUMN)` |
-| `data-table-limit`                            | A `select` in the scope                                                     | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row                                                     |
-| `data-table-range`                            | An `output` in the scope                                                    | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches                                    |
-| `data-vn-empty`                               | An element with `hidden`, in the table or in the element of `binding.scope` | You        | The empty state: shows while no row matches                                                                                             |
-| `table-active`, `form-check-input`            | A selected row; each selection checkbox                                     | Engine     | The paint of the selection                                                                                                              |
-| `aria-sort`, `aria-expanded`, `aria-controls` | A sorted header cell; a `data-table-expand` button                          | Engine     | The order; the open detail                                                                                                              |
-| `hidden`                                      | Each authored row outside the view                                          | Engine     | The filter or the page leaves the row out; it stays in the `tbody`, after the rows in view                                              |
-| `hidden`                                      | Each `data-vn-empty` part                                                   | Engine     | Removed while `model.count` reads `0`                                                                                                   |
+| Part                                          | On                                                                          | Written by | Meaning                                                                                                                                                                                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                                                                                                                                                                                      |
+| `data-table-column`                           | A header cell; each cell of an authored row under it                        | You        | The key of the column; leave it out on an empty body cell                                                                                                                                                                                                            |
+| `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                                                                                                                                                                                          |
+| `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                                                                                                                                                                                     |
+| `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                                                                                                                                                                                       |
+| `data-table-select`, `data-table-page`        | A checkbox in a row; one in the header or the scope                         | You        | Selects the row; selects each row of the page                                                                                                                                                                                                                        |
+| `data-table-expand`                           | A `button` in a row; one in the scope                                       | You        | Opens the row's detail; with the value `page`, the details of the page                                                                                                                                                                                               |
+| `data-table-move`                             | A `button` in the scope                                                     | You        | `previous` or `next` page; disabled at the ends                                                                                                                                                                                                                      |
+| `data-table-filter`                           | An `input` of type `text` or `search` in the scope                          | You        | Filters the `text` or `choice` column that it names, from page 1, to the values that hold the typed text in the same case. Where the model has a matcher for the column, the matcher decides. Write no listener on it, and clear it by `model.filter.remove(COLUMN)` |
+| `data-table-limit`                            | A `select` in the scope                                                     | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row. Write an `option` for the `limit` of the model                                                                                                                                  |
+| `data-table-range`                            | An `output` in the scope                                                    | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches                                                                                                                                                                 |
+| `data-vn-empty`                               | An element with `hidden`, in the table or in the element of `binding.scope` | You        | The empty state: shows while no row matches                                                                                                                                                                                                                          |
+| `table-active`, `form-check-input`            | A selected row; each selection checkbox                                     | Engine     | The paint of the selection                                                                                                                                                                                                                                           |
+| `aria-sort`, `aria-expanded`, `aria-controls` | A sorted header cell; a `data-table-expand` button                          | Engine     | The order; the open detail                                                                                                                                                                                                                                           |
+| `hidden`                                      | Each authored row outside the view                                          | Engine     | The filter or the page leaves the row out; it stays in the `tbody`, after the rows in view                                                                                                                                                                           |
+| `hidden`                                      | Each `data-vn-empty` part                                                   | Engine     | Removed while `model.count` reads `0`                                                                                                                                                                                                                                |
 
-| Option    | Attribute | Default | Effect                                                                                           |
-| --------- | --------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `binding` | none      | none    | `{ row, detail, scope, describe, on, error }`: the handlers and the scope of the following rules |
-| `on`      | none      | none    | Listeners `sort`, `render`, `error`                                                              |
+| Option    | Attribute | Default | Effect                                                                                                                  |
+| --------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `binding` | none      | none    | `{ row, detail, scope, describe, on, error }`; `on` takes the listeners of the tie, and `error` what one of them throws |
+| `on`      | none      | none    | Listeners `sort`, `render`, `error`                                                                                     |
 
 | Member      | Returns                                                | Effect                                                               |
 | ----------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -813,18 +813,18 @@ createVeneerTable(table, model, {
 | `binding`   | `TableBindingInterface`                                | The tie of table and model; `binding.refresh()` draws the rows again |
 | `collapses` | `ReadonlyMap<HTMLElement, BootstrapCollapseInterface>` | The Collapse controller of each detail panel, by its element         |
 
-| Event             | Cancelable | Detail       | Fires                                                                                                                      |
-| ----------------- | ---------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `sort.vn.table`   | Yes        | `{ orders }` | Before a press sorts; `orders` lists `{ column, direction }`, and is empty for the first order; prevented, the order stays |
-| `render.vn.table` | No         | none         | After each draw, the first included                                                                                        |
-| `error.vn.table`  | No         | `{ error }`  | After a cell, a control, or a handler failed                                                                               |
+| Event             | Cancelable | Detail       | Fires                                                                                                                                      |
+| ----------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sort.vn.table`   | Yes        | `{ orders }` | Before a press sorts; `orders` lists `{ column, direction }`, and is empty for the first order; prevented, the order stays                 |
+| `render.vn.table` | No         | none         | After each draw, the first included                                                                                                        |
+| `error.vn.table`  | No         | `{ error }`  | After a cell, a control, or a `row`, `detail`, or `describe` function failed; a failure of the first draw reaches `binding.on.error` alone |
 
-| Code             | Thrown when                                                    |
-| ---------------- | -------------------------------------------------------------- |
-| `TABLE_HOST`     | The plugin receives a host that is no `table`                  |
-| `TABLE_OPTIONS`  | `binding` is no record, or an option stands in no `Option` row |
-| `TABLE_BINDING`  | A listener reads `binding` while the factory still runs        |
-| `TABLE_DOCUMENT` | The factory meets a live table that holds another model        |
+| Code             | Thrown when                                                            |
+| ---------------- | ---------------------------------------------------------------------- |
+| `TABLE_HOST`     | The plugin receives a host that is no `table`                          |
+| `TABLE_OPTIONS`  | `binding` or `on` is no record, or an option stands in no `Option` row |
+| `TABLE_BINDING`  | A listener reads `binding` while the factory still runs                |
+| `TABLE_DOCUMENT` | The factory meets a live table that holds another model                |
 
 After:
 
@@ -833,20 +833,22 @@ After:
 Rules:
 
 - Under the plugin, return the model of each `table` from `resolve(table)`.
-- Take the factory while you write the markup: the plugin leaves a table that its model does not match unbound, with no report.
-- Change the model alone: the engine draws the rows again after each change of its rows, its order, its filter, its selection, or its page.
+- Where the markup can still change, take the factory: the plugin leaves a table that its model does not match unbound, with no report.
+- Expect a `TableBindingError` of `@orkestrel/table/browser` with the code `STRUCTURE` from the factory where the rows or the header do not match the model, the model is destroyed, the `tbody` holds rows beside `binding.row`, the table has no `tbody` or more than one, or `binding.scope` does not hold the table.
+- Change the view by the model alone: the engine draws the rows again after each change of its rows, its order, its filter, its selection, or its page.
+- Write no `scrollTop` for a page, a filter, or an order of the model: the engine returns the scroll region around the table to its top.
 - Write a formatted value as `<data value="1280">1,280</data>`, a choice as `<data value="held">On hold</data>`, and a time as `<time datetime="2026-10-08T09:00:00Z">09:00</time>`: the model reads the attribute, and a time in a `text` column sorts by it.
 - Filter a `text` or a `choice` column by `operator: 'contains'`, any column by `{ column, operator: 'equals', value }`, and a `text` or a `number` column by `{ column, operator: 'between', minimum, maximum }`. End every filter by `model.filter.remove()`.
-- For several values of one column, join them in the `text` of `contains`, and pass `matchers: { status: (cell, filter) => filter.operator === 'contains' && filter.text.split(' ').includes(String(cell)) }`.
-- For one search over several columns, filter the key column by `contains`, and read the record of `cell` in its matcher: `matchers: { load: (cell, filter) => filter.operator === 'contains' && textByLoad.get(String(cell)).includes(filter.text.toLowerCase()) }`.
+- For several values of one column, join them in the `text` of `contains` by a mark that no value holds, and pass `matchers: { status: (cell, filter) => filter.operator === 'contains' && filter.text.split(';').includes(String(cell)) }`. In a matcher, answer each operator that you set on its column.
+- For one search over several columns, hold the text of each record in lower case in a `Map` by its key, as `textByLoad`, filter the key column by `contains`, and pass `matchers: { load: (cell, filter) => filter.operator === 'contains' && (textByLoad.get(String(cell)) ?? '').includes(filter.text.toLowerCase()) }`.
 - Word the range by `binding: { describe: { range: ({ first, last, count }) => '' } }`: it runs each time the range changes.
 - For the empty state, write the part of `patterns.md` § Report a result in an element with `data-vn-empty` and `hidden`, after the `table-responsive` part in the scope: the engine shows it while `model.count` reads `0`. Refuse a script that shows it. Expect the engine to leave alone a part in a nested table, in a `role="listbox"`, or beside one.
 - Read the picked keys from `model.selection.keys`, and hear them by `on: { select: (keys) => {} }` of `createGrid`.
-- To count, copy, or query the rows in view, select `tbody tr[data-table-key]:not([hidden])`: an authored row outside the view stays in the `tbody` with `hidden`, and a detail row carries no `data-table-key`. A row that `binding.row` fills leaves the `tbody` while the view leaves it out.
+- For a count, a copy, or a query, find the rows in view by `tbody tr[data-table-key]:not([hidden])`: an authored row outside the view stays in the `tbody` with `hidden`, and a detail row carries no `data-table-key`. A row that `binding.row` fills leaves the `tbody` while the view leaves it out.
 - On each cell that `binding.row` appends, write the padding and alignment classes of the `th` over it, and no `data-table-column`. Add a checkbox with `data-table-select` where the reader selects.
 - Expect the same `tr` for a row in every draw, with its `data-table-key` from the engine, and a later call of `binding.row` after a value of the row changed.
 - Change rows from a source by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`, and read them by `model.rows.rows()` or one by `model.rows.row(key)`. Change an authored row in its cells.
-- Expect the engine to sort, filter, and page the rows that the model holds, and no other. Where a server sorts, filters, and pages, build the model with no `limit` and no `matchers`, and with `comparators: { COLUMN: () => 0 }` for each column that sorts: the rows keep the order of the server. Leave out `data-table-filter`, `data-table-limit`, `data-table-range`, and `data-table-move`. Read `event.detail.orders` of `sort.vn.table` for the query. Replace the rows by `model.rows.remove()`, then `model.rows.add(rows)`: `remove()` drops the selection. Write the range and the pager from the total of the server, by the row `Move through pages of a list` of `selection.md`.
+- Where a server sorts, filters, and pages, build the model with no `limit` and no `matchers`, and with `comparators: { COLUMN: () => 0 }` for each column that sorts: the rows keep the order of the server. Leave out `data-table-filter`, `data-table-limit`, `data-table-range`, and `data-table-move`. Read `event.detail.orders` of `sort.vn.table` for the query. Replace the rows by `model.rows.remove()`, then `model.rows.add(rows)`: `remove()` drops the selection. Write the range and the pager from the total of the server, by the row `Move through pages of a list` of `selection.md`.
 - For a detail, pass `binding: { detail: (element, row) => {} }`. Give `element.cells[0]` the class `py-0` and one `div class="collapse"` in the first call, and write the content in that `div` in each call.
 
 ## VeneerTime
@@ -875,10 +877,10 @@ Rules:
 | `refresh()` | `void`    | Reads `datetime` again and writes the text |
 | `active`    | `boolean` | The engine waits for the next change       |
 
-| Event            | Cancelable | Detail            | Fires                                                                                           |
-| ---------------- | ---------- | ----------------- | ----------------------------------------------------------------------------------------------- |
-| `change.vn.time` | No         | `{ value, unit }` | After the age changed, the first text included; `value` is under `0` for the past               |
-| `error.vn.time`  | No         | `{ error }`       | After a `datetime` that is missing or no date, one time for each value; the authored text stays |
+| Event            | Cancelable | Detail            | Fires                                                                                                         |
+| ---------------- | ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `change.vn.time` | No         | `{ value, unit }` | After the text changed, the first text included; `value` is under `0` for the past, and `0` within one minute |
+| `error.vn.time`  | No         | `{ error }`       | After a `datetime` that is missing or no date, one time until its value changes; the text stays               |
 
 | Code           | Thrown when                                                                              |
 | -------------- | ---------------------------------------------------------------------------------------- |
@@ -890,9 +892,10 @@ After:
 
 Rules:
 
-- Write the date as the text of the host: it shows until the engine starts, and after an `error.vn.time`.
+- Write the date as the text of the host: it shows until the engine writes its first text.
 - Call `refresh()` after your script changes `datetime`.
 - Set `lang` on the host or a parent for the words.
+- Write no `visibilitychange` handler: the engine stops as the page hides, and writes again as the page shows.
 
 ## VeneerClock
 
@@ -944,18 +947,18 @@ Rules:
 | `dial` | `data-vn-clock-dial` | none       | The dial: the attribute holds its `id`; the option takes the element          |
 | `on`   | none                 | none       | Listener `tick`                                                               |
 
-| Member      | Returns   | Effect                                                                         |
-| ----------- | --------- | ------------------------------------------------------------------------------ |
-| `refresh()` | `void`    | Reads the time and `lang` again, and writes the text, `datetime`, and the dial |
-| `active`    | `boolean` | The engine waits for the next change                                           |
+| Member      | Returns   | Effect                                                                                                |
+| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `refresh()` | `void`    | Reads the time and `lang` again, and writes the text, `datetime`, and the dial where the text changed |
+| `active`    | `boolean` | The engine waits for the next change                                                                  |
 
 | Event           | Cancelable | Detail                | Fires                                                                                                                                                                                       |
 | --------------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tick.vn.clock` | No         | `{ instant, offset }` | After the text changed, the first text included; `instant` holds the epoch milliseconds, and `offset` the minutes that the zone is ahead of the reader's zone, under `0` where it is behind |
 
-| Code            | Thrown when                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOCK_OPTIONS` | `unit` is neither `minute` nor `second`, the browser does not know `zone`, `data-vn-clock-dial` names no element, or an option stands in no `Option` row |
+| Code            | Thrown when                                                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOCK_OPTIONS` | `unit` is neither `minute` nor `second`, the browser does not know `zone`, `dial` is no element or its attribute names none, `on` is no record, or an option stands in no `Option` row |
 
 After:
 
@@ -963,11 +966,11 @@ After:
 
 Rules:
 
-- Write `--:--` or `--:--:--` as the text, by `unit`, and `font-monospace` on the host: the digits keep their width.
-- Set `lang` on the host or a parent for the digits and their order.
-- Draw the dial as an `svg` with an `id`, `viewBox="0 0 100 100"`, `role="img"`, and an `aria-label`. Draw each hand from the point 50 50 to twelve.
+- Write `--:--` or `--:--:--` as the text, by `unit`, and `font-monospace` on the host.
+- Set `lang` on the host or a parent for the digits, their order, and the 12 or 24 hours: `en-GB` writes `14:32`, and `en` writes `02:32 PM`.
+- Draw the dial as an `svg` with an `id`, `viewBox="0 0 100 100"`, `role="img"`, and an `aria-label`. Draw each hand upright on the point 50 50, with its tip to twelve.
 - Beside a city, write the offset in words from `offset` of `tick.vn.clock`.
-- Refuse a clock update while the page is hidden: the engine stops there, and writes again as the page shows.
+- Write no `visibilitychange` handler: the engine stops as the page hides, and writes again as the page shows.
 
 ## VeneerTimer
 

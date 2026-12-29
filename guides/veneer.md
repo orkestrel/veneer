@@ -3974,7 +3974,7 @@ Call `createVeneerTable(table, document, options)` with an explicit `GridInterfa
 `table[data-vn-table]` at boot or its first later click. The resolver returns the caller-owned
 document for that native host. Blank nested scopes and unmarked tables remain unbound. The plugin
 defers a `GridError` or a `TableBindingError` from construction, so a refused table stays unbound
-and unreported until its next click; a host that is not a native table throws `TABLE_HOST`, and that
+and unreported, and each later click on it tries again; a host that is not a native table throws `TABLE_HOST`, and that
 and every other failure reach `reportError`.
 
 Native mechanics belong to `@orkestrel/table/browser`. For authored rows, call `readTable(table)`
@@ -4241,12 +4241,12 @@ Call `refresh()` after changing `datetime`; it re-reads the attribute and replac
 
 The host emits these bubbling notifications.
 
-| Event            | Detail              | Behavior                                                                                                                   |
-| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `change.vn.time` | `value`, `unit`     | Reports the boot write and each changed string. An unchanged later write emits nothing. Not cancelable.                    |
-| `error.vn.time`  | `error: RangeError` | Names a missing or unparseable `datetime` attribute. The host keeps its authored text and arms no timeout. Not cancelable. |
+| Event            | Detail              | Behavior                                                                                                          |
+| ---------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `change.vn.time` | `value`, `unit`     | Reports the boot write and each changed string. An unchanged later write emits nothing. Not cancelable.           |
+| `error.vn.time`  | `error: RangeError` | Names a missing or unparseable `datetime` attribute. The host keeps its text and arms no timeout. Not cancelable. |
 
-An invalid attribute emits a refusal for that value. The plugin retains ownership so `refresh()`
+An invalid attribute emits one refusal until its value changes. The plugin retains ownership so `refresh()`
 can recover after the author repairs the attribute. Teardown suppresses later writes and re-arming
 from a change listener.
 
@@ -4256,7 +4256,9 @@ magnitudes, closest language, a minute-boundary rewrite, refusal and repair, and
 Chromium 141 and 153 remain `visible` after focus emulation is disabled and after a synthetic
 `visibilitychange`, as the visibility case reads. The installed lifecycle command accepts
 `frozen` and `active`, with no hidden-state option. The fallback proof releases through `destroy()`
-and re-arms through `refresh()`; hidden-to-visible delivery remains unproved.
+and re-arms through `refresh()`. The `stops as its page hides, and writes again as the page shows` case
+moves the host into a hidden document and back, and dispatches the event at each step: the first
+releases the timeout, and the second writes and re-arms.
 The [plugin proofs](../tests/src/browser/plugins.test.ts) cover boot discovery and unmarked
 hosts. Insertion discovery remains blocked: the engine's boot scan has no mutation observer,
 and the drag plugin discovers later hosts through input events: a crossing key or a transfer

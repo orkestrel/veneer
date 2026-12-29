@@ -67,12 +67,18 @@ describe('VeneerClock', () => {
 
 	it('changes one time a second at the second, and stops at destroy', async () => {
 		const host = document.createElement('time')
+		const dial = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		dial.innerHTML = '<path data-vn-clock-hand="second" />'
 		const ticks = createRecorder<readonly [VeneerClockEventMap['tick']]>()
-		const clock = createVeneerClock(host, { unit: 'second', on: { tick: ticks.handler } })
+		const clock = createVeneerClock(host, { unit: 'second', dial, on: { tick: ticks.handler } })
 		try {
 			await waitForCondition('the clock ticks three times', () => ticks.count === 4, {
 				budget: 6000,
 			})
+			expect([clock.active, dial.ariaLabel]).toStrictEqual([true, host.textContent])
+			expect(dial.firstElementChild?.getAttribute('transform')).toBe(
+				`rotate(${Number(host.dateTime.slice(-2)) * 6} 50 50)`,
+			)
 			const instants = ticks.calls.slice(1).map(([event]) => event.detail.instant)
 			expect(instants.map((instant) => Math.floor(instant / 1000))).toStrictEqual(
 				[0, 1, 2].map((step) => Math.floor(requireValue(instants[0]) / 1000) + step),
@@ -81,15 +87,11 @@ describe('VeneerClock', () => {
 			clock.destroy()
 			clock.destroy()
 			clock.refresh()
-			const text = host.textContent
+			const [time, face] = [host.outerHTML, dial.outerHTML]
 			// No event ends a stopped clock, so the wait spans the second in which a live one writes.
 			await waitForDelay(1100)
-			expect([ticks.count, host.textContent, clock.active, clock.destroyed]).toStrictEqual([
-				4,
-				text,
-				false,
-				true,
-			])
+			expect([host.outerHTML, dial.outerHTML]).toStrictEqual([time, face])
+			expect([ticks.count, clock.active, clock.destroyed]).toStrictEqual([4, false, true])
 		} finally {
 			clock.destroy()
 		}
@@ -111,6 +113,63 @@ describe('VeneerClock', () => {
 			])
 		} finally {
 			clock.destroy()
+		}
+	})
+
+	it('reads the language again at a refresh, with 24 hours in en-GB and 12 in en, and writes the datetime and the dial where the text changed alone', async () => {
+		const host = document.createElement('time')
+		host.lang = 'en-GB'
+		const dial = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		dial.innerHTML = '<path data-vn-clock-hand="minute" />'
+		// A minute that turns during the case writes a text of its own.
+		await waitForCondition('the minute has time left', () => new Date().getSeconds() < 55, {
+			budget: 8000,
+		})
+		const clock = createVeneerClock(host, { dial })
+		try {
+			const [time, face] = [host.dateTime, dial.innerHTML]
+			expect(host.textContent).toBe(time)
+			host.removeAttribute('datetime')
+			dial.replaceChildren()
+			clock.refresh()
+			expect([host.hasAttribute('datetime'), dial.ariaLabel]).toStrictEqual([
+				false,
+				host.textContent,
+			])
+			host.lang = 'en'
+			dial.innerHTML = '<path data-vn-clock-hand="minute" />'
+			clock.refresh()
+			expect(host.textContent).toMatch(/^\d\d:\d\d\s[AP]M$/u)
+			expect([host.dateTime, dial.innerHTML, dial.ariaLabel]).toStrictEqual([
+				time,
+				face,
+				host.textContent,
+			])
+		} finally {
+			clock.destroy()
+		}
+	})
+
+	it('stops as its page hides, and writes again as the page shows', () => {
+		const page = document.implementation.createHTMLDocument()
+		const host = document.createElement('time')
+		host.lang = 'en-GB'
+		const clock = createVeneerClock(host)
+		try {
+			expect(clock.active).toBe(true)
+			// A hidden page adopts the host, so the same listener reads that page.
+			page.body.append(host)
+			expect(page.visibilityState).toBe('hidden')
+			document.dispatchEvent(new Event('visibilitychange'))
+			expect(clock.active).toBe(false)
+			host.lang = 'en-US'
+			document.body.append(host)
+			document.dispatchEvent(new Event('visibilitychange'))
+			expect(clock.active).toBe(true)
+			expect(host.textContent).toMatch(/^\d\d:\d\d\s[AP]M$/u)
+		} finally {
+			clock.destroy()
+			host.remove()
 		}
 	})
 
@@ -155,13 +214,19 @@ describe('VeneerClock', () => {
 	})
 
 	it.each([
-		{ 'data-vn-clock-unit': 'hour' },
-		{ 'data-vn-clock-zone': 'Harborline/Quay' },
-		{ 'data-vn-clock-dial': 'nothing' },
-	])('refuses the markup %o with CLOCK_OPTIONS and retains no ownership', (attributes) => {
+		['{"data-vn-clock-unit":"hour"}', '{}'],
+		['{"data-vn-clock-zone":"Harborline/Quay"}', '{}'],
+		['{"data-vn-clock-dial":"nothing"}', '{}'],
+		['{}', '{"unit":"hour"}'],
+		['{}', '{"zone":"Harborline/Quay"}'],
+		['{}', '{"dial":"nothing"}'],
+		['{}', '{"on":"tick"}'],
+		['{}', '{"face":"round"}'],
+	])('refuses the markup %s and the options %s with CLOCK_OPTIONS', (attributes, options) => {
 		const host = document.createElement('time')
-		for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value)
-		expect(() => createVeneerClock(host)).toThrow(
+		for (const [name, value] of Object.entries<string>(JSON.parse(attributes)))
+			host.setAttribute(name, value)
+		expect(() => createVeneerClock(host, JSON.parse(options))).toThrow(
 			expect.objectContaining({ code: 'CLOCK_OPTIONS' }),
 		)
 		expect(new VeneerRegistry(document).component(createVeneerClockPlugin(), host)).toBeUndefined()
