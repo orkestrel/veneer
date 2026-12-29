@@ -66,7 +66,7 @@ Cite a tenet by its bare id. When a tenet and a scaffold file conflict, follow t
   - Add no kind file and no barrel under `src/browser/bootstrap/`.
   - Keep `src/browser/index.ts` the one browser barrel.
   - Mirror these paths under `tests/src/browser/`.
-- **R4.** Keep the `enterprise-veneer` skill at `skills/enterprise-veneer/` in this repository. It is not a scaffold canon skill.
+- **R4.** Author the `enterprise-veneer` skill at `skills/enterprise-veneer/` in this repository, where its tests hold it to the registries. Scaffold ships a copy to every workspace, and `.agents/skills/enterprise-veneer/` and `.claude/skills/enterprise-veneer/` are its pointers to that copy. When you change the skill here, add an entry to § Owed for the copy in scaffold.
 - **R5.** Keep `@orkestrel/workspace` an application development dependency, composed in `app/browser/Documents.ts`. Publish no Workspace engine.
 - **R6.** Rebuild `showcase/browser.html` with `build:showcase`, and commit it with every push, by the user's ruling of 2026-10-27, so the user can open the current pages from the hosted repository. Never edit them by hand.
 - **R7.** Keep the tracked documentation to `README.md`, `ROADMAP.md`, `guides/`, and the skill, with `.orkestrel/` for an open campaign alone (scaffold `.claude/rules/campaign.md`). Add no other root narrative file, and dissolve one into its owners by scaffold `.agents/skills/orkestrel-debrief/references/retention.md` § The orientation check.
@@ -264,7 +264,7 @@ Report none of these as a defect. Repair one when its condition holds.
 
 ### Owed
 
-- **scaffold.** The versions of the wave of 2026-12-29; the catalog row of Veneer; a 60 s limit for the case `holds the tracked TypeScript of this workspace clear of dist` in `tests/policy.test.ts`, which Veneer holds as drift; and a limit longer than 20 s for the case `enforces the workspace policy laws including surface ownership` there, which reads 19 s on a busy machine. The user releases scaffold in another system (told on 2026-12-29).
+- **scaffold.** A 60 s limit for the case `holds the tracked TypeScript of this workspace clear of dist` in `tests/policy.test.ts`, which Veneer holds as drift, and a limit longer than 20 s for the case `enforces the workspace policy laws including surface ownership` there, which reads 19 s on a busy machine. Scaffold 0.0.181 ships neither. The user releases scaffold in another system.
 
 ## Triggers
 

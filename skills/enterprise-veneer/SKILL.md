@@ -44,7 +44,8 @@ description: >-
 - Resolve each path against the directory of this file.
 - In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time: the heading that the route or the `Open` cell names.
 - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`.
-- Where neither file stands, skip each step of `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md` that reads `BASE` or runs `SCRIPT`, and find the row of `selection.md` by its `Task` cell: no other case lifts the `Never take a row` line of those five files. In that case, write Bootstrap's own markup for an `Open` cell that names no `.md` file, and name the missing skill and each row that you took this way in the report.
+- If neither file exists, skip `BASE`/`SCRIPT` steps in `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`; search `selection.md` by `Task`. Nothing else lifts their `Never take a row` rule.
+- In that fallback, write Bootstrap's own markup for any `Open` cell naming no `.md` file, and name the missing skill and rows in the report.
 
 ## Install
 
