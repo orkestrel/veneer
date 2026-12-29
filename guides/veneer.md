@@ -4789,8 +4789,9 @@ The host dispatches the bubbling events of the following table. Only `play` is c
 | `end.vn.player`    | None             | Reports that the media reached its end.                                                                                                                                                     |
 | `error.vn.player`  | `error: unknown` | Carries the unchanged rejection of a refused start, the `MediaError` of a `src` that the browser does not load, or a `NotSupportedError` where no `source` loads or the element holds none. |
 
-Set the speed on `media.playbackRate`, because no part of the engine draws it. `destroy()` returns the native
-controls and the authored text, and the media goes on as it is.
+Set the speed on `media.playbackRate` and `media.defaultPlaybackRate`, because no part of the engine draws it
+and a track that loads takes the default. `destroy()` returns the native controls and the authored text, and
+the media goes on as it is.
 
 `tests/fixtures/matrices/player.md` rules every command, key, caption state, exclusive start, and small
 window. The

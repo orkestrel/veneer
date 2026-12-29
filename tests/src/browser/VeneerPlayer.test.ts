@@ -21,7 +21,7 @@ import { userEvent } from 'vitest/browser'
 import { buildReaction, buildSilence, observePlayer, recordClip } from '../../setupBrowser.js'
 
 const teardown = createTeardown()
-const [FIRST, MIDDLE, LAST] = [20, 21, 22].map(buildSilence)
+const [FIRST, MIDDLE, LAST] = [80, 21, 22].map(buildSilence)
 const CUES = `data:text/vtt,${encodeURIComponent('WEBVTT\n\n00:00.000 --> 00:05.000\nThe truck <b>reverses</b>.\n\n00:05.000 --> 00:10.000\nThe driver opens the doors.\n\n00:06.000 --> 00:10.000\nThe clerk waits.')}`
 const DUTCH_CUES = `data:text/vtt,${encodeURIComponent('WEBVTT\n\n00:00.000 --> 00:05.000\nDe truck rijdt.')}`
 const FIXTURE = `
@@ -57,6 +57,17 @@ describe('VeneerPlayer', () => {
 			player.destroy()
 			expect(player.hold).toBe(hold)
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
+			// A release alone returns each attribute and class that the engine wrote.
+			player.media.muted = true
+			const other = createVeneerPlayer(host)
+			teardown.add(() => other.destroy())
+			const mute = requireValue(host.querySelector('[command="--mute"]'))
+			const seek = requireValue(host.querySelector('[data-vn-player-seek]'))
+			expect([mute.className, seek.hasAttribute('aria-valuetext')]).toStrictEqual(['active', true])
+			other.hold.release()
+			expect(mute.getAttributeNames()).toStrictEqual(['commandfor', 'command'])
+			expect(seek.getAttributeNames()).toStrictEqual(['type', 'aria-label', 'data-vn-player-seek'])
+			expect(other.media.controls).toBe(true)
 		} finally {
 			player.destroy()
 			root.remove()
@@ -72,8 +83,11 @@ describe('VeneerPlayer', () => {
 		const authored = host.cloneNode(true)
 		const media = requireValue(host.querySelector('audio'))
 		const [seek, volume] = host.querySelectorAll<HTMLInputElement>('input[type="range"]')
+		const [elapsed, length] = host.querySelectorAll('span')
+		expect(media.controls).toBe(true)
 		const player = createVeneerPlayer(host)
 		teardown.add(() => player.destroy())
+		expect([length?.textContent, seek?.disabled]).toStrictEqual(['-:--', true])
 		expect([player.element, player.media, player.active, player.destroyed]).toStrictEqual([
 			host,
 			media,
@@ -82,17 +96,17 @@ describe('VeneerPlayer', () => {
 		])
 		expect(media.controls).toBe(false)
 		await waitForCondition('the length is known', () => seek?.disabled === false)
-		expect([seek?.max, seek?.value, seek?.ariaValueText]).toStrictEqual(['20', '0', '0 seconds'])
+		expect([seek?.max, seek?.value, seek?.ariaValueText]).toStrictEqual(['80', '0', '0 seconds'])
 		expect([volume?.value, volume?.ariaValueText]).toStrictEqual(['50', '100%'])
-		media.currentTime = 8
+		media.currentTime = 65
 		media.volume = 0.5
-		await waitForCondition('the parts follow', () => seek?.value === '8' && volume?.value === '25')
-		expect([seek?.ariaValueText, volume?.ariaValueText]).toStrictEqual(['8 seconds', '50%'])
-		expect(
-			['elapsed', 'duration'].map(
-				(name) => host.querySelector(`[data-vn-player-${name}]`)?.textContent,
-			),
-		).toStrictEqual(['0:08', '0:20'])
+		await waitForCondition('the parts follow', () => seek?.value === '65' && volume?.value === '25')
+		expect([seek?.ariaValueText, volume?.ariaValueText]).toStrictEqual([
+			'1 minute, 5 seconds',
+			'50%',
+		])
+		expect([volume?.max, volume?.disabled]).toStrictEqual(['50', false])
+		expect([elapsed?.textContent, length?.textContent]).toStrictEqual(['1:05', '1:20'])
 		expect(
 			[...host.querySelectorAll('a')].map((link) => link.getAttribute('aria-current')),
 		).toStrictEqual(['true', null, null])
@@ -107,11 +121,14 @@ describe('VeneerPlayer', () => {
 			[null, 'false'],
 			['false', null],
 		])
+		await userEvent.fill(requireValue(seek), '12')
+		await userEvent.fill(requireValue(volume), '40')
+		expect([media.currentTime, media.volume]).toStrictEqual([12, 0.8])
 		player.destroy()
 		player.destroy()
 		expect(player.destroyed).toBe(true)
 		expect(host.isEqualNode(authored)).toBe(true)
-		expect([media.controls, media.currentTime]).toStrictEqual([true, 8])
+		expect([media.controls, media.currentTime]).toStrictEqual([true, 12])
 	})
 
 	it('plays and pauses from a press, a track link, and the methods, and reports the start, the pause, the track, and the end', async () => {
@@ -123,8 +140,15 @@ describe('VeneerPlayer', () => {
 		const states = createRecorder<readonly [VeneerPlayerEventMap['change']]>()
 		const tracks = createRecorder<readonly [VeneerPlayerEventMap['track']]>()
 		const ends = createRecorder<readonly [VeneerPlayerEventMap['end']]>()
+		const starts = createRecorder<readonly [boolean]>()
+		const media = requireValue(host.querySelector('audio'))
 		const player = createVeneerPlayer(host, {
-			on: { change: states.handler, track: tracks.handler, end: ends.handler },
+			on: {
+				play: () => starts.handler(media.paused),
+				change: states.handler,
+				track: tracks.handler,
+				end: ends.handler,
+			},
 		})
 		teardown.add(() => player.destroy())
 		teardown.add(() => player.media.pause())
@@ -137,17 +161,35 @@ describe('VeneerPlayer', () => {
 		expect([previous?.ariaDisabled, next?.ariaDisabled]).toStrictEqual(['false', 'false'])
 		expect(location.hash).toBe('')
 		await waitForCondition('the track plays', () => player.active)
+		player.media.currentTime = 5
 		player.pause()
 		await waitForCondition('the pause reports', () => states.count === 2)
-		expect(states.calls.map(([{ detail }]) => detail)).toStrictEqual([
-			{ active: true },
-			{ active: false },
-		])
+		expect(player.media.currentTime).toBeGreaterThanOrEqual(5)
+		await userEvent.click(requireValue(middle))
+		await waitForCondition('the loaded track plays on', () => states.count === 3)
+		expect(player.media.currentTime).toBeGreaterThanOrEqual(5)
+		// A start and a pause of the media itself report too, and the start is not proposed.
+		player.media.pause()
+		await waitForCondition('the pause of the media reports', () => states.count === 4)
+		expect(starts.count).toBe(3)
+		await player.media.play()
+		await waitForCondition('the start of the media reports', () => states.count === 5)
+		// Each proposal finds the media paused still.
+		expect(starts.calls).toStrictEqual([[true], [true], [true]])
 		player.media.currentTime = 20.8
-		await player.play()
 		await waitForCondition('the end reports', () => ends.count === 1)
 		expect([player.active, player.media.ended]).toStrictEqual([false, true])
-		// The end loads no other track.
+		expect(states.calls.map(([{ detail }]) => detail.active)).toStrictEqual([
+			true,
+			false,
+			true,
+			false,
+			true,
+			false,
+		])
+		// The end loads no other track, and a file of no link is no track.
+		player.media.src = buildSilence(23)
+		await waitForCondition('no link is current', () => middle?.ariaCurrent === null)
 		expect(tracks.count).toBe(1)
 	})
 
@@ -216,6 +258,125 @@ describe('VeneerPlayer', () => {
 		await waitForCondition('the file reports itself', () => errors.count > 0)
 		await waitForDelay(50)
 		expect(errors.calls.map(([{ detail }]) => detail.error)).toStrictEqual([broken.media.error])
+		errors.clear()
+		broken.media.src = 'data:audio/wav,torn'
+		await waitForCondition('a file fails with no start', () => errors.count === 1)
+		expect(errors.calls[0]?.[0].detail.error).toBe(broken.media.error)
+		broken.media.removeAttribute('src')
+		await broken.play()
+		expect(errors.calls[1]?.[0].detail.error).toMatchObject({ name: 'NotSupportedError' })
+	})
+
+	it('calls each listener of on for its own event alone', () => {
+		const host = document.createElement('section')
+		host.append(document.createElement('audio'))
+		const calls = createRecorder<readonly [string, string]>()
+		const player = createVeneerPlayer(host, {
+			on: {
+				play: ({ type }) => calls.handler('play', type),
+				change: ({ type }) => calls.handler('change', type),
+				end: ({ type }) => calls.handler('end', type),
+				track: ({ type }) => calls.handler('track', type),
+				error: ({ type }) => calls.handler('error', type),
+			},
+		})
+		teardown.add(() => player.destroy())
+		for (const name of Object.values(VENEER_PLAYER_EVENTS)) host.dispatchEvent(new Event(name))
+		expect(calls.calls).toStrictEqual([
+			['play', 'play.vn.player'],
+			['change', 'change.vn.player'],
+			['end', 'end.vn.player'],
+			['track', 'track.vn.player'],
+			['error', 'error.vn.player'],
+		])
+	})
+
+	it('refuses an option of another name or form with PLAYER_OPTIONS', () => {
+		const host = document.createElement('section')
+		host.append(document.createElement('audio'))
+		for (const options of [{ exclusive: 'yes' }, { on: 'play' }, { speed: 2 }])
+			expect(
+				attempt(() => Reflect.apply(createVeneerPlayer, undefined, [host, options])),
+			).toMatchObject({ success: false, error: { code: 'PLAYER_OPTIONS' } })
+	})
+
+	it.each(['audio', 'video'] as const)(
+		'presses the play, mute, and captions buttons of one %s while each state is on',
+		async (name) => {
+			const root = render(
+				`<section id="deck" data-vn-player><${name} src="${FIRST}"></${name}>${['play', 'mute', 'captions'].map((command) => `<button commandfor="deck" command="--${command}">${command}</button>`).join('')}</section>`,
+			)
+			teardown.add(() => root.remove())
+			const media = requireValue(root.querySelector(name))
+			const captions = media.addTextTrack('captions')
+			captions.mode = 'disabled'
+			const buttons = [...root.querySelectorAll('button')]
+			const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+			teardown.add(() => player.destroy())
+			teardown.add(() => media.pause())
+			expect(player.media).toBe(media)
+			for (const state of [true, false]) {
+				for (const button of buttons) {
+					expect([button.ariaPressed, button.className]).toStrictEqual([
+						String(!state),
+						state ? '' : 'active',
+					])
+					await userEvent.click(button)
+					await waitForCondition('the button follows', () => button.ariaPressed === String(state))
+				}
+				expect(buttons.map(({ className }) => className === 'active')).toStrictEqual(
+					buttons.map(() => state),
+				)
+				expect([player.active, media.muted, captions.mode !== 'disabled']).toStrictEqual(
+					buttons.map(() => state),
+				)
+			}
+		},
+	)
+
+	it('holds the previous and next buttons at the ends of the list, and the captions button of a media with no caption track', async () => {
+		const root = render(FIXTURE.replaceAll('--play', '--captions'))
+		teardown.add(() => root.remove())
+		const [previous, captions, next] = root.querySelectorAll('button')
+		const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+		teardown.add(() => player.destroy())
+		teardown.add(() => player.media.pause())
+		for (const [name, held] of [
+			['last', ['false', 'true']],
+			['middle', ['false', 'false']],
+			['first', ['true', 'false']],
+		] as const) {
+			const link = requireValue(root.querySelector(`[data-name="${name}"]`))
+			await userEvent.click(link)
+			await waitForCondition('the track loads', () => link.ariaCurrent === 'true')
+			expect([previous?.ariaDisabled, next?.ariaDisabled]).toStrictEqual(held)
+		}
+		expect(captions?.ariaDisabled).toBe('true')
+		player.media.addTextTrack('subtitles')
+		await waitForCondition('the track arrives', () => captions?.ariaDisabled === 'false')
+	})
+
+	it('turns on the captions or subtitles track that was on last, or the first', async () => {
+		const root = render(
+			'<section id="lines" data-vn-player><audio></audio><button commandfor="lines" command="--captions">Captions</button></section>',
+		)
+		teardown.add(() => root.remove())
+		const audio = requireValue(root.querySelector('audio'))
+		const button = requireValue(root.querySelector('button'))
+		for (const category of ['metadata', 'subtitles', 'captions'] as const)
+			audio.addTextTrack(category).mode = 'disabled'
+		const tracks = [...audio.textTracks]
+		const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+		teardown.add(() => player.destroy())
+		await userEvent.click(button)
+		expect(tracks.map(({ mode }) => mode)).toStrictEqual(['disabled', 'showing', 'disabled'])
+		await userEvent.click(button)
+		expect(tracks.map(({ mode }) => mode)).toStrictEqual(['disabled', 'disabled', 'disabled'])
+		requireValue(tracks[2]).mode = 'showing'
+		await waitForCondition('the last track is on', () => button.ariaPressed === 'true')
+		await userEvent.click(button)
+		await userEvent.click(button)
+		expect(tracks.map(({ mode }) => mode)).toStrictEqual(['disabled', 'disabled', 'showing'])
 	})
 
 	it('loads each track and keeps it paused or playing, and leaves a press with a modifier key to the browser', async () => {
@@ -227,11 +388,14 @@ describe('VeneerPlayer', () => {
 		teardown.add(() => player.destroy())
 		teardown.add(() => player.media.pause())
 		await userEvent.click(requireValue(root.querySelector('[data-outside]')))
+		player.media.defaultPlaybackRate = 1.5
+		player.media.playbackRate = 2
 		expect(await observePlayer(player, () => next?.click())).toStrictEqual({
 			plays: 'no',
 			loads: 'middle',
 			emits: 'track',
 		})
+		expect(player.media.playbackRate).toBe(1.5)
 		expect(await observePlayer(player, () => play?.click())).toMatchObject({ plays: 'yes' })
 		expect(await observePlayer(player, () => previous?.click())).toStrictEqual({
 			plays: 'yes',
@@ -293,7 +457,7 @@ describe('VeneerPlayer', () => {
 
 	it('holds the text track that shows, whatever its place, and hears its cues alone', async () => {
 		const root = render(
-			`<section id="tongues" data-vn-player><audio src="${FIRST}"><track kind="subtitles" srclang="en" label="English" src="${CUES}"><track kind="subtitles" srclang="nl" label="Nederlands" src="${DUTCH_CUES}" default></audio><p data-vn-player-captions></p><button commandfor="tongues" command="--captions">Captions</button></section>`,
+			`<section id="tongues" data-vn-player><audio src="${FIRST}"><track kind="captions" srclang="en" label="English" src="${CUES}"><track kind="subtitles" srclang="nl" label="Nederlands" src="${DUTCH_CUES}" default></audio><p data-vn-player-captions></p><button commandfor="tongues" command="--captions">Captions</button></section>`,
 		)
 		teardown.add(() => root.remove())
 		const part = requireValue(root.querySelector('p'))
@@ -388,6 +552,9 @@ describe('VeneerPlayer', () => {
 		expect(document.pictureInPictureElement).toBe(video)
 		await document.exitPictureInPicture()
 		await waitForCondition('the part draws them again', () => track.mode === 'hidden')
+		requireValue(root.querySelector('p')).remove()
+		video.textTracks.dispatchEvent(new Event('change'))
+		expect(track.mode).toBe('showing')
 		video.removeAttribute('src')
 		video.load()
 		await waitForCondition('the length is unknown', () => seek.disabled)
@@ -556,6 +723,7 @@ describe('VeneerPlayer', () => {
 		const root = render(FIXTURE)
 		teardown.add(() => root.remove())
 		const host = requireValue(root.querySelector('section'))
+		const authored = host.cloneNode(true)
 		const player = createVeneerPlayer(host)
 		expect(player).toBeInstanceOf(VeneerPlayer)
 		await userEvent.click(requireValue(root.querySelector('[data-outside]')))
@@ -564,6 +732,7 @@ describe('VeneerPlayer', () => {
 		for (const name of Object.values(VENEER_PLAYER_EVENTS))
 			host.addEventListener(name, events.handler)
 		player.destroy()
+		expect([host.isEqualNode(authored), player.media.controls]).toStrictEqual([true, true])
 		teardown.add(() => player.media.pause())
 		player.pause()
 		await player.play()

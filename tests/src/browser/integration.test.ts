@@ -95,7 +95,6 @@ import {
 	VENEER_TREE_EVENTS,
 	VENEER_TREE_PREFIX_DURATION,
 	VENEER_WIZARD_EVENTS,
-	VENEER_PLAYER_EVENTS,
 	VeneerListbox,
 	VeneerRegistry,
 	VeneerTree,
@@ -11476,17 +11475,19 @@ describe('decision matrix parity', () => {
 		const player = createVeneerPlayer(requireValue(root.querySelector('section')))
 		const { media } = player
 		media.src = buildSilence(20)
-		const starts = createRecorder<readonly [Event]>()
-		player.element.addEventListener(VENEER_PLAYER_EVENTS.play, starts.handler)
-		player.element.addEventListener(VENEER_PLAYER_EVENTS.play, (event) => event.preventDefault())
 		await waitForCondition('the file loads', () => media.readyState > 0)
-		for (const subject of buildMatrixSubjects({
+		// A person has pressed the page, so the browser lets the sound start; at no speed, a key alone moves the time.
+		await userEvent.click(requireValue(root.querySelector('[data-outside]')))
+		media.playbackRate = 0
+		for (const { from, ...subject } of buildMatrixSubjects({
 			target: Object.keys(PLAYER_TARGETS),
 			key: Object.keys(PLAYER_KEYS),
+			from: ['playing', 'paused'],
 		})) {
+			media.pause()
+			await (from === 'playing' ? media.play() : undefined)
 			media.currentTime = 10
 			media.volume = 0.5
-			starts.clear()
 			requireValue(root.querySelector(PLAYER_TARGETS[String(subject.target)] ?? '')).dispatchEvent(
 				new KeyboardEvent('keydown', {
 					bubbles: true,
@@ -11498,7 +11499,7 @@ describe('decision matrix parity', () => {
 				subject,
 				observed: {
 					does:
-						starts.count > 0
+						player.active !== (from === 'playing')
 							? 'toggles'
 							: (PLAYER_CHANGES[`${media.currentTime} ${media.volume}`] ?? 'other'),
 				},
@@ -11547,19 +11548,23 @@ describe('decision matrix parity', () => {
 		const windows: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
 			exclusive: ['yes', 'no'],
-			starts: ['another player', 'an audio element'],
+			starts: ['another player', 'an audio element', 'a video element'],
 		})) {
 			const root = render(
-				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-exclusive' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><button>Press</button>`,
+				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-exclusive' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><audio src="${buildSilence(22)}"></audio><video src="${buildSilence(23)}"></video><button>Press</button>`,
 			)
 			const [host, other] = root.querySelectorAll('section')
 			const player = createVeneerPlayer(requireValue(host))
-			const audio = requireValue(other?.querySelector('audio'))
 			const second = createVeneerPlayer(requireValue(other))
+			const others: Readonly<Record<string, Pick<HTMLMediaElement, 'play'>>> = {
+				'another player': second,
+				'an audio element': requireValue(root.querySelector<HTMLAudioElement>('section ~ audio')),
+				'a video element': requireValue(root.querySelector('video')),
+			}
 			try {
 				await userEvent.click(requireValue(root.querySelector('button')))
 				await player.play()
-				await (subject.starts === 'another player' ? second : audio).play()
+				await requireValue(others[String(subject.starts)]).play()
 				await waitForDelay(50)
 				starts.push({ subject, observed: { keeps: player.active ? 'yes' : 'no' } })
 			} finally {
