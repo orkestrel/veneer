@@ -3235,4 +3235,51 @@ describe('VeneerToaster', () => {
 			root.remove()
 		}
 	})
+
+	it('drops undefined option leaves so defaults and host markup stand', () => {
+		const root = render(
+			'<div data-vn-toaster data-vn-limit="2" data-vn-swipeable data-vn-order="descending"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div><div id="plain" data-vn-toaster><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const plain = requireValue(root.querySelector<HTMLElement>('#plain'))
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerToasterPlugin()
+		const options = {
+			limit: undefined,
+			delay: undefined,
+			order: undefined,
+			swipeable: undefined,
+			shortcut: undefined,
+			overlay: undefined,
+		}
+		try {
+			Reflect.apply(createVeneerToaster, undefined, [host, options])
+			const stack = requireValue(registry.component(plugin, host))
+			const first = requireValue(stack.push({ text: 'First', silent: true }))
+			const second = requireValue(stack.push({ text: 'Second', silent: true }))
+			const third = requireValue(stack.push({ text: 'Third', silent: true }))
+			expect([
+				host.querySelectorAll('.toast.show').length,
+				host.getAttribute('data-vn-toaster-queued'),
+				stack.swipes.size,
+				Array.from(host.querySelectorAll('.toast'), (node) => node.textContent),
+				first.classList.contains('show'),
+				second.classList.contains('show'),
+				third.classList.contains('show'),
+			]).toStrictEqual([2, '1', 3, ['Third', 'Second', 'First'], true, true, false])
+			Reflect.apply(createVeneerToaster, undefined, [plain, options])
+			const bare = requireValue(registry.component(plugin, plain))
+			for (const text of ['One', 'Two', 'Three', 'Four']) bare.push({ text, silent: true })
+			expect([
+				plain.querySelectorAll('.toast.show').length,
+				plain.getAttribute('data-vn-toaster-queued'),
+				bare.swipes.size,
+				Array.from(plain.querySelectorAll('.toast'), (node) => node.textContent),
+			]).toStrictEqual([3, '1', 0, ['One', 'Two', 'Three', 'Four']])
+		} finally {
+			registry.component(plugin, host)?.destroy()
+			registry.component(plugin, plain)?.destroy()
+			root.remove()
+		}
+	})
 })

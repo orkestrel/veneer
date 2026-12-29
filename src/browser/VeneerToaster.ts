@@ -11,7 +11,7 @@ import type {
 } from './types.js'
 import { BootstrapSwipe } from './bootstrap/BootstrapSwipe.js'
 import { BootstrapToast } from './bootstrap/BootstrapToast.js'
-import { attempt } from '@orkestrel/contract'
+import { attempt, pickDefined } from '@orkestrel/contract'
 import { VeneerHold } from './VeneerHold.js'
 import {
 	VENEER_TOASTER_DEFAULTS,
@@ -109,7 +109,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const resolved = Object.freeze({
 			...VENEER_TOASTER_DEFAULTS,
 			...readToasterMarkup(element),
-			...options,
+			...pickDefined(options),
 		})
 		const limit = resolved.limit
 		if (
