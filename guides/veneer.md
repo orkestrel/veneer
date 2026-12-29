@@ -14584,9 +14584,9 @@ prints a date beside one.
 Every field a form requires ends its label text with `(required)`, on the Sign in, Register,
 Mail compose, Accounts editor, Shipment, Contact sales, Settings, Board card, and Workspace name forms and on
 the Combobox and Browser validation specimens, so one convention names a required field. Every form
-uses native `required` and `type="email"` attributes with named rule messages, and Form 0.0.11
-keeps one message per failed constraint; Accounts' Annual value keeps a custom presence
-sentence because rule messages are shared across fields. Each binding sets `defer: true` to
+uses native `required` and `type="email"` attributes with named rule messages, and a field that
+declares its own message, such as Name and Annual value in Accounts, reports its first failed named
+rule in that one sentence. Each binding sets `defer: true` to
 hold blur feedback through a footer press. Each form's summary region carries an
 `h2.fs-6` heading with the `bi-exclamation-octagon` glyph and the region's name, such as
 `Check your message`, and every summary leads the fields of its form; the Settings summary sits in
@@ -14618,8 +14618,8 @@ the [Dispatch proofs](../tests/app/browser/Dispatch.test.ts) and
 [Accounts proofs](../tests/app/browser/Accounts.test.ts).
 
 Accounts uses authored autofocus, overlay focus return with a table-region fallback, and Form's
-blur deferral through footer presses. Named rules supply Name's required message and Annual value's
-minimum and integer messages; the value's custom presence check retains its field-specific wording.
+blur deferral through footer presses. Name and Annual value each word every named rule by the one
+message of the field.
 Toaster owns the save receipt's live channel and retains receipts through another overlay, as
 `integrates editor focus fallback and retains receipts through another overlay` proves in the
 [Accounts proofs](../tests/app/browser/Accounts.test.ts).
