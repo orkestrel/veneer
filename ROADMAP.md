@@ -265,7 +265,7 @@ Report none of these as a defect. Repair one when its condition holds.
 ### Owed
 
 - **scaffold.** A 60 s limit for the case `holds the tracked TypeScript of this workspace clear of dist` in `tests/policy.test.ts`, which Veneer holds as drift, and a limit longer than 20 s for the case `enforces the workspace policy laws including surface ownership` there, which reads 19 s on a busy machine. Scaffold 0.0.181 ships neither. The user releases scaffold in another system.
-- **scaffold.** The copy of `skills/enterprise-veneer/`, whose `Create`, `Default`, `Returns`, `Detail`, and `Cancelable` cells this repository corrected on 2026-12-29 after a direct reading of each cell against the source, whose `Layer` cell for a failed page it corrected, whose § Selection ladder and § Ownership it wrote as orders, and whose § Read a family, § Elements, and § Utilities of `references/classes.md` it corrected on the same day. Scaffold 0.0.181 ships the former text.
+- **scaffold.** The copy of `skills/enterprise-veneer/`. This repository read each statement of the skill against the source on 2026-12-29 and corrected 20 of its files, and `tests/tree.test.ts` holds each statement to a test that runs. Scaffold 0.0.181 ships the former text; copy the directory from Veneer 0.0.2 whole.
 
 ## Triggers
 

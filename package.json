@@ -1,6 +1,6 @@
 {
 	"name": "@orkestrel/veneer",
-	"version": "0.0.1",
+	"version": "0.0.2",
 	"description": "Bootstrap 5.3.8 contracts on Veneer's own CSS and JavaScript",
 	"keywords": [],
 	"homepage": "https://github.com/orkestrel/veneer#readme",
