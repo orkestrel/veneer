@@ -18,7 +18,10 @@ $open: 'M2 8h12';
 
 	@scope ([data-bs-theme='dark']) to ([data-bs-theme]) {
 		:scope.accordion-plus > * > * > .accordion-button::after,
-		.accordion-plus > * > * > .accordion-button::after {
+		.accordion-plus > * > * > .accordion-button::after,
+		.accordion-plus > :scope > * > .accordion-button::after,
+		.accordion-plus > * > :scope > .accordion-button::after,
+		.accordion-plus > * > * > :scope.accordion-button::after {
 			--bs-accordion-btn-icon: #{marker($closed, '6ea8fe')};
 			--bs-accordion-btn-active-icon: #{marker($open, '6ea8fe')};
 		}

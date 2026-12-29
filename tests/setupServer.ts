@@ -4816,7 +4816,7 @@ export function readEngineHelpers(root = WORKSPACE_ROOT): ReadonlyMap<string, re
 /**
  * Checks whether one case names an engine by a name that no other part of the page can hold.
  *
- * @param item - The case, with its workspace-relative file.
+ * @param registration - The case, with its workspace-relative file.
  * @param engine - The engine's name after `Veneer`, such as `Menu`.
  * @param helpers - The helpers that each engine imports, from {@link readEngineHelpers}.
  * @returns If `true`, the case holds the engine's class, factory, registry, or event, its title cites the engine's matrix, as in `as menu.md rules`, or it stands in the helpers' file and calls a helper that bears the engine's name, such as `readMenuMarkup`, or that the engine imports; if `false`, a word such as `dropdown-menu` at most is there.
@@ -4845,7 +4845,7 @@ export function matchesCaseEngine(
  * Checks whether one case can prove a statement of one section.
  *
  * @param statement - The statement.
- * @param item - The case, with its workspace-relative file.
+ * @param registration - The case, with its workspace-relative file.
  * @param helpers - The helpers that each engine imports, from {@link readEngineHelpers}.
  * @returns If `true`, the case stands in a home of the section, and a case of {@link CLAIM_SHARES} also names the engine of the card, or names the engine it composes and constructs no other; if `false`, it proves nothing there.
  */
@@ -4883,7 +4883,10 @@ export function filterClaimCases(
 ): readonly CaseTitle[] {
 	const file = `tests/${readClaimCell(row, 'home')}`
 	const proof = normalizeClaimText(readClaimCell(row, 'proof'))
-	return cases.filter((item) => item.file === file && normalizeClaimText(item.title) === proof)
+	return cases.filter(
+		(registration) =>
+			registration.file === file && normalizeClaimText(registration.title) === proof,
+	)
 }
 
 /**
@@ -5055,19 +5058,19 @@ export function scanClaimProofs(
 	return filterRuledClaims(matrix).flatMap((row) => {
 		const found = filterClaimCases(row, cases)
 		const statement = subjects.get(readClaimCell(row, 'statement'))
-		const [item] = found
+		const [registration] = found
 		const named = `${readClaimCell(row, 'home')} > ${readClaimCell(row, 'proof')}`
-		if (item === undefined) return [`${row.id}: no case reads ${named}`]
+		if (registration === undefined) return [`${row.id}: no case reads ${named}`]
 		if (found.length > 1) return [`${row.id}: ${String(found.length)} cases read ${named}`]
 		return [
-			...(item.head === 'describe' ? [`${row.id}: a suite, no case, reads ${named}`] : []),
+			...(registration.head === 'describe' ? [`${row.id}: a suite, no case, reads ${named}`] : []),
 			...[
-				...item.modifiers.map((modifier) => `${item.head}.${modifier}`),
-				...item.suites.map((modifier) => `describe.${modifier}`),
+				...registration.modifiers.map((modifier) => `${registration.head}.${modifier}`),
+				...registration.suites.map((modifier) => `describe.${modifier}`),
 			]
 				.filter((modifier) => /\.(?:runIf|skip|skipIf|todo)$/u.test(modifier))
 				.map((modifier) => `${row.id}: ${modifier} can keep the case from its run: ${named}`),
-			...(statement !== undefined && !matchesClaimHome(statement, item, helpers)
+			...(statement !== undefined && !matchesClaimHome(statement, registration, helpers)
 				? [`${row.id}: § ${statement.heading} takes no proof from ${named}`]
 				: []),
 		]

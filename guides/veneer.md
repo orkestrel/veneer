@@ -5369,17 +5369,17 @@ and its `max-height` keeps the end of a viewport-high rail reachable while it is
 responsive form where the part changes role below a breakpoint, as the Contents rail does: below
 `xl` it is Bootstrap's fixed drawer, which `sticky-below` would break. Direct children of a scroll container (`overflow-auto`, `overflow-x-auto`, `overflow-y-auto`,
 `overflow-scroll`, `overflow-x-scroll`, `overflow-y-scroll`, `overflow-hidden`,
-`overflow-x-hidden`, `overflow-y-hidden`, `table-responsive`, `modal-body`, or `offcanvas-body`)
-reset `--vn-sticky-size` to `0px` at zero specificity in `modifiers/_sticky.scss`, each breakpoint
-form of the nine `overflow` scroll-container classes, such as `overflow-y-lg-auto`, resets it from
-its breakpoint up alone, and each `table-responsive-*` breakpoint form resets it under its
-breakpoint, so `sticky-below` sticks flush to the container's own top edge instead of inheriting
-the page banner's sticky size. `overflow-clip` creates no scroll container and keeps the inherited
-value. The block-axis visible forms (`overflow-visible`, `overflow-y-visible`, and their breakpoint
-forms such as `overflow-lg-visible` and `overflow-y-lg-visible`) follow the reset of their width at
-the same zero specificity with `--vn-sticky-size: inherit`, so a box that stops scrolling on the
-block axis reads its parent's value again; inline-only and `hidden` forms keep the reset. A box
-inside a scroll container that names its own `--vn-sticky-size` keeps that value.
+`overflow-x-hidden`, `overflow-y-hidden`, `table-responsive`, `modal`, `modal-body`, or
+`offcanvas-body`) reset `--vn-sticky-size` to `0px` at zero specificity in
+`modifiers/_sticky.scss`, each breakpoint form of the nine `overflow` scroll-container classes,
+such as `overflow-y-lg-auto`, resets it from its breakpoint up alone, and each `table-responsive-*`
+breakpoint form resets it under its breakpoint, so `sticky-below` sticks flush to the container's
+own top edge instead of inheriting the page banner's sticky size. `overflow-clip` creates no scroll
+container and keeps the inherited value. From its breakpoint up, an `offcanvas-BREAKPOINT` stands
+in the page and its `offcanvas-body` stops scrolling, so `modifiers/_sticky.scss` restores
+`--vn-sticky-size: inherit` there before any `overflow` utility applies. The `overflow` reset and
+restore rules follow the order of Bootstrap's utilities in `src/bootstrap/_utilities.scss` at each
+width, so `overflow-visible` and its breakpoint forms restore `--vn-sticky-size: inherit` until an `overflow-x-*` or `overflow-y-*` utility that scrolls, or a wider breakpoint form, turns scrolling back on. One axis that scrolls makes the other scroll too, so `overflow-x-visible`, `overflow-y-visible`, and their breakpoint forms restore it only on a box with no class for the other axis and no `overflow-auto`, `overflow-hidden`, or `overflow-scroll`. A box inside a scroll container that names its own `--vn-sticky-size` keeps that value.
 
 The `writes the part height on the root in its own task, before it observes, and follows each size change`,
 `restores the root's authored size on destroy and leaves the hold to its parent`,
@@ -9049,18 +9049,24 @@ returns a heading to Bootstrap's own size, as § Heading sizes states, one rule 
 § Pending paint and motion preference states, three rules of
 `components/_paint.scss` turn the caret of an open inline submenu, as § Submenus states, and draw
 the focus ring on keyboard-focused carousel arrows and plaintext fields, as § Pending paint and
-motion preference states, one rule
-of `modifiers/_sticky.scss` and its form at each breakpoint reset `--vn-sticky-size` to `0px` on direct
-children of scroll containers, as § Sticky offset states, and two rules
+motion preference states, the scroll-container rules of `modifiers/_sticky.scss`, at base and at
+each breakpoint, reset `--vn-sticky-size` to `0px` on direct children of scroll containers and
+restore it to `inherit` in a box that is visible again or an `offcanvas-body` that stands inline
+from its breakpoint, as § Sticky offset states, and two rules
 of `components/_forced.scss` paint the label of a checked `btn-check` and a pressed `btn` that carries `active` in `Highlight` under forced colors
 and stand the focus ring off that fill, as the
 `fills the label of a checked btn-check in Highlight under forced colors, apart from an unchecked one, with its focus ring apart from the fill, where Bootstrap alone paints both labels alike, and leaves them as Bootstrap paints them otherwise`
 case reads for the label; see the [forced colors proofs](../tests/src/styles/components/forced.test.ts).
+The lifts that `modifiers/_contrast.scss` and `utilities/_links.scss` apply under
+`prefers-contrast: more` through `_lift.scss` also reach Bootstrap controls with no class on the
+page and stay out of the record because their scope bounds name `contrast-none`, which ends each
+lift, as § Contrast classes states.
 
 `./styles` writes a rule on Bootstrap classes alone only under one of these admissions:
 
 - `token`: the rule routes a compiled literal through a token whose default equals Bootstrap's
-  value. Two rules are exceptions. `--vn-caret-gap` holds the space between a text and its caret at
+  value. Four rules are exceptions: three for `--vn-caret-gap` and one for
+  `.form-select::placeholder`. `--vn-caret-gap` holds the space between a text and its caret at
   0.75rem for a summary, a tree row, a table row toggle, a sort mark, an accordion header, and a
   dropdown toggle, where Bootstrap gives its carets three spaces. Set it on any host to move the
   carets under that host, as the
@@ -9666,7 +9672,10 @@ pin. Each partial reaches Bootstrap's tokens through `var(--bs-*)` references al
 of Bootstrap's mixins, because those mixins write the `bootstrap` layer or `!important`
 declarations outside every layer. The `modifiers/_drag.scss` and `components/_paint.scss` partials
 load `src/bootstrap/_maps.scss` for the keys and values of their variant classes, the
-`modifiers/_contrast.scss` partial loads its `$theme-colors` keys for the disabled outline buttons, and
+`modifiers/_contrast.scss` partial loads its `$theme-colors` keys for the disabled outline buttons,
+the `utilities/_links.scss` partial loads them for its disabled link helpers, `_lift.scss` (an
+internal root partial beside `_reset.scss` and `_variants.scss` that `package.json` does not
+export) loads them for the fixed-fill stops of its `lift` mixin, and
 `_variants.scss` loads it for the keys of its paint tokens. The `elements/_controls.scss` partial reads that
 module's spacer scale and theme-color keys for its component exclusions, and the
 `surfaces/_listbox.scss` partial reads its `md` grid breakpoint for the touch-width option target.
@@ -10166,8 +10175,10 @@ the placeholder's forced-colors fill. The
 case reads each form beside its stock twin. An outline button keeps a transparent fill and a secondary border, a link button a
 transparent fill and border, a checked toggle inverts to the page color on the secondary color, and
 the check input keeps Bootstrap's own dimming. Bootstrap's `link-body-emphasis` and `link-KEY` declare
-their ink `!important`, so `utilities/_links.scss` declares the secondary ink of a disabled `btn-link`
-with one of them `!important` in the `utilities` layer, away from forced colors. A disabled text control, select, nav link, page link,
+their ink `!important`, so `utilities/_links.scss` declares the ink of a disabled `btn-link` or
+disabled `btn-check` label (unchecked in `--bs-secondary-color`, checked in `--bs-body-bg`) with
+one of them `!important` in the `utilities` layer, away from forced colors, keeping any
+`link-underline-opacity-*` opacity on the underline. A disabled text control, select, nav link, page link,
 list item, and navbar link keep Bootstrap's paint, but for the edge of a field in an `input-group`, which already reads 4.5:1 or more or, for a navbar
 link, shows on no page. In a `btn-group`, a `btn-group-vertical`, and an `input-group`, neighbors share
 one edge, and the later one, or the one that Bootstrap raises, paints it. Inside `contrast-outline`,

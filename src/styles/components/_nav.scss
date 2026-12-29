@@ -30,10 +30,7 @@
 			@include transition(inset 0.15s ease-in-out);
 		}
 
-		.nav-link:is(
-			.active,
-			[aria-current]:not([aria-current='false'], [aria-current=''], .disabled, :disabled)
-		) {
+		.nav-link:is(.active, #{$current}):not(.disabled, :disabled) {
 			color: var(--bs-emphasis-color);
 			anchor-name: --vn-nav-link;
 		}

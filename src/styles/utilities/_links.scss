@@ -1,6 +1,6 @@
 @use 'sass:map';
 @use '../../bootstrap/maps';
-@use '../mixins' as *;
+@use '../lift' as *;
 
 @layer utilities {
 	// Bootstrap's `link-underline-KEY`, `link-underline-opacity-KEY`, and `link-offset-KEY` classes set
@@ -43,9 +43,27 @@
 	@include lift(disabled) {
 		@media (forced-colors: none) {
 			.btn-link:is(#{$helper})#{$button-disabled},
-			:where(fieldset:disabled) .btn-link:is(#{$helper}) {
+			:where(fieldset:disabled) .btn-link:is(#{$helper}),
+			.btn-check:disabled:not(:checked) + .btn-link:is(#{$helper}) {
 				color: var(--bs-secondary-color) !important;
 				text-decoration-color: currentcolor !important;
+			}
+
+			.btn-check:checked:disabled + .btn-link:is(#{$helper}) {
+				color: var(--bs-body-bg) !important;
+				text-decoration-color: currentcolor !important;
+			}
+
+			:is(
+				.btn-link:is(#{$helper})#{$button-disabled},
+				:where(fieldset:disabled) .btn-link:is(#{$helper}),
+				.btn-check:disabled + .btn-link:is(#{$helper})
+			)[class*='link-underline-opacity-'] {
+				text-decoration-color: color-mix(
+					in srgb,
+					currentcolor calc(var(--bs-link-underline-opacity, 1) * 100%),
+					transparent
+				) !important;
 			}
 		}
 	}

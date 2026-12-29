@@ -1,7 +1,7 @@
 @use 'sass:list';
 @use 'sass:map';
 @use '../../bootstrap/maps';
-@use '../mixins' as *;
+@use '../lift' as *;
 
 // Opt-in scopes lift Bootstrap chrome without changing a default value.
 // A page outside these scopes renders as Bootstrap renders it. A modifier rule wins over the

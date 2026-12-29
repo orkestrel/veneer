@@ -201,4 +201,37 @@ describe('timeline components', () => {
 		expect(requireValue(markers['attr']).filled).toBe(false)
 		expect(requireValue(markers['enabled']).filled).toBe(true)
 	})
+
+	it('leaves the marker open on an active item with the disabled class and on an active button with the disabled attribute', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="list-group timeline">' +
+				'<a class="list-group-item list-group-item-action active disabled" href="#a" data-case="class">Booked</a>' +
+				'<a class="list-group-item list-group-item-action disabled" href="#b" data-case="class-control">Booked</a>' +
+				'<button type="button" class="list-group-item list-group-item-action active" disabled data-case="attr">Loaded</button>' +
+				'<button type="button" class="list-group-item list-group-item-action" disabled data-case="attr-control">Loaded</button>' +
+				'<button type="button" class="list-group-item list-group-item-action active" data-case="enabled">At sea</button>' +
+				'</div>',
+		)
+		teardown.add(() => fixture.remove())
+		const markers = Object.fromEntries(
+			Array.from(fixture.querySelectorAll<HTMLElement>('[data-case]'), (entry) => [
+				requireValue(entry.dataset.case),
+				{
+					open:
+						readStyle(entry, 'background-color', '::before') ===
+						readStyle(entry, 'background-color'),
+					filled: readStyle(entry, 'background-color', '::before') === readStyle(entry, 'color'),
+				},
+			]),
+		)
+		expect(requireValue(markers['class'])).toStrictEqual(requireValue(markers['class-control']))
+		expect(requireValue(markers['class']).filled).toBe(false)
+		expect(requireValue(markers['attr'])).toStrictEqual(requireValue(markers['attr-control']))
+		expect(requireValue(markers['attr']).filled).toBe(false)
+		expect(requireValue(markers['enabled']).filled).toBe(true)
+	})
 })
