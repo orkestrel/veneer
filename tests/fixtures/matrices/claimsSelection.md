@@ -178,19 +178,19 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 
 ## Search and selection
 
-| id                  | statement     | lead                                              | role      | home | proof | rows | evidence | why     | state | today |
-| ------------------- | ------------- | ------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
-| claimsSelection-210 | s8293743750b3 | "Before a row that takes the reader to"           | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-211 | s0a770251a3a2 | "Before a row that takes a value from"            | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-212 | sc5335d0d0b50 | "createVeneerAutocomplete"                        | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-214 | s01fcde0de31a | "data-vn-filter, data-vn-keywords, data-vn-empty" | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-216 | sb7bf41846f78 | "form-select"                                     | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-218 | s0fbcbdcb7eea | "createVeneerCombobox"                            | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-220 | s075d9026f2c9 | "createVeneerTagger"                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-222 | se88bfc822cd2 | "command=--clear"                                 | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-224 | se37a6d6abc71 | "createVeneerPalette"                             | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-226 | s519c977c7f21 | "createVeneerPalette"                             | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-228 | s94ffe2d2933d | "search, input-group"                             | direction |      |       |      |          | Advice. | holds |       |
+| id                  | statement     | lead                                                           | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | -------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-210 | s8293743750b3 | "Before a row that takes the reader to"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-211 | s0a770251a3a2 | "Before a row that takes a value from"                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-212 | sc5335d0d0b50 | "createVeneerAutocomplete"                                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-214 | s01fcde0de31a | "data-vn-filter, data-vn-keywords, data-vn-empty"              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-216 | sb7bf41846f78 | "form-select"                                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-218 | s0fbcbdcb7eea | "createVeneerCombobox"                                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-220 | s075d9026f2c9 | "createVeneerTagger"                                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-534 | s07f341a6f335 | "command=--clear on a text, search, autocomplete, or combobox" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-224 | se37a6d6abc71 | "createVeneerPalette"                                          | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-226 | s519c977c7f21 | "createVeneerPalette"                                          | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-535 | s59eb206466e3 | "form with role=search, input-group"                           | direction |      |       |      |          | Advice. | holds |       |
 
 ## Components
 
@@ -233,7 +233,7 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-294 | scae167fa2e0e | "list-group, list-group-item-action"                   | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-296 | s6863088e33bc | "list-group-rows"                                      | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-298 | s26c3a6e4505c | "content-visibility-auto"                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-300 | s2427be45827f | "aria-current, table-active, border-primary"           | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-536 | s403cadbc22b9 | "aria-current, table-active, tile"                     | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-302 | s66c192a707bc | "steps"                                                | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-304 | s8b031d62771c | "timeline, timeline-alternate, timeline-horizontal"    | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-306 | s99ba17ef6fdd | "list-group, svh-lg-50"                                | direction |      |       |      |          | Advice. | holds |       |
@@ -267,7 +267,7 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-362 | sbf54656522ec | "toast, toast-container"                               | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-364 | se62aefbac59f | "createVeneerToaster"                                  | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-366 | sd37977eba872 | "createVeneerFollow"                                   | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-368 | s878eacdf6ba6 | "dropdown, offcanvas-bottom, badge"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-537 | s4efc2ceca459 | "dropdown, offcanvas offcanvas-bottom, badge"          | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-511 | s24fa9aea8e50 | "form-check-input in a list-group"                     | direction |      |       |      |          | Advice. | holds |       |
 
 ## Page blocks
@@ -344,20 +344,20 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 
 ## Screens
 
-| id                  | statement     | lead                                                         | role      | home | proof | rows | evidence | why     | state | today |
-| ------------------- | ------------- | ------------------------------------------------------------ | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
-| claimsSelection-473 | s966ab5426cb6 | "Before a row that shows a set, follow"                      | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-474 | sc472cb9363ff | "createVeneerDrag, modal"                                    | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-504 | s240770f8d948 | "createVeneerForm, card-footer"                              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-478 | s179c0130853b | "createVeneerTable, createVeneerResizer"                     | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-480 | s9601041f43b2 | "createVeneerTable, form-control-flush"                      | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-482 | sfe2756fdfd0e | "createVeneerSplitter, createVeneerAttach"                   | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-484 | s3f5bcc5b2d71 | "createVeneerForm, modal"                                    | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-486 | s866cce566435 | "offcanvas-lg, createVeneerTable, timeline"                  | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-488 | sfeecc29cac0d | "createVeneerTimer, createVeneerWake, createVeneerToaster"   | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-490 | s5e381dfef54f | "createVeneerWizard, createVeneerForm, createVeneerCalendar" | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-492 | sa7e1ddd50cbb | "flex-lg-nowrap svh-lg-75, offcanvas-lg"                     | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-494 | s546c4223862f | "createVeneerTable, offcanvas-end, createVeneerForm"         | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-496 | s25cf10a5040b | "navbar, card-subgrid, accordion"                            | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-498 | s98070874707e | "nav-tabs, tab-content level, createVeneerForm"              | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-533 | s0035abb7d911 | "mw-measure, createBootstrapScrollspy, command=--copy"       | direction |      |       |      |          | Advice. | holds |       |
+| id                  | statement     | lead                                                           | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------- | ------------- | -------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsSelection-473 | s966ab5426cb6 | "Before a row that shows a set, follow"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-474 | sc472cb9363ff | "createVeneerDrag, modal"                                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-504 | s240770f8d948 | "createVeneerForm, card-footer"                                | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-478 | s179c0130853b | "createVeneerTable, createVeneerResizer"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-480 | s9601041f43b2 | "createVeneerTable, form-control-flush"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-482 | sfe2756fdfd0e | "createVeneerSplitter, createVeneerAttach"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-484 | s3f5bcc5b2d71 | "createVeneerForm, modal"                                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-486 | s866cce566435 | "offcanvas-lg, createVeneerTable, timeline"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-488 | sfeecc29cac0d | "createVeneerTimer, createVeneerWake, createVeneerToaster"     | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-490 | s5e381dfef54f | "createVeneerWizard, createVeneerForm, createVeneerCalendar"   | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-492 | sa7e1ddd50cbb | "flex-lg-nowrap svh-lg-75, offcanvas-lg"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-538 | sf873d485d17b | "createVeneerTable, offcanvas offcanvas-end, createVeneerForm" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-496 | s25cf10a5040b | "navbar, card-subgrid, accordion"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-498 | s98070874707e | "nav-tabs, tab-content level, createVeneerForm"                | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-533 | s0035abb7d911 | "mw-measure, createBootstrapScrollspy, command=--copy"         | direction |      |       |      |          | Advice. | holds |       |

@@ -60,7 +60,11 @@ export function readPage() {
 	const lists = {
 		overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 		classes: parts.flatMap((part) => [...part.classList].filter((name) => !names.has(`.${name}`))),
-		fields: shown.filter((part) => part.matches(`:is(${field}):not([type=file], [autocomplete])`)),
+		fields: shown.filter((part) =>
+			part.matches(
+				`:is(${field}):not([type=file], [type=button], [type=submit], [type=reset], [type=image], [autocomplete])`,
+			),
+		),
 		scrollers,
 		nested: scrollers.filter((part) => scrollers.some((one) => one !== part && one.contains(part))),
 		faint,
@@ -116,23 +120,23 @@ export function readPage() {
 
 - Leave the pointer alone, and do the whole task from the top of the page.
 - Press Tab through the page, then Shift+Tab. Refuse a control out of the reading order, a stop on a hidden part, and a part that holds the focus, but for an open `modal` or `offcanvas`.
-- In each pack, read the focused element, its frame, and its label. Take an `outline-style` of `solid`, or a `box-shadow`, on one of them. Refuse `auto`.
+- In each pack, read the focused element, its frame, its label, its `::-webkit-slider-thumb` or `::after`, or its `image-compare-grip`. Take an `outline-style` of `solid`, or a `box-shadow` other than `none`, on one of them. Refuse `auto`.
 
-| Part                                                     | Press                                      | Passes when                                                                                                          |
-| -------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `modal`, `offcanvas`                                     | Enter on the opener, Escape                | The focus moves in, then returns to the opener                                                                       |
-| `dropdown`                                               | ArrowDown on the toggle, Escape            | The focus moves to the first item, then returns to the toggle                                                        |
-| `VeneerAutocomplete`, `VeneerCombobox`, `VeneerTagger`   | Letters, ArrowDown, Enter; letters, Escape | Enter writes the value, Escape closes the list and leaves a `modal` around it open, and the focus stays in the field |
-| `nav-tabs`, `VeneerRove`, `VeneerTree`, `VeneerCalendar` | Tab, then an arrow key                     | The row, the tree, or the grid of days takes one Tab stop, and the arrow moves inside it                             |
-| `VeneerSplitter`, `VeneerResizer`                        | An arrow key on the separator              | `aria-valuenow` changes                                                                                              |
-| `VeneerDrag`                                             | Alt with an arrow key on the grip          | The item moves, the grip keeps the focus, and the `output` after the list tells the place                            |
+| Part                                                                                   | Press                                                              | Passes when                                                                                                                         |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `modal`, `offcanvas` (but for `data-bs-scroll="true"` with `data-bs-backdrop="false"`) | Enter on the opener, Escape                                        | The focus moves in, then returns to the opener                                                                                      |
+| `dropdown`                                                                             | ArrowDown on the toggle, Escape                                    | The focus moves to the first item, then returns to the toggle                                                                       |
+| `VeneerAutocomplete`, `VeneerCombobox`, `VeneerTagger`                                 | Letters, ArrowDown, Enter; letters, Escape                         | Enter writes the value, Escape closes the list and leaves a `modal` around it open, and the focus stays in the field                |
+| `nav-tabs`, `VeneerRove`, `VeneerTree`, `VeneerCalendar`                               | Tab, then an arrow key                                             | The row, the tree, or the grid of days takes one Tab stop, and the arrow moves inside it                                            |
+| `VeneerSplitter`, `VeneerResizer`                                                      | An arrow key on the separator                                      | `aria-valuenow` changes                                                                                                             |
+| `VeneerDrag`                                                                           | Alt with an arrow key on the grip, or on the row of a `VeneerTree` | The item moves, the focus stays, and the `output` after the list tells the place; on a `tbody`, read the `output` after its `table` |
 
 ## Read the teardown
 
 - Ahead of the factory call, take `const before = host.cloneNode(true)`. End the engine by `scope.md` § Tear down, remove each empty `class` and `style`, and pass where `host.isEqualNode(before)` is `true`, or where the card names the difference beside `destroy()`.
 - Read `destroyed` of a Veneer engine, or `isDisposed()` of a Bootstrap replacement, as `true`. Where no plugin serves the host, press it, and refuse an effect or an `error`.
 - Construct again on the same host, or leave the view and return. Refuse a `REGISTRY_CONFLICT`, two events for one press, and a second toast stack.
-- Destroy the scope with a `modal` open: the page keeps no `modal-backdrop`, and the `body` keeps no `modal-open` and no `overflow` in its `style`.
+- Destroy the scope with a scope-owned `modal` open: the page keeps no `modal-backdrop`, and the `body` keeps no `modal-open` and no `overflow` in its `style`. Call `dispose()` on a modal made by `createBootstrapModal` first.
 - Destroy a list engine before its query ends: the `signal.aborted` of the query reads `true`, and the late answer changes nothing.
 
 ## Report

@@ -39,10 +39,10 @@ description: >-
 | Window, scroll region, drawer, or bar at an edge                                                        | `references/layout.md`                                                |
 | Theme pack, token, contrast, or mark                                                                    | `references/paint.md`                                                 |
 | Words, results, loss, times, or a whole screen                                                          | `references/patterns.md`                                              |
-| Report, where a browser runs                                                                            | `references/proof.md`                                                 |
+| Report, where a browser runs                                                                            | `references/proof.md`, whole                                          |
 
 - Resolve each path against the directory of this file.
-- In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time, by the heading that the route or the `Open` cell names.
+- Read each file marked `whole` in full, and search `selection.md` and `symbols.md`. In every other reference file, open one section at a time, by the heading that the route or the `Open` cell names.
 - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`.
 - If neither file exists, skip `BASE`/`SCRIPT` steps in `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`; search `selection.md` by `Task`. In every other case, follow their `Never take a row` rule.
 - In that fallback, write Bootstrap's own markup for any `Open` cell naming no `.md` file, and name the missing skill and rows in the report.
