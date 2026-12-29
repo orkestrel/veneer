@@ -70,6 +70,7 @@ import {
 	driveVueMeter,
 	driveVueModal,
 	driveVueScope,
+	driveVueTableRows,
 	mountVue,
 	pressCommand,
 	pressDrag,
@@ -8400,6 +8401,7 @@ describe('Vue fixtures', () => {
 			settled: (button) => button.isActive(),
 		})
 		expect(reading.kept).toStrictEqual(reading.written)
+		expect(reading.siblings).toStrictEqual([])
 		expect(reading.written.join()).toContain('aria-pressed="true"')
 		expect(reading.authored.join()).toContain('aria-pressed="false"')
 		expect([reading.same, reading.ended, reading.text]).toStrictEqual([
@@ -8465,10 +8467,13 @@ describe('Vue fixtures', () => {
 			await driveVueDrag('default'),
 			await driveVueAlert('prevented'),
 			await driveVueAlert('default'),
-			await driveVueScope(),
+			await driveVueScope((count) => ({ class: { wide: count > 0 } }), '.wide'),
+			await driveVueScope(() => ({ class: 'narrow' }), '.wide'),
+			await driveVueTableRows('insert', true),
 		]).toStrictEqual([
 			...['both', 'vue', 'both', 'both', 'vue'],
 			...['both', 'engine', 'both', 'engine', 'both'],
+			...['vue', 'both'],
 		])
 		await expect(
 			driveVueBinding({
