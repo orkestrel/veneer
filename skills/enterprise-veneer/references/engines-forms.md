@@ -185,19 +185,20 @@
 | `sanitize` | none                   | none    | Returns, from the markup of the control, of the region at the start, or of a paste, the markup that the engine reads |
 | `on`       | none                   | none    | Listeners `command`, `change`                                                                                        |
 
-| Member                                      | Returns       | Effect                                                                                                                                 |
-| ------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`                                     | `string`      | The markup of the document; an empty string without text                                                                               |
-| `formats`                                   | `ReadonlySet` | The commands whose format holds the whole selection                                                                                    |
-| `apply(command, trigger)`                   | `boolean`     | Runs a command; `false` for a refusal                                                                                                  |
-| `refresh()`                                 | `void`        | Loads the value that your script wrote into the `textarea`                                                                             |
-| `region`, `control`                         | elements      | The two parts; `control` is absent without a `textarea`                                                                                |
-| `command="--bold"`, `--italic`, `--code`    | none          | Marks the selected words                                                                                                               |
-| `command="--link"`, `--unlink`              | none          | Links the words to the `value` of the button, or to the `url` field of its form; removes the link                                      |
-| `command="--heading"`, `--quote`, `--fence` | none          | Turns one block, and a second press turns it back                                                                                      |
-| `command="--list"`, `--ordered`             | none          | Lists each selected line, and a second press returns the paragraphs                                                                    |
-| `command="--task"`, `--check`               | none          | Gives each selected line a box, and a second press takes the boxes off; checks each selected box, and opens them where all are checked |
-| `command="--undo"`, `--redo`                | none          | Takes one step back; takes it again                                                                                                    |
+| Member                                      | Returns                            | Effect                                                                                                                                 |
+| ------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`                                     | `string`                           | The markup of the document; an empty string without text                                                                               |
+| `formats`                                   | `ReadonlySet<VeneerEditorCommand>` | The commands whose format holds the whole selection                                                                                    |
+| `apply(command, trigger)`                   | `boolean`                          | Runs a command; `false` for a refusal                                                                                                  |
+| `refresh()`                                 | `void`                             | Loads the value that your script wrote into the `textarea`                                                                             |
+| `region`                                    | `HTMLElement`                      | The part that the reader edits                                                                                                         |
+| `control`                                   | `HTMLTextAreaElement \| undefined` | The `textarea` that carries the value in a form; absent on a host without one                                                          |
+| `command="--bold"`, `--italic`, `--code`    | none                               | Marks the selected words                                                                                                               |
+| `command="--link"`, `--unlink`              | none                               | Links the words to the `value` of the button, or to the `url` field of its form; removes the link                                      |
+| `command="--heading"`, `--quote`, `--fence` | none                               | Turns one block, and a second press turns it back                                                                                      |
+| `command="--list"`, `--ordered`             | none                               | Lists each selected line, and a second press returns the paragraphs                                                                    |
+| `command="--task"`, `--check`               | none                               | Gives each selected line a box, and a second press takes the boxes off; checks each selected box, and opens them where all are checked |
+| `command="--undo"`, `--redo`                | none                               | Takes one step back; takes it again                                                                                                    |
 
 | Event               | Cancelable | Detail                 | Fires                                                                                                                                                                                    |
 | ------------------- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -241,7 +242,7 @@
 | --------- | --------------------------------------------------------------------------------------------------------------------- |
 | Take when | A rule can refuse a field, or the reader can leave with edits                                                         |
 | Refuse    | `is-invalid` writes of your own; a copy of the values that you compare; a document where the markup states every rule |
-| Create    | `createVeneerFormPlugin(options)`; `createVeneerForm(form, options)` in its place by `scope.md` § Resolve options     |
+| Create    | `createVeneerFormPlugin(options)`; `createVeneerForm(form, options)`                                                  |
 | Host      | `data-vn-form` on a `form`                                                                                            |
 
 ```html
@@ -302,6 +303,7 @@
 | `FORM_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states; a key of `rules` names no field of the markup; `document` returns neither a document nor `undefined`; a `data-vn-feedback` element holds a sentence beside a document that you pass |
 
 - Write the form in markup alone: `data-vn-form` on the form, a `name` on each control, and each rule in an attribute of its control. The plugin starts it, and no script of yours builds a document.
+- Where you call the factory in the place of the plugin, pass its options by `scope.md` § Resolve options.
 - State a rule by `required`, `minlength`, `maxlength`, `min`, `max`, `step`, `pattern`, or the `type` of an `input`, as `email` or `url`.
 - Leave `novalidate` off the form: the engine sets it while it lives, and a form that the plugin refused keeps the browser's checks.
 - Write the saved value of each field in its control before the engine starts: the engine takes the values that the controls hold as the saved ones, and a reset returns to them.
@@ -598,12 +600,12 @@ window.addEventListener('pageshow', write)
 | `reveal()`, `conceal()` | `boolean`                                 | Shows the text; hides it                                                                 |
 | `state`                 | `{ revealed, caps, level, total, valid }` | The text shows, Caps Lock is on, the met rules, all rules, and every required one is met |
 | `input`                 | `HTMLInputElement`                        | The field                                                                                |
-| `hold`                  | object                                    | Restores what the engine wrote at `destroy()`; call no member of it                      |
+| `hold`                  | `VeneerHoldInterface`                     | Restores what the engine wrote at `destroy()`; call no member of it                      |
 | `command="--reveal"`    | none                                      | Shows or hides the text, and writes `aria-pressed` and `active` on the button            |
 
-| Event               | Cancelable | Detail               | Fires                                                 |
-| ------------------- | ---------- | -------------------- | ----------------------------------------------------- |
-| `state.vn.password` | No         | The value of `state` | After `revealed`, `caps`, `level`, or `valid` changed |
+| Event               | Cancelable | Detail                                    | Fires                                                 |
+| ------------------- | ---------- | ----------------------------------------- | ----------------------------------------------------- |
+| `state.vn.password` | No         | `{ revealed, caps, level, total, valid }` | After `revealed`, `caps`, `level`, or `valid` changed |
 
 | Code               | Thrown when                                                                                                                                    |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -721,7 +723,7 @@ window.addEventListener('pageshow', write)
 | ------------------------------------------ | --------------------- | ------------------------------------------------------------------------- |
 | `step`                                     | `HTMLFieldSetElement` | The step that shows                                                       |
 | `show(step)`                               | `boolean`             | Moves to a step; forward, it stops at the first step with a refused field |
-| `hold`                                     | object                | Restores what the engine wrote at `destroy()`; call no member of it       |
+| `hold`                                     | `VeneerHoldInterface` | Restores what the engine wrote at `destroy()`; call no member of it       |
 | `command="--previous"`, `command="--next"` | none                  | Shows the step before; checks the step, then shows the next               |
 
 | Event              | Cancelable | Detail         | Fires                                                                |

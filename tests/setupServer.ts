@@ -5,6 +5,7 @@ import type {
 	InventoryRecord,
 	PackageImport,
 	ScriptCommand,
+	SkillStatement,
 } from './setup.js'
 import type { Matrix, MatrixSubject, MatrixValue, TLACase } from '@orkestrel/test'
 import type { NodeScriptResult, ScratchInterface } from '@orkestrel/test/server'
@@ -30,6 +31,7 @@ import { parseSync, Visitor } from 'vite'
 import {
 	readCaseRegistrations,
 	readSkillTables,
+	SKILL_STATEMENT_HEAD,
 	isEngineRecord,
 	isInventoryRecord,
 } from './setup.js'
@@ -2529,6 +2531,390 @@ export function renderSkillSymbol(name: string): string {
 	return `<symbol id="${name}" viewBox="${requireValue(picture?.[1])}">${parts.join('')}</symbol>`
 }
 
+/**
+ * Compiles the statements of the skill's cards against the workspace types and reports each false one.
+ * @param statements - The statements, each on one line, as `buildSkillStatements` returns them.
+ * @returns The label of each statement that does not compile, with the compiler's message.
+ * @example
+ * inspectSkillStatements([{ column: 'Detail', label: 'planted', code: ';(true) satisfies false' }])
+ */
+export function inspectSkillStatements(statements: readonly SkillStatement[]): readonly string[] {
+	return compileWorkspaceModules({
+		skill: [SKILL_STATEMENT_HEAD, ...statements.map(({ code }) => code), ''].join('\n'),
+	}).map(
+		// The head takes line 1, so the first statement stands on line 2.
+		({ line, message }) => `${statements[line - 2]?.label ?? 'head'}: ${message}`,
+	)
+}
+
+/** Describes one call that sends an event, with the wire event and the veto that its arguments resolve to. */
+export interface EventEmission {
+	readonly file: string
+	readonly line: number
+	/** The wire event, absent where no registry member resolves. */
+	readonly event: string | undefined
+	/** Whether a prevented event stops what follows, absent where the call states no literal. */
+	readonly cancelable: boolean | undefined
+}
+
+/** Describes one name of a source file: the range that reads it, and where its value comes from. */
+interface EmissionBinding {
+	readonly file: string
+	readonly name: string
+	readonly start: number
+	readonly end: number
+	/** The value of a constant or a getter. */
+	readonly value: ESTree.Node | undefined
+	/** The member that a pattern takes from the value. */
+	readonly key: string | undefined
+	/** The function that a parameter belongs to, and its place among the parameters. */
+	readonly owner: string | undefined
+	readonly index: number
+}
+
+/** Describes one call of a named function. */
+interface EmissionCall {
+	readonly file: string
+	readonly name: string
+	readonly node: ESTree.CallExpression
+}
+
+/** Holds what the emission scan reads names from. */
+interface EmissionSource {
+	readonly bindings: readonly EmissionBinding[]
+	readonly calls: readonly EmissionCall[]
+	readonly registries: Readonly<Record<string, Readonly<Record<string, string>>>>
+}
+
+type EmissionValue = string | Readonly<Record<string, string>> | undefined
+
+function readCallName(node: ESTree.CallExpression): string | undefined {
+	return node.callee.type === 'MemberExpression'
+		? readKeyText(node.callee.property)
+		: readKeyText(node.callee)
+}
+
+function findEmissionBinding(
+	source: EmissionSource,
+	file: string,
+	name: string,
+	place: number,
+): EmissionBinding | undefined {
+	return source.bindings
+		.filter(
+			(entry) =>
+				entry.file === file && entry.name === name && entry.start <= place && place < entry.end,
+		)
+		.toSorted((left, right) => left.end - left.start - (right.end - right.start))[0]
+}
+
+function resolveEmissionValue(
+	source: EmissionSource,
+	file: string,
+	node: ESTree.Node | null | undefined,
+	trail: ReadonlySet<EmissionBinding> = new Set(),
+): readonly EmissionValue[] {
+	if (node === null || node === undefined) return [undefined]
+	if (node.type === 'Literal') return [typeof node.value === 'string' ? node.value : undefined]
+	if (node.type === 'ConditionalExpression')
+		return [node.consequent, node.alternate].flatMap((branch) =>
+			resolveEmissionValue(source, file, branch, trail),
+		)
+	const held = node.type === 'MemberExpression' && node.object.type === 'ThisExpression'
+	if (node.type === 'MemberExpression' && !held) {
+		const keys = node.computed
+			? resolveEmissionValue(source, file, node.property, trail)
+			: [readKeyText(node.property)]
+		return resolveEmissionValue(source, file, node.object, trail).flatMap((registry) =>
+			keys.map((key) =>
+				typeof registry === 'object' && typeof key === 'string' ? registry[key] : undefined,
+			),
+		)
+	}
+	const name = node.type === 'MemberExpression' ? readKeyText(node.property) : readKeyText(node)
+	if (name === undefined) return [undefined]
+	const binding = findEmissionBinding(source, file, name, node.start)
+	if (binding === undefined) return [source.registries[name]]
+	if (trail.has(binding)) return [undefined]
+	const reached = new Set([...trail, binding])
+	if (binding.owner !== undefined) {
+		// A private method answers its own class alone, so its callers stand in the same file.
+		const calls = source.calls.filter(
+			(call) => call.name === binding.owner && (call.file === file || !call.name.startsWith('#')),
+		)
+		const values = calls.flatMap((call) =>
+			resolveEmissionValue(source, call.file, call.node.arguments[binding.index], reached),
+		)
+		return values.length === 0
+			? [undefined]
+			: values.map((value) => pickEmissionKey(value, binding))
+	}
+	return resolveEmissionValue(source, file, binding.value, reached).map((value) =>
+		pickEmissionKey(value, binding),
+	)
+}
+
+function pickEmissionKey(value: EmissionValue, { key }: EmissionBinding): EmissionValue {
+	if (key === undefined) return value
+	return typeof value === 'object' ? value[key] : undefined
+}
+
+function collectEmissionCalls(node: ESTree.Node | null | undefined): readonly number[] {
+	if (node === null || node === undefined) return []
+	if (node.type === 'CallExpression') return [node.start]
+	if (node.type === 'ConditionalExpression')
+		return [node.consequent, node.alternate].flatMap(collectEmissionCalls)
+	return []
+}
+
+/**
+ * Collects each call of `emitVeneerEvent` and `emitBootstrapEvent`, with the event and the veto it states.
+ *
+ * @remarks
+ * The name argument resolves through the exported registries, a conditional, a constant, a pattern,
+ * a getter, and a parameter, whose value comes from each call of its function. An
+ * `emitVeneerEvent` call states its veto as a boolean literal. An `emitBootstrapEvent` call sends
+ * every event as cancelable, as Bootstrap does, so its veto is whether the source reads
+ * `defaultPrevented` of the event it returns.
+ *
+ * @param files - The text of each source file, keyed by path.
+ * @param registries - The exported event registries, keyed by name.
+ * @returns One entry for each event that a call can send, in source order.
+ * @example
+ * collectEventEmissions({ 'src/a.ts': "emitVeneerEvent(host, MAP.end, null, false)" }, { MAP: { end: 'end.vn.a' } })
+ * // [{ file: 'src/a.ts', line: 1, event: 'end.vn.a', cancelable: false }]
+ */
+export function collectEventEmissions(
+	files: Readonly<Record<string, string>>,
+	registries: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): readonly EventEmission[] {
+	const bindings: EmissionBinding[] = []
+	const calls: EmissionCall[] = []
+	const vetoed = new Set<string>()
+	for (const [file, code] of Object.entries(files)) {
+		const { program } = parseSync(file, code)
+		const scopes: Array<{ readonly start: number; readonly end: number }> = [program]
+		const constants: ESTree.VariableDeclarator[] = []
+		const functions: Array<
+			readonly [string | undefined, ESTree.Function | ESTree.ArrowFunctionExpression]
+		> = []
+		const methods = new Set<ESTree.Node>()
+		const prevented: ESTree.Node[] = []
+		new Visitor({
+			MethodDefinition(node) {
+				const name = readKeyText(node.key)
+				methods.add(node.value)
+				functions.push([name, node.value])
+				const statement = node.value.body?.body[0]
+				if (node.kind === 'get' && name !== undefined && statement?.type === 'ReturnStatement')
+					bindings.push({
+						file,
+						name,
+						start: 0,
+						end: code.length,
+						value: statement.argument ?? undefined,
+						key: undefined,
+						owner: undefined,
+						index: 0,
+					})
+			},
+			FunctionDeclaration(node) {
+				functions.push([node.id?.name, node])
+			},
+			FunctionExpression(node) {
+				if (!methods.has(node)) functions.push([undefined, node])
+			},
+			ArrowFunctionExpression(node) {
+				functions.push([undefined, node])
+			},
+			VariableDeclarator(node) {
+				constants.push(node)
+			},
+			CallExpression(node) {
+				const name = readCallName(node)
+				if (name !== undefined) calls.push({ file, name, node })
+			},
+			MemberExpression(node) {
+				if (readKeyText(node.property) === 'defaultPrevented') prevented.push(node.object)
+			},
+		}).visit(program)
+		for (const [owner, node] of functions) {
+			scopes.push(node)
+			for (const [index, parameter] of node.params.entries())
+				for (const { name } of collectPatternNames(parameter))
+					bindings.push({
+						file,
+						name,
+						start: node.start,
+						end: node.end,
+						value: undefined,
+						key: undefined,
+						// A pattern or an unnamed function hides its callers, so an empty owner resolves to none.
+						owner: parameter.type === 'Identifier' ? (owner ?? '') : '',
+						index,
+					})
+		}
+		for (const node of constants) {
+			const scope = requireValue(
+				scopes
+					.filter(({ start, end }) => start <= node.start && node.end <= end)
+					.toSorted((left, right) => left.end - left.start - (right.end - right.start))[0],
+			)
+			const range = { file, start: scope.start, end: scope.end, owner: undefined, index: 0 }
+			const value = node.init ?? undefined
+			if (node.id.type === 'Identifier')
+				bindings.push({ ...range, name: node.id.name, value, key: undefined })
+			else if (node.id.type === 'ObjectPattern')
+				for (const property of node.id.properties)
+					if (property.type === 'Property' && property.value.type === 'Identifier')
+						bindings.push({
+							...range,
+							name: property.value.name,
+							value,
+							key: readKeyText(property.key),
+						})
+		}
+		const source = { bindings, calls, registries }
+		for (const object of prevented) {
+			const read =
+				object.type === 'Identifier'
+					? findEmissionBinding(source, file, object.name, object.start)?.value
+					: object
+			for (const start of collectEmissionCalls(read)) vetoed.add(`${file}:${String(start)}`)
+		}
+	}
+	const source = { bindings, calls, registries }
+	return calls
+		.filter(({ name }) => name === 'emitVeneerEvent' || name === 'emitBootstrapEvent')
+		.flatMap(({ file, name, node }) => {
+			const veto = node.arguments[3]
+			const literal =
+				veto?.type === 'Literal' && typeof veto.value === 'boolean' ? veto.value : undefined
+			return resolveEmissionValue(source, file, node.arguments[1]).map((event) => ({
+				file,
+				line: readLineNumber(requireValue(files[file]), node.start),
+				event: typeof event === 'string' ? event : undefined,
+				cancelable:
+					name === 'emitVeneerEvent' ? literal : vetoed.has(`${file}:${String(node.start)}`),
+			}))
+		})
+}
+
+/**
+ * Collects the parameter names of each method that an interface of a declaration file states.
+ *
+ * @param file - The path of the declaration file.
+ * @param code - The text of the declaration file.
+ * @returns The names in order, keyed by interface and member, such as `VeneerTreeInterface.move`.
+ * @example
+ * collectMethodParameters('types.ts', 'interface Lamp { dim(step: number): void }') // { 'Lamp.dim': ['step'] }
+ */
+export function collectMethodParameters(
+	file: string,
+	code: string,
+): Readonly<Record<string, readonly string[]>> {
+	const found: Array<readonly [string, readonly string[]]> = []
+	new Visitor({
+		TSInterfaceDeclaration(node) {
+			for (const member of node.body.body)
+				if (member.type === 'TSMethodSignature')
+					found.push([
+						`${node.id.name}.${readKeyText(member.key) ?? ''}`,
+						member.params.flatMap((parameter) =>
+							collectPatternNames(parameter).map(({ name }) => name),
+						),
+					])
+		},
+	}).visit(parseSync(file, code).program)
+	return Object.fromEntries(found)
+}
+
+function collectPatternDefaults(
+	pattern: ESTree.ObjectPattern,
+	code: string,
+): ReadonlyArray<readonly [string, string]> {
+	return pattern.properties.flatMap((property) => {
+		if (property.type !== 'Property' || property.value.type !== 'AssignmentPattern') return []
+		const name = readKeyText(property.key)
+		const { right } = property.value
+		return name === undefined ? [] : [[name, code.slice(right.start, right.end)] as const]
+	})
+}
+
+/**
+ * Collects the default that an engine's file reads for each option.
+ *
+ * @remarks
+ * A default is the second argument of `defaultOption` under the option's key, what follows `??` or
+ * `||` after a read of the option, what a pattern over the options or a class member's options
+ * parameter gives a leaf, or the function that a conditional calls where a field of the option's name is `undefined`.
+ *
+ * @param file - The path of the engine's file.
+ * @param code - The text of the engine's file.
+ * @returns The source text of each default, keyed by option; a nested option takes the key of its own leaf.
+ * @example
+ * collectOptionDefaults('a.ts', 'resolve({ min: defaultOption(isNumber, 0) })') // { min: ['0'] }
+ */
+export function collectOptionDefaults(
+	file: string,
+	code: string,
+): Readonly<Record<string, readonly string[]>> {
+	const found: Array<readonly [string, string]> = []
+	new Visitor({
+		Property(node) {
+			const name = readKeyText(node.key)
+			if (node.value.type !== 'CallExpression' || readCallName(node.value) !== 'defaultOption')
+				return
+			const value = node.value.arguments[1]
+			if (name !== undefined && value !== undefined)
+				found.push([name, code.slice(value.start, value.end)])
+		},
+		LogicalExpression(node) {
+			if (node.operator === '&&') return
+			// A chain of fallbacks reads the option last before this one.
+			const left = node.left.type === 'LogicalExpression' ? node.left.right : node.left
+			const read = left.type === 'ChainExpression' ? left.expression : left
+			if (read.type !== 'MemberExpression') return
+			const name = readKeyText(read.property)
+			if (name !== undefined && /options|resolved/iu.test(code.slice(read.start, read.end)))
+				found.push([name, code.slice(node.right.start, node.right.end)])
+		},
+		VariableDeclarator(node) {
+			if (
+				node.id.type === 'ObjectPattern' &&
+				node.init !== null &&
+				/^[\w.#]*(?:options|resolved)[\w.?]*$/iu.test(code.slice(node.init.start, node.init.end))
+			)
+				found.push(...collectPatternDefaults(node.id, code))
+		},
+		FunctionExpression(node) {
+			for (const parameter of node.params) {
+				const pattern = parameter.type === 'AssignmentPattern' ? parameter.left : parameter
+				if (
+					pattern.type === 'ObjectPattern' &&
+					/Options\b/u.test(code.slice(pattern.typeAnnotation?.start ?? pattern.end, pattern.end))
+				)
+					found.push(...collectPatternDefaults(pattern, code))
+			}
+		},
+		ConditionalExpression(node) {
+			const [, name = ''] =
+				/^(\w+) === undefined$/u.exec(code.slice(node.test.start, node.test.end)) ?? []
+			const [, called] =
+				/^(compute\w+|describe\w+)\(/u.exec(
+					code.slice(node.consequent.start, node.consequent.end),
+				) ?? []
+			if (name !== '' && called !== undefined) found.push([name, called])
+		},
+	}).visit(parseSync(file, code).program)
+	return Object.fromEntries(
+		[...new Set(found.map(([name]) => name))].map((name) => [
+			name,
+			[...new Set(found.filter(([key]) => key === name).map(([, value]) => value))],
+		]),
+	)
+}
+
 /** Carries one documented TypeScript example and the place it stands. */
 export interface DocumentedExample {
 	readonly file: string
@@ -2590,28 +2976,60 @@ export function findStaleExamples(examples: readonly DocumentedExample[]): reado
 				),
 		)
 		.map((names) => new Set(names))
+	const modules = examples.map(({ code }, index) => {
+		const held = new Set(
+			[
+				...Array.from(code.matchAll(/import (?:type )?\{([^}]*)\}/gu), (match) => match[1] ?? ''),
+				...Array.from(
+					code.matchAll(/\b(?:const|let|function|class|interface|type) (\w+)/gu),
+					(match) => match[1] ?? '',
+				),
+			].flatMap((names) => names.match(/\w+/gu) ?? []),
+		)
+		const used = [...new Set(code.match(/\b[A-Za-z_]\w*\b/gu) ?? [])].filter(
+			(name) => !held.has(name),
+		)
+		const own = used.filter((name) => browser?.has(name) === true)
+		const shared = used.filter((name) => browser?.has(name) !== true && core?.has(name) === true)
+		return [
+			`example-${index}`,
+			`import { ${own.join(', ')} } from '@orkestrel/veneer/browser'; import { ${shared.join(', ')} } from '@orkestrel/veneer'; ${code}\nexport {}\n`,
+		] as const
+	})
+	return compileWorkspaceModules(Object.fromEntries(modules))
+		.filter(
+			({ code, message }) =>
+				['TS2305', 'TS2339', 'TS2353', 'TS2551', 'TS2561', 'TS2724'].includes(code) &&
+				!message.endsWith("on type 'string'."),
+		)
+		.map(({ module, line, message }) => {
+			const example = requireValue(examples[Number(module.replace('example-', ''))])
+			return `${example.file}:${example.line + line - 1}: ${message}`
+		})
+}
+
+/** Carries one line that the compiler reports against a scratch module. */
+export interface WorkspaceDiagnostic {
+	readonly module: string
+	readonly line: number
+	readonly code: string
+	readonly message: string
+}
+
+/**
+ * Compiles modules against the workspace types, where a package import resolves to its source entry.
+ * @param modules - The text of each module, keyed by its name without an extension.
+ * @returns Each located diagnostic, in the order the compiler prints it.
+ * @throws Thrown when the compiler does not run, or fails and locates no diagnostic in a module.
+ * @example
+ * compileWorkspaceModules({ probe: "const size: number = 'wide'\n" })[0]?.code // 'TS2322'
+ */
+export function compileWorkspaceModules(
+	modules: Readonly<Record<string, string>>,
+): readonly WorkspaceDiagnostic[] {
 	const scratch = createWorkspaceScratch()
 	try {
-		for (const [index, { code }] of examples.entries()) {
-			const held = new Set(
-				[
-					...Array.from(code.matchAll(/import (?:type )?\{([^}]*)\}/gu), (match) => match[1] ?? ''),
-					...Array.from(
-						code.matchAll(/\b(?:const|let|function|class|interface|type) (\w+)/gu),
-						(match) => match[1] ?? '',
-					),
-				].flatMap((names) => names.match(/\w+/gu) ?? []),
-			)
-			const used = [...new Set(code.match(/\b[A-Za-z_]\w*\b/gu) ?? [])].filter(
-				(name) => !held.has(name),
-			)
-			const own = used.filter((name) => browser?.has(name) === true)
-			const shared = used.filter((name) => browser?.has(name) !== true && core?.has(name) === true)
-			scratch.write(
-				`example-${index}.ts`,
-				`import { ${own.join(', ')} } from '@orkestrel/veneer/browser'; import { ${shared.join(', ')} } from '@orkestrel/veneer'; ${code}\nexport {}\n`,
-			)
-		}
+		for (const [name, text] of Object.entries(modules)) scratch.write(`${name}.ts`, text)
 		const workspace = relative(scratch.path, WORKSPACE_ROOT).replaceAll('\\', '/')
 		const paths = Object.fromEntries(
 			['core', 'browser'].flatMap((face) => [
@@ -2651,21 +3069,17 @@ export function findStaleExamples(examples: readonly DocumentedExample[]): reado
 			{ cwd: scratch.path, encoding: 'utf8', windowsHide: true, maxBuffer: 2 ** 26 },
 		)
 		if (result.error !== undefined) throw result.error
-		return Array.from(
-			result.stdout.matchAll(/example-(\d+)\.ts\((\d+),\d+\): error (TS\d+): (.*)/gu),
-			([, index = '', line = '', code = '', message = '']) => ({
-				example: requireValue(examples[Number(index)]),
+		const reported = Array.from(
+			result.stdout.matchAll(/^([\w-]+)\.ts\((\d+),\d+\): error (TS\d+): (.*)$/gmu),
+			([, module = '', line = '', code = '', message = '']) => ({
+				module,
 				line: Number(line),
 				code,
 				message: message.trim(),
 			}),
 		)
-			.filter(
-				({ code, message }) =>
-					['TS2305', 'TS2339', 'TS2353', 'TS2551', 'TS2561', 'TS2724'].includes(code) &&
-					!message.endsWith("on type 'string'."),
-			)
-			.map(({ example, line, message }) => `${example.file}:${example.line + line - 1}: ${message}`)
+		if (result.status !== 0 && reported.length === 0) throw new Error(result.stdout)
+		return reported
 	} finally {
 		scratch.destroy()
 	}

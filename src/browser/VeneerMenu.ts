@@ -13,7 +13,11 @@ import {
 	pickDefined,
 	resolveOptions,
 } from '@orkestrel/contract'
-import { BOOTSTRAP_DROPDOWN_EVENTS, BOOTSTRAP_DROPDOWN_TOGGLE } from './constants.js'
+import {
+	BOOTSTRAP_DROPDOWN_EVENTS,
+	BOOTSTRAP_DROPDOWN_TOGGLE,
+	VENEER_MENU_DEFAULTS,
+} from './constants.js'
 import {
 	buildVeneerError,
 	executeCleanup,
@@ -65,8 +69,8 @@ export class VeneerMenu implements VeneerMenuInterface {
 		const resolved = resolveOptions(
 			{ ...readMenuMarkup(element), ...pickDefined(options) },
 			{
-				targets: defaultOption(arrayOf(isHTMLElement), []),
-				detached: defaultOption(isBoolean, false),
+				targets: defaultOption(arrayOf(isHTMLElement), VENEER_MENU_DEFAULTS.targets),
+				detached: defaultOption(isBoolean, VENEER_MENU_DEFAULTS.detached),
 			},
 			{ refuse: (fault) => buildVeneerError(fault, 'VeneerMenu', 'MENU_OPTIONS') },
 		)

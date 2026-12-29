@@ -32,6 +32,29 @@ import {
 	scanCaseGroup,
 	readCaseRegistrations,
 	readMatrixDefaults,
+	buildSkillDetail,
+	buildSkillNames,
+	buildSkillReturn,
+	buildSkillStatements,
+	collectEngineCommands,
+	collectEventRegistries,
+	collectSkillCells,
+	countSkillCells,
+	readSkillAttributes,
+	readSkillCards,
+	readSkillCommands,
+	readSkillDefaults,
+	readSkillEvents,
+	readSkillTokens,
+	readSkillVeto,
+	readTokenDefaults,
+	buildSkillArgument,
+	readSkillArguments,
+	readSkillCalls,
+	resolveSkillDefault,
+	scanOptionDefaults,
+	scanSkillArguments,
+	SKILL_COLUMNS,
 } from './setup.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES } from './setup.js'
@@ -3225,6 +3248,334 @@ describe('capture product checks', () => {
 				check({ ...frame, picture: { ...picture, pixels: changed } }),
 			),
 		).toEqual(['Article resting fills differ: dark-390: 80,80,80 / 40,40,40'])
+	})
+})
+
+describe('skill card cells', () => {
+	const markdown = `## VeneerLamp
+
+| Field | Value |
+| --- | --- |
+| Host | \`data-vn-lamp\` |
+| Create | \`createVeneerLamp(host, options)\`; no plugin |
+
+\`\`\`html
+<div data-vn-lamp></div>
+\`\`\`
+
+| Option | Attribute | Default |
+| --- | --- | --- |
+| \`low\`, \`high\` | \`data-vn-low\`, \`data-vn-high\` | \`1\`, \`9\` |
+| \`source\` | none | required |
+
+| Member | Returns |
+| --- | --- |
+| \`level\` | \`number\` |
+| \`dim(step)\` | \`{ from, to } \\| undefined\` |
+| \`command="--dim"\` | none |
+
+| Event | Cancelable | Detail |
+| --- | --- | --- |
+| \`dim.vn.lamp\`, \`glow.vn.lamp\` | Yes | \`{ from, to }\` |
+`
+	const card = requireValue(readSkillCards('lamps.md', markdown)[0])
+
+	it('collects every cell of a column with its label and its row, as many as the tables hold', () => {
+		expect(
+			SKILL_COLUMNS.map((column) => [column, collectSkillCells([card], column).length]),
+		).toEqual([
+			['Option', 2],
+			['Attribute', 2],
+			['Default', 2],
+			['Member', 3],
+			['Returns', 3],
+			['Event', 1],
+			['Cancelable', 1],
+			['Detail', 1],
+			['Code', 0],
+			['Create', 1],
+		])
+		expect(collectSkillCells([card], 'Default')[1]).toMatchObject({
+			label: 'VeneerLamp Default 2',
+			text: 'required',
+			row: { Option: '`source`' },
+		})
+		const outside = '| Code |\n| --- |\n| `LAMP_OPTIONS` |\n'
+		expect(countSkillCells({ 'lamps.md': markdown, 'scope.md': outside }, 'Code')).toBe(1)
+		expect(countSkillCells({ 'lamps.md': markdown }, 'Create')).toBe(1)
+	})
+
+	it('reads each form of a Default cell and refuses prose', () => {
+		expect(readSkillDefaults('none', ['on', 'source'])).toEqual([
+			{ form: 'none' },
+			{ form: 'none' },
+		])
+		expect(readSkillDefaults('required', ['source'])).toEqual([{ form: 'required' }])
+		expect(readSkillDefaults('`4`', ['low', 'high'])).toEqual([
+			{ form: 'value', value: 4 },
+			{ form: 'value', value: 4 },
+		])
+		expect(
+			readSkillDefaults("`10`, `false`, `Infinity`, `'Choose one: now'`", ['a', 'b', 'c', 'd']),
+		).toEqual([
+			{ form: 'value', value: 10 },
+			{ form: 'value', value: false },
+			{ form: 'value', value: Number.POSITIVE_INFINITY },
+			{ form: 'value', value: 'Choose one: now' },
+		])
+		expect(
+			readSkillDefaults("`{ limit: 5, values: ['a'] }`, `describeLampLevel`", ['a', 'b']),
+		).toEqual([
+			{ form: 'value', value: { limit: 5, values: ['a'] } },
+			{ form: 'function', name: 'describeLampLevel' },
+		])
+		expect(() => readSkillDefaults('the present month', ['month'])).toThrow('No default stands in')
+		expect(() => readSkillDefaults('`Lamp 5`', ['label'])).toThrow('No default stands in')
+	})
+
+	it('refuses a Default cell with more or fewer values than its row has options', () => {
+		expect(() => readSkillDefaults('`50`, `60`', ['size'])).toThrow('No default stands in')
+		expect(() => readSkillDefaults('`50`, `60`', ['low', 'middle', 'high'])).toThrow(
+			'No default stands in',
+		)
+	})
+
+	const surface = {
+		VENEER_CONFIRM_DEFAULTS: { duration: 5000 },
+		VENEER_CONFIRM_LABEL: 'Confirm',
+		describeLampLevel: String,
+	}
+
+	it('resolves a default from an exported function, then the constant of an exception, then the registry, then none', () => {
+		expect(
+			resolveSkillDefault(
+				'VeneerConfirm',
+				'duration',
+				['VENEER_CONFIRM_DEFAULTS.duration'],
+				surface,
+			),
+		).toEqual({ form: 'value', value: 5000 })
+		expect(resolveSkillDefault('VeneerConfirm', 'when', ['describeLampLevel'], surface)).toEqual({
+			form: 'function',
+			name: 'describeLampLevel',
+		})
+		expect(resolveSkillDefault('VeneerConfirm', 'describe', [], surface)).toEqual({
+			form: 'value',
+			value: 'Confirm',
+		})
+		expect(resolveSkillDefault('VeneerConfirm', 'on', [], surface)).toEqual({ form: 'none' })
+		expect(resolveSkillDefault('VeneerLamp', 'duration', [], surface)).toEqual({ form: 'none' })
+	})
+
+	it('reports a default from a literal, another leaf, another registry, or an unexported function', () => {
+		expect(
+			scanOptionDefaults(
+				'VeneerConfirm',
+				{
+					duration: ['VENEER_CONFIRM_DEFAULTS.duration', '5000'],
+					guarded: ['VENEER_CONFIRM_DEFAULTS.kept'],
+					kept: ['VENEER_LAMP_DEFAULTS.kept'],
+					when: ['describeLampLevel', 'describeLampWarmth'],
+					describe: ['VENEER_CONFIRM_LABEL'],
+				},
+				surface,
+			),
+		).toEqual([
+			'VeneerConfirm duration: 5000',
+			'VeneerConfirm guarded: VENEER_CONFIRM_DEFAULTS.kept',
+			'VeneerConfirm kept: VENEER_LAMP_DEFAULTS.kept',
+			'VeneerConfirm when: describeLampWarmth',
+		])
+	})
+
+	it('reads each form of an Attribute cell and refuses another', () => {
+		expect(readSkillAttributes('`data-vn-low`, `data-vn-high`', ['low', 'high'])).toEqual([
+			{ option: 'low', names: ['data-vn-low'], form: 'value' },
+			{ option: 'high', names: ['data-vn-high'], form: 'value' },
+		])
+		expect(readSkillAttributes('`data-vn-x`, `data-vn-y`', ['point'])).toEqual([
+			{ option: 'point', names: ['data-vn-x', 'data-vn-y'], form: 'value' },
+		])
+		expect(readSkillAttributes('`data-vn-on`, by presence', ['on'])[0]?.form).toBe('presence')
+		expect(readSkillAttributes('`data-vn-days`, separated by spaces', ['days'])[0]?.form).toBe(
+			'list',
+		)
+		expect(readSkillAttributes('none', ['on'])).toEqual([
+			{ option: 'on', names: [], form: 'value' },
+		])
+		expect(() => readSkillAttributes('the class of the host', ['on'])).toThrow(
+			'No attribute stands in',
+		)
+		expect(() => readSkillAttributes('`data-vn-low`', ['low', 'high'])).toThrow(
+			'No attribute stands in',
+		)
+	})
+
+	it('expands the families of an event row, and reads the answer from the first word', () => {
+		const table = `| Event | Families | Cancelable |
+| --- | --- | --- |
+| \`show.bs.FAMILY\` | Modal, Toast | Yes, before it opens |
+| \`shown.bs.FAMILY\` | The same | No |
+`
+		expect(readSkillEvents(table)).toEqual([
+			{ events: ['show.bs.modal', 'show.bs.toast'], text: 'Yes, before it opens' },
+			{ events: ['shown.bs.modal', 'shown.bs.toast'], text: 'No' },
+		])
+		expect(['Yes, before it opens', 'No'].map(readSkillVeto)).toEqual([true, false])
+		expect(() => readSkillVeto('On Modal only')).toThrow('No answer opens')
+	})
+
+	it('collects the registries of an entry, and the commands of an engine with its plugin', () => {
+		expect(
+			collectEventRegistries({ VENEER_LAMP_EVENTS: { dim: 'dim.vn.lamp' }, VENEER_LAMP_ICONS: {} }),
+		).toEqual({ VENEER_LAMP_EVENTS: { dim: 'dim.vn.lamp' } })
+		const engine =
+			"/* answers '--glow' */\nif (command === '--dim') host.style.setProperty('--vn-lamp', '1')\n"
+		const plugins = `export function createVeneerLampPlugin() {
+	return 'button[command="--lamp"]'
+}
+export function createVeneerFanPlugin() {
+	return 'button[command="--spin"]'
+}
+`
+		expect(collectEngineCommands(engine, plugins, 'VeneerLamp')).toEqual(['--dim', '--lamp'])
+		expect(readSkillCommands('`command="--dim"`, `--lamp`')).toEqual(['--dim', '--lamp'])
+	})
+
+	it('reads a command whole, and refuses a cell that holds another word', () => {
+		expect(readSkillCommands('`--dim-slow`, `command="--Lamp"`')).toEqual(['--dim-slow', '--Lamp'])
+		expect(
+			collectEngineCommands("if (command === '--dim-slow') write('--vn-lamp')\n", '', 'VeneerLamp'),
+		).toEqual(['--dim-slow'])
+		for (const text of ['`--dim`, `-lamp`', '`command="dim"`', '--dim', '`--dim` at night'])
+			expect(() => readSkillCommands(text)).toThrow('No command stands in')
+	})
+
+	it('pairs the tokens of a row with its values in order, and reads the value a sheet gives each', () => {
+		const table = `| Token | Effect |
+| --- | --- |
+| \`--vn-lamp-bg\`, \`--vn-lamp-ink\` | The glass and the words; \`--bs-body-bg\` and \`2em\` without them |
+| \`--vn-lamp-gap\` | The room; \`1rem\` without it |
+| \`--vn-lamp-hue\` | The hue |
+`
+		expect(readSkillTokens(table)).toEqual([
+			{ token: '--vn-lamp-bg', value: 'var(--bs-body-bg)' },
+			{ token: '--vn-lamp-ink', value: '2em' },
+			{ token: '--vn-lamp-gap', value: '1rem' },
+		])
+		const css =
+			'.a{--vn-lamp-gap:9rem;gap:var(--vn-lamp-gap, calc(1rem * (2 + var(--b, 3))));--x--vn-lamp-ink:1em}.b{--vn-lamp-ink:2em}.c{--vn-lamp-ink:3em;}'
+		expect(readTokenDefaults(css, '--vn-lamp-gap')).toEqual(['calc(1rem * (2 + var(--b, 3)))'])
+		expect(readTokenDefaults(css, '--vn-lamp-ink')).toEqual(['2em', '3em'])
+		expect(readTokenDefaults(css, '--vn-lamp')).toEqual([])
+	})
+
+	it('refuses a token row that states more or fewer values than it has tokens', () => {
+		for (const effect of ['The room; `2ch` or `3ch` without it', 'The room; the text without it'])
+			expect(() =>
+				readSkillTokens(`| Token | Effect |\n| --- | --- |\n| \`--vn-lamp-gap\` | ${effect} |\n`),
+			).toThrow('No value for each token stands in')
+	})
+
+	it('states each cell of a card in TypeScript, and refuses a cell that no type reads', () => {
+		expect(
+			buildSkillNames(card, 'interface VeneerLampOptions {').map(({ label }) => label),
+		).toEqual(['VeneerLamp Option', 'VeneerLamp Event', 'VeneerLamp Member'])
+		expect(buildSkillNames({ ...card, options: [], events: [], members: [] }, '')).toEqual([])
+		expect(buildSkillStatements(card).map(({ label }) => label)).toEqual([
+			'VeneerLamp Default 1 low',
+			'VeneerLamp Default 1 high',
+			'VeneerLamp Default 2 source',
+			'VeneerLamp Returns 1 level',
+			'VeneerLamp Returns 2 dim(step)',
+			'VeneerLamp Returns 3',
+			'VeneerLamp Detail 1 dim.vn.lamp',
+			'VeneerLamp Detail 1 glow.vn.lamp',
+			'VeneerLamp Create 1 createVeneerLamp',
+			'VeneerLamp Create 1 createVeneerLamp 1 host',
+			'VeneerLamp Create 1 createVeneerLamp 2 options',
+			'VeneerLamp Create 1 createVeneerLampPlugin',
+			'VeneerLamp Member 2 dim(step)',
+		])
+		expect(
+			buildSkillStatements({
+				...card,
+				rows: [{ Member: '`glow({ from, to }, step)`', Returns: '`void`' }],
+			})
+				.map(({ label }) => label)
+				.slice(1),
+		).toEqual([
+			'VeneerLamp Member 1 glow({ from, to }, step)',
+			'VeneerLamp Member 1 glow({ from, to }, step) 1',
+		])
+		expect(buildSkillReturn('`readonly { a, b }[]`', 'T')).toBe(
+			'[T] extends [ReadonlyArray<infer U>] ? Same<Keys<U>, "a" | "b"> : false',
+		)
+		expect(buildSkillReturn('`VeneerLampPhase`', 'T')).toBe('Same<T, Browser.VeneerLampPhase>')
+		expect(buildSkillReturn('elements', 'T')).toBe(
+			'Same<[T] extends [Element] ? true : false, true>',
+		)
+		expect(buildSkillDetail('none', 'T')).toBe('Same<T, null>')
+		expect(buildSkillDetail('`{}`', 'T')).toBe('Same<T, Record<string, never>>')
+		for (const text of ['object', '`{}`', '`{ a, b }[]`', '`readonly { a }`'])
+			expect(() => buildSkillReturn(text, 'T')).toThrow('No type stands in')
+		expect(() => buildSkillDetail('The value of `state`', 'T')).toThrow('No detail stands in')
+	})
+
+	it('splits the arguments of a call outside an object literal and a nested call', () => {
+		expect(
+			['clear()', 'move(node, placement)', 'open({ page, label }, step)', 'on(read(a, b), c)'].map(
+				readSkillArguments,
+			),
+		).toEqual([[], ['node', 'placement'], ['{ page, label }', 'step'], ['read(a, b)', 'c']])
+	})
+
+	it('reports each argument in the place of another parameter, and one with no parameter', () => {
+		const rows = [
+			{ Member: '`dim(step)`, `glow(to, from)`' },
+			{ Member: '`off(now)`' },
+			{ Member: '`open({ page })`' },
+		]
+		expect(
+			scanSkillArguments([{ ...card, rows }], {
+				'VeneerLampInterface.dim': ['step'],
+				'VeneerLampInterface.glow': ['from', 'to'],
+				'VeneerLampInterface.off': [],
+				'VeneerLampInterface.open': ['target'],
+			}),
+		).toEqual([
+			'VeneerLamp Member 1 glow(to, from): to',
+			'VeneerLamp Member 1 glow(to, from): from',
+			'VeneerLamp Member 2 off(now): now',
+		])
+	})
+
+	it('reads the calls of a Create cell, and refuses another word, call, or argument', () => {
+		expect(
+			readSkillCalls('`createVeneerLamp(host, options)`; `createVeneerLampPlugin()`', 'VeneerLamp'),
+		).toEqual([
+			{ name: 'createVeneerLamp', input: ['host', 'options'] },
+			{ name: 'createVeneerLampPlugin', input: [] },
+		])
+		expect(
+			readSkillCalls(
+				'`new VeneerLamp(readLamp(host), options)`; no factory, no plugin',
+				'VeneerLamp',
+			),
+		).toEqual([{ name: 'VeneerLamp', input: ['readLamp(host)', 'options'] }])
+		for (const text of [
+			'`createVeneerLamp(host)`',
+			'`createVeneerLamp(host)`; no factory, no plugin',
+			'`createVeneerLamp(host)`; `createVeneerLampPlugin()`; no plugin',
+			'`createVeneerLamp(host)`; no plugin beside `createBootstrapPlugins()`',
+			'`createVeneerLamp(host)` for one host; no plugin',
+			'`createVeneerFan(host)`; no factory, no plugin',
+		])
+			expect(() => readSkillCalls(text, 'VeneerLamp')).toThrow('No calls of VeneerLamp stand in')
+		expect(buildSkillArgument('options', 'T', 'VeneerLamp')).toBe(
+			'Same<T, Browser.VeneerLampOptions>',
+		)
+		expect(() => buildSkillArgument('mood', 'T', 'VeneerLamp')).toThrow('No argument stands in')
 	})
 })
 

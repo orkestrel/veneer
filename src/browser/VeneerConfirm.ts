@@ -23,6 +23,7 @@ import {
 	VENEER_CONFIRM_DEFAULTS,
 	VENEER_CONFIRM_EVENTS,
 	VENEER_CONFIRM_ICON,
+	VENEER_CONFIRM_LABEL,
 } from './constants.js'
 import {
 	bindEventMap,
@@ -31,6 +32,7 @@ import {
 	holdWidth,
 	matchesDisabledElement,
 	matchesVisibleElement,
+	readConfirmMarkup,
 	resolveDismissTarget,
 	buildVeneerError,
 } from './helpers.js'
@@ -108,11 +110,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		this.#element = element
 		this.#context = context
 		this.#options = resolveOptions(
-			{
-				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
-				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.guarded) ? { guarded: true } : {}),
-				...pickDefined(options),
-			},
+			{ ...readConfirmMarkup(element), ...pickDefined(options) },
 			{
 				describe: optionalOption(isComponentHandler<NonNullable<VeneerConfirmOptions['describe']>>),
 				// Zero and a number that is not finite keep the button armed.
@@ -259,7 +257,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		const kept = this.#options.kept
 		const described = this.#options.describe?.(element)
 		if (this.destroyed) return
-		const word = kept ? undefined : (described ?? 'Confirm')
+		const word = kept ? undefined : (described ?? VENEER_CONFIRM_LABEL)
 		const hold = new VeneerHold()
 		if (word !== undefined) holdWidth(element, hold)
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)

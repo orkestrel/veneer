@@ -8,7 +8,6 @@ import type { PlaywrightProviderOptions } from '@vitest/browser-playwright'
 import type { Browser, Page } from 'playwright'
 import type { SpawnSyncReturns } from 'node:child_process'
 import type { TestContext } from 'vitest'
-import type { SkillCard } from './setup.js'
 import { spawnSync } from 'node:child_process'
 import {
 	cpSync,
@@ -42,7 +41,13 @@ import {
 	readSkill,
 	roundTrip,
 } from './setupServer.js'
-import { readSkillCards, readSkillFences, readSkillHost, readSkillRoutes } from './setup.js'
+import {
+	buildSkillNames,
+	readSkillCards,
+	readSkillFences,
+	readSkillHost,
+	readSkillRoutes,
+} from './setup.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
@@ -627,25 +632,6 @@ function writeProject(
 	}
 	writeFile(path, `${JSON.stringify(project, undefined, '\t')}\n`)
 	return path
-}
-
-// One module that compiles only while an engine card lists the exact keys of the engine's options,
-// events, and members. A table that lists nothing owes a statement only where the type exists, and
-// the members every controller shares stand in no card.
-function buildCardModule(card: SkillCard, declarations: string): string {
-	const shared = "'element' | 'destroyed' | 'destroy'"
-	const tables: ReadonlyArray<readonly [string, readonly string[]]> = [
-		[`${card.engine}Options`, card.options],
-		[`${card.engine}EventMap`, card.events],
-		[`${card.engine}Interface`, card.members],
-	]
-	return tables
-		.filter(([type, names]) => names.length > 0 || declarations.includes(`interface ${type} `))
-		.map(([type, names]) => {
-			const listed = names.map((name) => `${JSON.stringify(name)}: true`).join(', ')
-			return `;({ ${listed} }) satisfies Record<Exclude<keyof import('@orkestrel/veneer/browser').${type}, ${shared}>, true>`
-		})
-		.join('\n')
 }
 
 // The diagnostics the compiler this workspace installs reports for one scratch
@@ -1689,24 +1675,22 @@ describe('distribution', () => {
 					'planted-fence.ts',
 					"import { createVeneerMood } from '@orkestrel/veneer/browser'\ncreateVeneerMood()\n",
 				] as const,
-				...cards.map((card) => [`${card.engine}.ts`, buildCardModule(card, declarations)] as const),
-				// Control: a card with one option removed, and one with an option added.
-				[
-					'planted-removed.ts',
-					buildCardModule({ ...calendar, options: calendar.options.slice(1) }, declarations),
-				] as const,
-				[
-					'planted-added.ts',
-					buildCardModule({ ...calendar, options: [...calendar.options, 'mood'] }, declarations),
-				] as const,
-				[
-					'planted-event.ts',
-					buildCardModule({ ...calendar, events: [...calendar.events, 'mood'] }, declarations),
-				] as const,
-				[
-					'planted-member.ts',
-					buildCardModule({ ...calendar, members: calendar.members.slice(1) }, declarations),
-				] as const,
+				...[
+					...cards.map((card) => [`${card.engine}.ts`, card] as const),
+					// Control: a card with one option removed, and one with an option added.
+					['planted-removed.ts', { ...calendar, options: calendar.options.slice(1) }] as const,
+					['planted-added.ts', { ...calendar, options: [...calendar.options, 'mood'] }] as const,
+					['planted-event.ts', { ...calendar, events: [...calendar.events, 'mood'] }] as const,
+					['planted-member.ts', { ...calendar, members: calendar.members.slice(1) }] as const,
+				].map(
+					([name, card]) =>
+						[
+							name,
+							buildSkillNames(card, declarations)
+								.map(({ code }) => code)
+								.join('\n'),
+						] as const,
+				),
 			]
 			for (const [name, code] of modules) {
 				writeFile(join(stage.consumer, 'skill', name), `${code}\nexport {}\n`)

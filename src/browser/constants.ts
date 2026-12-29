@@ -31,6 +31,7 @@ import type {
 	VeneerClockEventMap,
 	VeneerClockOptions,
 	VeneerTimerEventMap,
+	VeneerTimerOptions,
 	VeneerPasswordEventMap,
 	VeneerPasswordOptions,
 	VeneerPasswordRule,
@@ -55,6 +56,8 @@ import type {
 	VeneerResizerOptions,
 	VeneerAutocompleteEventMap,
 	VeneerAutocompleteOptions,
+	VeneerListboxOptions,
+	VeneerMenuOptions,
 	VeneerPaletteEventMap,
 	VeneerPaletteOptions,
 	VeneerRoveOptions,
@@ -65,6 +68,8 @@ import type {
 	VeneerComboboxEventMap,
 	VeneerComboboxOptions,
 	VeneerTaggerEventMap,
+	VeneerTaggerOptions,
+	VeneerTreeOptions,
 } from './types.js'
 import { CLASS_NAMES } from '@src/core'
 
@@ -239,10 +244,16 @@ export const BOOTSTRAP_TOAST_DEFAULTS = Object.freeze({
 	overlay: false,
 })
 
-/** Supplies toast stack capacity, ordinary duration, and order defaults. */
+/** Supplies toast stack capacity, ordinary duration, and order defaults, with no swipe and a queue that runs under an overlay. */
 export const VENEER_TOASTER_DEFAULTS: Required<
-	Pick<VeneerToasterOptions, 'limit' | 'delay' | 'order'>
-> = Object.freeze({ limit: 3, delay: 5000, order: 'ascending' })
+	Pick<VeneerToasterOptions, 'limit' | 'delay' | 'order' | 'swipeable' | 'overlay'>
+> = Object.freeze({
+	limit: 3,
+	delay: 5000,
+	order: 'ascending',
+	swipeable: false,
+	overlay: false,
+})
 
 /** Sets the shortest time in milliseconds that a toast keeps after a hold of the timers ends. */
 export const VENEER_TOASTER_FLOOR = 2000
@@ -500,6 +511,13 @@ export const VENEER_CONFIRM_DEFAULTS: Required<
 })
 
 /**
+ * Names the armed button where the `describe` option gives no word.
+ * @example
+ * VENEER_CONFIRM_LABEL // 'Confirm'
+ */
+export const VENEER_CONFIRM_LABEL = 'Confirm'
+
+/**
  * Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.
  * @example
  * VENEER_CONFIRM_ICON.startsWith('M8.982') // true
@@ -618,6 +636,11 @@ export const VENEER_CLOCK_EVENTS: Readonly<Record<keyof VeneerClockEventMap, str
 /** Supplies clock options that write the time to the minute, in the reader's zone. */
 export const VENEER_CLOCK_DEFAULTS: Required<Pick<VeneerClockOptions, 'unit'>> = Object.freeze({
 	unit: 'minute',
+})
+
+/** Supplies timer options that report no mark. */
+export const VENEER_TIMER_DEFAULTS: Required<Pick<VeneerTimerOptions, 'marks'>> = Object.freeze({
+	marks: Object.freeze([]),
 })
 
 /** Maps timer hooks to their wire events. */
@@ -777,6 +800,11 @@ export const VENEER_TREE_EVENTS: Readonly<Record<keyof VeneerTreeEventMap, strin
 	},
 )
 
+/** Supplies tree options that show no checkbox state. */
+export const VENEER_TREE_DEFAULTS: Required<Pick<VeneerTreeOptions, 'checkable'>> = Object.freeze({
+	checkable: false,
+})
+
 /** Sets the idle milliseconds that clear a tree's typeahead prefix. */
 export const VENEER_TREE_PREFIX_DURATION = 500
 
@@ -882,6 +910,21 @@ export const VENEER_TAGGER_EVENTS: Readonly<Record<keyof VeneerTaggerEventMap, s
 		state: 'state.vn.tagger',
 	})
 
+/** Supplies token field options that admit free text and match from the first character. */
+export const VENEER_TAGGER_DEFAULTS: Required<Pick<VeneerTaggerOptions, 'strict' | 'min'>> =
+	Object.freeze({ strict: false, min: 0 })
+
+/** Supplies listbox options that activate no match as the text changes, match from the first character, and leave a press to the caret. */
+export const VENEER_LISTBOX_DEFAULTS: Required<
+	Pick<VeneerListboxOptions, 'automatic' | 'min' | 'pressable'>
+> = Object.freeze({ automatic: false, min: 0, pressable: false })
+
+/** Supplies menu options that name no target and open the menu at its toggle. */
+export const VENEER_MENU_DEFAULTS: Required<VeneerMenuOptions> = Object.freeze({
+	targets: Object.freeze([]),
+	detached: false,
+})
+
 /** Sets the milliseconds a listbox waits after its last filter before writing the status sentence. */
 export const VENEER_LISTBOX_STATUS_DELAY = 500
 
@@ -893,10 +936,11 @@ export const VENEER_PALETTE_EVENTS: Readonly<Record<keyof VeneerPaletteEventMap,
 		state: 'state.vn.palette',
 	})
 
-/** Supplies palette options with a loading row after 150 ms, five recent rows, and none to start with. */
-export const VENEER_PALETTE_DEFAULTS: Required<Pick<VeneerPaletteOptions, 'delay'>> & {
+/** Supplies palette options with every match shown, a loading row after 150 ms, five recent rows, and none to start with. */
+export const VENEER_PALETTE_DEFAULTS: Required<Pick<VeneerPaletteOptions, 'limit' | 'delay'>> & {
 	readonly recent: Required<NonNullable<VeneerPaletteOptions['recent']>>
 } = Object.freeze({
+	limit: Number.POSITIVE_INFINITY,
 	delay: 150,
 	recent: Object.freeze({ limit: 5, values: Object.freeze([]) }),
 })

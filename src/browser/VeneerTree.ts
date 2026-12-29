@@ -19,6 +19,7 @@ import {
 	andOf,
 	attempt,
 	boundsOf,
+	defaultOption,
 	isBoolean,
 	isSafeInteger,
 	isString,
@@ -28,7 +29,12 @@ import {
 	resolveOptions,
 } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { VENEER_FORM_EVENTS, VENEER_TREE_EVENTS, VENEER_TREE_PREFIX_DURATION } from './constants.js'
+import {
+	VENEER_FORM_EVENTS,
+	VENEER_TREE_DEFAULTS,
+	VENEER_TREE_EVENTS,
+	VENEER_TREE_PREFIX_DURATION,
+} from './constants.js'
 import {
 	bindEventMap,
 	buildVeneerError,
@@ -95,8 +101,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	// Absent for a navigation-only tree.
 	#reorder: VeneerTreeReorderOptions | undefined
 	#describe: VeneerTreeDescribeHandler
-	// Keeps the rows' native checkboxes in step; absent or false leaves every checkbox alone.
-	#check: VeneerTreeOptions['checkable']
+	// Keeps the rows' native checkboxes in step; false leaves every checkbox alone.
+	#check: boolean
 	// Tallies the checkboxes after a form reset.
 	#timer: number | undefined
 	// The one polite output a reorder-mode tree places after its host.
@@ -135,7 +141,7 @@ export class VeneerTree implements VeneerTreeInterface {
 					),
 					describe: optionalOption(isComponentHandler<VeneerTreeDescribeHandler>),
 				}),
-				checkable: optionalOption(isBoolean),
+				checkable: defaultOption(isBoolean, VENEER_TREE_DEFAULTS.checkable),
 				on: optionalOption(isComponentHooks<VeneerTreeEventMap>),
 			},
 			{ refuse: (fault) => buildVeneerError(fault, 'VeneerTree', 'TREE_OPTIONS') },
@@ -190,7 +196,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				listenerOptions,
 			)
 			const realm = element.ownerDocument.defaultView ?? window
-			if (this.#check === true) {
+			if (this.#check) {
 				element.addEventListener('change', (event) => this.#toggle(event), listenerOptions)
 				element.ownerDocument.addEventListener('reset', () => this.#reset(), listenerOptions)
 				// A form binding and a restore of the browser write the checkboxes with no event of their own.
@@ -580,7 +586,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	}
 
 	#box(node: HTMLElement): HTMLInputElement | undefined {
-		const box = this.#check === true ? node.querySelector('input[type="checkbox"]') : null
+		const box = this.#check ? node.querySelector('input[type="checkbox"]') : null
 		return isHTMLInputElement(box) ? box : undefined
 	}
 
@@ -602,7 +608,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	// Writes each row's spoken state from its checkbox, and each parent's checkbox from the rows under
 	// it. The reversed preorder reads every row before its parent.
 	#tally(): void {
-		if (this.#check !== true) return
+		if (!this.#check) return
 		const states = new Map<HTMLElement | undefined, readonly string[]>()
 		for (const { node, parent } of this.#entries.toReversed()) {
 			const box = this.#box(node)

@@ -10,6 +10,7 @@ import type {
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
 	attempt,
+	defaultOption,
 	isFiniteNumber,
 	optionalOption,
 	resolveOptions,
@@ -18,7 +19,7 @@ import {
 	isDate,
 	whereOf,
 } from '@orkestrel/contract'
-import { VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
+import { VENEER_TIMER_DEFAULTS, VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
 import {
 	bindEventMap,
 	emitVeneerEvent,
@@ -35,7 +36,7 @@ import { isComponentHooks, isHTMLElement } from './validators.js'
 export class VeneerTimer implements VeneerTimerInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTimerInterface>
-	#options: VeneerTimerOptions
+	#options: typeof VENEER_TIMER_DEFAULTS & VeneerTimerOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
@@ -71,7 +72,9 @@ export class VeneerTimer implements VeneerTimerInterface {
 					whereOf(isDate, (value) => isFiniteNumber(value.getTime())),
 					{ limit: 'an instant, which the attribute holds as an ISO date-time' },
 				),
-				marks: optionalOption(arrayOf(length), { limit: 'positive numbers of milliseconds' }),
+				marks: defaultOption(arrayOf(length), VENEER_TIMER_DEFAULTS.marks, {
+					limit: 'positive numbers of milliseconds',
+				}),
 				next: optionalOption(isHTMLElement),
 				on: optionalOption(isComponentHooks<VeneerTimerEventMap>),
 			},
@@ -224,7 +227,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 			this.#end()
 			return
 		}
-		const marks = this.#options.marks ?? []
+		const marks = this.#options.marks
 		const mark = counts
 			? Math.min(...marks.filter((value) => value >= time && value < this.#left))
 			: Infinity

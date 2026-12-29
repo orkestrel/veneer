@@ -13,7 +13,18 @@ import type {
 import type { MatrixCase } from '@orkestrel/test'
 import type { TranscriptCheckpoint } from '../../setupBrowser.js'
 import statusMatrix from '../../fixtures/matrices/status.md?raw'
-import { TREE_MOVE_CASES, TREE_OUTLINE, TREE_STEP_CASES, readDepartures } from '../../setup.js'
+import {
+	SKILL_PROBES,
+	TREE_MOVE_CASES,
+	TREE_OUTLINE,
+	TREE_STEP_CASES,
+	collectSkillCells,
+	countSkillCells,
+	readDepartures,
+	readSkillAttributes,
+	readSkillCards,
+	readSkillSpans,
+} from '../../setup.js'
 import {
 	DepartureLedger,
 	buildAlert,
@@ -29,6 +40,8 @@ import {
 	createOracle,
 	createHelperOracle,
 	HELPER_SANITIZER_URLS,
+	readHostOptions,
+	readIntakeOptions,
 	recordTranscript,
 	readTouchListeners,
 	ELEMENT_SELECTOR_SCENARIOS,
@@ -46,7 +59,7 @@ import {
 	OPTION_FORM_CASES,
 	compareOptionSteps,
 } from '../../setupBrowser.js'
-import { attempt, isObject } from '@orkestrel/contract'
+import { attempt, isArray, isObject, isRecord } from '@orkestrel/contract'
 import { isFormBindingError } from '@orkestrel/form/browser'
 import {
 	captureError,
@@ -65,7 +78,9 @@ import {
 	readDragKeys,
 	readDragMarkup,
 	readFormDocument,
+	readConfirmMarkup,
 	readFormFeedback,
+	readFormMarkup,
 	matchesDragSources,
 	collectDragGridRows,
 	computeDragGridSlot,
@@ -274,7 +289,7 @@ import {
 	wrapEditorRange,
 	destroyComponent,
 } from '@src/browser'
-import { isVeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, isVeneerError } from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import * as browser from '@src/browser'
@@ -2416,6 +2431,115 @@ describe('plugin binding helpers', () => {
 		expect(readRoveMarkup(host)).toStrictEqual({})
 		host.setAttribute('data-vn-rove-wrap', '')
 		expect(readRoveMarkup(host)).toStrictEqual({ wrap: true })
+	})
+})
+
+describe('markup options of the enterprise-veneer cards', () => {
+	it('reads each option from the attribute its Attribute cell names and from no other attribute of its engine, beside a planted cell of each kind', () => {
+		const files = import.meta.glob<string>('../../../skills/enterprise-veneer/**/*.md', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		const cards = Object.entries(files).flatMap(([path, text]) => readSkillCards(path, text))
+		const readers: Readonly<Record<string, (host: HTMLElement) => object>> = {
+			VeneerAttach: browser.readAttachMarkup,
+			VeneerAutocomplete: browser.readAutocompleteMarkup,
+			VeneerCalendar: readCalendarMarkup,
+			VeneerClock: readClockMarkup,
+			VeneerConfirm: readConfirmMarkup,
+			VeneerCopier: readCopierMarkup,
+			VeneerDrag: readDragMarkup,
+			VeneerEditor: readEditorMarkup,
+			VeneerFloater: readFloaterMarkup,
+			VeneerForm: readFormMarkup,
+			VeneerIntake: readIntakeOptions,
+			VeneerInterval: readIntervalMarkup,
+			VeneerMenu: readMenuMarkup,
+			VeneerMode: readModeMarkup,
+			VeneerPalette: browser.readPaletteMarkup,
+			VeneerPassword: readPasswordMarkup,
+			VeneerPlayer: readPlayerMarkup,
+			VeneerRove: readRoveMarkup,
+			VeneerSplitter: browser.readSplitterMarkup,
+			VeneerTagger: readTaggerMarkup,
+			VeneerTimer: readTimerMarkup,
+			VeneerToaster: browser.readToasterMarkup,
+			VeneerTree: readTreeMarkup,
+		}
+		const registry: Readonly<Record<string, unknown>> = ATTRIBUTE_NAMES.veneer
+		const cells = collectSkillCells(cards, 'Attribute')
+		expect(cells.length).toBe(countSkillCells(files, 'Attribute'))
+		// Every other engine reads no option from its host, so its cells read none.
+		expect(Object.keys(SKILL_PROBES).sort()).toEqual(Object.keys(readers).sort())
+		const clock = requireValue(cards.find(({ engine }) => engine === 'VeneerClock'))
+		const planted = [
+			{ Option: '`unit`', Attribute: 'none' },
+			{ Option: '`zone`', Attribute: '`data-vn-clock-unit`' },
+			{ Option: '`dial`', Attribute: '`data-vn-clock-dial`, by presence' },
+			{ Option: '`unit`', Attribute: '`data-vn-clock-mood`' },
+		].map((row, index) => ({
+			card: clock,
+			label: `planted ${String(index + 1)}`,
+			text: row.Attribute,
+			row,
+		}))
+		const faults = [...cells, ...planted].flatMap(({ card, label, text, row }) => {
+			const read = readers[card.engine]
+			const probes = SKILL_PROBES[card.engine] ?? {}
+			const family = registry[card.engine.slice(6).toLowerCase()]
+			const names = [
+				...new Set([
+					...Object.values(isRecord(family) ? family : {}).map(String),
+					...Object.keys(probes),
+				]),
+			]
+			return readSkillAttributes(text, readSkillSpans(row.Option ?? '')).flatMap((cell) => {
+				const taken = names.filter((name) =>
+					Object.hasOwn(readHostOptions(read, { [name]: probes[name] ?? '' }), cell.option),
+				)
+				const value = readHostOptions(
+					read,
+					Object.fromEntries(cell.names.map((name) => [name, probes[name] ?? ''])),
+				)[cell.option]
+				// An option that presence turns on reads the text `false` as on.
+				const formed =
+					cell.form === 'presence'
+						? value === true || (isRecord(value) && Object.keys(value).length === 0)
+						: cell.form === 'list'
+							? isArray(value) && value.length === 2
+							: value !== true && !`${JSON.stringify(value)}`.includes('null')
+				return formed && taken.toSorted().join() === cell.names.toSorted().join()
+					? []
+					: [`${label} ${cell.option}: ${taken.join(' ')}`]
+			})
+		})
+		expect(faults).toEqual([
+			'planted 1 unit: data-vn-clock-unit',
+			'planted 2 zone: data-vn-clock-zone',
+			'planted 3 dial: data-vn-clock-dial',
+			'planted 4 unit: data-vn-clock-unit',
+		])
+	})
+})
+
+describe('readConfirmMarkup', () => {
+	it('reads the guard and the kept content a button declares by presence, and leaves out each it does not', () => {
+		const host = document.createElement('button')
+		expect(readConfirmMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-confirm-kept', 'false')
+		expect(readConfirmMarkup(host)).toStrictEqual({ kept: true })
+		host.setAttribute('data-vn-confirm-guarded', 'false')
+		expect(readConfirmMarkup(host)).toStrictEqual({ guarded: true, kept: true })
+	})
+})
+
+describe('readFormMarkup', () => {
+	it('reads the reserved room a form declares by presence, and leaves the option out where the form does not', () => {
+		const host = document.createElement('form')
+		expect(readFormMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-reserved', 'false')
+		expect(readFormMarkup(host)).toStrictEqual({ reserved: true })
 	})
 })
 

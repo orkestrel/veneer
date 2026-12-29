@@ -27,11 +27,24 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseSync } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { SCOPE_ACTS, SCOPE_CALLS } from './setup.js'
 import {
+	buildSkillNames,
+	buildSkillStatements,
+	collectSkillCells,
+	countSkillCells,
+	readSkillCards,
+	readSkillSpans,
+	scanSkillArguments,
+	SCOPE_ACTS,
+	SCOPE_CALLS,
+	SKILL_SPANS,
+} from './setup.js'
+import {
+	collectMethodParameters,
 	collectPartHomes,
 	collectUnprovenRows,
 	findStaleExamples,
+	inspectSkillStatements,
 	listDocumentedExamples,
 	MATRIX_ROOT,
 	MATRIX_SCOPES,
@@ -39,6 +52,7 @@ import {
 	PROGRESSIVE_TOKENS,
 	PROGRESSIVE_WORDS,
 	readPartSubjects,
+	readSkill,
 	scanProgressiveNames,
 	TLA_CASES,
 	TLA_DIRECTORY,
@@ -5167,6 +5181,111 @@ describe('documented examples', () => {
 				{ file: 'planted.md', line: 1, code: "createVeneerPalette(host, { mood: 'k' })\n" },
 			]),
 		).toEqual([expect.stringMatching(/^planted\.md:1: .*'mood' does not exist/u)])
+	}, 60000)
+})
+
+describe('enterprise-veneer cards', () => {
+	it('compiles the names, the required options, the results, the details, and the calls of every card against the source types, beside a planted cell of each column', () => {
+		const skill = readSkill(WORKSPACE_ROOT)
+		const cards = Object.entries(skill).flatMap(([path, text]) => readSkillCards(path, text))
+		const declarations = readFileSync(join(WORKSPACE_ROOT, 'src/browser/types.ts'), 'utf8')
+		const names = cards.flatMap((card) => buildSkillNames(card, declarations))
+		const held = cards.flatMap(buildSkillStatements)
+		// Every cell of each column stands in a card and gives at least one statement.
+		for (const column of ['Option', 'Event', 'Member'] as const) {
+			const cells = collectSkillCells(cards, column)
+			expect(cells.filter(({ text }) => !SKILL_SPANS.test(text))).toEqual([])
+			const listed = cards.flatMap(({ options, events, members }) =>
+				column === 'Option' ? options : column === 'Event' ? events : members,
+			)
+			expect(listed.length).toBe(
+				cells
+					.filter(({ text }) => !text.startsWith('`command='))
+					.flatMap(({ text }) => readSkillSpans(text)).length,
+			)
+			expect(names.some((statement) => statement.column === column)).toBe(true)
+		}
+		// An Event cell can also stand outside a card, where the guide proof counts and reads it.
+		for (const column of ['Option', 'Member', 'Default', 'Returns', 'Detail', 'Create'] as const)
+			expect(collectSkillCells(cards, column).length).toBe(countSkillCells(skill, column))
+		for (const column of ['Default', 'Returns', 'Detail', 'Create'] as const)
+			expect(
+				collectSkillCells(cards, column).filter(
+					({ label }) => !held.some((statement) => `${statement.label} `.startsWith(`${label} `)),
+				),
+			).toEqual([])
+		const clock = requireValue(cards.find(({ engine }) => engine === 'VeneerClock'))
+		const planted = {
+			...clock,
+			rows: [
+				{ Option: '`unit`', Default: 'required' },
+				{ Member: '`active`', Returns: '`string`' },
+				{ Member: '`refresh()`', Returns: 'elements' },
+				{ Event: '`tick.vn.clock`', Detail: '`{ instant }`' },
+				{ Event: '`tick.vn.clock`', Detail: 'none' },
+				{ Field: 'Create', Value: '`createVeneerClock()`; no plugin' },
+				{ Member: '`refresh(day)`', Returns: '`void`' },
+			],
+		}
+		const palette = {
+			...requireValue(cards.find(({ engine }) => engine === 'VeneerPalette')),
+			rows: [{ Member: '`open({ page, mood })`', Returns: '`boolean`' }],
+		}
+		const table = {
+			...requireValue(cards.find(({ engine }) => engine === 'VeneerTable')),
+			rows: [
+				{
+					Field: 'Create',
+					Value:
+						'`createVeneerTable(model, table, options)`; `createVeneerTablePlugin(options, resolve)`',
+				},
+			],
+		}
+		expect(
+			inspectSkillStatements([
+				...names,
+				...held,
+				...buildSkillNames({ ...clock, options: [...clock.options, 'mood'] }, declarations),
+				...[planted, palette, table].flatMap(buildSkillStatements),
+			]),
+		).toEqual(
+			[
+				'VeneerClock Option',
+				'VeneerClock Default 1 unit',
+				'VeneerClock Returns 1 active',
+				'VeneerClock Returns 2 refresh()',
+				'VeneerClock Detail 1 tick.vn.clock',
+				'VeneerClock Detail 2 tick.vn.clock',
+				'VeneerClock Create 1 createVeneerClock',
+				'VeneerClock Create 1 createVeneerClockPlugin',
+				'VeneerClock Member 3 refresh(day)',
+				'VeneerPalette Member 1 open({ page, mood }) 1',
+				'VeneerTable Create 1 createVeneerTable 1 model',
+				'VeneerTable Create 1 createVeneerTable 2 table',
+				'VeneerTable Create 1 createVeneerTablePlugin 1 options',
+				'VeneerTable Create 1 createVeneerTablePlugin 2 resolve',
+			].map((label) => expect.stringContaining(`${label}: `)),
+		)
+		for (const row of [
+			{ Member: '`active`', Returns: 'whether it runs' },
+			{ Member: '`active`', Returns: 'none' },
+			{ Event: '`tick.vn.clock`', Detail: 'The detail of `move.vn.tree`' },
+			{ Field: 'Create', Value: '`createVeneerClock(host, mood)`; no plugin' },
+			{ Field: 'Create', Value: '`createVeneerClock(host, options)` for one host; no plugin' },
+		])
+			expect(() => buildSkillStatements({ ...planted, rows: [row] })).toThrow(
+				/ stands? in | pairs /u,
+			)
+		const resizer = {
+			...requireValue(cards.find(({ engine }) => engine === 'VeneerResizer')),
+			rows: [{ Member: '`resize(size, column)`' }],
+		}
+		expect(
+			scanSkillArguments([...cards, resizer], collectMethodParameters('types.ts', declarations)),
+		).toEqual([
+			'VeneerResizer Member 1 resize(size, column): size',
+			'VeneerResizer Member 1 resize(size, column): column',
+		])
 	}, 60000)
 })
 

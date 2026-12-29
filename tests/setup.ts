@@ -3611,12 +3611,13 @@ export interface SkillLayer {
 	readonly holds: string
 }
 
-/** Describes one engine card: its fields, its host markup, and the names its tables list. */
+/** Describes one engine card: its fields, its host markup, the rows of its tables, and the names they list. */
 export interface SkillCard {
 	readonly engine: string
 	readonly path: string
 	readonly fields: Readonly<Record<string, string>>
 	readonly markup: string
+	readonly rows: ReadonlyArray<Readonly<Record<string, string>>>
 	readonly options: readonly string[]
 	readonly members: readonly string[]
 	readonly events: readonly string[]
@@ -3630,6 +3631,9 @@ export interface SkillHost {
 }
 
 const SKILL_FENCE = /^```(\S*)[^\n]*\n([\s\S]*?)^```[ \t]*$/gmu
+/** Matches a cell that holds code spans between commas and no other word. */
+export const SKILL_SPANS = /^`[^`]+`(?:, `[^`]+`)*$/u
+
 const SKILL_PLACEHOLDER = /(?<![A-Za-z_])[A-Z]+(?![A-Za-z_])|\*/gu
 
 /**
@@ -3764,11 +3768,896 @@ export function readSkillCards(path: string, markdown: string): readonly SkillCa
 				),
 				markup: requireValue(readSkillFences(section).find(({ language }) => language === 'html'))
 					.code,
+				rows: tables.flat(),
 				options,
 				members: members.map((member) => member.replace(/\(.*$/u, '')),
 				events: events.map((event) => event.replace(/\..*$/u, '')),
 			}
 		})
+}
+
+/** Lists the columns of the skill that a direct reading holds against the source, `Create` as a row of the field table. */
+export const SKILL_COLUMNS = Object.freeze([
+	'Option',
+	'Attribute',
+	'Default',
+	'Member',
+	'Returns',
+	'Event',
+	'Cancelable',
+	'Detail',
+	'Code',
+	'Create',
+] as const)
+
+/** Names one column of the skill that a direct reading holds. */
+export type SkillColumn = (typeof SKILL_COLUMNS)[number]
+
+/** Describes one row of a card's table, with its place among the card's rows of that column. */
+export interface SkillCell {
+	readonly card: SkillCard
+	/** The engine, the column, and the place of the row from 1, which name the cell in a report. */
+	readonly label: string
+	readonly text: string
+	readonly row: Readonly<Record<string, string>>
+}
+
+/**
+ * Collects the cells of one column over the engine cards, in source order.
+ *
+ * @param cards - The cards, as {@link readSkillCards} returns them.
+ * @param column - The column to read; `Create` reads the row of that name in the field table.
+ * @returns One entry for each cell.
+ */
+export function collectSkillCells(
+	cards: readonly SkillCard[],
+	column: SkillColumn,
+): readonly SkillCell[] {
+	return cards.flatMap((card) =>
+		card.rows
+			.flatMap((row) => {
+				const text = column === 'Create' && row.Field === column ? row.Value : row[column]
+				return text === undefined ? [] : [{ row, text }]
+			})
+			.map(({ row, text }, index) => ({
+				card,
+				label: `${card.engine} ${column} ${String(index + 1)}`,
+				text,
+				row,
+			})),
+	)
+}
+
+/**
+ * Counts the cells of one column over every table of the skill, in a card or outside one.
+ *
+ * @param skill - The files of the skill, keyed by path.
+ * @param column - The column to count; `Create` counts the rows of that name in the field tables.
+ * @returns The number of cells.
+ */
+export function countSkillCells(
+	skill: Readonly<Record<string, string>>,
+	column: SkillColumn,
+): number {
+	return Object.values(skill)
+		.flatMap(readSkillTables)
+		.flat()
+		.filter((row) => (column === 'Create' ? row.Field === column : row[column] !== undefined))
+		.length
+}
+
+/** Describes what a `Default` cell states of one option: a value, an exported function, no default, or a value the caller owes. */
+export type SkillDefault =
+	| { readonly form: 'value'; readonly value: unknown }
+	| { readonly form: 'function'; readonly name: string }
+	| { readonly form: 'none' }
+	| { readonly form: 'required' }
+
+/**
+ * Reads a `Default` cell for the options of its row.
+ *
+ * @remarks
+ * The cell holds `none` or `required` for every option, or code spans: one for each option in order,
+ * or a single one that every option shares. A span holds a JavaScript literal or the name of a
+ * function. A string takes single quotes, and an object takes bare keys.
+ *
+ * @param text - The cell.
+ * @param options - The options of the row.
+ * @returns One entry for each option.
+ * @throws Thrown when the cell holds another form, or its spans do not fit the options.
+ */
+export function readSkillDefaults(
+	text: string,
+	options: readonly string[],
+): readonly SkillDefault[] {
+	if (text === 'none' || text === 'required') return options.map(() => ({ form: text }))
+	const spans = SKILL_SPANS.test(text) ? readSkillSpans(text) : []
+	const [shared] = spans
+	if (shared === undefined || (spans.length > 1 && spans.length !== options.length))
+		throw new Error(`No default stands in "${text}" for ${options.join(', ')}`)
+	return Array.from(options.keys(), (index) => {
+		const span = spans[index] ?? shared
+		if (span === 'Infinity') return { form: 'value', value: Number.POSITIVE_INFINITY }
+		if (/^(?!true$|false$|null$)[a-z]\w*$/u.test(span)) return { form: 'function', name: span }
+		const value = parseJSON(
+			span.replaceAll(
+				/'([^']*)'|(\w+)(?=:)/gu,
+				(_, content: string | undefined, key: string | undefined) => JSON.stringify(content ?? key),
+			),
+		)
+		if (value === undefined) throw new Error(`No default stands in "${span}"`)
+		return { form: 'value', value }
+	})
+}
+
+/** Maps each engine card to the exported registry its `Default` cells read, or to none where the engine has no registry. */
+export const SKILL_DEFAULTS: Readonly<Record<string, string | undefined>> = Object.freeze({
+	VeneerAttach: undefined,
+	VeneerAutocomplete: 'VENEER_AUTOCOMPLETE_DEFAULTS',
+	VeneerCalendar: 'VENEER_CALENDAR_DEFAULTS',
+	VeneerClock: 'VENEER_CLOCK_DEFAULTS',
+	VeneerCombobox: 'VENEER_COMBOBOX_DEFAULTS',
+	VeneerConfirm: 'VENEER_CONFIRM_DEFAULTS',
+	VeneerCopier: 'VENEER_COPIER_DEFAULTS',
+	VeneerDrag: 'VENEER_DRAG_DEFAULTS',
+	VeneerEditor: 'VENEER_EDITOR_DEFAULTS',
+	VeneerFloater: 'VENEER_FLOATER_DEFAULTS',
+	VeneerFollow: undefined,
+	VeneerForm: 'VENEER_FORM_DEFAULTS',
+	VeneerFullscreen: undefined,
+	VeneerIntake: undefined,
+	VeneerInterval: 'VENEER_INTERVAL_DEFAULTS',
+	VeneerListbox: 'VENEER_LISTBOX_DEFAULTS',
+	VeneerMenu: 'VENEER_MENU_DEFAULTS',
+	VeneerMode: 'VENEER_MODE_DEFAULTS',
+	VeneerOverflow: undefined,
+	VeneerPalette: 'VENEER_PALETTE_DEFAULTS',
+	VeneerPassword: 'VENEER_PASSWORD_DEFAULTS',
+	VeneerPlayer: 'VENEER_PLAYER_DEFAULTS',
+	VeneerPopout: undefined,
+	VeneerResizer: 'VENEER_RESIZER_DEFAULTS',
+	VeneerRove: 'VENEER_ROVE_DEFAULTS',
+	VeneerSplitter: 'VENEER_SPLITTER_DEFAULTS',
+	VeneerSticky: undefined,
+	VeneerTable: undefined,
+	VeneerTagger: 'VENEER_TAGGER_DEFAULTS',
+	VeneerTime: undefined,
+	VeneerTimer: 'VENEER_TIMER_DEFAULTS',
+	VeneerToaster: 'VENEER_TOASTER_DEFAULTS',
+	VeneerTree: 'VENEER_TREE_DEFAULTS',
+	VeneerWake: undefined,
+	VeneerWizard: undefined,
+})
+
+/** Describes one default that stands outside its engine's registry, with the reason. */
+export interface SkillException {
+	readonly engine: string
+	/** The option, or the leaf of a nested option. */
+	readonly option: string
+	/** The source text that the engine reads the default from. */
+	readonly source: string
+	readonly reason: string
+}
+
+/** Lists each default that an engine reads from no registry leaf and no exported function. */
+export const SKILL_EXCEPTIONS: readonly SkillException[] = Object.freeze([
+	{
+		engine: 'VeneerCalendar',
+		option: 'min',
+		source: 'day',
+		reason: 'With no bound, the tested day is its own bound, so no value stands for the option.',
+	},
+	{
+		engine: 'VeneerCalendar',
+		option: 'max',
+		source: 'day',
+		reason: 'With no bound, the tested day is its own bound, so no value stands for the option.',
+	},
+	{
+		engine: 'VeneerConfirm',
+		option: 'describe',
+		source: 'VENEER_CONFIRM_LABEL',
+		reason:
+			'The option takes a function, so its registry cannot hold the word that stands without it.',
+	},
+	{
+		engine: 'VeneerForm',
+		option: 'feedback',
+		source: '[]',
+		reason: 'The nested leaf adds hosts to those the markup names, so its absence adds none.',
+	},
+	{
+		engine: 'VeneerForm',
+		option: 'summary',
+		source: 'element.querySelector<HTMLElement>(`[${ATTRIBUTE_NAMES.veneer.form.summary}]`)',
+		reason:
+			'The nested leaf falls back to the element that the markup marks, which no constant holds.',
+	},
+	{
+		engine: 'VeneerListbox',
+		option: 'limit',
+		source: 'counted.size',
+		reason: 'With no limit, the engine shows every match, whose count each query sets.',
+	},
+	{
+		engine: 'VeneerTable',
+		option: 'scope',
+		source: 'this.#element',
+		reason: 'The nested leaf falls back to the host, which no constant holds.',
+	},
+])
+
+/**
+ * Reports each default that an engine reads from another place than an exported function, its own
+ * leaf of the engine's registry, or an entry of {@link SKILL_EXCEPTIONS}.
+ *
+ * @param engine - The engine's name.
+ * @param defaults - The source text of each default the engine's file reads, keyed by option.
+ * @param surface - The exports of the entry, keyed by name.
+ * @returns One line for each such default, with the option and the source text.
+ */
+export function scanOptionDefaults(
+	engine: string,
+	defaults: Readonly<Record<string, readonly string[]>>,
+	surface: Readonly<Record<string, unknown>>,
+): readonly string[] {
+	const registry = SKILL_DEFAULTS[engine]
+	return Object.entries(defaults).flatMap(([option, sources]) =>
+		sources
+			.filter((source) => {
+				const [name, ...path] = source.split('.')
+				return (
+					typeof surface[source] !== 'function' &&
+					(name !== registry || path.at(-1) !== option) &&
+					!SKILL_EXCEPTIONS.some(
+						(entry) =>
+							entry.engine === engine && entry.option === option && entry.source === source,
+					)
+				)
+			})
+			.map((source) => `${engine} ${option}: ${source}`),
+	)
+}
+
+/**
+ * Resolves the default of one option from what its engine's file reads and from the exports.
+ *
+ * @remarks
+ * An exported function that the file falls back to wins, then the exported constant of an entry of
+ * {@link SKILL_EXCEPTIONS}, then the leaf of the engine's registry. {@link scanOptionDefaults}
+ * reports a source of another form.
+ *
+ * @param engine - The engine's name.
+ * @param option - The option.
+ * @param sources - The source text of each default the file reads for the option.
+ * @param surface - The exports of the entry, keyed by name.
+ * @returns The default as a cell states it, or `none`.
+ */
+export function resolveSkillDefault(
+	engine: string,
+	option: string,
+	sources: readonly string[],
+	surface: Readonly<Record<string, unknown>>,
+): SkillDefault {
+	const name = sources.find((source) => typeof surface[source] === 'function')
+	if (name !== undefined) return { form: 'function', name }
+	const constant = SKILL_EXCEPTIONS.find(
+		(entry) =>
+			entry.engine === engine && entry.option === option && Object.hasOwn(surface, entry.source),
+	)
+	if (constant !== undefined) return { form: 'value', value: surface[constant.source] }
+	const registry = surface[SKILL_DEFAULTS[engine] ?? '']
+	return isRecord(registry) && Object.hasOwn(registry, option)
+		? { form: 'value', value: registry[option] }
+		: { form: 'none' }
+}
+
+/**
+ * Collects the event registries that an entry exports, each from hook to wire event.
+ *
+ * @param surface - The exports of the entry, keyed by name.
+ * @returns Each export whose name ends with `_EVENTS`, keyed by that name.
+ */
+export function collectEventRegistries(
+	surface: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, Readonly<Record<string, string>>>> {
+	return Object.fromEntries(
+		Object.entries(surface).flatMap(([name, value]) =>
+			name.endsWith('_EVENTS') && isRecord(value)
+				? [
+						[
+							name,
+							Object.fromEntries(
+								Object.entries(value).map(([hook, event]) => [hook, String(event)]),
+							),
+						],
+					]
+				: [],
+		),
+	)
+}
+
+/** Describes one row of an event table: the wire events it names and its `Cancelable` cell. */
+export interface SkillEvent {
+	readonly events: readonly string[]
+	readonly text: string
+}
+
+/**
+ * Reads the rows of each table that pairs `Event` with `Cancelable`.
+ *
+ * @remarks
+ * `FAMILY` in an event stands for each name of the `Families` cell, in lower case. A cell that reads
+ * `The same` takes the families of the row before it.
+ *
+ * @param markdown - The file's text.
+ * @returns One entry for each `Cancelable` cell, in source order.
+ */
+export function readSkillEvents(markdown: string): readonly SkillEvent[] {
+	return readSkillTables(markdown).flatMap((rows) =>
+		rows.flatMap(({ Event = '', Cancelable }, index) => {
+			if (Cancelable === undefined) return []
+			const families = (
+				rows
+					.slice(0, index + 1)
+					.map((row) => row.Families ?? '')
+					.findLast((cell) => cell !== 'The same') ?? ''
+			)
+				.toLowerCase()
+				.split(', ')
+			const events = readSkillSpans(Event).flatMap((event) =>
+				event.includes('FAMILY')
+					? families.map((family) => event.replace('FAMILY', family))
+					: [event],
+			)
+			return [{ events, text: Cancelable }]
+		}),
+	)
+}
+
+/**
+ * Reads the answer of a `Cancelable` cell from its first word.
+ *
+ * @param text - The cell.
+ * @returns `true` for `Yes` and `false` for `No`.
+ * @throws Thrown when the cell opens with another word.
+ */
+export function readSkillVeto(text: string): boolean {
+	const answer = /^(Yes|No)\b/u.exec(text)?.[1]
+	if (answer === undefined) throw new Error(`No answer opens "${text}"`)
+	return answer === 'Yes'
+}
+
+/**
+ * Reads the command words of one cell, with and without the attribute around them.
+ *
+ * @param text - The cell.
+ * @returns Each command in source order, with its two hyphens.
+ * @throws Thrown when the cell holds a word that is no command.
+ */
+export function readSkillCommands(text: string): readonly string[] {
+	const commands = readSkillSpans(text).flatMap(
+		(span) => /^(?:command="(--[\w-]+)"|(--[\w-]+))$/u.exec(span)?.slice(1).filter(Boolean) ?? [],
+	)
+	if (!SKILL_SPANS.test(text) || commands.length !== readSkillSpans(text).length)
+		throw new Error(`No command stands in "${text}"`)
+	return commands
+}
+
+/**
+ * Collects the commands an engine and its plugin compare or select a button by.
+ *
+ * @param engine - The text of the engine's file.
+ * @param plugins - The text of the file that holds the plugin factories.
+ * @param name - The engine's name, such as `VeneerWake`.
+ * @returns Each distinct command that stands in a string or in a `command` selector of either, in alphabetical order; a custom property of a sheet is no command.
+ */
+export function collectEngineCommands(
+	engine: string,
+	plugins: string,
+	name: string,
+): readonly string[] {
+	const factory = plugins
+		.split(/^(?=export function )/mu)
+		.filter((text) => text.startsWith(`export function create${name}Plugin`))
+	const code = [engine, ...factory].join('\n').replaceAll(/\/\*[\s\S]*?\*\//gu, '')
+	return [
+		...new Set(
+			Array.from(
+				code.matchAll(/(?:'|command=")(--(?!vn-|bs-)[\w-]+)(?=['"])/gu),
+				([, word = '']) => word,
+			),
+		),
+	].toSorted()
+}
+
+/** Holds the elements that an attribute of {@link SKILL_PROBES} names by `id`. */
+export const SKILL_PROBE_MARKUP =
+	'<ul id="probe-list"><li><time datetime="2026-08-12T09:00">9:00</time></li></ul><p id="probe-part"></p>'
+
+/**
+ * Maps each engine to one valid value for each host attribute that an option of its card names.
+ *
+ * @remarks
+ * An option that the attribute turns on by presence takes `false`, which presence alone reads as on.
+ */
+export const SKILL_PROBES: Readonly<Record<string, Readonly<Record<string, string>>>> =
+	Object.freeze({
+		VeneerAttach: { 'data-vn-limit': '2' },
+		VeneerAutocomplete: { 'data-vn-pressable': 'false', 'data-vn-min': '2' },
+		VeneerCalendar: {
+			'data-vn-calendar-month': '2026-08',
+			'data-vn-calendar-min': '2026-08-02',
+			'data-vn-calendar-max': '2026-08-28',
+			'data-vn-calendar-ranged': 'false',
+			'data-vn-calendar-refuse': '2026-08-12 2026-08-13',
+			'data-vn-calendar-marks': 'probe-list',
+		},
+		VeneerClock: {
+			'data-vn-clock-unit': 'second',
+			'data-vn-clock-zone': 'Europe/Amsterdam',
+			'data-vn-clock-dial': 'probe-part',
+		},
+		VeneerConfirm: { 'data-vn-confirm-guarded': 'false', 'data-vn-confirm-kept': 'false' },
+		VeneerCopier: { 'data-vn-copier-format': 'text/html' },
+		VeneerDrag: { 'data-vn-limited': 'false', 'data-vn-layout': 'grid' },
+		VeneerEditor: { 'data-vn-editor-level': '3' },
+		VeneerFloater: {
+			'data-vn-place': 'top-end',
+			'data-vn-inline': '0.25',
+			'data-vn-block': '0.75',
+			'data-vn-places': 'top-end bottom-end',
+			'data-vn-free': 'false',
+			'data-vn-step': '4',
+		},
+		VeneerForm: { 'data-vn-reserved': 'false' },
+		VeneerIntake: { 'data-vn-limit-size': '2048', 'data-vn-limit-count': '2' },
+		VeneerInterval: { 'data-vn-gap': '3' },
+		VeneerMenu: { 'data-vn-targets': 'probe-list probe-part', 'data-vn-detached': 'false' },
+		VeneerMode: { 'data-vn-mode': 'dark', 'data-vn-mode-print': 'light' },
+		VeneerPalette: { 'data-vn-shortcut': 'k', 'data-vn-limit': '2' },
+		VeneerPassword: { 'data-vn-password-duration': '3000' },
+		VeneerPlayer: { 'data-vn-player-exclusive': 'false' },
+		VeneerRove: { 'data-vn-rove-wrap': 'false' },
+		VeneerSplitter: {
+			'data-vn-size': '40',
+			'data-vn-min': '20',
+			'data-vn-max': '80',
+			'data-vn-step': '4',
+			'data-vn-vertical': 'false',
+			'data-vn-collapsible': 'false',
+		},
+		VeneerTagger: { 'data-vn-limit': '2', 'data-vn-strict': 'false', 'data-vn-min': '2' },
+		VeneerTimer: {
+			'data-vn-timer-duration': '3000',
+			'data-vn-timer-deadline': '2026-08-12T09:00:00Z',
+			'data-vn-timer-marks': '2000 1000',
+			'data-vn-timer-next': 'probe-part',
+		},
+		VeneerToaster: {
+			'data-vn-limit': '2',
+			'data-vn-delay': '3000',
+			'data-vn-order': 'descending',
+			'data-vn-swipeable': 'false',
+			'data-vn-shortcut': 'k',
+			'data-vn-overlay': 'false',
+		},
+		VeneerTree: { 'data-vn-reorder': 'false', 'data-vn-checkable': 'false' },
+	})
+
+/** Describes how one option reads its host attributes, as an `Attribute` cell states it. */
+export interface SkillAttribute {
+	readonly option: string
+	readonly names: readonly string[]
+	readonly form: 'value' | 'presence' | 'list'
+}
+
+/**
+ * Reads an `Attribute` cell for the options of its row.
+ *
+ * @remarks
+ * The cell holds `none`, or one code span for each attribute, which `by presence` or `separated by
+ * spaces` can follow. As many attributes as options pair in order; one option takes every attribute.
+ *
+ * @param text - The cell.
+ * @param options - The options of the row.
+ * @returns One entry for each option, with no name where the cell reads `none`.
+ * @throws Thrown when the cell holds another form, or its attributes do not fit the options.
+ */
+export function readSkillAttributes(
+	text: string,
+	options: readonly string[],
+): readonly SkillAttribute[] {
+	if (text === 'none') return options.map((option) => ({ option, names: [], form: 'value' }))
+	const [, spans, tail] =
+		/^(`[a-z-]+`(?:, `[a-z-]+`)*)(, by presence|, separated by spaces)?$/u.exec(text) ?? []
+	const names = readSkillSpans(spans ?? '')
+	if (names.length === 0 || (options.length > 1 && options.length !== names.length))
+		throw new Error(`No attribute stands in "${text}"`)
+	const form =
+		tail === ', by presence' ? 'presence' : tail === undefined ? 'value' : ('list' as const)
+	return options.map((option, index) => ({
+		option,
+		names: options.length === 1 ? names : names.slice(index, index + 1),
+		form,
+	}))
+}
+
+/** Describes one token and the value the skill states for a page that sets none. */
+export interface SkillToken {
+	readonly token: string
+	readonly value: string
+}
+
+/**
+ * Reads the value that each token has without a page's own, from the rows whose `Effect` ends with
+ * `without it` or `without them`.
+ *
+ * @remarks
+ * The values stand in the order of the tokens. A value that is a bare token reads as its `var()`.
+ *
+ * @param markdown - The file's text.
+ * @returns One entry for each token of such a row.
+ * @throws Thrown when a row states more or fewer values than it has tokens.
+ */
+export function readSkillTokens(markdown: string): readonly SkillToken[] {
+	return readSkillTables(markdown)
+		.flat()
+		.flatMap(({ Token, Effect = '' }) => {
+			const stated = /;([^;]*) without (?:it|them)$/u.exec(Effect)?.[1]
+			if (Token === undefined || stated === undefined) return []
+			const values = readSkillSpans(stated)
+			const tokens = readSkillSpans(Token)
+			if (values.length !== tokens.length)
+				throw new Error(`No value for each token stands in "${Effect}"`)
+			return tokens.map((token, index) => ({
+				token,
+				value: requireValue(values[index]).replace(/^(--[\w-]+)$/u, 'var($1)'),
+			}))
+		})
+}
+
+/**
+ * Reads the values that a sheet gives one token on a page that sets none.
+ *
+ * @param css - The text of the sheet.
+ * @param token - The token, with its two hyphens.
+ * @returns Each distinct fallback of a `var()` that reads the token, or, where none has one, each distinct declared value.
+ */
+export function readTokenDefaults(css: string, token: string): readonly string[] {
+	const read = Array.from(
+		css.matchAll(new RegExp(String.raw`var\(\s*${token}\s*,([^;}]*)`, 'gu')),
+		([, rest = '']) => {
+			// The fallback ends at the first bracket that closes more than its own text opened.
+			const end = Array.from(rest.matchAll(/\)/gu)).find(
+				({ index }) =>
+					rest.slice(0, index).split('(').length === rest.slice(0, index).split(')').length,
+			)?.index
+			return rest.slice(0, end).trim()
+		},
+	)
+	const declared = Array.from(
+		css.matchAll(new RegExp(String.raw`(?<![\w-])${token}\s*:([^;}]+)`, 'gu')),
+		([, value = '']) => value.trim(),
+	)
+	return [...new Set(read.length > 0 ? read : declared)]
+}
+
+/** Describes one statement of a card in TypeScript, on one line, that compiles only while the cell is true. */
+export interface SkillStatement {
+	readonly column: SkillColumn
+	readonly label: string
+	readonly code: string
+}
+
+/** Holds the one line that opens a module of {@link SkillStatement} entries, with the types they compare by. */
+export const SKILL_STATEMENT_HEAD = [
+	"import type * as Browser from '@orkestrel/veneer/browser'",
+	"import type { GridInterface } from '@orkestrel/table'",
+	"import type { TableBindingInterface } from '@orkestrel/table/browser'",
+	"import type { FormInterface } from '@orkestrel/form'",
+	"import type { FormBindingInterface } from '@orkestrel/form/browser'",
+	'type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false',
+	'type Keys<T> = T extends unknown ? keyof T : never',
+	'type Detail<E> = E extends CustomEvent<infer D> ? D : never',
+	'type Input<F> = F extends (...input: infer A) => unknown ? Required<A> : F extends new (...input: infer A) => unknown ? Required<A> : never',
+	'type Place<A, I extends string> = I extends keyof A ? A[I] : unknown',
+].join('; ')
+
+/**
+ * Builds the statements that hold only while an engine card lists the exact keys of the engine's
+ * options, events, and members.
+ *
+ * @remarks
+ * A table that lists nothing owes a statement only where the type exists, and the members that every
+ * controller shares stand in no card. A statement names its types in full, so it needs no head.
+ *
+ * @param card - The card to state.
+ * @param declarations - The text that declares the browser types.
+ * @returns At most one statement for each of the three tables.
+ */
+export function buildSkillNames(card: SkillCard, declarations: string): readonly SkillStatement[] {
+	const shared = "'element' | 'destroyed' | 'destroy'"
+	const tables: ReadonlyArray<readonly [SkillColumn, string, readonly string[]]> = [
+		['Option', `${card.engine}Options`, card.options],
+		['Event', `${card.engine}EventMap`, card.events],
+		['Member', `${card.engine}Interface`, card.members],
+	]
+	return tables
+		.filter(([, type, names]) => names.length > 0 || declarations.includes(`interface ${type} `))
+		.map(([column, type, names]) => {
+			const listed = names.map((name) => `${JSON.stringify(name)}: true`).join(', ')
+			return {
+				column,
+				label: `${card.engine} ${column}`,
+				code: `;({ ${listed} }) satisfies Record<Exclude<keyof import('@orkestrel/veneer/browser').${type}, ${shared}>, true>`,
+			}
+		})
+}
+
+/**
+ * Builds the type that holds only while a type has the exact keys of a `{ a, b }` cell.
+ *
+ * @param keys - The keys as the cell lists them, between the braces.
+ * @param type - The TypeScript of the type to compare.
+ * @returns TypeScript that resolves to `true` or `false`; the keys of a union are those of each member.
+ */
+export function buildSkillKeys(keys: string, type: string): string {
+	const names = keys
+		.split(',')
+		.map((key) => JSON.stringify(key.trim()))
+		.join(' | ')
+	return `Same<Keys<${type}>, ${names}>`
+}
+
+/**
+ * Reads the arguments that a call in a code span names.
+ *
+ * @param call - The span, such as `move(node, placement)`.
+ * @returns Each argument in order; an object literal and a nested call stay whole.
+ */
+export function readSkillArguments(call: string): readonly string[] {
+	const input = /^[^(]*\((.*)\)$/u.exec(call)?.[1]?.trim() ?? ''
+	return input === '' ? [] : input.split(/,(?![^{}()]*[})])/u).map((word) => word.trim())
+}
+
+/**
+ * Reports each argument of a `Member` cell that stands in another place than its parameter in the
+ * declaration of the engine's interface.
+ *
+ * @remarks
+ * An object literal names keys of its parameter, which {@link buildSkillStatements} states.
+ *
+ * @param cards - The cards to read.
+ * @param declared - The parameter names of each method, keyed by interface and member.
+ * @returns The label of each such cell with its call and the argument.
+ */
+export function scanSkillArguments(
+	cards: readonly SkillCard[],
+	declared: Readonly<Record<string, readonly string[]>>,
+): readonly string[] {
+	return collectSkillCells(cards, 'Member').flatMap(({ card, label, text }) =>
+		readSkillSpans(text).flatMap((call) => {
+			const names = declared[`${card.engine}Interface.${call.replace(/\(.*$/u, '')}`] ?? []
+			return readSkillArguments(call)
+				.filter((word, index) => !word.startsWith('{') && word !== names[index])
+				.map((word) => `${label} ${call}: ${word}`)
+		}),
+	)
+}
+
+/** Describes one call of a `Create` cell: the export it names and its arguments. */
+export interface SkillCall {
+	readonly name: string
+	readonly input: readonly string[]
+}
+
+/**
+ * Reads a `Create` cell, which holds the calls that construct an engine and the words `no factory`
+ * and `no plugin`.
+ *
+ * @param text - The cell, with `; ` between its calls and its words.
+ * @param engine - The engine's name.
+ * @returns Each call in source order.
+ * @throws Thrown when the cell holds another word, or its words disagree with its calls.
+ */
+export function readSkillCalls(text: string, engine: string): readonly SkillCall[] {
+	const parts = text.split('; ')
+	const words = parts.filter((part) => !part.startsWith('`')).join('; ')
+	const calls = parts.flatMap((part) => {
+		const [, call = '', name = ''] = /^`((?:new )?(\w+)\(.*\))`$/u.exec(part) ?? []
+		const held = call.startsWith('new ')
+			? name === engine
+			: [`create${engine}`, `create${engine}Plugin`].includes(name)
+		return held ? [{ name, input: readSkillArguments(call) }] : []
+	})
+	const owed = [
+		['no factory', `create${engine}`],
+		['no plugin', `create${engine}Plugin`],
+	].flatMap(([word = '', name]) => (calls.some((call) => call.name === name) ? [] : [word]))
+	if (
+		calls.length !== parts.filter((part) => part.startsWith('`')).length ||
+		words !== owed.join(', ')
+	)
+		throw new Error(`No calls of ${engine} stand in "${text}"`)
+	return calls
+}
+
+/**
+ * Builds the statement of one argument of a `Create` call.
+ *
+ * @param word - The argument as the cell names it.
+ * @param type - The TypeScript of the parameter at its place.
+ * @param engine - The engine's name.
+ * @returns TypeScript that resolves to `true` while the parameter takes what the word names.
+ * @throws Thrown when the word is none that a `Create` cell takes.
+ */
+export function buildSkillArgument(word: string, type: string, engine: string): string {
+	const statements = new Map([
+		['host', `[${type}] extends [Element] ? true : false`],
+		['form', `Same<${type}, HTMLFormElement>`],
+		['table', `Same<${type}, HTMLTableElement>`],
+		['model', `Same<${type}, GridInterface>`],
+		['resolve', `Same<${type}, Browser.VeneerTableDocumentHandler>`],
+		['options', `Same<${type}, Browser.${engine}Options>`],
+		[
+			'readListboxAnatomy(host)',
+			`[ReturnType<typeof Browser.readListboxAnatomy>, HTMLElement] extends [${type}, Place<Input<typeof Browser.readListboxAnatomy>, "0">] ? true : false`,
+		],
+	])
+	const statement = statements.get(word)
+	if (statement === undefined) throw new Error(`No argument stands in "${word}"`)
+	return statement
+}
+
+/**
+ * Builds the statement of one `Returns` cell for one member.
+ *
+ * @remarks
+ * The cell holds a type, `{ a, b }`, `{ a, b } | undefined`, `readonly { a, b }[]`, or the word
+ * `elements` for members that each hold an element.
+ *
+ * @param text - The cell.
+ * @param type - The TypeScript of what the member holds or returns.
+ * @returns TypeScript that resolves to `true` while the cell is true.
+ * @throws Thrown when the cell holds another form.
+ */
+export function buildSkillReturn(text: string, type: string): string {
+	if (text === 'elements') return `Same<[${type}] extends [Element] ? true : false, true>`
+	const cell = /^`([^`]+)`$/u.exec(text)?.[1]
+	if (cell === undefined) throw new Error(`No type stands in "${text}"`)
+	const [, list, keys = '', tail] =
+		/^(readonly )?\{([^{}]*)\}( \| undefined|\[\])?$/u.exec(cell) ?? []
+	if (list !== undefined && tail === '[]') {
+		return `[${type}] extends [ReadonlyArray<infer U>] ? ${buildSkillKeys(keys, 'U')} : false`
+	}
+	if (cell.includes('{')) {
+		if (list !== undefined || tail === '[]' || keys === '') {
+			throw new Error(`No type stands in "${text}"`)
+		}
+		const absent = tail === undefined ? 'false' : 'true'
+		return `[Same<undefined extends ${type} ? true : false, ${absent}>, ${buildSkillKeys(keys, `NonNullable<${type}>`)}] extends [true, true] ? true : false`
+	}
+	return `Same<${type}, ${cell.replaceAll(/\b(?:Veneer|Bootstrap)\w+/gu, 'Browser.$&')}>`
+}
+
+/**
+ * Builds the statement of one `Detail` cell for one event.
+ *
+ * @param text - The cell: `none` for `null`, `{}` for an empty object, or `{ a, b }`.
+ * @param type - The TypeScript of the event's detail.
+ * @returns TypeScript that resolves to `true` while the cell is true.
+ * @throws Thrown when the cell holds another form.
+ */
+export function buildSkillDetail(text: string, type: string): string {
+	if (text === 'none') return `Same<${type}, null>`
+	if (text === '`{}`') return `Same<${type}, Record<string, never>>`
+	const keys = /^`\{ ([^{}]+) \}`$/u.exec(text)?.[1]
+	if (keys === undefined) throw new Error(`No detail stands in "${text}"`)
+	return buildSkillKeys(keys, type)
+}
+
+/**
+ * Builds the statements of one card that compile only while its `Default`, `Returns`, `Detail`, and
+ * `Create` cells, and the calls of its `Member` cells, agree with the types of the package.
+ *
+ * @remarks
+ * A `Default` cell states here only whether the caller owes the option. A command row returns
+ * nothing, so its cell reads `none` and names no type. A call names every argument it can take, and
+ * a `Create` cell leaves out a factory or a plugin only where the package has none. One more
+ * statement holds the engine's default registry to its options, so that a page can spread it.
+ *
+ * @param card - The card to state.
+ * @returns At least one statement for each cell of the first four columns, and for each `Member` call its count and the keys of each object argument; each goes under {@link SKILL_STATEMENT_HEAD}.
+ * @throws Thrown when a cell holds a form that no type reads.
+ */
+export function buildSkillStatements(card: SkillCard): readonly SkillStatement[] {
+	const lines: Array<readonly [SkillColumn, string, string]> = []
+	const registry = SKILL_DEFAULTS[card.engine]
+	if (registry !== undefined)
+		lines.push([
+			'Default',
+			`${card.engine} ${registry}`,
+			`[typeof Browser.${registry}] extends [Partial<Browser.${card.engine}Options>] ? true : false`,
+		])
+	for (const { label, text, row } of collectSkillCells([card], 'Default')) {
+		for (const name of readSkillSpans(row.Option ?? '')) {
+			const owed = `Record<never, never> extends Pick<Browser.${card.engine}Options, ${JSON.stringify(name)}> ? false : true`
+			lines.push(['Default', `${label} ${name}`, `Same<${owed}, ${String(text === 'required')}>`])
+		}
+	}
+	for (const { label, text, row } of collectSkillCells([card], 'Returns')) {
+		const member = row.Member ?? ''
+		if (member.startsWith('`command=') !== (text === 'none')) {
+			throw new Error(`${label} pairs "${member}" with "${text}"`)
+		}
+		if (text === 'none') lines.push(['Returns', label, 'true'])
+		else
+			for (const span of readSkillSpans(member)) {
+				const held = `Browser.${card.engine}Interface[${JSON.stringify(span.replace(/\(.*$/u, ''))}]`
+				const type = span.includes('(') ? `ReturnType<${held}>` : held
+				lines.push(['Returns', `${label} ${span}`, buildSkillReturn(text, type)])
+			}
+	}
+	for (const { label, text, row } of collectSkillCells([card], 'Detail')) {
+		for (const span of readSkillSpans(row.Event ?? '')) {
+			const hook = JSON.stringify(span.replace(/\..*$/u, ''))
+			lines.push([
+				'Detail',
+				`${label} ${span}`,
+				buildSkillDetail(text, `Detail<Browser.${card.engine}EventMap[${hook}]>`),
+			])
+		}
+	}
+	for (const { label, text } of collectSkillCells([card], 'Create')) {
+		const calls = readSkillCalls(text, card.engine)
+		for (const { name, input } of calls) {
+			const taken = `Input<typeof Browser.${name}>`
+			lines.push([
+				'Create',
+				`${label} ${name}`,
+				`Same<${taken}["length"], ${String(input.length)}>`,
+			])
+			for (const [index, word] of input.entries())
+				lines.push([
+					'Create',
+					`${label} ${name} ${String(index + 1)} ${word}`,
+					buildSkillArgument(word, `Place<${taken}, "${String(index)}">`, card.engine),
+				])
+		}
+		for (const name of [`create${card.engine}`, `create${card.engine}Plugin`].filter(
+			(owed) => !calls.some((call) => call.name === owed),
+		)) {
+			lines.push([
+				'Create',
+				`${label} ${name}`,
+				`Same<${JSON.stringify(name)} extends keyof typeof Browser ? true : false, false>`,
+			])
+		}
+	}
+	for (const { label, text } of collectSkillCells([card], 'Member')) {
+		for (const call of readSkillSpans(text).filter((span) => span.includes('('))) {
+			const taken = `Input<Browser.${card.engine}Interface[${JSON.stringify(call.replace(/\(.*$/u, ''))}]>`
+			const input = readSkillArguments(call)
+			lines.push([
+				'Member',
+				`${label} ${call}`,
+				`Same<${taken}["length"], ${String(input.length)}>`,
+			])
+			for (const [index, word] of input.entries())
+				if (word.startsWith('{'))
+					lines.push([
+						'Member',
+						`${label} ${call} ${String(index + 1)}`,
+						buildSkillKeys(word.replaceAll(/[{}]/gu, ''), `Place<${taken}, "${String(index)}">`),
+					])
+		}
+	}
+	return lines.map(([column, label, type]) => ({
+		column,
+		label,
+		code: `;(true) satisfies ${type}`,
+	}))
 }
 
 /**

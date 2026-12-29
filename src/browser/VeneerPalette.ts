@@ -158,7 +158,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			},
 			{
 				shortcut: optionalOption(isString),
-				limit: defaultOption(isNumber, Number.POSITIVE_INFINITY),
+				limit: defaultOption(isNumber, VENEER_PALETTE_DEFAULTS.limit),
 				delay: defaultOption(isNumber, VENEER_PALETTE_DEFAULTS.delay),
 				recent: groupOption({
 					limit: defaultOption(isNumber, VENEER_PALETTE_DEFAULTS.recent.limit),

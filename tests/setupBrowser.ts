@@ -134,6 +134,7 @@ import {
 	matchesDepartureProof,
 	readMatrixDefaults,
 	readSkillTables,
+	SKILL_PROBE_MARKUP,
 } from './setup.js'
 import {
 	attempt,
@@ -247,6 +248,7 @@ import {
 	buildPlugin,
 	fillEditorMarkup,
 	readEditorSeat,
+	readIntakeMarkup,
 	renderEditorMarkup,
 	resolveDropdownOptions,
 	resolveTipOptions,
@@ -18231,6 +18233,37 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 		execute: () => driveVueFallthrough(),
 	},
 ])
+
+/**
+ * Reads the options that one host with the given attributes declares, beside the elements a probe names.
+ * @param read - The markup reader of an engine, or `undefined` for an engine without one.
+ * @param attributes - The attributes the host carries.
+ * @returns The options the reader returns, or none without a reader. The page keeps no element of the probe.
+ */
+export function readHostOptions(
+	read: ((host: HTMLElement) => object) | undefined,
+	attributes: Readonly<Record<string, string>>,
+): Readonly<Record<string, unknown>> {
+	if (read === undefined) return {}
+	const root = render(`<div>${SKILL_PROBE_MARKUP}<div data-probe></div></div>`)
+	try {
+		const host = requireValue(root.querySelector<HTMLElement>('[data-probe]'))
+		for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value)
+		return { ...read(host) }
+	} finally {
+		root.remove()
+	}
+}
+
+/**
+ * Reads the one option of a file intake from its two attributes, as the engine takes them.
+ * @param host - The intake host.
+ * @returns The `limit` option with each declared leaf, or no option.
+ */
+export function readIntakeOptions(host: HTMLElement): object {
+	const limit = readIntakeMarkup(host)
+	return Object.keys(limit).length > 0 ? { limit } : {}
+}
 
 /** Configures a rendered floater test fixture. */
 export interface FloaterFixtureOptions {

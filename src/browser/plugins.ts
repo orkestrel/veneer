@@ -134,7 +134,9 @@ import {
 	readToasterMarkup,
 	readAutocompleteMarkup,
 	readMenuMarkup,
+	readConfirmMarkup,
 	readFormFeedback,
+	readFormMarkup,
 	readRoveMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
@@ -717,11 +719,7 @@ export function createVeneerConfirmPlugin(
 		name: 'confirm',
 		is: (value): value is VeneerConfirm => isInstance(value, VeneerConfirm),
 		create: (element, context) =>
-			new VeneerConfirm(element, context, {
-				...options,
-				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
-				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.guarded) ? { guarded: true } : {}),
-			}),
+			new VeneerConfirm(element, context, { ...options, ...readConfirmMarkup(element) }),
 		boot: { selector },
 		routes: [
 			...['pointerdown', 'focusin', 'keydown', 'click'].map<
@@ -1009,9 +1007,7 @@ export function createVeneerFormPlugin(
 									},
 								}
 							: {}),
-						...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.form.reserved)
-							? { reserved: true }
-							: {}),
+						...readFormMarkup(element),
 					}),
 			)
 			if (!built.success) {

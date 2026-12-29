@@ -51,12 +51,13 @@
 | `duration` | none                    | `2000`                 | Milliseconds that the button shows the result; `0` keeps its label                             |
 | `on`       | none                    | none                   | Listeners `copy`, `result`                                                                     |
 
-| Member              | Returns                           | Effect                                                                                                        |
-| ------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `copy(trigger)`     | `Promise<void>`                   | Copies, and shows the result on the `trigger` button; on every `--copy` button of the host without it         |
-| `format`            | `VeneerCopierFormat \| undefined` | The type that the last copy wrote beside the plain text                                                       |
-| `buttons`, `alerts` | `ReadonlyMap`                     | The buttons that show a result; the outputs that tell a failure; each with the owner of what the engine wrote |
-| `command="--copy"`  | none                              | Runs `copy()` for the pressed button                                                                          |
+| Member             | Returns                                               | Effect                                                                                                |
+| ------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `copy(trigger)`    | `Promise<void>`                                       | Copies, and shows the result on the `trigger` button; on every `--copy` button of the host without it |
+| `format`           | `VeneerCopierFormat \| undefined`                     | The type that the last copy wrote beside the plain text                                               |
+| `buttons`          | `ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>` | The buttons that show a result, each with the owner of what the engine wrote                          |
+| `alerts`           | `ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>` | The outputs that tell a failure, each with the owner of what the engine wrote                         |
+| `command="--copy"` | none                                                  | Runs `copy()` for the pressed button                                                                  |
 
 | Event              | Cancelable | Detail                    | Fires                                                                                       |
 | ------------------ | ---------- | ------------------------- | ------------------------------------------------------------------------------------------- |

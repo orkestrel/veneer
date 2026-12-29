@@ -59,7 +59,7 @@
 
 | Option     | Attribute                              | Default                 | Effect                                                                                                                   |
 | ---------- | -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `month`    | `data-vn-calendar-month`               | the present month       | Month in view at first, as `YYYY-MM`                                                                                     |
+| `month`    | `data-vn-calendar-month`               | none                    | Month in view at first, as `YYYY-MM`; without it, the present month of the reader                                        |
 | `min`      | `data-vn-calendar-min`                 | none                    | First day that the reader can pick, as `YYYY-MM-DD`                                                                      |
 | `max`      | `data-vn-calendar-max`                 | none                    | Last day that the reader can pick, as `YYYY-MM-DD`                                                                       |
 | `ranged`   | `data-vn-calendar-ranged`, by presence | `false`                 | Two presses choose a range                                                                                               |
@@ -172,7 +172,7 @@ Rules:
 | --------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Take when | The reader sets the order of items, or moves them between lists                                                           |
 | Refuse    | `draggable` with handlers of your own; a drag with no keys or buttons; files from outside: take `VeneerIntake`            |
-| Create    | `createVeneerDragPlugin(options)`; `createVeneerDrag(host, options)` beside it for one host                               |
+| Create    | `createVeneerDragPlugin(options)`; `createVeneerDrag(host, options)`                                                      |
 | Host      | `data-vn-drag` on a named `ul`, `ol`, `tbody`, or `div` with `role="list"`; one same value on each list that shares items |
 | Symbols   | `arrow-up`, `arrow-down`, `grip-vertical`                                                                                 |
 
@@ -248,11 +248,11 @@ Rules:
 | `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end                        |
 | `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after                       |
 
-| Event           | Cancelable | Detail                                      | Fires                                                                                              |
-| --------------- | ---------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `start.vn.drag` | Yes        | `{ anchor, members }`                       | On the list that holds the items, before a drag, a key, or a command                               |
-| `move.vn.drag`  | Yes        | `{ anchor, members, source, from, to, by }` | On the list that takes the items, before they move; `by` reads `pointer`, `keyboard`, or `command` |
-| `end.vn.drag`   | No         | `{ anchor, members, outcome }`              | On the list that held the items; `outcome` reads `moved`, `unchanged`, or `interrupted`            |
+| Event           | Cancelable | Detail                                      | Fires                                                                                                                                  |
+| --------------- | ---------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.drag` | Yes        | `{ anchor, members }`                       | On the list that holds the items, before a drag, a key, or a command                                                                   |
+| `move.vn.drag`  | Yes        | `{ anchor, members, source, from, to, by }` | On the list that takes the items, before they move; `by` reads `pointer`, `keyboard`, or `command`                                     |
+| `end.vn.drag`   | No         | `{ anchor, members, outcome, reason }`      | On the list that held the items; `outcome` reads `moved`, `unchanged`, or `interrupted`; `reason` holds the sentence of a refused drop |
 
 | Code           | Thrown when                                                                              |
 | -------------- | ---------------------------------------------------------------------------------------- |
@@ -281,7 +281,7 @@ Rules:
 | --------- | ----------------------------------------------------------------------------------------- |
 | Take when | A right press, the Menu key, or Shift+F10 on a part opens the actions of its menu button  |
 | Refuse    | A `contextmenu` handler; an action in that menu alone                                     |
-| Create    | `createVeneerMenuPlugin(options)` beside `createBootstrapPlugins()`; no factory           |
+| Create    | `createVeneerMenuPlugin(options)`; no factory                                             |
 | Host      | `data-vn-menu` on a `button` with `data-bs-toggle="dropdown"`, beside its `dropdown-menu` |
 | Symbols   | `three-dots`                                                                              |
 
@@ -318,7 +318,7 @@ Rules:
 
 | Option     | Attribute                       | Default | Effect                                                                                            |
 | ---------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `targets`  | `data-vn-targets`               | none    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
+| `targets`  | `data-vn-targets`               | `[]`    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
 | `detached` | `data-vn-detached`, by presence | `false` | Opens the menu at the pointer in the place of the button                                          |
 
 | Member     | Returns                      | Effect                                                                                      |
@@ -336,6 +336,7 @@ After:
 
 Rules:
 
+- Compose `createVeneerMenuPlugin()` after `createBootstrapPlugins()` in one scope.
 - Keep the button in view, and do the work in each item's own `click`. Write one button and one menu for each record: no event names the part that opened the menu.
 - Write `disabled` on the button to give its parts the browser's own menu.
 - Close no other menu on a request: the engine closes each one that a press outside it closes.
@@ -343,12 +344,12 @@ Rules:
 
 ## VeneerOverflow
 
-| Field     | Value                                                                               |
-| --------- | ----------------------------------------------------------------------------------- |
-| Take when | A row of tabs, pills, links, or buttons can be wider than its place                 |
-| Refuse    | Tabs that wrap to a second row; a copy of an item in the menu                       |
-| Create    | `createVeneerOverflowPlugin(options)` beside `createBootstrapPlugins()`; no factory |
-| Host      | `data-vn-overflow` on the row                                                       |
+| Field     | Value                                                               |
+| --------- | ------------------------------------------------------------------- |
+| Take when | A row of tabs, pills, links, or buttons can be wider than its place |
+| Refuse    | Tabs that wrap to a second row; a copy of an item in the menu       |
+| Create    | `createVeneerOverflowPlugin(options)`; no factory                   |
+| Host      | `data-vn-overflow` on the row                                       |
 
 ```html
 <nav class="nav nav-pills gap-1" aria-label="Records" data-vn-overflow>
@@ -398,6 +399,7 @@ After:
 
 Rules:
 
+- Compose `createVeneerOverflowPlugin()` after `createBootstrapPlugins()` in one scope.
 - Write the More part of a `ul` as `li class="nav-item dropdown"`, with `role="presentation"` on it and on its menu under a `tablist`. Leave `nav-item` out in a `nav`.
 - Find an item by its `id`, never by its place: the engine moves it into the menu and back.
 - Add `text-nowrap` to a row of buttons in a `d-flex`, and give each button a word: the menu shows it as a line.
@@ -409,7 +411,7 @@ Rules:
 | --------- | ------------------------------------------------------------------------------- |
 | Take when | One Tab stop serves a whole toolbar or menu bar, and the arrow keys move in it  |
 | Refuse    | `tabindex` writes of your own; a `tablist`, whose keys Bootstrap's tabs own     |
-| Create    | `createVeneerRovePlugin(options)` beside `createBootstrapPlugins()`; no factory |
+| Create    | `createVeneerRovePlugin(options)`; no factory                                   |
 | Host      | `data-vn-rove` on a named element with a `role`, such as `toolbar` or `menubar` |
 
 ```html
@@ -449,6 +451,7 @@ After:
 
 Rules:
 
+- Compose `createVeneerRovePlugin()` after `createBootstrapPlugins()` in one scope.
 - Write `data-bs-toggle="button"` on a button that holds a state: this engine moves the focus alone.
 - Take `role="menubar"` only where every item is a `dropdown` toggle. Write `role="menuitem"`, `aria-haspopup="menu"`, and `data-bs-return-focus="true"` on each toggle, `role="menu"` with a name on its `dropdown-menu`, `role="menuitem"` on each `dropdown-item`, and `role="none"` on each `dropdown` and `li`.
 - Put a text field, a `select`, a range, or a radio last in the bar: it keeps its own keys and its own Tab stop.
@@ -459,7 +462,7 @@ Rules:
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Take when | A result has no place beside its control, or results arrive in a burst                                                                                                      |
 | Refuse    | A toast for an error that needs action: write it in the page or the dialog; one timer for each toast; a padding utility on a fixed host; a `role` or `aria-live` on a toast |
-| Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`; either beside `createBootstrapPlugins()`                                                        |
+| Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`                                                                                                  |
 | Host      | `data-vn-toaster` on the `toast-container`                                                                                                                                  |
 
 ```html
@@ -510,13 +513,14 @@ Rules:
 | `describe`  | none                             | `describeToasterCount` | Words for the queued toasts, from `(count)`                                                |
 | `on`        | none                             | none                   | Listeners `admit`, `release`                                                               |
 
-| Member                  | Returns                                             | Effect                                                                                                                                                                           |
-| ----------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `push(input)`           | `HTMLElement \| undefined`                          | Queues a toast, or rewrites the one of the same `key`; `input` takes `text`, and `title`, `template`, `delay`, `autohide`, `severity` (`'status'` or `'alert'`), `silent`, `key` |
-| `clear()`               | `void`                                              | Drops every queued toast and hides every shown one                                                                                                                               |
-| `toasts`                | `ReadonlyMap<HTMLElement, BootstrapToastInterface>` | The queued and the shown toasts with their controllers                                                                                                                           |
-| `swipes`                | `ReadonlyMap<HTMLElement, BootstrapSwipeInterface>` | The swipe controller of each toast, under `swipeable`                                                                                                                            |
-| `holds`, `hold`, `room` | `VeneerHoldInterface`                               | The owners of what the engine wrote: on each toast, in a map by its element; on the stack; on the root                                                                           |
+| Member         | Returns                                             | Effect                                                                                                                                                                           |
+| -------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `push(input)`  | `HTMLElement \| undefined`                          | Queues a toast, or rewrites the one of the same `key`; `input` takes `text`, and `title`, `template`, `delay`, `autohide`, `severity` (`'status'` or `'alert'`), `silent`, `key` |
+| `clear()`      | `void`                                              | Drops every queued toast and hides every shown one                                                                                                                               |
+| `toasts`       | `ReadonlyMap<HTMLElement, BootstrapToastInterface>` | The queued and the shown toasts with their controllers                                                                                                                           |
+| `swipes`       | `ReadonlyMap<HTMLElement, BootstrapSwipeInterface>` | The swipe controller of each toast, under `swipeable`                                                                                                                            |
+| `holds`        | `ReadonlyMap<HTMLElement, VeneerHoldInterface>`     | The owner of what the engine wrote on each toast, by its element                                                                                                                 |
+| `hold`, `room` | `VeneerHoldInterface`                               | The owners of what the engine wrote on the stack and on the root                                                                                                                 |
 
 | Event                | Cancelable | Detail              | Fires                                                                                |
 | -------------------- | ---------- | ------------------- | ------------------------------------------------------------------------------------ |
@@ -534,6 +538,7 @@ After:
 
 Rules:
 
+- Boot the scope with `createBootstrapPlugins()`, under the factory as under the plugin.
 - Author one stack for the page, with one template for each look, and a second one only inside a dialog that raises results of its own. Write `data-vn-overlay` where the page opens a `modal` or an `offcanvas`.
 - Pass `autohide: false` to keep a toast until it is dismissed. Pass `delay` to end an alert, or a toast that holds a control beside its close button.
 - Pass one `key` to turn work that waits into its result in the same toast.
@@ -608,7 +613,7 @@ Rules:
 | `error.vn.tree`   | No         | `{ node, error }`                                           | After a request failed, or a change of the rows left the levels invalid |
 | `filter.vn.tree`  | No         | `{ query, count, partial }`                                 | After a filter; `partial` reads `true` while a lazy row is not loaded   |
 | `move.vn.tree`    | Yes        | `{ node, members, source, target, level, position, total }` | Before a branch moves                                                   |
-| `change.vn.tree`  | No         | The detail of `move.vn.tree`                                | After a branch moved                                                    |
+| `change.vn.tree`  | No         | `{ node, members, source, target, level, position, total }` | After a branch moved                                                    |
 | `check.vn.tree`   | No         | `{ node, leaves }`                                          | After a press on a checkbox; `leaves` holds the checked end rows        |
 
 | Code            | Thrown when                                                                                                          |

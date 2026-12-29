@@ -500,14 +500,14 @@ if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
 | `aria-orientation="vertical"`                                                       | The toolbar                                            | Engine     | The host rests at `start` or `end`                                                                                                                                            |
 | `btn-group-vertical`                                                                | Each `btn-group` that is a direct child of the toolbar | Engine     | Takes the place of `btn-group` while the host rests at `start` or `end`                                                                                                       |
 
-| Option   | Attribute                             | Default                                             | Effect                                                                                                                                                                          |
-| -------- | ------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `place`  | `data-vn-place`                       | `'bottom-end'`                                      | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                                       |
-| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place`; the option takes `{ inline, block }`                        |
-| `places` | `data-vn-places`, separated by spaces | Each place but `center`, clockwise from `top-start` | Places that a release, a press, and an arrow key reach, in the order of the press; the option takes a list                                                                      |
-| `free`   | `data-vn-free`, by presence           | `false`                                             | A release keeps its point; without it, a quick release goes to the place of `places` on the way that the hand was going, and a release after the hand rests goes to the nearest |
-| `step`   | `data-vn-step`                        | `5`                                                 | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                                               |
-| `on`     | none                                  | none                                                | Listeners `start`, `move`, `change`, `end`                                                                                                                                      |
+| Option   | Attribute                             | Default                                                                                   | Effect                                                                                                                                                                          |
+| -------- | ------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `place`  | `data-vn-place`                       | `'bottom-end'`                                                                            | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                                       |
+| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                                                      | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place`; the option takes `{ inline, block }`                        |
+| `places` | `data-vn-places`, separated by spaces | `['top-start', 'top', 'top-end', 'end', 'bottom-end', 'bottom', 'bottom-start', 'start']` | Places that a release, a press, and an arrow key reach, in the order of the press; the option takes a list                                                                      |
+| `free`   | `data-vn-free`, by presence           | `false`                                                                                   | A release keeps its point; without it, a quick release goes to the place of `places` on the way that the hand was going, and a release after the hand rests goes to the nearest |
+| `step`   | `data-vn-step`                        | `5`                                                                                       | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                                               |
+| `on`     | none                                  | none                                                                                      | Listeners `start`, `move`, `change`, `end`                                                                                                                                      |
 
 | Member     | Returns                           | Effect                                                                                                                                                                                                            |
 | ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -555,13 +555,13 @@ Rules:
 
 ## VeneerTable
 
-| Field     | Value                                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | The reader sorts, filters, selects, opens, or pages rows of data                                                                  |
-| Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`                                               |
-| Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)`, where `resolve(table)` returns the model |
-| Host      | `data-vn-table` on a `table` with one `tbody`                                                                                     |
-| Symbols   | `chevron-left`, `chevron-right`, `trash`                                                                                          |
+| Field     | Value                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- |
+| Take when | The reader sorts, filters, selects, opens, or pages rows of data                        |
+| Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`     |
+| Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)` |
+| Host      | `data-vn-table` on a `table` with one `tbody`                                           |
+| Symbols   | `chevron-left`, `chevron-right`, `trash`                                                |
 
 ```html
 <div class="card shadow-sm" id="loads">
@@ -832,6 +832,7 @@ After:
 
 Rules:
 
+- Under the plugin, return the model of each `table` from `resolve(table)`.
 - Take the factory while you write the markup: the plugin leaves a table that its model does not match unbound, with no report.
 - Change the model alone: the engine draws the rows again after each change of its rows, its order, its filter, its selection, or its page.
 - Write a formatted value as `<data value="1280">1,280</data>`, a choice as `<data value="held">On hold</data>`, and a time as `<time datetime="2026-10-08T09:00:00Z">09:00</time>`: the model reads the attribute, and a time in a `text` column sorts by it.
@@ -936,12 +937,12 @@ Rules:
 | `aria-label`         | The dial           | Engine     | The text of the host                                          |
 | `transform`          | Each hand          | Engine     | A turn about the point 50 50                                  |
 
-| Option | Attribute            | Default           | Effect                                                               |
-| ------ | -------------------- | ----------------- | -------------------------------------------------------------------- |
-| `unit` | `data-vn-clock-unit` | `'minute'`        | `'minute'` or `'second'`: the last unit that the text shows          |
-| `zone` | `data-vn-clock-zone` | the reader's zone | The IANA time zone, as `Europe/Amsterdam`                            |
-| `dial` | `data-vn-clock-dial` | none              | The dial: the attribute holds its `id`; the option takes the element |
-| `on`   | none                 | none              | Listener `tick`                                                      |
+| Option | Attribute            | Default    | Effect                                                                        |
+| ------ | -------------------- | ---------- | ----------------------------------------------------------------------------- |
+| `unit` | `data-vn-clock-unit` | `'minute'` | `'minute'` or `'second'`: the last unit that the text shows                   |
+| `zone` | `data-vn-clock-zone` | none       | The IANA time zone, as `Europe/Amsterdam`; without it, the zone of the reader |
+| `dial` | `data-vn-clock-dial` | none       | The dial: the attribute holds its `id`; the option takes the element          |
+| `on`   | none                 | none       | Listener `tick`                                                               |
 
 | Member      | Returns   | Effect                                                                         |
 | ----------- | --------- | ------------------------------------------------------------------------------ |
@@ -1016,19 +1017,19 @@ Rules:
 | ---------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `duration` | `data-vn-timer-duration` | none    | Milliseconds to count down; without it and `deadline`, the timer counts up                                                       |
 | `deadline` | `data-vn-timer-deadline` | none    | The instant to count down to: the attribute holds an ISO date-time; the option takes a `Date`                                    |
-| `marks`    | `data-vn-timer-marks`    | none    | Milliseconds left that fire `mark`, each under the whole length: the attribute separates them by spaces; the option takes a list |
+| `marks`    | `data-vn-timer-marks`    | `[]`    | Milliseconds left that fire `mark`, each under the whole length: the attribute separates them by spaces; the option takes a list |
 | `next`     | `data-vn-timer-next`     | none    | What shows at zero and hides before: the attribute holds its `id`; the option takes the element                                  |
 | `on`       | none                     | none    | Listeners `start`, `pause`, `resume`, `lap`, `mark`, `end`, `clear`                                                              |
 
-| Member                | Returns                      | Effect                                                   |
-| --------------------- | ---------------------------- | -------------------------------------------------------- |
-| `start()`, `clear()`  | `void`                       | Runs from the top; returns to the top and drops the laps |
-| `pause()`, `resume()` | `void`                       | Holds the time; runs on from it                          |
-| `lap()`               | `void`                       | Records a lap of a running timer that counts up          |
-| `phase`               | `string`                     | `idle`, `active`, `paused`, or `ended`                   |
-| `time`                | `number`                     | Milliseconds left, or run where the timer counts up      |
-| `laps`                | `readonly { time, total }[]` | Milliseconds of each lap, and from the start to its end  |
-| `hold`                | `VeneerHoldInterface`        | Owns what the engine wrote                               |
+| Member                | Returns                                     | Effect                                                   |
+| --------------------- | ------------------------------------------- | -------------------------------------------------------- |
+| `start()`, `clear()`  | `void`                                      | Runs from the top; returns to the top and drops the laps |
+| `pause()`, `resume()` | `void`                                      | Holds the time; runs on from it                          |
+| `lap()`               | `void`                                      | Records a lap of a running timer that counts up          |
+| `phase`               | `'idle' \| 'active' \| 'paused' \| 'ended'` | The state of the count                                   |
+| `time`                | `number`                                    | Milliseconds left, or run where the timer counts up      |
+| `laps`                | `readonly { time, total }[]`                | Milliseconds of each lap, and from the start to its end  |
+| `hold`                | `VeneerHoldInterface`                       | Owns what the engine wrote                               |
 
 | Event                                                                   | Cancelable | Detail            | Fires                                                                |
 | ----------------------------------------------------------------------- | ---------- | ----------------- | -------------------------------------------------------------------- |

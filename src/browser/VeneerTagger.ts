@@ -25,9 +25,9 @@ import {
 	isSafeInteger,
 } from '@orkestrel/contract'
 import {
-	VENEER_AUTOCOMPLETE_DEFAULTS,
 	VENEER_FORM_EVENTS,
 	VENEER_LISTBOX_STATUS_DELAY,
+	VENEER_TAGGER_DEFAULTS,
 	VENEER_TAGGER_EVENTS,
 } from './constants.js'
 import {
@@ -142,8 +142,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				limit: optionalOption(andOf(isSafeInteger, boundsOf(0)), {
 					limit: 'a nonnegative safe integer',
 				}),
-				strict: defaultOption(isBoolean, false),
-				min: defaultOption(isNumber, VENEER_AUTOCOMPLETE_DEFAULTS.min),
+				strict: defaultOption(isBoolean, VENEER_TAGGER_DEFAULTS.strict),
+				min: defaultOption(isNumber, VENEER_TAGGER_DEFAULTS.min),
 				render: optionalOption(isComponentHandler<VeneerTaggerRenderHandler>),
 				describe: defaultOption(
 					isComponentHandler<VeneerTaggerDescribeHandler>,

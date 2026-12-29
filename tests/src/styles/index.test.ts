@@ -14,7 +14,16 @@ import guide from '../../../guides/veneer.md?raw'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
-import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves, readGuideRows } from '../../setup.js'
+import {
+	LAYER_ORDER,
+	LAYER_STATEMENT,
+	collectLeaves,
+	readGuideRows,
+	readSkillSpans,
+	readSkillTables,
+	readSkillTokens,
+	readTokenDefaults,
+} from '../../setup.js'
 import {
 	collectMisplacedAtRules,
 	collectMisplacedNames,
@@ -983,6 +992,30 @@ describe('styles entry', () => {
 			{ declared: [], resolved: 'auto' },
 			{ declared: ['reset html'], resolved: 'stable' },
 		])
+	})
+
+	it('gives each token the value that the enterprise-veneer skill states for a page without it, beside a planted value', () => {
+		const files = import.meta.glob<string>('../../../skills/enterprise-veneer/**/*.md', {
+			query: '?raw',
+			import: 'default',
+			eager: true,
+		})
+		const tokens = Object.values(files).flatMap(readSkillTokens)
+		const stated = Object.values(files)
+			.flatMap(readSkillTables)
+			.flat()
+			.filter(
+				({ Token, Effect = '' }) => Token !== undefined && / without (?:it|them)\b/u.test(Effect),
+			)
+			.flatMap(({ Token = '' }) => readSkillSpans(Token))
+		expect(tokens.map(({ token }) => token)).toEqual(stated)
+		expect(tokens.length).toBeGreaterThan(0)
+		expect(
+			[...tokens, { token: '--vn-tree-indent', value: '9rem' }].flatMap(({ token, value }) => {
+				const held = readTokenDefaults(sheet, token)
+				return held.length === 1 && held[0] === value ? [] : [[token, value, ...held]]
+			}),
+		).toEqual([['--vn-tree-indent', '9rem', '1.25rem']])
 	})
 
 	it('records every rule that redeclares Bootstrap selectors in the additions table both ways, beside a planted row and a planted rule (D-7)', () => {

@@ -314,13 +314,13 @@ host
 
 ## VeneerPalette
 
-| Field     | Value                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------ |
-| Take when | The product has more places and commands than a menu holds, and the reader finds one from the keyboard       |
-| Refuse    | A `keydown` handler of your own; `fade` on the modal; a second text input in the modal                       |
-| Create    | `createVeneerPalette(host, options)`; `createVeneerPalettePlugin(options)` beside `createBootstrapPlugins()` |
-| Host      | `data-vn-palette` on a `modal`                                                                               |
-| Symbols   | `search`, `box-seam`, `printer`                                                                              |
+| Field     | Value                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| Take when | The product has more places and commands than a menu holds, and the reader finds one from the keyboard |
+| Refuse    | A `keydown` handler of your own; `fade` on the modal; a second text input in the modal                 |
+| Create    | `createVeneerPalette(host, options)`; `createVeneerPalettePlugin(options)`                             |
+| Host      | `data-vn-palette` on a `modal`                                                                         |
+| Symbols   | `search`, `box-seam`, `printer`                                                                        |
 
 ```html
 <button
@@ -427,7 +427,7 @@ host
 | Option     | Attribute          | Default                    | Effect                                                                                     |
 | ---------- | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------ |
 | `shortcut` | `data-vn-shortcut` | none                       | One letter or digit; Control or Meta with it opens and closes the palette                  |
-| `limit`    | `data-vn-limit`    | none                       | Most matches that show                                                                     |
+| `limit`    | `data-vn-limit`    | `Infinity`                 | Most matches that show                                                                     |
 | `delay`    | none               | `150`                      | Milliseconds before a running query shows                                                  |
 | `recent`   | none               | `{ limit: 5, values: [] }` | Most recent rows, and the `data-vn-value` of each row to start with, the last choice first |
 | `describe` | none               | `describeListboxCount`     | Returns the status sentence from `(count, query, disabled, more)`                          |
@@ -456,6 +456,7 @@ host
 | `PALETTE_KEY`          | `shortcut` is not one letter or digit, or another live palette holds it; a plugin reports it as a window `error` and starts the palette without the key |
 | `PALETTE_OPTIONS`      | An option stands in no `Option` row, or its value is of another form than its row states                                                                |
 
+- Compose `createVeneerPalettePlugin()` after `createBootstrapPlugins()` in one scope.
 - Leave `n`, `t`, and `w` out of `shortcut`: the browser keeps them.
 - Do the work in the option's own `click`: a link navigates, a `button` with `command` and `commandfor` runs its command, and any other option takes your listener. Where the choice closes the palette, the `click` runs after the close and after the focus returned to the opener: move the focus in that `click`, never in `hidden.bs.modal`, which fires before that return. For a link to a part of the page, move no focus: give that part `tabindex="-1"`, and the browser focuses it after the `click`.
 - In `select.vn.palette`, refuse a choice, read `secondary` or `query`, and store the values of `recent`.

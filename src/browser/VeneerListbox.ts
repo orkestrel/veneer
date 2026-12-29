@@ -15,6 +15,7 @@ import type {
 } from './types.js'
 import {
 	attempt,
+	defaultOption,
 	isFunction,
 	isInstance,
 	isObject,
@@ -26,7 +27,7 @@ import {
 	resolveOptions,
 } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
-import { VENEER_LISTBOX_STATUS_DELAY } from './constants.js'
+import { VENEER_LISTBOX_DEFAULTS, VENEER_LISTBOX_STATUS_DELAY } from './constants.js'
 import {
 	collectAncestors,
 	computeFold,
@@ -61,7 +62,7 @@ import {
  */
 export class VeneerListbox implements VeneerListboxInterface {
 	#anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>
-	#options: VeneerListboxOptions
+	#options: typeof VENEER_LISTBOX_DEFAULTS & VeneerListboxOptions
 	#lifetime = new AbortController()
 	// Keeps one record for each attribute name of each element, so a write costs the same in a list of any length.
 	#projections = new Map<Element, Map<string, VeneerProjectionEntry>>()
@@ -125,9 +126,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 			options,
 			{
 				query: optionalOption(isComponentHandler<NonNullable<VeneerListboxOptions['query']>>),
-				automatic: optionalOption(isBoolean),
-				min: optionalOption(isNumber),
-				pressable: optionalOption(isBoolean),
+				automatic: defaultOption(isBoolean, VENEER_LISTBOX_DEFAULTS.automatic),
+				min: defaultOption(isNumber, VENEER_LISTBOX_DEFAULTS.min),
+				pressable: defaultOption(isBoolean, VENEER_LISTBOX_DEFAULTS.pressable),
 				admit: optionalOption(isComponentHandler<VeneerListboxAdmitHandler>),
 				limit: optionalOption(isNumber),
 				delay: optionalOption(isNumber),
@@ -185,7 +186,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			)
 			const field: HTMLElement = input
 			field.addEventListener('keydown', (event) => this.#keyboard(event), listenerOptions)
-			if (this.#options.pressable === true)
+			if (this.#options.pressable)
 				field.addEventListener('click', () => this.#press(), listenerOptions)
 			if (isHTMLTextAreaElement(input)) {
 				input.addEventListener(
@@ -461,7 +462,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const request = this.#begin(query)
 		if (!request) return false
 		// The pinned row that led the failure gives way, so the answer leads as the answer to typed text does.
-		if (this.#options.automatic === true) this.#activate(undefined)
+		if (this.#options.automatic) this.#activate(undefined)
 		this.#refresh()
 		this.#send(query, request)
 		return true
@@ -730,7 +731,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	}
 
 	#short(query: string): boolean {
-		return Array.from(query.trim()).length < (this.#options.min ?? 0)
+		return Array.from(query.trim()).length < this.#options.min
 	}
 
 	#filter(query: string, automatic = true): number {
@@ -766,7 +767,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const rows = found.filter((entry) => entry.listed && !entry.pinned)
 		const counted = new Set(rows.filter((entry) => entry.counted).map(({ option }) => option))
 		const limit = Math.max(0, this.#options.limit ?? counted.size)
-		const leads = automatic && this.#options.automatic === true
+		const leads = automatic && this.#options.automatic
 		const ranked =
 			leads || counted.size > limit
 				? this.#rank(
@@ -1120,7 +1121,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const available = this.#available()
 		const open = this.#expanded
 		const count = this.#filter(query)
-		if (this.#options.automatic !== true) this.#activate(undefined)
+		if (!this.#options.automatic) this.#activate(undefined)
 		const shown = this.#options.when ? this.#options.when(count, query) : true
 		if (!(shown && available && !this.destroyed && this.#show())) this.#close()
 		// Rows that come back before the active one push it out of the frame.
@@ -1311,7 +1312,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				if (!shown) return
 				const candidates = this.#candidates()
 				// Under automatic activation the opening made the best match active.
-				const first = this.#options.automatic === true ? this.#active : candidates[0]
+				const first = this.#options.automatic ? this.#active : candidates[0]
 				this.#activate(event.altKey ? undefined : down ? first : candidates.at(-1))
 				return
 			}
@@ -1320,7 +1321,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				if (!down) this.hide()
 			} else this.#move(down ? 1 : -1)
 		} else if (event.key === 'Home' || event.key === 'End') {
-			if (active && this.#options.automatic !== true) this.#activate(undefined)
+			if (active && !this.#options.automatic) this.#activate(undefined)
 		} else if (event.key === 'PageDown' || event.key === 'PageUp') {
 			if (event.altKey || event.shiftKey || !this.#expanded) return
 			event.preventDefault()

@@ -84,18 +84,19 @@ Read the sources of an option in this order; the last source that sets it wins.
 
 Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following table gives it, with the family's name in the place of `FAMILY`.
 
-| Hook in `on`      | Event                                 | Families                                                           | Cancelable    |
-| ----------------- | ------------------------------------- | ------------------------------------------------------------------ | ------------- |
-| `show`, `hide`    | `show.bs.FAMILY`, `hide.bs.FAMILY`    | Collapse, Dropdown, Modal, Offcanvas, Popover, Tab, Toast, Tooltip | Yes           |
-| `shown`, `hidden` | `shown.bs.FAMILY`, `hidden.bs.FAMILY` | The same                                                           | No            |
-| `hidePrevented`   | `hidePrevented.bs.FAMILY`             | Modal, Offcanvas                                                   | On Modal only |
-| `inserted`        | `inserted.bs.FAMILY`                  | Popover, Tooltip                                                   | No            |
-| `close`           | `close.bs.alert`                      | Alert                                                              | Yes           |
-| `closed`          | `closed.bs.alert`                     | Alert                                                              | No            |
-| `slide`           | `slide.bs.carousel`                   | Carousel                                                           | Yes           |
-| `slid`            | `slid.bs.carousel`                    | Carousel                                                           | No            |
-| `activate`        | `activate.bs.scrollspy`               | Scrollspy                                                          | No            |
-| `toggle`          | `toggle.vn.button`                    | Button                                                             | No            |
+| Hook in `on`      | Event                                 | Families                                                           | Cancelable |
+| ----------------- | ------------------------------------- | ------------------------------------------------------------------ | ---------- |
+| `show`, `hide`    | `show.bs.FAMILY`, `hide.bs.FAMILY`    | Collapse, Dropdown, Modal, Offcanvas, Popover, Tab, Toast, Tooltip | Yes        |
+| `shown`, `hidden` | `shown.bs.FAMILY`, `hidden.bs.FAMILY` | The same                                                           | No         |
+| `hidePrevented`   | `hidePrevented.bs.FAMILY`             | Modal                                                              | Yes        |
+| `hidePrevented`   | `hidePrevented.bs.FAMILY`             | Offcanvas                                                          | No         |
+| `inserted`        | `inserted.bs.FAMILY`                  | Popover, Tooltip                                                   | No         |
+| `close`           | `close.bs.alert`                      | Alert                                                              | Yes        |
+| `closed`          | `closed.bs.alert`                     | Alert                                                              | No         |
+| `slide`           | `slide.bs.carousel`                   | Carousel                                                           | Yes        |
+| `slid`            | `slid.bs.carousel`                    | Carousel                                                           | No         |
+| `activate`        | `activate.bs.scrollspy`               | Scrollspy                                                          | No         |
+| `toggle`          | `toggle.vn.button`                    | Button                                                             | No         |
 
 - Read the properties of a `.bs.` event itself: it carries no `detail`. `relatedTarget` names the opener on `show` and `shown` of a Modal or an Offcanvas, the toggle on a Dropdown, the other tab on a Tab, the incoming item on a Carousel, and the link on a Scrollspy. `clickEvent` holds the press on the page that closed a Dropdown. `direction`, `from`, and `to` tell a Carousel slide. On a Button, read `event.detail.active`.
 - Listen for a Dropdown event on the toggle, for a Popover or a Tooltip event on the trigger, and for a Scrollspy event on the element that carries `data-bs-spy`.

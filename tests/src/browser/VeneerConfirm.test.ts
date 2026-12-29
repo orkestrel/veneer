@@ -897,6 +897,12 @@ describe('Confirm', () => {
 		{ name: 'the default', markup: '', factory: {}, text: ' Confirm' },
 		{ name: 'a factory option', markup: '', factory: { kept: true }, text: 'Remove' },
 		{
+			name: 'a factory option over the default registry',
+			markup: '',
+			factory: { ...engines.VENEER_CONFIRM_DEFAULTS, kept: true },
+			text: 'Remove',
+		},
+		{
 			name: 'the markup under a factory',
 			markup: ' data-vn-confirm-kept',
 			factory: {},

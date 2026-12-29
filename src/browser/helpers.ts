@@ -104,6 +104,8 @@ import type {
 	VeneerTreeSlotInput,
 	VeneerCopierOptions,
 	VeneerCopierPaint,
+	VeneerConfirmOptions,
+	VeneerFormOptions,
 	VeneerEditorLine,
 	VeneerEditorOptions,
 	VeneerEditorSeat,
@@ -4259,6 +4261,21 @@ export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocomplete
 }
 
 /**
+ * Reads the confirmation leaves a button declares, for the layer between the plugin option and the instance option.
+ * @param element - Confirmation button.
+ * @returns Only the declared leaves: `guarded` when the button carries `data-vn-confirm-guarded`, and `kept` when it carries `data-vn-confirm-kept`, whose presence only turns its option on.
+ * @example
+ * readConfirmMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.confirm.host}]`)) // { guarded: true }
+ */
+export function readConfirmMarkup(element: HTMLElement): VeneerConfirmOptions {
+	const names = ATTRIBUTE_NAMES.veneer.confirm
+	return {
+		...(element.hasAttribute(names.guarded) ? { guarded: true } : {}),
+		...(element.hasAttribute(names.kept) ? { kept: true } : {}),
+	}
+}
+
+/**
  * Reads the menu leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Menu host.
  * @returns Only the declared leaves: `targets` from the ids `data-vn-targets` lists, and `detached` when `data-vn-detached` is present.
@@ -5997,6 +6014,17 @@ export function fillEditorMarkup(markup: string): string {
 export function showPane(level: Element | null | undefined, index: number): void {
 	for (const [position, pane] of [...(level?.children ?? [])].entries())
 		pane.classList.toggle('active', position === index)
+}
+
+/**
+ * Reads the form leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Form host.
+ * @returns Only the declared leaf: `reserved` when the form carries `data-vn-reserved`, whose presence only turns it on.
+ * @example
+ * readFormMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.form.host}]`)) // { reserved: true }
+ */
+export function readFormMarkup(element: HTMLElement): VeneerFormOptions {
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.form.reserved) ? { reserved: true } : {}
 }
 
 /**

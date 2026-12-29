@@ -29,6 +29,7 @@ import {
 	projectVeneerProperty,
 	readFormDocument,
 	readFormFeedback,
+	readFormMarkup,
 	restoreVeneerProperties,
 	buildVeneerError,
 } from './helpers.js'
@@ -96,10 +97,7 @@ export class VeneerForm implements VeneerFormInterface {
 		// The binding's first projection writes inside its constructor, so the lookup comes first.
 		this.#comboboxes = comboboxes
 		this.#options = resolveOptions(
-			{
-				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.form.reserved) ? { reserved: true } : {}),
-				...pickDefined(options),
-			},
+			{ ...readFormMarkup(element), ...pickDefined(options) },
 			{
 				document: optionalOption(
 					(value): value is FormInterface | VeneerFormDocumentHandler =>

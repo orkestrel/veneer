@@ -66,7 +66,125 @@ import {
 	readSelectionTasks,
 	scanChainedTasks,
 	scanSelectionTasks,
+	collectEventEmissions,
+	collectMethodParameters,
+	collectOptionDefaults,
+	compileWorkspaceModules,
+	inspectSkillStatements,
 } from './setupServer.js'
+
+describe('engine source readers', () => {
+	it('resolves an emitted event through a constant, a conditional, a pattern, a getter, and a parameter, and leaves each other form unresolved', () => {
+		const registries = {
+			LAMP_EVENTS: { dim: 'dim.vn.lamp', glow: 'glow.vn.lamp', query: 'query.vn.lamp' },
+			FAN_EVENTS: { query: 'query.vn.fan' },
+		}
+		const code = `export class Lamp {
+	get #names() { return this.fan ? FAN_EVENTS : LAMP_EVENTS }
+	#emit(name) { emitVeneerEvent(host, LAMP_EVENTS[name], null, false) }
+	run(on, given) {
+		const name = LAMP_EVENTS.dim
+		emitVeneerEvent(host, name, null, true)
+		emitVeneerEvent(host, on ? LAMP_EVENTS.dim : LAMP_EVENTS.glow, null, false)
+		this.#emit('glow')
+		emitBootstrapEvent(host, this.#names.query)
+		emitVeneerEvent(host, given, null, on)
+		emitVeneerEvent(host, LAMP_EVENTS.mood, null, false)
+	}
+}
+export function bindQuery(host, map) {
+	const { query: wire, ...others } = map
+	return () => emitVeneerEvent(host, wire, null, false)
+}
+`
+		const other = `bindQuery(host, LAMP_EVENTS)
+bindQuery(host, FAN_EVENTS)
+if (emitBootstrapEvent(host, LAMP_EVENTS.dim).defaultPrevented) stop()
+const event = ready ? emitBootstrapEvent(host, LAMP_EVENTS.glow) : undefined
+if (event?.defaultPrevented) stop()
+`
+		expect(
+			collectEventEmissions({ 'lamp.ts': code, 'other.ts': other }, registries).map(
+				({ file, line, event, cancelable }) => [`${file}:${String(line)}`, event, cancelable],
+			),
+		).toEqual([
+			['lamp.ts:3', 'glow.vn.lamp', false],
+			['lamp.ts:6', 'dim.vn.lamp', true],
+			['lamp.ts:7', 'dim.vn.lamp', false],
+			['lamp.ts:7', 'glow.vn.lamp', false],
+			['lamp.ts:9', 'query.vn.fan', false],
+			['lamp.ts:9', 'query.vn.lamp', false],
+			['lamp.ts:10', undefined, undefined],
+			['lamp.ts:11', undefined, false],
+			['lamp.ts:16', 'query.vn.lamp', false],
+			['lamp.ts:16', 'query.vn.fan', false],
+			['other.ts:3', 'dim.vn.lamp', true],
+			['other.ts:4', 'glow.vn.lamp', true],
+		])
+	})
+
+	it('collects the default an engine reads for each option, a bare literal among them', () => {
+		const code = `resolveOptions(options, {
+	min: defaultOption(isNumber, LAMP_DEFAULTS.min),
+	describe: defaultOption(isFunction, describeLampLevel),
+	on: optionalOption(isObject),
+})
+const step = this.#options.step ?? 5
+const label = host.title ?? 'Lamp'
+const held = match === undefined ? computeMatch(text) : match(text)
+`
+		expect(collectOptionDefaults('lamp.ts', code)).toEqual({
+			min: ['LAMP_DEFAULTS.min'],
+			describe: ['describeLampLevel'],
+			step: ['5'],
+			match: ['computeMatch'],
+		})
+	})
+
+	it('collects a default behind an optional chain, an `||`, a chain of fallbacks, and a pattern', () => {
+		const code = `class Lamp {
+	constructor(host, { hue = 'warm' }: LampOptions = {}, { size = 2 }: Box = {}) {}
+	read() {
+		const { min = 0, max, on: held = [] } = this.#options
+		const { delay = 9 } = resolveBoxOptions(input)
+		return [options?.step ?? 5, resolved.level || 1, step ?? options.glow?.hold ?? 7, options.off && 3]
+	}
+}
+`
+		expect(collectOptionDefaults('lamp.ts', code)).toEqual({
+			hue: ["'warm'"],
+			min: ['0'],
+			on: ['[]'],
+			step: ['5'],
+			level: ['1'],
+			hold: ['7'],
+		})
+	})
+
+	it('collects the parameter names of each method of an interface, and no property', () => {
+		const code =
+			'export interface Lamp { readonly level: number; dim(step: number, slow?: boolean): void; off(): void }'
+		expect(collectMethodParameters('types.ts', code)).toEqual({
+			'Lamp.dim': ['step', 'slow'],
+			'Lamp.off': [],
+		})
+	})
+
+	it('locates a diagnostic in its module, and labels each statement that does not compile', () => {
+		expect(
+			compileWorkspaceModules({
+				kept: "import { VeneerTime } from '@orkestrel/veneer/browser'\nexport const held = VeneerTime\n",
+				planted: "export {}\nconst size: number = 'wide'\n",
+			}).map(({ module, line, code }) => [module, line, code]),
+		).toEqual([['planted', 2, 'TS2322']])
+		expect(
+			inspectSkillStatements([
+				{ column: 'Detail', label: 'kept', code: ';(true) satisfies Same<string, string>' },
+				{ column: 'Detail', label: 'planted', code: ';(true) satisfies Same<string, number>' },
+			]),
+		).toEqual([expect.stringMatching(/^planted: /u)])
+	}, 60000)
+})
 
 describe('public Sass compilation', () => {
 	it('resolves the workspace package through its manifest and refuses an absent route', () => {

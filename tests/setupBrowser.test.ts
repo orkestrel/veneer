@@ -7898,6 +7898,26 @@ describe('isolateElement', () => {
 	})
 })
 
+describe('host option readers', () => {
+	it('reads the options of a host beside the elements a probe names, and leaves the page as it was', () => {
+		const before = document.body.childElementCount
+		expect(
+			capture.readHostOptions(
+				(host) => ({
+					part: document.getElementById(host.getAttribute('data-part') ?? '')?.tagName,
+				}),
+				{ 'data-part': 'probe-part' },
+			),
+		).toStrictEqual({ part: 'P' })
+		expect(capture.readHostOptions(undefined, { 'data-part': 'probe-part' })).toStrictEqual({})
+		expect(document.body.childElementCount).toBe(before)
+		const intake = [{}, { 'data-vn-limit-count': '2' }].map((attributes) =>
+			capture.readHostOptions(capture.readIntakeOptions, attributes),
+		)
+		expect(intake).toStrictEqual([{}, { limit: { count: 2 } }])
+	})
+})
+
 describe('page readers', () => {
 	it('names a shared role and name once, skips the cells of a table, and names a control past the edge unless its region scrolls', () => {
 		const root = render(

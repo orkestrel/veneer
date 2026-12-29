@@ -3,6 +3,7 @@ import type * as Browser from '@src/browser'
 import { GuideCommand } from '@orkestrel/guide/server'
 import { readInventory } from '@orkestrel/test/server'
 import { basename, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { createVitest } from 'vitest/node'
 
 const PATTERNS: readonly string[] = ['src/**/*.ts', 'tests/**/*.ts', 'guides/*.md', '*.md']
@@ -35,20 +36,32 @@ await new GuideCommand({
 	const browser = await import('@src/browser')
 	const { describe, expect, expectTypeOf, it } = await import('vitest')
 	const {
+		collectEngineCommands,
+		collectEventRegistries,
 		collectLeaves,
+		collectSkillCells,
 		collectSkillNames,
+		countSkillCells,
 		describeUnresolvedCases,
 		filterUnresolvedCases,
 		inspectSkillCitations,
 		matchesSkillName,
 		readCaseCitations,
 		readSkillCards,
+		readSkillCommands,
+		readSkillDefaults,
+		readSkillEvents,
 		readSkillFences,
 		readSkillHeadings,
 		readSkillLayers,
 		readSkillRoutes,
 		readSkillSpans,
 		readSkillTables,
+		readSkillVeto,
+		resolveSkillDefault,
+		scanOptionDefaults,
+		SKILL_DEFAULTS,
+		SKILL_EXCEPTIONS,
 		SKILL_NAME_KINDS,
 		SKILL_SECTIONS,
 	} = await import('./setup.js')
@@ -56,6 +69,8 @@ await new GuideCommand({
 		createWorkspaceScratch,
 		readCaseTitles,
 		compilePublicSass,
+		collectEventEmissions,
+		collectOptionDefaults,
 		collectSkillSymbols,
 		readSkill,
 		renderSkillSymbol,
@@ -950,6 +965,210 @@ await new GuideCommand({
 					(engine) => cards.filter((card) => card.engine === engine).length !== 1,
 				),
 			).toEqual(['VeneerPlanted'])
+		})
+
+		it('states in every Default cell of a card the value or the function that the engine reads, beside a planted value', () => {
+			const surface: Readonly<Record<string, unknown>> = { ...browser }
+			const cells = collectSkillCells(cards, 'Default')
+			const clock = requireValue(
+				cells.find(({ label, row }) => label.startsWith('VeneerClock ') && row.Option === '`unit`'),
+			)
+			expect(cells.length).toBe(countSkillCells(skill, 'Default'))
+			// The map names a registry for each engine that exports one, and for no other engine.
+			expect(SKILL_DEFAULTS).toStrictEqual(
+				Object.fromEntries(
+					cards.map(({ engine }) => {
+						const name = `VENEER_${engine.slice(6).toUpperCase()}_DEFAULTS`
+						return [engine, Object.hasOwn(surface, name) ? name : undefined]
+					}),
+				),
+			)
+			expect(
+				Object.keys({ ...surface, VENEER_MOOD_DEFAULTS: {} }).filter(
+					(name) =>
+						/^VENEER_\w+_DEFAULTS$/u.test(name) && !Object.values(SKILL_DEFAULTS).includes(name),
+				),
+			).toEqual(['VENEER_MOOD_DEFAULTS'])
+			const defaults = Object.fromEntries(
+				cards.map(({ engine }) => {
+					const path = `src/browser/${engine}.ts`
+					return [engine, collectOptionDefaults(path, requireValue(files[path]))]
+				}),
+			)
+			expect(
+				[
+					...Object.entries(defaults),
+					['VeneerClock', { unit: ['VENEER_TIMER_DEFAULTS.unit'] }] as const,
+				].flatMap(([engine, sources]) => scanOptionDefaults(engine, sources, surface)),
+			).toEqual(['VeneerClock unit: VENEER_TIMER_DEFAULTS.unit'])
+			// An exception that its engine no longer reads hides the next default at that option.
+			expect(
+				SKILL_EXCEPTIONS.filter(
+					({ engine, option, source }) =>
+						defaults[engine]?.[option]?.includes(source) !== true &&
+						!(
+							Object.hasOwn(surface, source) &&
+							files[`src/browser/${engine}.ts`]?.includes(`?? ${source})`) === true
+						),
+				),
+			).toEqual([])
+			const planted = { ...clock, label: 'planted', text: "`'second'`" }
+			expect(
+				[...cells, planted].flatMap(({ card, label, text, row }) => {
+					const options = readSkillSpans(row.Option ?? '')
+					const stated = readSkillDefaults(text, options)
+					return options
+						.filter((option, index) => {
+							const held = stated[index]
+							const read = resolveSkillDefault(
+								card.engine,
+								option,
+								defaults[card.engine]?.[option] ?? [],
+								surface,
+							)
+							// The types decide whether the caller owes an option, so here `required` reads as none.
+							const said = held?.form === 'required' ? { form: 'none' } : held
+							return !isDeepStrictEqual(said, read)
+						})
+						.map((option) => `${label} ${option}`)
+				}),
+			).toEqual(['planted unit'])
+			// A leaf that no engine reads proves nothing, and one that no row names stays hidden.
+			expect(
+				cards.flatMap(({ engine, options }) => {
+					const name = SKILL_DEFAULTS[engine]
+					if (name === undefined) return []
+					const code = requireValue(files[`src/browser/${engine}.ts`])
+					return Object.keys(surface[name] ?? {})
+						.filter(
+							(leaf) =>
+								!options.includes(leaf) ||
+								(!code.includes(`${name}.${leaf}`) && !code.includes(`...${name}`)),
+						)
+						.map((leaf) => `${name}.${leaf}`)
+				}),
+			).toEqual([])
+		})
+
+		it('answers in every Cancelable cell as the source sends the event and reads its veto, beside a planted answer, a planted call, and a planted event sent both ways', () => {
+			const registries = collectEventRegistries({ ...browser })
+			const source = Object.fromEntries(
+				Object.entries(files).filter(([path]) => path.startsWith('src/browser/')),
+			)
+			const planted = [
+				'emitVeneerEvent(host, name(), null, true)',
+				'emitVeneerEvent(host, VENEER_CLOCK_EVENTS.tick, null, vetoed)',
+				'emitVeneerEvent(host, VENEER_CLOCK_EVENTS.tick, null, true)',
+			]
+			const emissions = collectEventEmissions(
+				{ ...source, 'planted.ts': planted.join('\n') },
+				registries,
+			)
+			expect(
+				emissions
+					.filter(({ event, cancelable }) => event === undefined || cancelable === undefined)
+					.map(({ file, line }) => `${file}:${String(line)}`),
+			).toEqual(['planted.ts:1', 'planted.ts:2'])
+			const read = emissions.filter(({ cancelable }) => cancelable !== undefined)
+			expect(
+				[...Map.groupBy(read, ({ event }) => event)].flatMap(([event, calls]) =>
+					new Set(calls.map(({ cancelable }) => cancelable)).size > 1 ? [event] : [],
+				),
+			).toEqual(['tick.vn.clock'])
+			const sent = new Map(
+				read
+					.filter(({ file }) => file !== 'planted.ts')
+					.map(({ event = '', cancelable }) => [event, cancelable]),
+			)
+			const answers = Object.values(skill).flatMap(readSkillEvents)
+			expect(answers.length).toBe(countSkillCells(skill, 'Cancelable'))
+			expect(
+				[...answers, { events: ['change.vn.calendar'], text: 'Yes' }].flatMap(({ events, text }) =>
+					events.flatMap((event) =>
+						sent.get(event) === readSkillVeto(text) ? [] : [`${event} ${text}`],
+					),
+				),
+			).toEqual(['change.vn.calendar Yes'])
+			expect(
+				[...sent.keys()].filter((event) => !answers.some(({ events }) => events.includes(event))),
+			).toEqual([])
+			// Outside a card, an Event cell is read only beside a Cancelable cell.
+			const outside = answers.length - collectSkillCells(cards, 'Cancelable').length
+			const named = collectSkillCells(cards, 'Event').length + outside
+			const unread = { ...skill, 'planted.md': '| Event |\n| --- |\n| `tick.vn.clock` |\n' }
+			expect([skill, unread].map((texts) => countSkillCells(texts, 'Event'))).toEqual([
+				named,
+				named + 1,
+			])
+			// A card names the events of its own engine alone.
+			expect(
+				collectSkillCells(cards, 'Event').flatMap(({ card, text }) =>
+					readSkillSpans(text).filter(
+						(event) =>
+							!Object.values(
+								registries[`VENEER_${card.engine.slice(6).toUpperCase()}_EVENTS`] ?? {},
+							).includes(event),
+					),
+				),
+			).toEqual([])
+		})
+
+		it('names in every command row a command that its engine or the plugin of its engine answers, beside a planted command', () => {
+			const plugins = requireValue(files['src/browser/plugins.ts'])
+			const answered = new Map<string, readonly string[]>(
+				cards.map(({ engine }) => [
+					engine,
+					engine === 'VeneerEditor'
+						? browser.VENEER_EDITOR_COMMANDS
+						: collectEngineCommands(
+								requireValue(files[`src/browser/${engine}.ts`]),
+								plugins,
+								engine,
+							),
+				]),
+			)
+			const members = collectSkillCells(cards, 'Member')
+				.filter(({ text }) => text.includes('command='))
+				.map(({ card, text }) => ({ engines: [card.engine], text }))
+			const table = requireValue(
+				readSkillTables(requireValue(skill['references/scope.md'])).find(
+					([row]) => row?.Command !== undefined,
+				),
+			).map(({ Command = '', Needs = '' }) => ({
+				engines: Needs.match(/Veneer[A-Z][a-z]+/gu) ?? [],
+				text: Command,
+			}))
+			const commands = [...members, ...table]
+			expect(members.length).toBeGreaterThan(0)
+			expect(commands.filter(({ engines }) => engines.length === 0)).toEqual([])
+			expect(
+				[
+					...commands,
+					{ engines: ['VeneerWake'], text: '`--wake`, `--doze`' },
+					{ engines: ['VeneerCalendar'], text: '`command="--next-month"`' },
+				].flatMap(({ engines, text }) =>
+					engines.flatMap((engine) =>
+						readSkillCommands(text)
+							.filter((command) => answered.get(engine)?.includes(command) !== true)
+							.map((command) => `${engine} ${command}`),
+					),
+				),
+			).toEqual(['VeneerWake --doze', 'VeneerCalendar --next-month'])
+		})
+
+		it('names in every Code cell one code of the registry, beside a planted code', () => {
+			const codes = Object.values(skill)
+				.flatMap(readSkillTables)
+				.flat()
+				.flatMap(({ Code }) => (Code === undefined ? [] : [Code]))
+			const registry: readonly string[] = VENEER_ERROR_CODES
+			expect(codes.length).toBe(countSkillCells(skill, 'Code'))
+			expect(codes.length).toBeGreaterThan(0)
+			expect(
+				[...codes, '`CLOCK_MOOD`'].filter(
+					(cell) => !registry.some((code) => cell === `\`${code}\``),
+				),
+			).toEqual(['`CLOCK_MOOD`'])
 		})
 	})
 })
