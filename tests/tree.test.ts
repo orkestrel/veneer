@@ -25,8 +25,8 @@ import {
 	scanTLA,
 	scanTLACitations,
 } from '@orkestrel/test/server'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { parseSync } from 'vite'
 import { describe, expect, it } from 'vitest'
 import {
@@ -42,8 +42,10 @@ import {
 	SKILL_SPANS,
 	CLAIM_MATRICES,
 	readCaseRegistrations,
+	readSkillFences,
 	readSkillHeadings,
 	readSkillStatements,
+	readSkillTables,
 } from './setup.js'
 import {
 	collectMethodParameters,
@@ -76,15 +78,18 @@ import {
 	TLA_DIRECTORY,
 	WORKSPACE_ROOT,
 	BOOTSTRAP_MATRIX_ROOT,
+	BOOTSTRAP_RESOLVE_SCRIPT,
 	VENEER_MATRIX_PAIRS,
 	VENEER_MATRIX_ROOT,
 	buildChainedSubjects,
 	collectBaseOutcomes,
 	collectChainedTasks,
 	executeResolveScript,
+	indexRowFacts,
 	readMatrixDefaults,
 	readSelectionTasks,
 	scanChainedTasks,
+	scanRecipeReport,
 	scanSelectionTasks,
 } from './setupServer.js'
 
@@ -5421,12 +5426,136 @@ describe.each(VENEER_MATRIX_PAIRS)('enterprise-veneer $file', (pair) => {
 		const resolved = executeResolveScript(basePath, chainedPath, pair.example.facts)
 		expect(resolved.status).toBe(0)
 		expect(resolved.stdout).toContain(`task: ${pair.example.task} (${pair.example.row})`)
+		const command = `node SCRIPT BASE ${pair.scope.toUpperCase()}${pair.example.facts.map((fact) => ` --fact ${fact}`).join('')}\n`
+		expect(readSkillFences(readFileSync(chainedPath, 'utf8'))).toStrictEqual([
+			{ language: 'sh', code: command },
+		])
 		const reduced = pair.example.facts.filter((fact) => !fact.startsWith(`${pair.example.absent}=`))
 		expect(reduced).toHaveLength(pair.example.facts.length - 1)
 		const absent = executeResolveScript(basePath, chainedPath, reduced)
 		expect(absent.status).toBe(3)
 		expect(absent.stdout).toMatch(new RegExp(`^${pair.example.absent}:`, 'mu'))
 	})
+
+	it('names in each row of its path table the base matrix and the script that the package ships', () => {
+		const markdown = readFileSync(join(VENEER_MATRIX_ROOT, pair.file), 'utf8')
+		const basePath = join(BOOTSTRAP_MATRIX_ROOT, `${pair.base}.md`)
+		const [title] = readSkillHeadings(readFileSync(basePath, 'utf8'))
+		expect(markdown).toContain(`take \`BASE\` (its ${title} matrix)`)
+		const cells = readSkillTables(markdown)
+			.flat()
+			.filter((row) => row['Stands under'] !== undefined)
+			.map((row) => Object.values(row).flatMap(readSkillSpans))
+		expect(cells.map(([place]) => place)).toStrictEqual([
+			'node_modules/@orkestrel/',
+			'.agents/skills/',
+		])
+		expect(
+			cells.every(([place = '', ...paths]) => paths.every((path) => path.startsWith(place))),
+		).toBe(true)
+		// The package ships the `.agents/` tree of its checkout under `host/`, without the opening dot.
+		const paths = cells.map(([, ...row]) =>
+			row.map((path) =>
+				join(
+					WORKSPACE_ROOT,
+					path.replace(/^\.agents\//u, 'node_modules/@orkestrel/scaffold/dist/host/agents/'),
+				),
+			),
+		)
+		expect(paths).toStrictEqual([
+			[basePath, BOOTSTRAP_RESOLVE_SCRIPT],
+			[basePath, join(BOOTSTRAP_MATRIX_ROOT, '..', 'scripts', 'resolve.ts')],
+		])
+		expect(paths.flat().filter((path) => !existsSync(path))).toStrictEqual([])
+	})
+
+	it('assumes each value of its Defaults table where the facts leave the column out', () => {
+		const basePath = join(BOOTSTRAP_MATRIX_ROOT, `${pair.base}.md`)
+		const chainedPath = join(VENEER_MATRIX_ROOT, pair.file)
+		expect(
+			pair.defaults.map(({ facts }) => {
+				const { status, stdout } = executeResolveScript(basePath, chainedPath, facts)
+				return { status, row: /^task: .+ \((.+)\)$/mu.exec(stdout)?.[1], stdout }
+			}),
+		).toStrictEqual(
+			pair.defaults.map(({ assumed, row }) => ({
+				status: 0,
+				row,
+				stdout: expect.stringMatching(
+					new RegExp(assumed.map((fact) => `^assumed: ${fact}$`).join('[\\s\\S]*'), 'mu'),
+				),
+			})),
+		)
+		const named = pair.defaults.flatMap(({ assumed }) => assumed.map((fact) => fact.split('=')))
+		expect(Object.fromEntries(named)).toStrictEqual(
+			Object.fromEntries(
+				Object.entries(readMatrixDefaults(readFileSync(chainedPath, 'utf8'))).map(
+					([column, value]) => [column, String(value)],
+				),
+			),
+		)
+	})
+
+	it('prints for each task the Take cell and the sections of the Open cell of its selection row, and no task after a refusal', () => {
+		const base = readMatrix(BOOTSTRAP_MATRIX_ROOT, pair.base)
+		const chained = readMatrix(VENEER_MATRIX_ROOT, pair.scope)
+		const basePath = join(BOOTSTRAP_MATRIX_ROOT, `${pair.base}.md`)
+		const chainedPath = join(VENEER_MATRIX_ROOT, pair.file)
+		const files = {
+			...Object.fromEntries(
+				Object.entries(readSkill(WORKSPACE_ROOT)).map(([path, text]) => [basename(path), text]),
+			),
+			[basename(basePath)]: readFileSync(basePath, 'utf8'),
+		}
+		const facts = indexRowFacts(
+			base,
+			chained,
+			pair.outcome,
+			readMatrixDefaults(files[basename(basePath)] ?? ''),
+			readMatrixDefaults(files[pair.file] ?? ''),
+			pair.subjects,
+		)
+		const selection = readSkillTables(files['selection.md'] ?? '').flat()
+		const refusals = base.rows.filter(({ outcomes }) =>
+			outcomes.some(({ key, value }) => key === pair.outcome && value === 'refused'),
+		)
+		const runs = chained.rows.flatMap(({ id, checks, outcomes }) =>
+			checks
+				.filter(({ field }) => field === pair.outcome)
+				.flatMap(({ value }) => value)
+				.map((value) => ({
+					id,
+					key: `${id} ${String(value)}`,
+					task: String(outcomes.find(({ key }) => key === 'task')?.value),
+				})),
+		)
+		expect([...facts.keys()].toSorted()).toStrictEqual(
+			[...runs.map(({ key }) => key), ...refusals.map(({ id }) => `${id} refused`)].toSorted(),
+		)
+		expect(
+			runs.flatMap(({ id, key, task }) => {
+				const report = executeResolveScript(basePath, chainedPath, requireValue(facts.get(key)))
+				expect(report.status, `${key}: ${report.stderr}`).toBe(0)
+				expect(report.stdout).toContain(`\ntask: ${task} (${id})\n`)
+				return scanRecipeReport(
+					report.stdout,
+					requireValue(selection.find(({ Task }) => Task === task)),
+					files,
+				).map((finding) => `${key}: ${finding}`)
+			}),
+		).toStrictEqual([])
+		expect(
+			refusals.map(({ id }) => {
+				const report = executeResolveScript(
+					basePath,
+					chainedPath,
+					requireValue(facts.get(`${id} refused`)),
+				)
+				expect(report.stdout).toContain(`${pair.outcome}: refused (${id})\n`)
+				return [report.status, /^(?:task|take|open|recipe): /mu.test(report.stdout)]
+			}),
+		).toStrictEqual(refusals.map(() => [0, false]))
+	}, 60_000)
 
 	it('catches a dropped row and a planted conflict with the same readings', () => {
 		const base = readMatrix(BOOTSTRAP_MATRIX_ROOT, pair.base)

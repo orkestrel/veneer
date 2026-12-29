@@ -47,6 +47,9 @@ import {
 	readCaseHooks,
 	readCaseRegistrations,
 	readClaimGrounds,
+	readSkillFences,
+	readSkillHeadings,
+	readSkillSpans,
 	readSkillTables,
 	renderClaimLead,
 	SKILL_ASSERTION_HEAD,
@@ -3697,8 +3700,16 @@ export interface VeneerMatrixControl {
 	readonly conflict: string
 }
 
+/** Describes facts that leave out columns of `Defaults`, the values that the script assumes for them, and the row that it reaches. */
+export interface VeneerMatrixDefault {
+	readonly facts: readonly string[]
+	readonly assumed: readonly string[]
+	readonly row: string
+}
+
 /** Describes one chained enterprise-veneer matrix pair proven against its enterprise-bootstrap base. */
 export interface VeneerMatrixPair {
+	readonly defaults: readonly VeneerMatrixDefault[]
 	readonly file: string
 	readonly scope: string
 	readonly base: string
@@ -3833,7 +3844,7 @@ function buildFieldsSubjects(): readonly MatrixSubject[] {
 		...multiChoices,
 		...buildMatrixSubjects({ answer: ['choice'], multiple: [false, true], count: [0, 1] }),
 	]
-	return Object.freeze([
+	const subjects: readonly MatrixSubject[] = [
 		...buildMatrixSubjects({ answer: ['text', 'email', 'phone', 'url', 'search', 'digits'] }),
 		...buildMatrixSubjects({
 			answer: ['text', 'email', 'phone', 'url', 'search', 'digits'],
@@ -3868,7 +3879,9 @@ function buildFieldsSubjects(): readonly MatrixSubject[] {
 		...buildMatrixSubjects({ answer: ['choice'], multiple: [false, true], unlisted: ['free'] }),
 		...closedLocal,
 		...closedLocal.map((subject) => ({ ...subject, unlisted: 'stated' })),
-	])
+	]
+	// The Autofill table reads `own` for most answers, so a subject without it leaves the fact absent.
+	return Object.freeze(subjects.map((subject) => ({ own: false, ...subject })))
 }
 
 function buildSurfacesSubjects(): readonly MatrixSubject[] {
@@ -4047,6 +4060,13 @@ export const VENEER_MATRIX_PAIRS: readonly VeneerMatrixPair[] = Object.freeze([
 			task: 'Fit tabs that have no room',
 			absent: 'address',
 		}),
+		defaults: Object.freeze([
+			{
+				facts: ['place=view', 'count=5', 'address=false'],
+				assumed: ['varies=false'],
+				row: 'ways-3',
+			},
+		]),
 		control: Object.freeze({
 			row: 'ways-2',
 			conflict: 'Go to one place',
@@ -4064,6 +4084,21 @@ export const VENEER_MATRIX_PAIRS: readonly VeneerMatrixPair[] = Object.freeze([
 			task: 'Set a password, or show it',
 			absent: 'fresh',
 		}),
+		defaults: Object.freeze([
+			{
+				facts: ['answer=secret', 'own=true', 'fresh=true'],
+				assumed: ['reveal=false'],
+				row: 'fields-6',
+			},
+			{ facts: ['answer=date', 'own=false'], assumed: ['marked=false'], row: 'fields-12' },
+			{ facts: ['answer=files'], assumed: ['screened=false'], row: 'fields-18' },
+			{ facts: ['answer=files', 'screened=true'], assumed: ['retained=true'], row: 'fields-19' },
+			{
+				facts: ['answer=choice', 'multiple=false', 'count=3', 'longest=6', 'own=false'],
+				assumed: ['mark=word'],
+				row: 'fields-25',
+			},
+		]),
 		control: Object.freeze({
 			row: 'fields-1',
 			conflict: 'Pick one day',
@@ -4081,6 +4116,14 @@ export const VENEER_MATRIX_PAIRS: readonly VeneerMatrixPair[] = Object.freeze([
 			task: 'Confirm an action by two presses',
 			absent: 'stated',
 		}),
+		defaults: Object.freeze([
+			{
+				facts: ['content=actions', 'count=5'],
+				assumed: ['global=false', 'context=false'],
+				row: 'surfaces-7',
+			},
+			{ facts: ['content=words', 'asked=false'], assumed: ['over=flow'], row: 'surfaces-20' },
+		]),
 		control: Object.freeze({
 			row: 'surfaces-1',
 			conflict: 'Open a menu of actions',
@@ -4098,6 +4141,13 @@ export const VENEER_MATRIX_PAIRS: readonly VeneerMatrixPair[] = Object.freeze([
 			task: 'Show a state as a mark',
 			absent: 'says',
 		}),
+		defaults: Object.freeze([
+			{
+				facts: ['tells=result', 'about=page', 'owed=false'],
+				assumed: ['lone=false'],
+				row: 'notices-3',
+			},
+		]),
 		control: Object.freeze({
 			row: 'notices-1',
 			conflict: 'Show that work runs',
@@ -4115,6 +4165,18 @@ export const VENEER_MATRIX_PAIRS: readonly VeneerMatrixPair[] = Object.freeze([
 			task: 'Sort, filter, select, or page rows',
 			absent: 'compared',
 		}),
+		defaults: Object.freeze([
+			{
+				facts: ['member=record', 'holds=values', 'compared=true'],
+				assumed: ['worked=false', 'moved=false'],
+				row: 'records-12',
+			},
+			{
+				facts: ['member=record', 'holds=values', 'compared=false'],
+				assumed: ['moved=false', 'order=value', 'pressed=false'],
+				row: 'records-8',
+			},
+		]),
 		control: Object.freeze({
 			row: 'records-1',
 			conflict: 'Show rows and columns',
@@ -4286,6 +4348,139 @@ export function executeResolveScript(
 		directory: WORKSPACE_ROOT,
 		arguments: [baseFile, chainedFile, ...facts.flatMap((fact) => ['--fact', fact])],
 	})
+}
+
+/**
+ * Indexes the facts by which a subject reaches each row of a chained matrix, once for each base conclusion of the row, and each refusing row of its base.
+ *
+ * @param base - The parsed base matrix.
+ * @param chained - The parsed chained matrix.
+ * @param outcome - The primary base outcome column checked for `refused`.
+ * @param baseDefaults - Column defaults declared by the base file.
+ * @param chainedDefaults - Column defaults declared by the chained file.
+ * @param subjects - Candidate subjects built over the pair axes.
+ * @returns For each row and value of `outcome` that a subject reaches, keyed as `ROW VALUE`, the facts of the first such subject, formatted as `NAME=VALUE`.
+ */
+export function indexRowFacts(
+	base: Matrix,
+	chained: Matrix,
+	outcome: string,
+	baseDefaults: MatrixSubject,
+	chainedDefaults: MatrixSubject,
+	subjects: readonly MatrixSubject[],
+): ReadonlyMap<string, readonly string[]> {
+	const facts = new Map<string, readonly string[]>()
+	for (const subject of subjects) {
+		const [joined] = buildChainedSubjects(base, outcome, baseDefaults, chainedDefaults, [subject])
+		const { matched } =
+			joined === undefined
+				? traceMatrix(base, { ...baseDefaults, ...subject }, 'today')
+				: traceMatrix(chained, joined, 'today')
+		const column = joined === undefined ? outcome : 'task'
+		const row = matched.find(({ outcomes }) => outcomes.some(({ key }) => key === column))
+		const key = `${row?.id ?? ''} ${String(joined?.[outcome] ?? 'refused')}`
+		if (row === undefined || facts.has(key)) continue
+		facts.set(
+			key,
+			Object.entries(subject).map(([name, value]) => `${name}=${String(value)}`),
+		)
+	}
+	return facts
+}
+
+function extractRecipeSection(markdown: string, heading: string): string {
+	// A comment in a fence can open like a heading, so a copy with the same lines hides each one.
+	const lines = markdown
+		.replaceAll(/^```[\s\S]*?^```[ \t]*$/gmu, (fence) => fence.replaceAll('#', ' '))
+		.split('\n')
+	const first = lines.findIndex((line) => /^#+ +(.+?)[ \t]*$/u.exec(line)?.[1] === heading)
+	const level = /^#+/u.exec(lines[first] ?? '')?.[0].length ?? 0
+	const next = lines.findIndex(
+		(line, index) => index > first && (/^(#+) /u.exec(line)?.[1]?.length ?? Infinity) <= level,
+	)
+	if (first < 0) return ''
+	return markdown
+		.split('\n')
+		.slice(first + 1, next < 0 ? undefined : next)
+		.join('\n')
+		.trim()
+}
+
+/**
+ * Scans the text that the resolve script printed for one task against the selection row of that task.
+ *
+ * @remarks
+ * A reference of `Open` that names a file, or a title that heads no file of `files`, owes each of its
+ * headings. A reference that names the title of a file of `files` owes one of its headings.
+ *
+ * @param report - The printed text.
+ * @param route - The row of `selection.md`, keyed by column title.
+ * @param files - The Markdown text of each file that a `recipe:` line can name, keyed by its base name.
+ * @returns A line for a report that does not end its first part in the `Take` cell and the `open:` lines, for each section that is owed and absent, printed twice, or named by no cell, and for each `recipe:` whose text is neither the whole section nor its rows and fences of the names in `Take`.
+ */
+export function scanRecipeReport(
+	report: string,
+	route: Readonly<Record<string, string>>,
+	files: Readonly<Record<string, string>>,
+): readonly string[] {
+	const { Take = '', Open = '' } = route
+	const [head = '', ...blocks] = report.split(/^(?=recipe: )/mu)
+	const opens = Array.from(head.matchAll(/^open: (.+)$/gmu), ([, name = '']) => name)
+	const recipes = blocks.map((block) => {
+		const [first = '', ...lines] = block.split('\n')
+		const [path = '', heading = ''] = first.slice('recipe: '.length).split(' § ')
+		return { file: basename(path), heading, body: lines.join('\n').trim() }
+	})
+	const printed = [...recipes.map(({ file, heading }) => `${file} § ${heading}`), ...opens]
+	const titles = new Map(
+		Object.entries(files).map(([file, text]) => [readSkillHeadings(text)[0], file]),
+	)
+	const owed = Open.split(';').flatMap((reference) => {
+		const [name = '', ...headings] = reference
+			.replaceAll('`', '')
+			.trim()
+			.split(/,?\s*§\s*/u)
+		const file = titles.get(name)
+		if (file === undefined || name === file)
+			return headings.map((heading) => `${name} § ${heading}`)
+		const sections = headings.map((heading) => `${file} § ${heading}`)
+		return [sections.find((section) => printed.includes(section)) ?? sections.join(' or ')]
+	})
+	const names = readSkillSpans(Take).flatMap((span) => span.split(/\s+/u))
+	const tail = [`take: ${Take}`, ...opens.map((name) => `open: ${name}`)].join('\n')
+	return Object.freeze([
+		...(head.trimEnd().endsWith(`\n${tail}`) ? [] : [`ends in no "take: ${Take}"`]),
+		...owed.filter((section) => !printed.includes(section)).map((section) => `lacks ${section}`),
+		...printed
+			.filter((section, index) => !owed.includes(section) || printed.indexOf(section) !== index)
+			.map((section) => `adds ${section}`),
+		...recipes.flatMap(({ file, heading, body }) => {
+			const section = extractRecipeSection(files[file] ?? '', heading)
+			if (section !== '' && body === section) return []
+			const rows = readSkillTables(section)
+				.flat()
+				.filter((row) =>
+					readSkillSpans(Object.values(row)[0] ?? '')
+						.flatMap((span) => span.split(/\s+/u))
+						.some((word) => names.includes(word)),
+				)
+			const fences = readSkillFences(section).filter(({ code }) =>
+				names.some((name) =>
+					new RegExp(
+						String.raw`(?<![\w-])${name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)}(?![\w-])`,
+						'u',
+					).test(code),
+				),
+			)
+			const rest = body.replaceAll(/^```[\s\S]*?^```[ \t]*$|^\|[^\n]*$/gmu, '').trim()
+			return rows.length > 0 &&
+				rest === '' &&
+				JSON.stringify(readSkillTables(body).flat()) === JSON.stringify(rows) &&
+				JSON.stringify(readSkillFences(body)) === JSON.stringify(fences)
+				? []
+				: [`cuts ${file} § ${heading}`]
+		}),
+	])
 }
 
 /** Maps a skill file, or one section of it, to the test files and the directories under `tests/` that can prove its statements. A card has its homes from {@link collectClaimHomes}. */
