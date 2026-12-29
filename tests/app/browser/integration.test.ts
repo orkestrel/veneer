@@ -569,11 +569,17 @@ describe('showcase transport', () => {
 			placed.add('settings-screen')
 			await buildJourney(OWN, false)
 			await clickContents('Settings')
-			await waitForCondition(
-				'saved preferences survive a new app lifetime',
-				() =>
-					readControlValue('textbox', 'Workspace display name (required)') === 'Release workspace',
-			)
+			await waitForCondition('saved preferences survive a new app lifetime', () => {
+				// The fields are inert while the page reads the saved values.
+				const field = page
+					.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+					.query()
+				return (
+					field instanceof HTMLInputElement &&
+					field.closest('[inert]') === null &&
+					field.value === 'Release workspace'
+				)
+			})
 			JOURNAL.record(
 				'restore',
 				'Workspace preferences after remount',
@@ -670,10 +676,17 @@ describe('showcase transport', () => {
 					.getByRole('region', { name: 'Workspace preferences', exact: true })
 					.getByRole('button', { name: 'Reload', exact: true })
 					.click()
-				await waitForCondition(
-					'other connection revision is visible',
-					() => readControlValue('textbox', 'Workspace display name (required)') === 'Another tab',
-				)
+				await waitForCondition('other connection revision is visible', () => {
+					// The fields are inert while the page reads the saved values.
+					const field = page
+						.getByRole('textbox', { name: 'Workspace display name (required)', exact: true })
+						.query()
+					return (
+						field instanceof HTMLInputElement &&
+						field.closest('[inert]') === null &&
+						field.value === 'Another tab'
+					)
+				})
 				expect(readControlValue('textbox', 'Contact email (required)')).toBe('other@example.test')
 				JOURNAL.record(
 					'observe',
