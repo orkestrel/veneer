@@ -144,7 +144,9 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		})
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_PASSWORD_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_PASSWORD_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerPassword', 'PASSWORD_OPTIONS'),
+			)
 			const document = element.ownerDocument
 			const listenerOptions = { signal: this.#lifetime.signal }
 			// The document's capture phase runs before every listener of the form.

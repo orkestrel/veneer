@@ -124,7 +124,9 @@ export class VeneerAttach implements VeneerAttachInterface {
 		this.#options = resolved
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_ATTACH_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_ATTACH_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerAttach', 'ATTACH_OPTIONS'),
+			)
 			this.#subscription = bindEventMap<VeneerIntakeEventMap>(element, VENEER_INTAKE_EVENTS, {
 				accept: (event) => this.#accept(event),
 			})

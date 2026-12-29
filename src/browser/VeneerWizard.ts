@@ -114,7 +114,9 @@ export class VeneerWizard implements VeneerWizardInterface {
 		this.#step = first
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_WIZARD_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_WIZARD_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerWizard', 'WIZARD_OPTIONS'),
+			)
 			const listenerOptions = { signal: this.#lifetime.signal }
 			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
 			element.addEventListener('click', (event) => this.#press(event), listenerOptions)

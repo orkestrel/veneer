@@ -315,7 +315,7 @@ describe('Calendar specimens', () => {
 				['2027-03-02 is not free.', 'warning', ''],
 				['From 2027-03-08. Choose the last day.', 'secondary', '2027-03-08'],
 				['2027-03-17 is not free.', 'warning', '2027-03-08'],
-				['A day before 2027-03-19 is not free.', 'warning', '2027-03-08'],
+				['2027-03-17 is not free.', 'warning', '2027-03-08'],
 				['2027-03-08 to 2027-03-12, 5 days.', 'success', '2027-03-08 2027-03-12'],
 				['2027-03-17 is not free.', 'warning', '2027-03-08 2027-03-12'],
 				['From 2027-03-22. Choose the last day.', 'secondary', '2027-03-22'],

@@ -77,7 +77,9 @@ export class VeneerMode implements VeneerModeInterface {
 		this.#authored = element.getAttribute('data-bs-theme') ?? undefined
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_MODE_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_MODE_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerMode', 'MODE_OPTIONS'),
+			)
 			this.#query.addEventListener('change', () => this.#follow(), {
 				signal: this.#lifetime.signal,
 			})

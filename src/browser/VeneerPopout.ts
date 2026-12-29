@@ -77,7 +77,9 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		this.#observed = this.active
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_POPOUT_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_POPOUT_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerPopout', 'POPOUT_OPTIONS'),
+			)
 			const listenerOptions = { signal: this.#lifetime.signal }
 			for (const name of ['enterpictureinpicture', 'leavepictureinpicture'])
 				element.addEventListener(name, () => this.#change(), listenerOptions)
@@ -231,15 +233,23 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	async #leave(): Promise<void> {
-		if (isHTMLVideoElement(this.#element)) await this.#home.exitPictureInPicture()
+		if (isHTMLVideoElement(this.#element)) await this.#close(this.#element)
 		else this.#land()
+	}
+
+	// Chromium never settles a call that overlaps another close of the window, so the event of the video
+	// settles the wait too.
+	async #close(video: HTMLVideoElement): Promise<void> {
+		const { promise, resolve } = Promise.withResolvers<void>()
+		video.addEventListener('leavepictureinpicture', () => resolve(), { once: true })
+		await Promise.race([this.#home.exitPictureInPicture(), promise])
 	}
 
 	// Closes the window of a video that its page removed. The document names no such video as its own, so
 	// only the window itself can refuse.
 	async #vacate(): Promise<void> {
 		if (!isHTMLVideoElement(this.#element) || this.#element.isConnected) return
-		await this.#home.exitPictureInPicture().catch(() => undefined)
+		await this.#close(this.#element).catch(() => undefined)
 	}
 
 	// Moves the host into the small window with the page's sheets, root attributes, and drawings, and holds its place.

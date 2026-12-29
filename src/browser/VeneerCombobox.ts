@@ -162,6 +162,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				element,
 				VENEER_COMBOBOX_EVENTS,
 				resolved.on,
+				(fault) => buildVeneerError(fault, 'VeneerCombobox', 'COMBOBOX_OPTIONS'),
 			)
 			this.#unbind = remote.unbind
 			const { input } = anatomy

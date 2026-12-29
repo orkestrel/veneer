@@ -6019,6 +6019,7 @@ describe('VeneerDrag', () => {
 		})
 		const output = requireValue(target.nextElementSibling)
 		try {
+			// Each of the four routes carries the sentence of the last host (drag-68).
 			// Native drop on a refusing host asks refuse once for the drop and reports that sentence.
 			await DRAG_INPUT_ACTIONS.mouse.grab(grip)
 			await waitForCondition('native drag grabs item', () => item.hasAttribute('data-vn-grabbed'))
@@ -6119,6 +6120,7 @@ describe('VeneerDrag', () => {
 			],
 		})
 		try {
+			// No refusal ends any of these drags, so none carries a reason (drag-69, drag-70).
 			// Native drag passes over refusing host, then drops at home same slot (unchanged) -> undefined.
 			await startNativeDrag(grip)
 			await moveNativeDrag(target, { x: 120, y: 30 })

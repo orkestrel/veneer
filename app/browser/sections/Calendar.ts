@@ -3,7 +3,7 @@ import type {
 	VeneerCalendarInterface,
 	VeneerCalendarOptions,
 } from '@src/browser'
-import { createVeneerCalendar, isCalendarDay, showPane, writeStatus } from '@src/browser'
+import { createVeneerCalendar, showPane, writeStatus } from '@src/browser'
 
 /** Says the day, the range, and the loads a person picks in a month, and the free and the taken times of a day; nothing starts on load. */
 export class Calendar implements VeneerComponentInterface {
@@ -62,49 +62,32 @@ export class Calendar implements VeneerComponentInterface {
 		})
 	}
 
-	// A press that changes nothing reports no event, so the line reads each press after the engine.
 	#range(specimen: HTMLElement): void {
 		const line = specimen.querySelector<HTMLElement>('[data-vn-tone]')
 		const clear = specimen.querySelector<HTMLElement>('[data-calendar-clear]')
-		const calendar = this.#build(specimen, {})
-		if (!line || !clear || !calendar) return
-		const listenerOptions = { signal: this.#lifetime.signal }
-		calendar.element.addEventListener(
-			'click',
-			({ target }) => {
-				const button = target instanceof Element ? target.closest('button') : null
-				const day = button?.querySelector('time')?.dateTime
-				const { value } = calendar
-				// The attribute holds the first day of a range that waits for its last one.
-				const first = specimen.dataset.calendarRange ?? ''
-				if (!isCalendarDay(day)) return
-				if (value && (value.start === day || value.end === day)) {
-					const count = (Date.parse(value.end) - Date.parse(value.start)) / 86_400_000 + 1
-					specimen.dataset.calendarRange = first === '' ? day : ''
+		if (!line || !clear) return
+		const calendar = this.#build(specimen, {
+			on: {
+				change: ({ detail: { value, partial } }) => {
+					if (!value) return
+					const { start, end } = value
+					const count = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1
 					clear.ariaDisabled = 'false'
-					if (first === '') writeStatus(line, `From ${day}. Choose the last day.`, 'secondary')
-					else if (count === 1) writeStatus(line, `${day}, 1 day.`, 'success')
-					else writeStatus(line, `${value.start} to ${value.end}, ${count} days.`, 'success')
-				} else if (button?.ariaDisabled === 'true')
-					writeStatus(line, `${day} is not free.`, 'warning')
-				else
-					writeStatus(
-						line,
-						`A day ${day < first ? 'after' : 'before'} ${day} is not free.`,
-						'warning',
-					)
+					if (partial) writeStatus(line, `From ${start}. Choose the last day.`, 'secondary')
+					else if (count === 1) writeStatus(line, `${start}, 1 day.`, 'success')
+					else writeStatus(line, `${start} to ${end}, ${count} days.`, 'success')
+				},
+				refuse: ({ detail }) => writeStatus(line, `${detail.day} is not free.`, 'warning'),
 			},
-			listenerOptions,
-		)
+		})
 		clear.addEventListener(
 			'click',
 			() => {
-				specimen.dataset.calendarRange = ''
-				calendar.clear()
+				calendar?.clear()
 				clear.ariaDisabled = 'true'
 				writeStatus(line, 'Choose the first day.', 'secondary')
 			},
-			listenerOptions,
+			{ signal: this.#lifetime.signal },
 		)
 	}
 

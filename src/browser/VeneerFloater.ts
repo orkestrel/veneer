@@ -140,7 +140,9 @@ export class VeneerFloater implements VeneerFloaterInterface {
 		this.#spot = this.#authored
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_FLOATER_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_FLOATER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerFloater', 'FLOATER_OPTIONS'),
+			)
 			this.#project()
 			const grip = this.#anatomy.grip
 			const realm = element.ownerDocument.defaultView ?? window

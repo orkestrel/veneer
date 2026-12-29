@@ -97,7 +97,9 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		this.#active = this.active
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_PLAYER_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_PLAYER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerPlayer', 'PLAYER_OPTIONS'),
+			)
 			const listenerOptions = { signal: this.#lifetime.signal }
 			for (const name of ['play', 'pause', 'emptied'])
 				media.addEventListener(name, () => this.#change(), listenerOptions)

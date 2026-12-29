@@ -1,5 +1,17 @@
+import modeMatrix from '../../fixtures/matrices/mode.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
 import type { VeneerModeEventMap } from '@src/browser'
-import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createRecorder,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+	waitForCondition,
+} from '@orkestrel/test'
 import { readProtocolNode, render, sendProtocol } from '@orkestrel/test/browser'
 import {
 	VENEER_MODE_CHOICES,
@@ -931,6 +943,130 @@ describe('VeneerMode', () => {
 			['system', 'true'],
 			['dark', 'true'],
 		])
+	})
+
+	it('answers a press of a mode button as mode.md rules for each host, button, and owner of the engine', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('mode', modeMatrix),
+			(row) => row.section === 'Command routing',
+		)
+		const buttons: Readonly<Record<string, string>> = {
+			match: 'value="system"',
+			other: 'value="dark"',
+			unknown: 'value="sepia"',
+			disabled: 'value="dark" disabled',
+			'aria-disabled': 'value="dark" aria-disabled="true"',
+			option: 'value="dark" role="option"',
+		}
+		const cases = buildMatrixSubjects({
+			host: ['root', 'inner'],
+			creation: ['plugin', 'factory'],
+			button: Object.keys(buttons),
+		}).map((subject): MatrixCase => {
+			const root = render(
+				`<section id="mode-inner"></section><button type="button" command="--mode" commandfor="mode-${subject.host}" ${buttons[String(subject.button)]}>Mode</button>`,
+			)
+			const host =
+				subject.host === 'root'
+					? document.documentElement
+					: requireValue(root.querySelector('section'))
+			host.id = `mode-${subject.host}`
+			const button = requireValue(root.querySelector('button'))
+			const plugin = createVeneerModePlugin()
+			const changes = createRecorder<readonly [Event]>()
+			host.addEventListener(VENEER_MODE_EVENTS.change, changes.handler)
+			const owner =
+				subject.creation === 'plugin'
+					? createVeneer(document.documentElement, { plugins: [plugin] })
+					: createVeneerMode(host)
+			const registry = new VeneerRegistry(document)
+			const standing = registry.component(plugin, host)
+			button.click()
+			const booted = registry.component(plugin, host)
+			// A press selects where it boots the host on the choice of the button, or changes the choice.
+			const selects =
+				(standing === undefined && booted?.choice === button.value) || changes.count > 0
+			owner.destroy()
+			host.removeEventListener(VENEER_MODE_EVENTS.change, changes.handler)
+			host.removeAttribute('id')
+			root.remove()
+			return { subject, observed: { routes: selects ? 'selects' : 'ignores' } }
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'mode-2', 'routes', 'selects'), cases),
+		).toHaveLength(2)
+	})
+
+	it('marks a mode button as mode.md rules for each host, phase, choice, button, and authored mark', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('mode', modeMatrix),
+			(row) => row.section === 'Pressed projection',
+		)
+		// Each authored pair is one that no choice writes, so a mark that the engine writes always changes it.
+		const marks: Readonly<Record<string, string>> = {
+			absent: '',
+			pressed: 'aria-pressed="true"',
+			unpressed: 'class="active" aria-pressed="false"',
+		}
+		const cases = buildMatrixSubjects({
+			host: ['root', 'inner'],
+			phase: ['constructed', 'changed', 'added', 'destroyed'],
+			choice: VENEER_MODE_CHOICES,
+			button: ['match', 'other', 'unknown', 'option'],
+			authored: Object.keys(marks),
+		}).map((subject): MatrixCase => {
+			const choice = requireValue(VENEER_MODE_CHOICES.find((name) => name === subject.choice))
+			const other = requireValue(VENEER_MODE_CHOICES.find((name) => name !== choice))
+			const values: Readonly<Record<string, string>> = {
+				match: `value="${choice}"`,
+				other: `value="${other}"`,
+				unknown: 'value="sepia"',
+				option: `value="${choice}" role="option"`,
+			}
+			const root = render(
+				`<section id="mode-inner"></section><button type="button" command="--mode" commandfor="mode-${subject.host}" ${values[String(subject.button)]} ${marks[String(subject.authored)]}>Mode</button>`,
+			)
+			const host =
+				subject.host === 'root'
+					? document.documentElement
+					: requireValue(root.querySelector('section'))
+			host.id = `mode-${subject.host}`
+			const button = requireValue(root.querySelector('button'))
+			const authored = button.outerHTML
+			const watch = new MutationObserver(() => undefined)
+			watch.observe(button, { attributes: true })
+			const ended = subject.phase === 'destroyed'
+			const later = subject.phase === 'changed' || subject.phase === 'added'
+			for (const part of [button].filter(() => subject.phase === 'added')) part.remove()
+			const engine = createVeneerMode(host, { choice: later ? other : choice })
+			root.append(button)
+			engine.select(choice)
+			for (const live of [engine].filter(() => ended)) live.destroy()
+			const written = watch.takeRecords().length > 0
+			const restored = button.outerHTML === authored ? 'authored' : 'changed'
+			const pressed = button.getAttribute('aria-pressed') === 'true'
+			const active = button.classList.contains('active')
+			watch.disconnect()
+			engine.destroy()
+			host.removeAttribute('id')
+			root.remove()
+			return {
+				subject,
+				observed: !written
+					? { pressed: 'untouched', active: 'untouched' }
+					: ended
+						? { pressed: restored, active: restored }
+						: {
+								pressed: pressed ? 'pressed' : 'unpressed',
+								active: active ? 'present' : 'absent',
+							},
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'mode-9', 'pressed', 'pressed'), cases),
+		).not.toHaveLength(0)
 	})
 
 	it('projects buttons added during a change listener and leaves destroyed buttons restored', () => {

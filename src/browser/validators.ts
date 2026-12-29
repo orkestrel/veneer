@@ -35,7 +35,7 @@ import {
  * @param value - Untrusted `on` option.
  * @returns True if the value is a plain record; false otherwise.
  * @remarks
- * `bindEventMap` reads each hook and binds a function alone, so a getter that throws reaches the caller from there.
+ * `bindEventMap` reads each hook one time and refuses an unknown key or a value that is no function, so a getter that throws reaches the caller from there.
  * @example
  * isComponentHooks({ change: () => undefined }) // true
  */

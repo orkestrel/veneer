@@ -1613,8 +1613,10 @@ export function bindFocusReturn(
  * Binds known hook keys to wire events with one idempotent teardown.
  * @param element - Event host.
  * @param map - Hook-to-wire-name map.
- * @param hooks - Typed component hook object; unknown keys bind nothing.
+ * @param hooks - Typed component hook object, whose hooks are each read one time.
+ * @param refuse - Builds the error of a value that is no record, a key that the map lacks, or a hook that is neither a function nor `undefined`. Default: none, so such a value, key, or hook binds nothing.
  * @returns A function that removes all bindings made by this call.
+ * @throws Thrown for each value that `refuse` builds an error for, after the bindings of this call are removed.
  * @example
  * bindEventMap(document.body, { show: 'show.bs.modal' }, { show: (event: Event) => event.preventDefault() })
  */
@@ -1622,12 +1624,29 @@ export function bindEventMap<TMap>(
 	element: Element,
 	map: Readonly<Record<keyof TMap, string>>,
 	hooks: ComponentHooks<TMap> | undefined,
+	refuse?: (fault: OptionFault) => Error,
 ): () => void {
 	const controller = new AbortController()
 	try {
+		if (refuse !== undefined && hooks !== undefined) {
+			if (!isRecord(hooks)) throw refuse({ reason: 'record', path: ['on'], received: hooks })
+			const stray = Reflect.ownKeys(hooks).find((key) => !Object.hasOwn(map, key))
+			if (stray !== undefined) {
+				const key = String(stray)
+				throw refuse({ reason: 'unknown', path: ['on', key], key, known: Object.keys(map) })
+			}
+		}
 		if (hooks) {
 			for (const [key, hook] of Object.entries(hooks)) {
 				const name = Object.hasOwn(map, key) ? Reflect.get(map, key) : undefined
+				if (refuse !== undefined && hook !== undefined && !isFunction(hook))
+					throw refuse({
+						reason: 'invalid',
+						path: ['on', key],
+						key,
+						limit: 'a function',
+						received: hook,
+					})
 				if (isString(name) && isFunction(hook))
 					element.addEventListener(
 						name,
@@ -1649,8 +1668,10 @@ export function bindEventMap<TMap>(
  * Binds an engine's hooks and returns a listbox query callback that dispatches the `query` wire event and awaits the hook's return value so a rejected promise fails the query.
  * @param element - Event host.
  * @param map - Hook-to-wire-name map containing `query`.
- * @param hooks - Typed component hook object; a rejecting `query` hook rejects the returned query callback.
+ * @param hooks - Typed component hook object, whose hooks are each read one time; a rejecting `query` hook rejects the returned query callback.
+ * @param refuse - Builds the error of a hook that {@link bindEventMap} refuses.
  * @returns An idempotent teardown function and the `query` callback for `VeneerListbox`.
+ * @throws Thrown for each value that `refuse` builds an error for.
  * @example
  * bindListboxQuery(document.body, VENEER_TAGGER_EVENTS, undefined)
  */
@@ -1658,36 +1679,37 @@ export function bindListboxQuery<TMap extends { readonly query: CustomEvent<Vene
 	element: HTMLElement,
 	map: Readonly<Record<keyof TMap, string>>,
 	hooks: ComponentHooks<TMap> | undefined,
+	refuse?: (fault: OptionFault) => Error,
 ): Readonly<{
 	unbind: () => void
 	query: NonNullable<VeneerListboxOptions['query']>
 }> {
-	const { query: wire, ...others } = map
-	const ask = hooks?.query
-	const unbind = bindEventMap<Omit<TMap, 'query'>>(element, others, hooks)
-	const controller = new AbortController()
+	const read = hooks === undefined ? undefined : { ...hooks }
+	const ask = read?.query
 	const answers = new WeakMap<Event, unknown>()
-	try {
-		if (isFunction(ask))
-			element.addEventListener(
-				wire,
-				(event) => {
-					answers.set(event, Reflect.apply(ask, undefined, [event]))
-				},
-				{ signal: controller.signal },
-			)
-	} catch (error) {
-		unbind()
-		controller.abort()
-		throw error
-	}
+	// The event map drops what a hook returns, so the `query` hook takes a binding of its own.
+	const unbind = bindEventMap<TMap>(
+		element,
+		map,
+		read === undefined || !isFunction(ask) ? read : { ...read, query: undefined },
+		refuse,
+	)
+	const controller = new AbortController()
+	if (isFunction(ask))
+		element.addEventListener(
+			map.query,
+			(event) => {
+				answers.set(event, Reflect.apply(ask, undefined, [event]))
+			},
+			{ signal: controller.signal },
+		)
 	return Object.freeze({
 		unbind: () => {
 			unbind()
 			controller.abort()
 		},
 		query: async (query) => {
-			const event = emitVeneerEvent(element, wire, query, false)
+			const event = emitVeneerEvent(element, map.query, query, false)
 			await answers.get(event)
 		},
 	})

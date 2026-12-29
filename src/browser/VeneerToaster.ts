@@ -24,6 +24,7 @@ import {
 } from './constants.js'
 import {
 	bindEventMap,
+	buildVeneerError,
 	emitVeneerEvent,
 	describeToasterCount,
 	executeCleanup,
@@ -97,7 +98,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	 * @param context - Stack registry ownership.
 	 * @param toasts - Toast registry ownership.
 	 * @param options - Capacity, order, timing, input, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
-	 * @throws Thrown for an invalid capacity, delay, order, or shortcut: VeneerError with code TOASTER_OPTIONS.
+	 * @throws Thrown for an invalid capacity, delay, order, shortcut, or hook: VeneerError with code TOASTER_OPTIONS.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -146,7 +147,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#alert = document.createElement('div')
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_TOASTER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerToaster', 'TOASTER_OPTIONS'),
+			)
 			this.#alert.setAttribute('role', 'alert')
 			this.#alert.setAttribute('aria-live', 'assertive')
 			for (const region of [this.#output, this.#alert]) {

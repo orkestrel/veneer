@@ -3377,6 +3377,7 @@ describe('VeneerForm', () => {
 			adapter.document.invalidate('gamma', 'Gamma refused.', first)
 			adapter.document.abort(first)
 			await waitForCondition(
+				// The seat on the submit control, form-63.
 				'outside refusal moves focus from submit control to first refused field',
 				() => document.activeElement === beta,
 			)
@@ -3432,6 +3433,7 @@ describe('VeneerForm', () => {
 			adapter.document.invalidate('beta', 'Beta refused.', receipt)
 			adapter.document.abort(receipt)
 			await waitForCondition(
+				// The seat on the body, form-64.
 				'outside refusal moves focus from body to first refused field',
 				() => document.activeElement === beta,
 			)
@@ -3470,6 +3472,7 @@ describe('VeneerForm', () => {
 			adapter.document.invalidate('beta', 'Beta refused.', receipt)
 			adapter.document.abort(receipt)
 			await waitForDelay(20)
+			// The seat on another field, form-65.
 			expect([document.activeElement, beta.getAttribute('aria-invalid')]).toStrictEqual([
 				alpha,
 				'true',
@@ -4225,6 +4228,7 @@ describe('VeneerForm', () => {
 					'{ "guarded": "yes" }',
 					'{ "reserved": 1 }',
 					'{ "on": 5 }',
+					'{ "on": { "submit": 5 } }',
 				].map((raw) => ({
 					raw,
 					outcome: attempt(() => createVeneerForm(host, JSON.parse(raw))),
@@ -4264,9 +4268,6 @@ describe('VeneerForm', () => {
 			const adapter = createVeneerForm(host, { document: () => undefined })
 			expect(adapter.document.field('vessel')?.control).toBe('text')
 			adapter.destroy()
-			const unread = createVeneerForm(host, JSON.parse('{ "on": { "submit": 5 } }'))
-			expect(unread.destroyed).toBe(false)
-			unread.destroy()
 		} finally {
 			root.remove()
 		}

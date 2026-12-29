@@ -109,7 +109,9 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		this.#expansion = resolved.size
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_SPLITTER_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_SPLITTER_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerSplitter', 'SPLITTER_OPTIONS'),
+			)
 			const separator = this.#anatomy.separator
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.ResizeObserver(() => this.#reconcile())

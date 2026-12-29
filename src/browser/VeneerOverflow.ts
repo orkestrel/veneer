@@ -91,7 +91,9 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#realm = element.ownerDocument.defaultView ?? window
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_OVERFLOW_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_OVERFLOW_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerOverflow', 'OVERFLOW_OPTIONS'),
+			)
 			this.#hold.attributes.acquire(more, 'hidden')
 			this.#hold.attributes.acquire(toggle, 'aria-current')
 			this.#hold.classes.acquire(toggle, CLASS_NAMES.bootstrap.composables.active)

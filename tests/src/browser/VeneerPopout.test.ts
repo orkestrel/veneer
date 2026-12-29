@@ -426,6 +426,32 @@ describe('VeneerPopout', () => {
 		},
 	)
 
+	it('settles an exit that meets a close of the window by another hand, and moves the video again after it', async () => {
+		const clip = await recordClip()
+		teardown.add(() => URL.revokeObjectURL(clip))
+		const root = render(
+			`<video id="camera" muted src="${clip}"></video><button commandfor="camera" command="--popout">Small window</button>`,
+		)
+		teardown.add(() => root.remove())
+		const video = requireValue(root.querySelector('video'))
+		const button = requireValue(root.querySelector('button'))
+		const errors = createRecorder<readonly [Event]>()
+		const popout = createVeneerPopout(video, { on: { error: errors.handler } })
+		teardown.add(() => popout.destroy())
+		await waitForCondition('the clip loads', () => video.readyState > 0)
+		await userEvent.click(button)
+		await waitForCondition('the video moves', () => popout.active)
+		void document.exitPictureInPicture()
+		const settled = createRecorder<readonly [void]>()
+		void popout.exit().then(settled.handler)
+		await waitForCondition('the exit settles', () => settled.count === 1)
+		expect([popout.active, errors.count]).toStrictEqual([false, 0])
+		await userEvent.click(button)
+		await waitForCondition('the video moves again', () => popout.active)
+		await userEvent.click(button)
+		await waitForCondition('the video returns again', () => !popout.active)
+	})
+
 	it('leaves no window where the controller ends and the page removes the video while the browser opens it', async () => {
 		const clip = await recordClip()
 		teardown.add(() => URL.revokeObjectURL(clip))

@@ -124,7 +124,9 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		)
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
+			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on, (fault) =>
+				buildVeneerError(fault, 'VeneerConfirm', 'CONFIRM_OPTIONS'),
+			)
 			// A close can reach the surface before any contact reaches the button, so a guard also hears the move.
 			if (this.#options.guarded) this.#observer = new MutationObserver(() => this.#follow())
 			this.#follow()

@@ -698,6 +698,15 @@ describe('VeneerToaster', () => {
 		expect(stack.push({ text: 'No stack' })).toBeUndefined()
 	})
 
+	it('refuses hooks of another form with TOASTER_OPTIONS and leaves the host as it was', () => {
+		const host = document.createElement('div')
+		for (const on of ['admit', { admitted: createRecorder().handler }, { admit: 'none' }])
+			expect(() => Reflect.apply(createVeneerToaster, undefined, [host, { on }])).toThrow(
+				expect.objectContaining({ code: 'TOASTER_OPTIONS' }),
+			)
+		expect(host.outerHTML).toBe('<div></div>')
+	})
+
 	it('stops synchronous admission safely when a hook destroys the stack', () => {
 		const host = requireValue(
 			render(
@@ -1855,11 +1864,13 @@ describe('VeneerToaster', () => {
 	})
 
 	it.each([
-		{ delay: 1200, floor: 1200 },
-		{ delay: 2600, floor: 2000 },
+		// Rows toaster-41, toaster-42, and toaster-43 of toaster.md: the whole delay, the floor, and the time left.
+		{ delay: 1200, held: 800, line: 0, floor: 1200 },
+		{ delay: 2600, held: 2200, line: 600, floor: 2000 },
+		{ delay: 2600, held: 200, line: 200, floor: 2000 },
 	])(
 		'keeps a resumed toast of $delay ms, and its line, for at least $floor ms',
-		async ({ delay, floor }) => {
+		async ({ delay, held, line: least, floor }) => {
 			await parkPointer()
 			const sheet = adoptSheet(partial)
 			const root = render(
@@ -1870,15 +1881,14 @@ describe('VeneerToaster', () => {
 			)
 			try {
 				const node = requireValue(stack.push({ text: 'Saved', silent: true, delay }))
-				// The hold begins 400 ms before the end of the delay, so the remainder is shorter than the floor.
-				await waitForDelay(delay - 400)
+				await waitForDelay(held)
 				await userEvent.hover(node)
 				const start = performance.now()
 				await parkPointer()
 				const [line] = requireValue(node.querySelector('[data-vn-toast-time]')).getAnimations()
 				const spent = Number(requireValue(line).currentTime)
-				expect(spent).toBeGreaterThanOrEqual(delay - floor)
-				expect(spent).toBeLessThan(delay - floor + 400)
+				expect(spent).toBeGreaterThanOrEqual(least)
+				expect(spent).toBeLessThan(least + 400)
 				await waitForCondition('the toast leaves', () => !stack.toasts.has(node), { budget: 4000 })
 				expect(performance.now() - start).toBeGreaterThanOrEqual(floor)
 			} finally {
@@ -2042,6 +2052,7 @@ describe('VeneerToaster', () => {
 				() => fills.calls.at(-1)?.[0] === '' && fills.calls.some(([text]) => text === 'Three.'),
 				{ budget: 2000 },
 			)
+			// A filled channel clears after the gap (toaster-53), and a cleared one takes the next text (toaster-54).
 			const readings = fills.calls.map(([text, start], index) => ({
 				text,
 				life: (fills.calls[index + 1]?.[1] ?? Infinity) - start,
@@ -2116,8 +2127,10 @@ describe('VeneerToaster', () => {
 		const stack = createVeneerToaster(host)
 		try {
 			expect(stack.toasts.get(node)?.isShown()).toBe(true)
+			// The stack lifts each live attribute (toaster-56) and keeps the atomic one (toaster-57).
 			expect(node.matches('[role], [aria-live]')).toBe(false)
 			expect(node.querySelector('[role], [aria-live]')).toBeNull()
+			expect(node.getAttribute('aria-atomic')).toBe('true')
 			requireValue(stack.holds.get(node)).release()
 			expect(node.isEqualNode(authored)).toBe(true)
 			stack.destroy()
@@ -3104,6 +3117,7 @@ describe('VeneerToaster', () => {
 		const channels = Array.from(host.querySelectorAll('output, [role="alert"]'))
 		try {
 			expect(channels).toHaveLength(2)
+			// A page that empties the host loses no channel (toaster-55).
 			host.replaceChildren()
 			await expect.poll(() => Array.from(host.children)).toStrictEqual(channels)
 			expect(stack.toasts.size).toBe(0)

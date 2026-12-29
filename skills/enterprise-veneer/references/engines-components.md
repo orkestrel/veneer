@@ -85,9 +85,9 @@
 | `refuse.vn.calendar` | No         | `{ value, day }`     | After a press, a key, or `select(day)` on a refused day or on a range across one; `day` is the first refused day of `value` |
 | `view.vn.calendar`   | No         | `{ month }`          | After another month came into view                                                                                          |
 
-| Code               | Thrown when                                                                                                                                                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CALENDAR_OPTIONS` | A month, a day, or a refused day is no date; `min` is after `max`; `data-vn-calendar-marks` names no element; an option stands in no `Option` row, or is no text, `boolean`, function, `Map`, or object, as its row asks; the entries of `marks` and the keys of `on` are not checked |
+| Code               | Thrown when                                                                                                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CALENDAR_OPTIONS` | A month, a day, or a refused day is no date; `min` is after `max`; `data-vn-calendar-marks` names no element; an option stands in no `Option` row, or its value is of another form than its row states; the entries of `marks` are not checked |
 
 After:
 
@@ -529,10 +529,10 @@ Rules:
 | `admit.vn.toaster`   | Yes        | `{ toast }`         | Before a toast shows; prevented, a pushed one is removed                                                     |
 | `release.vn.toaster` | No         | `{ toast, reason }` | After a toast hid, or `clear()` dropped it; `reason` reads `delay`, `dismiss`, `escape`, `swipe`, or `clear` |
 
-| Code              | Thrown when                                                                                                                                                                                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TOASTER_ANATOMY` | A push finds no `template` of its name, or one that lacks a single `toast` with `data-vn-toast-text`                                                                                                            |
-| `TOASTER_OPTIONS` | `limit` is no whole number from `1`; a `delay` is under `0` or not finite; `order` is neither `ascending` nor `descending`; `shortcut` is not one letter or digit; a `severity` is neither `status` nor `alert` |
+| Code              | Thrown when                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TOASTER_ANATOMY` | A push finds no `template` of its name, or one that lacks a single `toast` with `data-vn-toast-text`                                                                                                                                                         |
+| `TOASTER_OPTIONS` | `limit` is no whole number from `1`; a `delay` is under `0` or not finite; `order` is neither `ascending` nor `descending`; `shortcut` is not one letter or digit; a `severity` is neither `status` nor `alert`; `on` is of another form than its row states |
 
 After:
 

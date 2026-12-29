@@ -270,7 +270,7 @@ Rules:
 
 - Write the button in the markup before `load`: the plugin starts the host of each `--popout` button at boot. For a button that you insert later, call `start(element)` by `scope.md` § Boot a scope. Where its host already has a controller, call `destroy()` on that controller first: a controller hides only the buttons that stand in the page at its start.
 - Put the button in a host that moves whole, such as the whole player for sound, and beside a `video`.
-- Call `enter()` in the handler of a press: the browser refuses it without a press.
+- Call `enter()` in the handler of a press: the browser refuses it without a recent press.
 - Offer a host other than a `video` only on a page that stands in no frame.
 - Reach a part of the host by `host.querySelector()`, and hear its events by `on`, never by `document`: the host leaves the page's document.
 - Leave out of the host each `data-bs-toggle`, `data-bs-dismiss`, `data-bs-slide`, and `data-bs-slide-to` part, each `data-vn-drag` list, and each `--clear`, `--copy`, `--follow`, `--fullscreen`, `--mode`, and `--wake` button: the scope hears no press in the small window.
@@ -340,7 +340,7 @@ Rules:
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RESIZER_ANATOMY` | The host is no `table` with `data-vn-resizer` and a header row; the last header row holds no separator; one stands in the last cell, twice in a cell, or in or before a cell with `colspan`; a `rowspan` cell of an earlier header row reaches the last row |
 | `RESIZER_NAME`    | A separator has no `aria-label`, and no `aria-labelledby` that names text                                                                                                                                                                                   |
-| `RESIZER_OPTIONS` | `min` is under `0`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row                                                                                                                                                          |
+| `RESIZER_OPTIONS` | `min` is under `0`, `step` is not over `0` and up to `100`, an option stands in no `Option` row, or its value is of another form than its row states                                                                                                        |
 | `RESIZER_COLUMN`  | `resize()` names a column with no separator                                                                                                                                                                                                                 |
 | `RESIZER_SIZE`    | `resize()` receives no finite number                                                                                                                                                                                                                        |
 
@@ -531,12 +531,12 @@ if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
 | `change.vn.floater` | No         | `{ from, to, by }`      | After each change                                                                                                                                                                                                  |
 | `end.vn.floater`    | No         | `{ from, to, aborted }` | After each drag, and after a press with no drag; `aborted` reads `true` where Escape, an interruption, or a prevented `move.vn.floater` ended the press or the drag                                                |
 
-| Code              | Thrown when                                                                                                                                                                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FLOATER_ANATOMY` | The host lacks `data-vn-floater`, holds no `button` with `data-vn-grip` or more than one, holds the grip in a `data-vn-rove` or `focusgroup` part, or has `position: static`                                                                                                                      |
-| `FLOATER_NAME`    | The grip has no `aria-label`, no `aria-labelledby` that names text, and no text outside an `aria-hidden` part                                                                                                                                                                                     |
-| `FLOATER_OPTIONS` | `place` or a name of `places` is no place, `places` is empty, `place` stands outside `places`, `point` comes without `free` or beside `place` in the same markup or options, a fraction stands outside `0` to `1`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row |
-| `FLOATER_PLACE`   | `move()` receives neither a place name nor `{ inline, block }` of two fractions from `0` to `1`                                                                                                                                                                                                   |
+| Code              | Thrown when                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLOATER_ANATOMY` | The host lacks `data-vn-floater`, holds no `button` with `data-vn-grip` or more than one, holds the grip in a `data-vn-rove` or `focusgroup` part, or has `position: static`                                                                                                                                                                        |
+| `FLOATER_NAME`    | The grip has no `aria-label`, no `aria-labelledby` that names text, and no text outside an `aria-hidden` part                                                                                                                                                                                                                                       |
+| `FLOATER_OPTIONS` | `place` or a name of `places` is no place, `places` is empty, `place` stands outside `places`, `point` comes without `free` or beside `place` in the same markup or options, a fraction stands outside `0` to `1`, `step` is not over `0` and up to `100`, an option stands in no `Option` row, or its value is of another form than its row states |
+| `FLOATER_PLACE`   | `move()` receives neither a place name nor `{ inline, block }` of two fractions from `0` to `1`                                                                                                                                                                                                                                                     |
 
 After:
 
@@ -822,18 +822,18 @@ createVeneerTable(table, model, {
 | `binding`   | `TableBindingInterface`                                | The tie of table and model; `binding.refresh()` draws the rows again |
 | `collapses` | `ReadonlyMap<HTMLElement, BootstrapCollapseInterface>` | The Collapse controller of each detail panel, by its element         |
 
-| Event             | Cancelable | Detail       | Fires                                                                                                                                      |
-| ----------------- | ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sort.vn.table`   | Yes        | `{ orders }` | Before a press sorts; `orders` lists `{ column, direction }`, and is empty for the first order; prevented, the order stays                 |
-| `render.vn.table` | No         | none         | After each draw, the first included                                                                                                        |
-| `error.vn.table`  | No         | `{ error }`  | After a cell, a control, or a `row`, `detail`, or `describe` function failed; a failure of the first draw reaches `binding.on.error` alone |
+| Event             | Cancelable | Detail       | Fires                                                                                                                                     |
+| ----------------- | ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `sort.vn.table`   | Yes        | `{ orders }` | Before a press sorts; `orders` lists `{ column, direction }`, and is empty for the first order; prevented, the order stays                |
+| `render.vn.table` | No         | none         | After each draw, the first included                                                                                                       |
+| `error.vn.table`  | No         | `{ error }`  | After a cell, a control, or a `row`, `detail`, or `describe` function failed, in the first draw too; a draw that failed fires no `render` |
 
-| Code             | Thrown when                                                            |
-| ---------------- | ---------------------------------------------------------------------- |
-| `TABLE_HOST`     | The plugin receives a host that is no `table`                          |
-| `TABLE_OPTIONS`  | `binding` or `on` is no record, or an option stands in no `Option` row |
-| `TABLE_BINDING`  | A listener reads `binding` while the factory still runs                |
-| `TABLE_DOCUMENT` | The factory meets a live table that holds another model                |
+| Code             | Thrown when                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `TABLE_HOST`     | The plugin receives a host that is no `table`                                                               |
+| `TABLE_OPTIONS`  | `binding` is no record, `on` is of another form than its row states, or an option stands in no `Option` row |
+| `TABLE_BINDING`  | A listener reads `binding` while the factory still runs                                                     |
+| `TABLE_DOCUMENT` | The factory meets a live table that holds another model                                                     |
 
 After:
 
@@ -965,9 +965,9 @@ Rules:
 | --------------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tick.vn.clock` | No         | `{ instant, offset }` | After the text changed, the first text included; `instant` holds the epoch milliseconds, and `offset` the minutes that the zone is ahead of the reader's zone, under `0` where it is behind |
 
-| Code            | Thrown when                                                                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOCK_OPTIONS` | `unit` is neither `minute` nor `second`, the browser does not know `zone`, `dial` is no element or its attribute names none, `on` is no record, or an option stands in no `Option` row |
+| Code            | Thrown when                                                                                                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOCK_OPTIONS` | `unit` is neither `minute` nor `second`, the browser does not know `zone`, `dial` is no element or its attribute names none, `on` is of another form than its row states, or an option stands in no `Option` row |
 
 After:
 

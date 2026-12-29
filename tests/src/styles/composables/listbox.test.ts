@@ -3,7 +3,17 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/composables/_listbox.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import listboxMatrix from '../../../fixtures/matrices/listbox.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
@@ -382,6 +392,52 @@ describe('listbox composables', () => {
 		expect(inset).toBe(Number.parseFloat(readStyle(chosen, 'padding-inline-start')))
 		expect(pad).toBeGreaterThan(inset + size)
 		expect(readStyle(active, 'border-top-color')).toBe('rgba(0, 0, 0, 0)')
+	})
+
+	it('draws the check mark as listbox.md rules for each role, checked state, and svg', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Check mark',
+		)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const cases = buildMatrixSubjects({
+			role: ['menuitemcheckbox', 'menuitemradio', 'menuitem', 'option'],
+			checked: ['on', 'off', 'absent'],
+			svg: [true, false],
+		}).map((subject): MatrixCase => {
+			const [home, item] =
+				subject.role === 'option'
+					? ['data-vn-palette', 'list-group-item']
+					: ['class="dropdown-menu d-block position-static"', 'dropdown-item']
+			const state =
+				subject.checked === 'absent' ? '' : ` aria-checked="${subject.checked === 'on'}"`
+			const icon =
+				subject.svg === true ? '<svg width="16" height="16" aria-hidden="true"></svg>' : ''
+			const fixture = render(
+				`<div ${home}><div class="${item}" role="${subject.role}"${state}>${icon}Berth</div><div class="${item}">Pier</div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [element, plain] = fixture.querySelectorAll(`.${item}`)
+			const mark = getComputedStyle(requireValue(element), '::before')
+			return {
+				subject,
+				observed: {
+					glyph: mark.content === 'none' ? 'absent' : mark.visibility,
+					gutter:
+						readStyle(requireValue(element), 'padding-inline-start') ===
+						readStyle(requireValue(plain), 'padding-inline-start')
+							? 'bootstrap'
+							: 'reserved',
+				},
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'listbox-143', 'glyph', 'hidden'), cases),
+		).toHaveLength(1)
 	})
 
 	it('paints a start check mark for menuitemcheckbox, menuitemradio, and checked options, aligns unchecked siblings, leaves plain and svg items alone, mirrors in RTL, and stays visible under forced colors', async () => {

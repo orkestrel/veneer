@@ -90,7 +90,9 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		this.#anatomy = anatomy
 		try {
 			context.own(this)
-			const remote = bindListboxQuery(element, VENEER_AUTOCOMPLETE_EVENTS, resolved.on)
+			const remote = bindListboxQuery(element, VENEER_AUTOCOMPLETE_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerAutocomplete', 'AUTOCOMPLETE_OPTIONS'),
+			)
 			this.#unbind = remote.unbind
 			if (source !== null) this.#borrow(source)
 			this.#listbox = new VeneerListbox(anatomy, {

@@ -2,7 +2,16 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_progress.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import progressMatrix from '../../../fixtures/matrices/progress.md?raw'
+import type { MatrixCase } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createTeardown,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
@@ -449,6 +458,60 @@ describe('progress components', () => {
 				Math.round(requireValue(fixture.querySelector(selector)).getBoundingClientRect().width),
 			),
 		).toStrictEqual([0, 50, 124, 200, 0, 0, 100, 200, 50, 70, 0, 0, 50])
+	})
+
+	it('sizes and moves each host as progress.md rules for each share, with and without motion', async () => {
+		const matrix = parseMatrix('progress', progressMatrix)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const shares: Readonly<Record<string, string>> = {
+			number: ' data-vn-share="25"',
+			empty: ' data-vn-share=""',
+			invalid: ' data-vn-share="half"',
+			absent: '',
+		}
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			host: ['bar', 'stacked', 'plain'],
+			share: Object.keys(shares),
+			motion: ['full', 'reduced'],
+		})) {
+			await stageMedia({ motion: subject.motion === 'full' })
+			// The share of Bootstrap alone is half of the row, so its size reads apart from each share.
+			const kept = subject.host === 'plain' || subject.share === 'absent'
+			const [host, twin] = [requireValue(shares[String(subject.share)]), ''].map((share) => {
+				const part = `class="${subject.host === 'bar' ? 'progress-bar' : 'progress'}${kept ? ' w-50' : ''}"${share} data-host`
+				const fixture = render(
+					`<div class="${subject.host === 'stacked' ? 'progress-stacked' : subject.host === 'bar' ? 'progress' : ''}" style="width: 200px"><div ${part}></div></div>`,
+				)
+				teardown.add(() => fixture.remove())
+				const element = requireValue(fixture.querySelector('[data-host]'))
+				return {
+					width: Math.round(element.getBoundingClientRect().width),
+					property: readStyle(element, 'transition-property'),
+				}
+			})
+			const { width, property } = requireValue(host)
+			const sizes: Readonly<Record<number, string>> = { 0: 'zero', 50: 'share', 100: 'bootstrap' }
+			cases.push({
+				subject,
+				observed: {
+					size: sizes[width] ?? width,
+					glide:
+						!kept && property === 'none'
+							? 'stopped'
+							: property === requireValue(twin).property
+								? 'bootstrap'
+								: property,
+				},
+			})
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'progress-2', 'glide', 'inline-size'), cases),
+		).toHaveLength(2)
 	})
 
 	it('ends a label where its bar ends at each share, and starts it with the bar where its words are longer than the share', async () => {

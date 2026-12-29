@@ -1,4 +1,8 @@
-import type { VeneerCalendarEventMap, VeneerCalendarRange } from '@src/browser'
+import type {
+	VeneerCalendarEventMap,
+	VeneerCalendarInterface,
+	VeneerCalendarRange,
+} from '@src/browser'
 import { attempt } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import {
@@ -582,29 +586,28 @@ describe('VeneerCalendar', () => {
 		expect(host.outerHTML).toBe('<div></div>')
 	})
 
-	it('takes a mark of no day and a hook of no event where it refuses an option of no name, marks no day, and calls no hook', () => {
+	it('takes a mark whose key is no date, and marks no day for it, where marks that are no map are refused', () => {
 		const host = document.createElement('div')
-		const strays = createRecorder<readonly [Event]>()
-		const options = {
-			month: '2027-03',
-			marks: new Map([['3 March', 'two']]),
-			on: { select: 'chosen', chosen: strays.handler },
-		}
+		const entries = [['3 March', 'two']] as const
 		expect(
 			attempt(() =>
-				Reflect.apply(createVeneerCalendar, undefined, [host, { ...options, chosen: 'two' }]),
+				Reflect.apply(createVeneerCalendar, undefined, [
+					host,
+					{ month: '2027-03', marks: entries },
+				]),
 			),
 		).toMatchObject({ success: false, error: { code: 'CALENDAR_OPTIONS' } })
-		expect(
-			attempt(() => Reflect.apply(createVeneerCalendar, undefined, [host, options])),
-		).toMatchObject({ success: true })
+		const options = { month: '2027-03', marks: new Map<unknown, unknown>(entries) }
+		const calendar: VeneerCalendarInterface = Reflect.apply(createVeneerCalendar, undefined, [
+			host,
+			options,
+		])
 		try {
 			expect(readCalendarDays(host, '.calendar-day-marked')).toStrictEqual([])
 			findCalendarDay(host, '2027-03-04').click()
 			expect(readCalendarDays(host, '.active')).toStrictEqual(['2027-03-04'])
-			expect(strays.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createVeneerCalendarPlugin(), host)?.destroy()
+			calendar.destroy()
 		}
 	})
 

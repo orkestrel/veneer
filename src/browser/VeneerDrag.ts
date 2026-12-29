@@ -173,7 +173,9 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#output = buildStatusOutput(element.ownerDocument, this.#describe())
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_DRAG_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_DRAG_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerDrag', 'DRAG_OPTIONS'),
+			)
 			this.#seat()
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => this.#expire())

@@ -64,6 +64,7 @@ import {
 	readPackageImports,
 	readScriptCommands,
 	collectPartHomes,
+	collectUndrivenRows,
 	collectUnprovenRows,
 	PART_SCOPES,
 	readPartSubjects,
@@ -327,6 +328,91 @@ describe('test title inventory', () => {
 				].join('\n'),
 			)
 			expect(collectUnprovenRows(matrix, scratch.path)).toEqual(['berth-2', 'berth-3', 'berth-4'])
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('collects each matrix row that no case reads by its section, as a whole matrix, or by its ID', () => {
+		const scratch = createWorkspaceScratch()
+		try {
+			const [berth, crane, tide] = ['berth', 'crane', 'tide'].map((scope) =>
+				parseMatrix(
+					scope,
+					[
+						`# ${scope}`,
+						'',
+						'What the port does.',
+						'',
+						'## Reading',
+						'',
+						'- Each row is one rule.',
+						'',
+						'## Axes',
+						'',
+						'| column | part | from |',
+						'| --- | --- | --- |',
+						'| act | condition | the act |',
+						'| gives | outcome | what the act gives |',
+						'| ruling | outcome | refused |',
+						'',
+						'## Acts',
+						'',
+						'| id | act | gives | why | state | today |',
+						'| --- | --- | --- | --- | --- | --- |',
+						`| ${scope}-1 | open | light | It is free. | holds | |`,
+						'',
+						'## Closes',
+						'',
+						'| id | act | gives | why | state | today |',
+						'| --- | --- | --- | --- | --- | --- |',
+						`| ${scope}-2 | close | dark | It is full. | holds | |`,
+						`| ${scope}-3 | shut | dark | It is late. | holds | |`,
+						`| ${scope}-4 | lock | dark | It is planned. | owed U1 | dark |`,
+						'',
+						'## Impossible pairs',
+						'',
+						'| id | act | ruling | why | state | today |',
+						'| --- | --- | --- | --- | --- | --- |',
+						`| ${scope}-5 | sail | refused | A berth has no sail. | holds | |`,
+					].join('\n'),
+				),
+			)
+			const matrices = [requireValue(berth), requireValue(crane), requireValue(tide)]
+			scratch.write(
+				'tests/src/berth.test.ts',
+				[
+					"describe('berth', () => {",
+					"	it('opens', () => {",
+					"		const matrix = filterMatrixRows(parseMatrix('berth', raw), (row) => row.section === 'Acts')",
+					'		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])',
+					'	})',
+					'',
+					"	it('closes', () => {",
+					"		expect(close('Closes')).toBe('dark') // The second act (berth-2).",
+					'	})',
+					'',
+					"	it.skip('shuts', () => {",
+					"		expect(shut()).toBe('dark') // berth-3",
+					'	})',
+					'})',
+				].join('\n'),
+			)
+			scratch.write(
+				'tests/src/crane.test.ts',
+				[
+					"it('lifts', () => {",
+					"	const matrix = parseMatrix('crane', raw)",
+					'	expect(scanMatrixCases(matrix, cases)).toStrictEqual([])',
+					'})',
+				].join('\n'),
+			)
+			scratch.write('tests/app/tide.test.ts', "it('turns', () => {})")
+			expect(collectUndrivenRows(matrices, scratch.path)).toEqual([
+				'berth-3',
+				'tide-1',
+				'tide-2',
+				'tide-3',
+			])
 		} finally {
 			scratch.destroy()
 		}

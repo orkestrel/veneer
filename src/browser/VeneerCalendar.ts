@@ -129,7 +129,9 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		this.#table = element.ownerDocument.createElement('table')
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_CALENDAR_EVENTS, resolved.on)
+			this.#unbind = bindEventMap(element, VENEER_CALENDAR_EVENTS, resolved.on, (fault) =>
+				buildVeneerError(fault, 'VeneerCalendar', 'CALENDAR_OPTIONS'),
+			)
 			const listenerOptions = { signal: this.#lifetime.signal }
 			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
 			element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), {

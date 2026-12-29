@@ -1449,6 +1449,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'interval',
 	'listbox',
 	'menu',
+	'mode',
 	'mount',
 	'overflow',
 	'pages',
@@ -1457,6 +1458,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'player',
 	'playground',
 	'pressed',
+	'progress',
 	'regain',
 	'reset',
 	'resizer',
@@ -1466,6 +1468,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'script',
 	'sidebars',
 	'splitter',
+	'state',
 	'status',
 	'table',
 	'tagger',
@@ -1704,6 +1707,65 @@ export function collectUnprovenRows(matrix: Matrix, root = WORKSPACE_ROOT): read
 				),
 		)
 		.map(({ id }) => id)
+}
+
+/**
+ * Collects the rows that hold in a matrix and that no case under `tests/src` and `tests/app` reads.
+ * @param matrices - Matrices whose rows a case must read.
+ * @param root - Workspace containing the tests directory. Default: WORKSPACE_ROOT.
+ * @returns The IDs of the rows without a case, in matrix order.
+ * @remarks A case reads a row in one of three ways: it filters the parsed matrix by the section of the
+ * row, it hands the whole matrix to `scanMatrixCases`, or it names the ID of the row. Where the filter
+ * takes the section from a variable, each section that the file quotes counts. A skipped case reads
+ * none. The scan leaves out a row that names its case in a `proof` cell, which {@link collectUnprovenRows}
+ * reads, and a row whose one outcome is a `ruling` or `fail`, because no state reaches its pair.
+ * @example
+ * collectUndrivenRows([readMatrix(MATRIX_ROOT, 'table')]) // []
+ */
+export function collectUndrivenRows(
+	matrices: readonly Matrix[],
+	root = WORKSPACE_ROOT,
+): readonly string[] {
+	const files = Object.values(
+		readInventory(root, ['tests/src', 'tests/app'], { extensions: ['.ts'] }),
+	).map((text) =>
+		text
+			.split(/\n(?=\t*(?:it|describe)(?:\.\w+)*\()/u)
+			.filter((part) => !/^\t*it\.(?:skip|todo)\b/u.test(part))
+			.join('\n'),
+	)
+	const named = new Set(files.flatMap((text) => text.match(/\b[a-z]+-\d+\b/gu) ?? []))
+	return matrices.flatMap(({ scope, rows }) => {
+		// The match ends where the block or the call around the parse closes.
+		const call = new RegExp(
+			String.raw`^(\t*)(?:const (\w+) = |.*)parseMatrix\(\s*(?:'${scope}'|scope),[^]*?(?=\n(?!\1)\t*[^\t\n]|$(?![^]))`,
+			'gmu',
+		)
+		const readers = files
+			.filter((text) =>
+				new RegExp(String.raw`(?:parseMatrix\(\s*|scope: )'${scope}'`, 'u').test(text),
+			)
+			.flatMap((text) =>
+				[...text.matchAll(call)].map(([body, , name]) => ({
+					quoted: /\.section === \w/u.test(body) ? text : body,
+					whole:
+						name !== undefined &&
+						new RegExp(String.raw`scanMatrixCases\(\s*${name}\b`, 'u').test(body),
+				})),
+			)
+		return rows
+			.filter(({ state }) => state === 'holds')
+			.filter(({ outcomes }) => !outcomes.some(({ key }) => /^(?:.+-)?proof$/u.test(key)))
+			.filter(({ outcomes }) =>
+				outcomes.some(({ key, value }) => key !== 'ruling' && value !== 'fail'),
+			)
+			.filter(
+				({ id, section }) =>
+					!named.has(id) &&
+					!readers.some(({ quoted, whole }) => whole || quoted.includes(`'${section}'`)),
+			)
+			.map(({ id }) => id)
+	})
 }
 
 /**

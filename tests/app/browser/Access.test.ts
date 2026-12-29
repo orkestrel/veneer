@@ -1294,6 +1294,7 @@ describe('Access', () => {
 		input.focus()
 		input.setSelectionRange(3, 9, 'backward')
 		await reveal.click()
+		// The reveal shows the text and keeps the caret (pages-14).
 		expect([
 			input.type,
 			input.selectionStart,
@@ -1319,10 +1320,10 @@ describe('Access', () => {
 		await page.elementLocator(input).fill('incorrect-password')
 		await reveal.click()
 		expect(input.type).toBe('text')
-		// Submitting even a refused password hides the text immediately before form listeners read it.
+		// Submitting even a refused password hides the text immediately before form listeners read it (pages-16).
 		await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 		expect(input.type).toBe('password')
-		// Revealing and leaving focus hides the text after VeneerPassword's 5 s duration.
+		// Revealing and leaving focus hides the text after VeneerPassword's 5 s duration (pages-15).
 		await reveal.click()
 		expect(input.type).toBe('text')
 		await page.getByRole('textbox', { name: 'Email (required)', exact: true }).click()
@@ -1586,6 +1587,7 @@ describe('Access', () => {
 		await enterPage('Sign in')
 		const stage = requireValue(document.querySelector<HTMLElement>('#sign-in'))
 		const signInInput = requireValue(stage.querySelector<HTMLInputElement>('#sign-in-password'))
+		// Each way out of a view hides its password (pages-17).
 		// Link from another view (leaving to Article and returning)
 		await page.elementLocator(signInInput).fill('harbor-sample-2026')
 		await page.getByRole('button', { name: 'Show password', exact: true }).click()
@@ -1605,7 +1607,12 @@ describe('Access', () => {
 		expect(wordInput.type).toBe('text')
 		await page.getByRole('button', { name: 'Change', exact: true }).click()
 		expect(wordInput.type).toBe('password')
+		// Steps -> reveal -> Back
+		await page.getByRole('button', { name: 'Continue', exact: true }).click()
+		await page.getByRole('button', { name: 'Show password', exact: true }).click()
+		expect(wordInput.type).toBe('text')
 		await page.getByRole('button', { name: 'Back', exact: true }).click()
+		expect(wordInput.type).toBe('password')
 		// Register -> reveal -> switch to Sign in tab
 		await page.getByRole('tab', { name: 'Register', exact: true }).click()
 		await waitForCondition('Register is reachable', () =>
