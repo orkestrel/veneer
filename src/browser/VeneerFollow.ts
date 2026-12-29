@@ -70,7 +70,8 @@ export class VeneerFollow implements VeneerFollowInterface {
 			element.addEventListener(
 				'scrollend',
 				(event) => {
-					if (event.target !== element) return
+					// A scroll can end after its log hides, and a log with no box measures as one at its end.
+					if (event.target !== element || element.getClientRects().length === 0) return
 					this.#settle(true)
 					this.#renew()
 				},

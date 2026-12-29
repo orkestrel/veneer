@@ -11,27 +11,27 @@ What `VeneerPlayer` plays, loads, draws, and reports after each command and key,
 
 ## Axes
 
-| column    | part      | from                                                                                                                  |
-| --------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
-| command   | condition | a press on the button of `--play`, `--mute`, `--previous`, or `--next`                                                |
-| from      | condition | playing or paused before the press                                                                                    |
-| track     | condition | first, middle, or last of three links                                                                                 |
-| plays     | outcome   | yes, or no where the media stands paused after the press                                                              |
-| loads     | outcome   | the track that carries `aria-current` after the press: first, middle, or last                                         |
-| emits     | outcome   | the events of the player in order, or nothing                                                                         |
-| target    | condition | the element that holds the focus: a link, a button, a range input, or a text field of the host, or the page beside it |
-| key       | condition | Space, K, one of the four arrow keys, or K with Control                                                               |
-| does      | outcome   | toggles play, seeks back or on by 5 seconds, turns the volume up or down by 5%, or nothing                            |
-| text      | condition | the captions and subtitles tracks: absent, off, on, or second where the first is off and a later one is on            |
-| part      | condition | whether the host holds the element of `data-vn-player-captions`                                                       |
-| mode      | outcome   | the `mode` of the last track, or absent                                                                               |
-| button    | outcome   | `aria-pressed` of the captions button as on or off, or held where `aria-disabled` is true                             |
-| exclusive | condition | whether the host carries `data-vn-player-exclusive`                                                                   |
-| starts    | condition | what starts while the player plays: another player of the page, or an audio element of no player                      |
-| keeps     | outcome   | whether the player plays on: yes or no                                                                                |
-| host      | condition | what `VeneerPopout` moves: a `video`, a `video` that carries `disablepictureinpicture`, or another element            |
-| page      | condition | alone where the page is the top of its window, or framed                                                              |
-| offers    | outcome   | the `--popout` button: shown, or hidden                                                                               |
+| column    | part      | from                                                                                                                    |
+| --------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| command   | condition | a press on the button of `--play`, `--mute`, `--previous`, or `--next`                                                  |
+| from      | condition | playing or paused before the press                                                                                      |
+| track     | condition | first, middle, or last of three links                                                                                   |
+| plays     | outcome   | yes, or no where the media stands paused after the press                                                                |
+| loads     | outcome   | the track that carries `aria-current` after the press: first, middle, or last                                           |
+| emits     | outcome   | the events of the player in order, or nothing                                                                           |
+| target    | condition | the element that holds the focus: a link, a button, a range input, or a text field of the host, or the page beside it   |
+| key       | condition | Space, K, one of the four arrow keys, or K with Control                                                                 |
+| does      | outcome   | toggles play from playing and from paused, seeks back or on by 5 seconds, turns the volume up or down by 5%, or nothing |
+| text      | condition | the captions and subtitles tracks: absent, off, on, or second where the first is off and a later one is on              |
+| part      | condition | whether the host holds the element of `data-vn-player-captions`                                                         |
+| mode      | outcome   | the `mode` of the last track, or absent                                                                                 |
+| button    | outcome   | `aria-pressed` of the captions button as on or off, or held where `aria-disabled` is true                               |
+| exclusive | condition | whether the host carries `data-vn-player-exclusive`                                                                     |
+| starts    | condition | what starts while the player plays: another player of the page, or an audio or video element of no player               |
+| keeps     | outcome   | whether the player plays on: yes or no                                                                                  |
+| host      | condition | what `VeneerPopout` moves: a `video`, a `video` that carries `disablepictureinpicture`, or another element              |
+| page      | condition | alone where the page is the top of its window, or framed                                                                |
+| offers    | outcome   | the `--popout` button: shown, or hidden                                                                                 |
 
 ## Commands
 

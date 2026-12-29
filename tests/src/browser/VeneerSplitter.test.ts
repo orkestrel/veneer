@@ -18,8 +18,9 @@ import {
 	VeneerRegistry,
 	VeneerSplitter,
 } from '@src/browser'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
+import styles from '../../../dist/src/styles/index.css?raw'
 import {
 	createEngineErrorListener,
 	dragMouse,
@@ -35,7 +36,7 @@ const GESTURE_ENDINGS: ReadonlyArray<{
 	readonly ending: string
 	readonly finish: (host: HTMLElement, separator: Element, pointerId: number) => unknown
 }> = [
-	{ ending: 'escape', finish: () => userEvent.keyboard('{Escape}') },
+	{ ending: 'Escape', finish: () => userEvent.keyboard('{Escape}') },
 	{
 		ending: 'cancel',
 		finish: (_host, separator, pointerId) =>
@@ -58,23 +59,23 @@ const GESTURE_ENDINGS: ReadonlyArray<{
 describe('Splitter', () => {
 	it('matches every event cancelability to the gesture contract', async () => {
 		const { host, separator } = renderSplitterFixture()
-		const events = createRecorder<readonly [Event]>()
+		const events = createRecorder<readonly [string, Event]>()
 		const splitter = createVeneerSplitter(host, {
 			on: {
-				start: events.handler,
-				resize: events.handler,
-				change: events.handler,
-				end: events.handler,
+				start: (event) => events.handler('start', event),
+				resize: (event) => events.handler('resize', event),
+				change: (event) => events.handler('change', event),
+				end: (event) => events.handler('end', event),
 			},
 		})
 		try {
 			expect(splitter.resize(60)).toBe(true)
 			await userEvent.click(separator)
-			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
-				['resize.vn.splitter', true],
-				['change.vn.splitter', false],
-				['start.vn.splitter', true],
-				['end.vn.splitter', false],
+			expect(events.calls.map(([name, event]) => [name, event.type, event.cancelable])).toEqual([
+				['resize', 'resize.vn.splitter', true],
+				['change', 'change.vn.splitter', false],
+				['start', 'start.vn.splitter', true],
+				['end', 'end.vn.splitter', false],
 			])
 		} finally {
 			splitter.destroy()
@@ -83,10 +84,103 @@ describe('Splitter', () => {
 		}
 	})
 
-	it('projects accessible values and actual pane percentages with fixed handle and gaps excluded', () => {
+	it('proposes each change of a call, a key, and a drag, and reports the undo of a drag with no proposal', async () => {
+		const { host, separator } = renderSplitterFixture()
+		const proposed = createRecorder<readonly [VeneerSplitterEventMap['resize']]>()
+		const changed = createRecorder<readonly [VeneerSplitterEventMap['change']]>()
+		const splitter = createVeneerSplitter(host, {
+			on: { resize: proposed.handler, change: changed.handler },
+		})
+		try {
+			splitter.resize(60)
+			separator.focus()
+			await userEvent.keyboard('{ArrowLeft}')
+			expect(splitter.size).toBe(55)
+			for (const ending of ['Escape', 'blur']) {
+				const undo = requireValue(GESTURE_ENDINGS.find((entry) => entry.ending === ending))
+				const point = readProtocolPoint(separator, { x: 12, y: 20 })
+				await pressMouse(point)
+				await dragMouse({ x: point.x + 50, y: point.y })
+				await waitForCondition('the pane follows', () => splitter.size !== 55)
+				await undo.finish(host, separator, 1)
+				await waitForCondition('the drag ends', () => !splitter.captured)
+				expect(splitter.size).toBe(55)
+				await releaseNativeDrag()
+			}
+			const proposals = proposed.calls.map(([{ detail }]) => detail.by)
+			const changes = changed.calls.map(([{ detail }]) => detail.by)
+			expect([...new Set(proposals)]).toStrictEqual(['api', 'keyboard', 'pointer'])
+			expect(changes.filter((by) => by !== 'restore')).toStrictEqual(proposals)
+			expect(changes.filter((by) => by === 'restore')).toHaveLength(2)
+		} finally {
+			splitter.destroy()
+			host.remove()
+			await releaseNativeDrag()
+		}
+	})
+
+	it('lays the panes side by side at every width, and stacks them where vertical asks for it', async () => {
+		const viewport = [innerWidth, innerHeight] as const
+		const root = render(
+			`<style>${styles}</style>${['beside', 'attribute', 'option'].map((name) => `<div style="height:120px" data-vn-splitter ${name === 'attribute' ? 'data-vn-vertical' : ''}><div id="${name}" data-vn-pane="primary">Shipments</div><div data-vn-separator aria-label="Size"></div><div data-vn-pane="secondary">Details</div></div>`).join('')}`,
+		)
+		const hosts = [...root.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
+		const splitters = hosts.map((host, index) =>
+			createVeneerSplitter(host, index === 2 ? { vertical: true } : {}),
+		)
+		try {
+			for (const width of [360, 1280]) {
+				await page.viewport(width, 800)
+				expect(innerWidth).toBe(width)
+				expect(
+					hosts.map(({ children: [primary, , secondary] }) => {
+						const [first, last] = [primary, secondary].map((pane) =>
+							requireValue(pane).getBoundingClientRect(),
+						)
+						return [first?.top === last?.top, first?.left === last?.left]
+					}),
+				).toStrictEqual([
+					[true, false],
+					[false, true],
+					[false, true],
+				])
+			}
+		} finally {
+			for (const splitter of splitters) splitter.destroy()
+			root.remove()
+			await page.viewport(...viewport)
+		}
+	})
+
+	it('leaves the pointer no grip on a closed pane, and returns the grip as the pane opens', () => {
+		const root = render(
+			`<style>${styles}</style><div style="height:120px" data-vn-splitter><div id="grip" data-vn-pane="primary">Shipments</div><div data-vn-separator aria-label="Size"></div><div data-vn-pane="secondary">Details</div></div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-splitter]'))
+		const separator = requireValue(host.querySelector('[data-vn-separator]'))
+		const splitter = createVeneerSplitter(host, { collapsible: true })
+		try {
+			const { left, top, width } = host.getBoundingClientRect()
+			const points = Array.from({ length: Math.floor(width / 4) }, (_, index) => left + index * 4)
+			expect(splitter.collapse()).toBe(true)
+			expect(points.some((x) => document.elementFromPoint(x, top + 60) === separator)).toBe(false)
+			expect(splitter.expand()).toBe(true)
+			expect(points.some((x) => document.elementFromPoint(x, top + 60) === separator)).toBe(true)
+		} finally {
+			splitter.destroy()
+			root.remove()
+		}
+	})
+
+	it('projects accessible values and actual pane percentages with fixed handle and gaps excluded', async () => {
 		const { host, primary, separator, secondary } = renderSplitterFixture()
+		const button = document.createElement('button')
+		host.before(button)
 		const splitter = createVeneerSplitter(host, { size: 40 })
 		try {
+			button.focus()
+			await userEvent.keyboard('{Tab}')
+			expect(document.activeElement).toBe(separator)
 			expect(splitter.element).toBe(host)
 			expect(splitter.size).toBe(40)
 			expect(splitter.collapsed).toBe(false)
@@ -100,6 +194,7 @@ describe('Splitter', () => {
 			expect(separator.getAttribute('aria-valuenow')).toBe('40')
 			expect(separator.getAttribute('aria-valuemin')).toBe('10')
 			expect(separator.getAttribute('aria-valuemax')).toBe('90')
+			expect(separator.getAttribute('aria-valuetext')).toBe('40%')
 			expect(splitter.resize(200)).toBe(true)
 			expect(splitter.size).toBe(90)
 			expect(splitter.resize(-10)).toBe(true)
@@ -111,6 +206,7 @@ describe('Splitter', () => {
 				)
 		} finally {
 			splitter.destroy()
+			button.remove()
 			host.remove()
 		}
 	})
@@ -149,11 +245,18 @@ describe('Splitter', () => {
 			expect(primary.inert).toBe(false)
 			expect(splitter.expand()).toBe(false)
 			splitter.collapse()
-			expect(splitter.resize(35)).toBe(true)
+			expect(splitter.resize(35.4)).toBe(true)
 			expect(splitter.collapsed).toBe(false)
+			expect(separator.getAttribute('aria-valuetext')).toBe('35%')
+			expect(splitter.collapse()).toBe(true)
+			expect([splitter.collapsed, splitter.size]).toStrictEqual([true, 0])
+			expect(splitter.expand()).toBe(true)
+			expect(splitter.size).toBe(35.4)
+			expect(primary.getBoundingClientRect().width).toBeCloseTo(552 * 0.354, 1)
 			splitter.collapse()
-			splitter.expand()
-			expect(splitter.size).toBe(35)
+			splitter.destroy()
+			expect(host.style.getPropertyValue('--vn-splitter-size')).toBe('')
+			expect([primary.hidden, primary.inert]).toStrictEqual([false, false])
 		} finally {
 			splitter.destroy()
 			host.remove()
@@ -231,6 +334,7 @@ describe('Splitter', () => {
 				clickCount: 1,
 			})
 			expect(splitter.captured).toBe(true)
+			expect(host.hasAttribute('data-vn-captured')).toBe(true)
 			expect(splitter.size).toBe(50)
 			expect(started.count).toBe(1)
 			expect(splitter.resize(70)).toBe(false)
@@ -368,20 +472,26 @@ describe('Splitter', () => {
 		},
 	)
 
-	it('accepts hidden construction and refuses hidden, disconnected, disabled, and failed-capture operations', () => {
+	it('accepts hidden construction and refuses hidden, disconnected, disabled, unchanged, prevented, and failed-capture operations', () => {
 		const { host, separator } = renderSplitterFixture()
 		host.style.display = 'none'
 		const splitter = createVeneerSplitter(host, { collapsible: true })
 		try {
 			expect(splitter.resize(60)).toBe(false)
 			host.style.display = 'flex'
-			expect(splitter.resize(60)).toBe(true)
+			expect([splitter.resize(60), splitter.resize(60)]).toStrictEqual([true, false])
+			host.addEventListener('resize.vn.splitter', (event) => event.preventDefault(), { once: true })
+			expect(splitter.resize(70)).toBe(false)
 			host.setAttribute('aria-disabled', 'true')
-			expect(splitter.collapse()).toBe(false)
+			expect([splitter.collapse(), splitter.resize(70)]).toStrictEqual([false, false])
 			host.removeAttribute('aria-disabled')
 			separator.setAttribute('aria-disabled', 'true')
 			expect(splitter.resize(70)).toBe(false)
 			separator.removeAttribute('aria-disabled')
+			separator.style.display = 'none'
+			expect([splitter.collapse(), splitter.resize(70)]).toStrictEqual([false, false])
+			separator.style.display = ''
+			expect(splitter.size).toBe(60)
 			separator.dispatchEvent(
 				createPointerEvent('pointerdown', { pointerId: 999, button: 0, isPrimary: true }),
 			)
@@ -461,24 +571,49 @@ describe('Splitter', () => {
 	})
 
 	it('rejects invalid options and anatomy and rolls back registry construction failures', () => {
-		const { host, primary, separator } = renderSplitterFixture()
+		const { host, primary, separator, secondary } = renderSplitterFixture()
 		try {
 			for (const options of [
 				{ min: 0 },
 				{ max: 100 },
 				{ min: 60, max: 40 },
+				{ size: 0 },
 				{ size: 5 },
+				{ size: 95 },
 				{ size: NaN },
 				{ step: 0 },
 				{ step: 101 },
+				{ vertical: 'yes' },
+				{ describe: 'percent' },
+				{ start: 40 },
 			])
-				expect(() => createVeneerSplitter(host, options)).toThrow(
+				expect(() => Reflect.apply(createVeneerSplitter, undefined, [host, options])).toThrow(
 					expect.objectContaining({ code: 'SPLITTER_OPTIONS' }),
 				)
+			const label = separator.getAttribute('aria-label') ?? ''
 			separator.removeAttribute('aria-label')
-			expect(() => createVeneerSplitter(host)).toThrow(
-				expect.objectContaining({ code: 'SPLITTER_NAME' }),
-			)
+			primary.textContent = ''
+			for (const [name, value] of [
+				['title', 'Size'],
+				['aria-label', ' '],
+				['aria-labelledby', 'nothing'],
+				['aria-labelledby', primary.id],
+			] as const) {
+				separator.setAttribute(name, value)
+				expect(() => createVeneerSplitter(host)).toThrow(
+					expect.objectContaining({ code: 'SPLITTER_NAME' }),
+				)
+				separator.removeAttribute(name)
+			}
+			primary.textContent = label
+			separator.setAttribute('aria-labelledby', primary.id)
+			const wide = createVeneerSplitter(host, { min: 0.5, max: 99.5, step: 100, collapsible: true })
+			expect([wide.resize(0), wide.size]).toStrictEqual([true, 0.5])
+			expect([wide.resize(100), wide.size]).toStrictEqual([true, 99.5])
+			// A stored 0 comes back by a call, because the option refuses it.
+			expect([wide.collapse(), wide.size]).toStrictEqual([true, 0])
+			wide.destroy()
+			separator.removeAttribute('aria-labelledby')
 			separator.setAttribute('aria-label', 'Size')
 			const duplicate = document.createElement('div')
 			duplicate.id = primary.id
@@ -492,6 +627,35 @@ describe('Splitter', () => {
 				expect.objectContaining({ code: 'SPLITTER_ANATOMY' }),
 			)
 			separator.removeAttribute('data-vn-pane')
+			for (const [element, name] of [
+				[host, 'data-vn-splitter'],
+				[primary, 'data-vn-pane'],
+				[primary, 'id'],
+				[separator, 'data-vn-separator'],
+				[secondary, 'data-vn-pane'],
+			] as const) {
+				const value = element.getAttribute(name) ?? ''
+				element.removeAttribute(name)
+				expect(() => createVeneerSplitter(host)).toThrow(
+					expect.objectContaining({ code: 'SPLITTER_ANATOMY' }),
+				)
+				element.setAttribute(name, value)
+			}
+			for (const part of [separator, secondary]) {
+				host.append(part.cloneNode())
+				expect(() => createVeneerSplitter(host)).toThrow(
+					expect.objectContaining({ code: 'SPLITTER_ANATOMY' }),
+				)
+				host.lastChild?.remove()
+			}
+			// A part deeper in the host is no child of it.
+			const inner = document.createElement('div')
+			secondary.replaceWith(inner)
+			inner.append(secondary)
+			expect(() => createVeneerSplitter(host)).toThrow(
+				expect.objectContaining({ code: 'SPLITTER_ANATOMY' }),
+			)
+			inner.replaceWith(secondary)
 			const context = new VeneerRegistry(document).context(createVeneerSplitterPlugin())
 			const first = new VeneerSplitter(host, context)
 			expect(() => new VeneerSplitter(host, context)).toThrow(
@@ -717,13 +881,26 @@ describe('Splitter', () => {
 		}
 	})
 
-	it('leaves resizing off for vetoed and destroyed start hooks and recovers from a throwing resize hook', () => {
+	it('leaves resizing off for vetoed and destroyed start hooks and recovers from a throwing resize hook', async () => {
 		const { host, separator } = renderSplitterFixture()
-		const vetoed = createVeneerSplitter(host, { on: { start: (event) => event.preventDefault() } })
-		separator.dispatchEvent(
-			createPointerEvent('pointerdown', { pointerId: 999, isPrimary: true, button: 0 }),
-		)
-		expect(vetoed.captured).toBe(false)
+		const starts = createRecorder<readonly []>()
+		const stop = new AbortController()
+		const vetoed = createVeneerSplitter(host, { on: { start: () => starts.handler() } })
+		host.addEventListener('start.vn.splitter', (event) => event.preventDefault(), {
+			signal: stop.signal,
+		})
+		// The same press starts a drag where nothing prevents it.
+		for (const captured of [false, true]) {
+			await pressMouse(readProtocolPoint(separator, { x: 12, y: 20 }))
+			await waitForCondition('the press proposes a drag', () => starts.count > 0)
+			expect([vetoed.captured, host.hasAttribute('data-vn-captured')]).toStrictEqual([
+				captured,
+				captured,
+			])
+			await releaseNativeDrag()
+			starts.clear()
+			stop.abort()
+		}
 		vetoed.destroy()
 		const doomed: VeneerSplitterInterface = createVeneerSplitter(host, {
 			on: { start: () => doomed.destroy() },

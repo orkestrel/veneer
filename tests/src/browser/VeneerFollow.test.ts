@@ -16,6 +16,9 @@ describe('following log', () => {
 		try {
 			const hold = requireValue(follow.hold)
 			expect(host.getAttribute('tabindex')).toBe('-1')
+			// The browser focuses a host that scrolls with no tabindex, and this one does not scroll.
+			follow.jump()
+			expect(document.activeElement).toBe(host)
 			hold.attributes.acquire(host, 'data-export-proof')
 			host.setAttribute('data-export-proof', 'held')
 			follow.destroy()
@@ -24,6 +27,117 @@ describe('following log', () => {
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
 		} finally {
 			follow.destroy()
+			root.remove()
+		}
+	})
+
+	it('hides each --follow button outside the host and none inside it, and a release of the hold returns what it wrote', async () => {
+		const root = render(
+			'<div id="inside-log" data-vn-follow><button command="--follow" commandfor="inside-log">Inside</button><div data-vn-follow-end></div></div><button command="--follow" commandfor="inside-log">Before</button><button command="--follow" commandfor="inside-log">After</button><button command="--follow" commandfor="other-log">Other</button>',
+		)
+		const authored = root.innerHTML
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const follow = entry.createVeneerFollow(host)
+		try {
+			await waitForCondition('the log rests at its end', () =>
+				host.hasAttribute('data-vn-anchored'),
+			)
+			expect([...root.querySelectorAll('button')].map(({ hidden }) => hidden)).toStrictEqual([
+				false,
+				true,
+				true,
+				false,
+			])
+			expect(host.getAttribute('tabindex')).toBe('-1')
+			follow.hold.release()
+			expect(root.innerHTML).toBe(authored)
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
+	it('runs jump from a --follow button where the plugin stands in the scope, and answers no press without it', async () => {
+		const root = render(
+			`<style>${styles}</style><div id="command-log" data-vn-follow style="height:80px;overflow:auto;scroll-behavior:auto"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div><button command="--follow" commandfor="command-log">Jump</button>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const button = requireValue(root.querySelector('button'))
+		const follow = entry.createVeneerFollow(host)
+		try {
+			await waitForCondition('the log opens at its end', () => follow.anchored)
+			for (const plugins of [[], [entry.createVeneerFollowPlugin()]]) {
+				const scope = entry.createVeneer(root, { plugins })
+				const answered = plugins.length > 0
+				host.scrollTo({ top: 0 })
+				await waitForCondition('the reader leaves', () => !follow.anchored && !button.hidden)
+				await userEvent.click(button)
+				// No event marks a press that nothing answers, so the wait outlasts one jump.
+				await waitForDelay(100)
+				expect([follow.anchored, document.activeElement === host]).toStrictEqual([
+					answered,
+					answered,
+				])
+				// The call leaves the log as the answered press does.
+				follow.jump()
+				expect([follow.anchored, document.activeElement === host]).toStrictEqual([true, true])
+				scope.destroy()
+			}
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves the focus in a field at a scroll of the page to the end, and takes it at a jump', async () => {
+		const root = render(
+			`<style>${styles}</style><div data-vn-follow style="height:80px;overflow:auto"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div><input aria-label="Message">`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const field = requireValue(root.querySelector('input'))
+		const follow = entry.createVeneerFollow(host)
+		try {
+			await waitForCondition('the log opens at its end', () => follow.anchored)
+			host.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition('the reader leaves', () => !follow.anchored)
+			field.focus()
+			host.scrollTo({ top: host.scrollHeight })
+			await waitForCondition('the log comes to its end', () => follow.anchored)
+			expect(document.activeElement).toBe(field)
+			follow.jump()
+			expect(document.activeElement).toBe(host)
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses a host with no mark or no last end element with FOLLOW_ANATOMY', () => {
+		const root = render(
+			'<div><div data-vn-follow-end></div></div><div data-vn-follow></div><div data-vn-follow><p>Entry</p></div><div data-vn-follow><div data-vn-follow-end></div><p>Entry</p></div>',
+		)
+		const authored = root.innerHTML
+		try {
+			for (const host of root.querySelectorAll<HTMLElement>(':scope > div'))
+				expect(() => entry.createVeneerFollow(host)).toThrow(
+					expect.objectContaining({ code: 'FOLLOW_ANATOMY' }),
+				)
+			expect(root.children).toHaveLength(4)
+			expect(root.innerHTML).toBe(authored)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('refuses an option of another name or form with FOLLOW_OPTIONS', () => {
+		const root = render('<div data-vn-follow><div data-vn-follow-end></div></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		try {
+			for (const options of [{ on: 'follow' }, { end: true }])
+				expect(() => Reflect.apply(entry.createVeneerFollow, undefined, [host, options])).toThrow(
+					expect.objectContaining({ code: 'FOLLOW_OPTIONS' }),
+				)
+		} finally {
 			root.remove()
 		}
 	})
@@ -60,9 +174,12 @@ describe('following log', () => {
 			`<style>${styles}</style><div data-vn-follow style="height:80px;overflow:auto"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div>`,
 		)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
-		const events = createRecorder<readonly [Event]>()
+		const events = createRecorder<readonly [string, Event]>()
 		const follow = entry.createVeneerFollow(host, {
-			on: { follow: events.handler, leave: events.handler },
+			on: {
+				follow: (event) => events.handler('follow', event),
+				leave: (event) => events.handler('leave', event),
+			},
 		})
 		try {
 			await waitForCondition('initial follow state settles', () => follow.anchored)
@@ -71,9 +188,9 @@ describe('following log', () => {
 			await waitForCondition('leave notification settles', () => events.count === 1)
 			follow.jump()
 			await waitForCondition('follow notification settles', () => events.count === 2)
-			expect(events.calls.map(([event]) => [event.type, event.cancelable])).toEqual([
-				['leave.vn.follow', false],
-				['follow.vn.follow', false],
+			expect(events.calls.map(([name, event]) => [name, event.type, event.cancelable])).toEqual([
+				['leave', 'leave.vn.follow', false],
+				['follow', 'follow.vn.follow', false],
 			])
 		} finally {
 			follow.destroy()
@@ -103,7 +220,10 @@ describe('following log', () => {
 			expect((await readAccessibilityNode(host)).role).toBe('log')
 			expect(host.getAttribute('aria-live')).toBe('off')
 			expect(host.getAttribute('aria-busy')).toBe('true')
+			const { scrollTop } = host
+			expect(scrollTop).toBeGreaterThan(0)
 			follow.destroy()
+			expect(host.scrollTop).toBe(scrollTop)
 			expect(host.getAttribute('data-vn-anchored')).toBe('authored')
 			expect(host.hasAttribute('tabindex')).toBe(false)
 			expect(button.hidden).toBe(false)
@@ -133,6 +253,10 @@ describe('following log', () => {
 		try {
 			await waitForCondition('log opens at its end', () => host.scrollTop > 0 && follow.anchored)
 			expect(button.hidden).toBe(true)
+			expect([host.getAttribute('tabindex'), host.hasAttribute('data-vn-anchored')]).toEqual([
+				'0',
+				true,
+			])
 			const addition = document.createElement('p')
 			addition.textContent = 'Appended entry'
 			sentinel.before(addition)
@@ -152,6 +276,7 @@ describe('following log', () => {
 			)
 			host.scrollTo({ top: 0, behavior: 'instant' })
 			await waitForCondition('reader leaves following', () => !follow.anchored && !button.hidden)
+			expect(host.hasAttribute('data-vn-anchored')).toBe(false)
 			addition.append(document.createElement('br'), 'Keep reading earlier activity')
 			await waitForCondition('growth is laid out', () => addition.offsetHeight > 60)
 			expect(host.scrollTop).toBe(0)
@@ -303,6 +428,8 @@ describe('following log', () => {
 			host.scrollTo({ top: 0, behavior: 'instant' })
 			await waitForCondition('the reader leaves', () => events.count === 1)
 			host.style.display = 'none'
+			// The end of the scroll can report after the log hides.
+			host.dispatchEvent(new Event('scrollend'))
 			// The observer reports in the frame of a change, so 100 ms holds any late report.
 			await waitForDelay(100)
 			expect([follow.anchored, events.count]).toStrictEqual([false, 1])
