@@ -275,16 +275,19 @@ describe('Dropdown oracle', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
 		const scope = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
-		const dropdown = createBootstrapDropdown(fixture.toggle, { returnFocus: true })
+		const item = requireValue(fixture.menu.querySelector<HTMLElement>('.dropdown-item'))
 		try {
-			dropdown.show()
-			const item = requireValue(fixture.menu.querySelector<HTMLElement>('.dropdown-item'))
-			item.focus()
-			item.click()
-			expect(dropdown.isShown()).toBe(false)
-			expect(document.activeElement).toBe(fixture.toggle)
+			for (const returned of [false, true]) {
+				fixture.toggle.setAttribute('data-bs-return-focus', String(returned))
+				const dropdown = createBootstrapDropdown(fixture.toggle)
+				dropdown.show()
+				item.focus()
+				item.click()
+				expect(dropdown.isShown()).toBe(false)
+				expect(document.activeElement === fixture.toggle).toBe(returned)
+				dropdown.dispose()
+			}
 		} finally {
-			dropdown.dispose()
 			scope.destroy()
 			fixture.element.remove()
 		}

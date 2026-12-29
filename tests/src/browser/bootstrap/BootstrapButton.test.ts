@@ -313,6 +313,8 @@ describe('Button', () => {
 		document.body.append(fixture.element)
 		const events = createRecorder<readonly [CustomEvent<BootstrapButtonDetail>]>()
 		const button = createBootstrapButton(fixture.element, { on: { toggle: events.handler } })
+		const heard = createRecorder<readonly [Event]>()
+		fixture.element.addEventListener('toggle.vn.button', heard.handler)
 		const observer = new MutationObserver(() => undefined)
 		observer.observe(fixture.element, { attributes: true, attributeFilter: ['aria-pressed'] })
 		try {
@@ -334,7 +336,7 @@ describe('Button', () => {
 			expect(observer.takeRecords()).toHaveLength(1)
 
 			button.toggle(true)
-			expect(events.count).toBe(1)
+			expect([events.count, heard.count]).toEqual([1, 1])
 			expect(observer.takeRecords()).toHaveLength(0)
 
 			fixture.element.setAttribute('aria-pressed', 'false')
@@ -350,15 +352,17 @@ describe('Button', () => {
 			expect(events.count).toBe(2)
 			expect(events.calls[1]?.[0].detail).toEqual({ active: false })
 
-			button.toggle()
-			expect(button.isActive()).toBe(true)
-			expect(events.count).toBe(3)
+			for (const active of [true, false, true]) {
+				button.toggle()
+				expect(button.isActive()).toBe(active)
+			}
+			expect(events.count).toBe(5)
 
 			button.dispose()
 			button.toggle(false)
 			expect(button.isActive()).toBe(true)
 			expect(fixture.element.getAttribute('aria-pressed')).toBe('true')
-			expect(events.count).toBe(3)
+			expect(events.count).toBe(5)
 		} finally {
 			observer.disconnect()
 			button.dispose()

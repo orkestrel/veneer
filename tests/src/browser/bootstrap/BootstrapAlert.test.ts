@@ -619,6 +619,10 @@ describe('Alert', () => {
 			returnFocus: {
 				fallback: [
 					() => {
+						order.handler('empty')
+						return null
+					},
+					() => {
 						order.handler('fallback')
 						return target
 					},
@@ -634,7 +638,7 @@ describe('Alert', () => {
 			scroller.scrollTop = 0
 			syncClose.focus()
 			syncAlert.close()
-			expect(order.calls).toEqual([['closed'], ['fallback']])
+			expect(order.calls).toEqual([['closed'], ['empty'], ['fallback']])
 			expect(document.activeElement).toBe(target)
 			expect(scroller.scrollTop).toBe(0)
 			expect(syncAlert.isDisposed()).toBe(true)

@@ -1015,6 +1015,110 @@ describe('Collapse oracle', () => {
 		}
 	})
 
+	it('opens a closed panel and closes an open one at a factory call without the toggle option', () => {
+		const fixture = buildCollapse()
+		const host = requireValue(fixture.element.querySelector<HTMLElement>('#panel'))
+		host.removeAttribute('data-bs-toggle')
+		document.body.append(fixture.element)
+		try {
+			for (const [name, options, phase] of [
+				['collapse', {}, 'showing'],
+				['collapse show', {}, 'hiding'],
+				['collapse', { toggle: false }, 'hidden'],
+				['collapse show', { toggle: false }, 'shown'],
+			] as const) {
+				host.className = name
+				const collapse = createBootstrapCollapse(host, options)
+				expect(collapse.phase).toBe(phase)
+				collapse.dispose()
+			}
+		} finally {
+			fixture.element.remove()
+		}
+	})
+
+	it.each([
+		{ shape: 'padding of one child', parent: '', panel: '', content: 'pt-3', jumps: false },
+		{
+			shape: 'a gap of the parent',
+			parent: 'd-flex flex-column gap-3',
+			panel: '',
+			content: '',
+			jumps: true,
+		},
+		{ shape: 'a margin on the content', parent: '', panel: '', content: 'mt-3', jumps: true },
+		{ shape: 'a border on the panel', parent: '', panel: 'border', content: '', jumps: true },
+		{ shape: 'a padding on the panel', parent: '', panel: 'p-3', content: '', jumps: true },
+		{ shape: 'card on the panel', parent: '', panel: 'card', content: '', jumps: true },
+	])(
+		'moves the content after a panel at an end of its motion with $shape: $jumps',
+		async ({ parent, panel, content, jumps }) => {
+			const root = render(
+				`<div class="${parent}"><button type="button">Rates</button><div id="motion" class="collapse ${panel}"><div class="${content}"><div style="height: 48px">Kiel</div></div></div><div id="after">After</div></div>`,
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('#motion'))
+			const after = requireValue(root.querySelector('#after'))
+			const collapse = createBootstrapCollapse(host, { toggle: false })
+			const gaps: number[] = []
+			try {
+				for (const [start, ends] of [
+					['show', 'shown'],
+					['hide', 'hidden'],
+				] as const) {
+					const before = after.getBoundingClientRect().top
+					collapse[start]()
+					// The height of a card replaces the start height of the motion, so its opening holds no animation.
+					const motions = host.getAnimations()
+					for (const motion of motions) {
+						motion.pause()
+						motion.currentTime = 0
+					}
+					gaps.push(after.getBoundingClientRect().top - before)
+					for (const motion of motions)
+						motion.currentTime = Number(motion.effect?.getTiming().duration) - 0.001
+					const last = after.getBoundingClientRect().top
+					for (const motion of motions) motion.finish()
+					await waitForCondition('the motion ends', () => collapse.phase === ends)
+					gaps.push(after.getBoundingClientRect().top - last)
+				}
+				expect(gaps.some((gap) => Math.abs(gap) > 1)).toBe(jumps)
+			} finally {
+				collapse.dispose()
+				root.remove()
+			}
+		},
+	)
+
+	it.each([
+		{ row: 'd-flex', drops: false },
+		{ row: 'd-flex flex-wrap', drops: true },
+	])(
+		'drops a collapse-horizontal panel under its button as it grows in a "$row" row: $drops',
+		({ row, drops }) => {
+			const root = render(
+				`<div class="${row}" style="width: 300px"><button type="button" style="width: 120px">Rates</button><div class="collapse collapse-horizontal"><div class="text-nowrap" style="width: 240px">Kiel to Oslo</div></div></div>`,
+			)
+			document.body.append(root)
+			const button = requireValue(root.querySelector('button'))
+			const host = requireValue(root.querySelector<HTMLElement>('.collapse'))
+			const collapse = createBootstrapCollapse(host, { toggle: false })
+			try {
+				collapse.show()
+				const motion = requireValue(host.getAnimations()[0])
+				motion.pause()
+				const readings = [0, Number(motion.effect?.getTiming().duration) - 0.001].map((time) => {
+					motion.currentTime = time
+					return host.getBoundingClientRect().top >= button.getBoundingClientRect().bottom
+				})
+				expect(readings).toEqual([false, drops])
+			} finally {
+				collapse.dispose()
+				root.remove()
+			}
+		},
+	)
+
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

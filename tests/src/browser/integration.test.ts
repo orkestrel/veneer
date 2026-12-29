@@ -13087,6 +13087,411 @@ describe('decision matrix parity', () => {
 	})
 })
 
+describe('Bootstrap family contracts', () => {
+	it.each([
+		{
+			family: 'Alert',
+			create: createBootstrapAlert,
+			markup: '<div data-host></div>',
+			members: ['isShown()', 'phase', 'close()'],
+		},
+		{
+			family: 'Button',
+			create: createBootstrapButton,
+			markup: '<button data-host></button>',
+			members: ['isActive()', 'toggle(force)'],
+		},
+		{
+			family: 'Carousel',
+			create: createBootstrapCarousel,
+			markup:
+				'<div data-host class="carousel"><div class="carousel-item active">Kiel</div><div class="carousel-item">Oslo</div></div>',
+			members: [
+				'index',
+				'isCycling()',
+				'isSliding()',
+				'next()',
+				'prev()',
+				'to(index)',
+				'cycle()',
+				'pause()',
+				'resume()',
+			],
+		},
+		{
+			family: 'Collapse',
+			create: createBootstrapCollapse,
+			markup: '<div data-host class="collapse"></div>',
+			members: ['isShown()', 'phase', 'show()', 'hide()', 'toggle()'],
+		},
+		{
+			family: 'Dropdown',
+			create: createBootstrapDropdown,
+			markup:
+				'<div class="dropdown"><button data-host data-bs-toggle="dropdown"></button><div class="dropdown-menu"></div></div>',
+			members: [
+				'isShown()',
+				'menu',
+				'placement',
+				'show(reference)',
+				'hide()',
+				'toggle()',
+				'update()',
+			],
+		},
+		{
+			family: 'Modal',
+			create: createBootstrapModal,
+			markup: '<div data-host class="modal"><div class="modal-dialog"></div></div>',
+			members: [
+				'isShown()',
+				'phase',
+				'show(relatedTarget)',
+				'hide()',
+				'toggle(relatedTarget)',
+				'handleUpdate()',
+			],
+		},
+		{
+			family: 'Offcanvas',
+			create: createBootstrapOffcanvas,
+			markup: '<div data-host class="offcanvas"></div>',
+			members: [
+				'isShown()',
+				'phase',
+				'isFixed()',
+				'show(relatedTarget)',
+				'hide()',
+				'toggle(relatedTarget)',
+			],
+		},
+		...[
+			{ family: 'Popover', create: createBootstrapPopover },
+			{ family: 'Tooltip', create: createBootstrapTooltip },
+		].map((tip) => ({
+			...tip,
+			markup: '<button data-host title="Rates"></button>',
+			members: [
+				'isShown()',
+				'phase',
+				'isEnabled()',
+				'tip',
+				'placement',
+				'show()',
+				'hide()',
+				'toggle()',
+				'update()',
+				'enable()',
+				'disable()',
+				'toggleEnabled()',
+				'setContent(content)',
+			],
+		})),
+		{
+			family: 'Scrollspy',
+			create: createBootstrapScrollspy,
+			markup: '<div data-host></div>',
+			members: ['current', 'refresh()'],
+		},
+		{
+			family: 'Tab',
+			create: createBootstrapTab,
+			markup:
+				'<div class="nav"><button data-host data-bs-target="#berth"></button></div><div id="berth" class="tab-pane"></div>',
+			members: ['isActive()', 'pane', 'show()'],
+		},
+		{
+			family: 'Toast',
+			create: createBootstrapToast,
+			markup: '<div data-host class="toast"></div>',
+			members: ['isShown()', 'phase', 'show()', 'hide()'],
+		},
+	])('holds each member of a $family, a method or a read', ({ create, markup, members }) => {
+		const root = render(markup)
+		const component = create(requireValue(root.querySelector<HTMLElement>('[data-host]')))
+		try {
+			expect(
+				['element', 'isDisposed()', 'dispose()', ...members].map((member) => {
+					const name = member.replace(/\(.*/u, '')
+					return [member, name in component, typeof Reflect.get(component, name) === 'function']
+				}),
+			).toEqual(
+				['element', 'isDisposed()', 'dispose()', ...members].map((member) => [
+					member,
+					true,
+					member.endsWith(')'),
+				]),
+			)
+		} finally {
+			component.dispose()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{
+			family: 'Collapse',
+			create: (host: HTMLElement) => createBootstrapCollapse(host, { toggle: false }),
+			markup: '<div data-host class="collapse">Kiel</div>',
+			after: false,
+		},
+		{
+			family: 'Modal',
+			create: createBootstrapModal,
+			markup:
+				'<div data-host class="modal fade" tabindex="-1"><div class="modal-dialog">Kiel</div></div>',
+			after: false,
+		},
+		{
+			family: 'Offcanvas',
+			create: createBootstrapOffcanvas,
+			markup: '<div data-host class="offcanvas offcanvas-start" tabindex="-1">Kiel</div>',
+			after: false,
+		},
+		{
+			family: 'Popover',
+			create: createBootstrapPopover,
+			markup: '<button data-host title="Rates" data-bs-trigger="manual">Rates</button>',
+			after: false,
+		},
+		{
+			family: 'Tooltip',
+			create: createBootstrapTooltip,
+			markup: '<button data-host title="Rates" data-bs-trigger="manual">Rates</button>',
+			after: false,
+		},
+		{
+			family: 'Toast',
+			create: (host: HTMLElement) => createBootstrapToast(host, { autohide: false }),
+			markup: '<div data-host class="toast fade">Kiel</div>',
+			after: true,
+		},
+	])(
+		'reads isShown() of a $family as true from the start of its show, and through its hide: $after',
+		async ({ create, markup, after }) => {
+			const root = render(markup)
+			const component = create(requireValue(root.querySelector<HTMLElement>('[data-host]')))
+			const readings: Array<readonly [string, boolean]> = [[component.phase, component.isShown()]]
+			try {
+				for (const [start, ends] of [
+					['show', 'shown'],
+					['hide', 'hidden'],
+				] as const) {
+					component[start]()
+					readings.push([component.phase, component.isShown()])
+					await waitForCondition('the motion ends', () => component.phase === ends)
+					readings.push([component.phase, component.isShown()])
+				}
+				expect(readings).toEqual([
+					['hidden', false],
+					['showing', true],
+					['shown', true],
+					['hiding', after],
+					['hidden', false],
+				])
+			} finally {
+				component.dispose()
+				root.remove()
+			}
+		},
+	)
+
+	it.each(
+		[
+			{ family: 'modal', create: createBootstrapModal },
+			{ family: 'offcanvas', create: createBootstrapOffcanvas },
+		].flatMap((surface) => [
+			{ ...surface, authored: 'no role', role: '', written: 'dialog', after: null },
+			{
+				...surface,
+				authored: 'an alertdialog',
+				role: 'role="alertdialog"',
+				written: 'alertdialog',
+				after: 'alertdialog',
+			},
+		]),
+	)(
+		'writes aria-modal and the role $written on a shown $family whose markup names $authored',
+		async ({ family, create, role, written, after }) => {
+			const root = render(
+				`<div class="${family} ${family}-start" tabindex="-1" ${role}><div class="modal-dialog">Kiel</div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>(`.${family}`))
+			const surface = create(host)
+			try {
+				surface.show()
+				await waitForCondition('the surface shows', () => surface.phase === 'shown')
+				expect([host.getAttribute('aria-modal'), host.getAttribute('role')]).toEqual([
+					'true',
+					written,
+				])
+				surface.hide()
+				await waitForCondition('the surface hides', () => surface.phase === 'hidden')
+				expect([host.getAttribute('aria-modal'), host.getAttribute('role')]).toEqual([null, after])
+			} finally {
+				surface.dispose()
+				root.remove()
+			}
+		},
+	)
+
+	it.each(
+		[
+			{ family: 'modal', create: createBootstrapModal },
+			{ family: 'offcanvas', create: createBootstrapOffcanvas },
+		].flatMap((surface) => [
+			{ ...surface, door: 'press', attribute: 'false', options: {}, lands: 'opener' },
+			{ ...surface, door: 'show(opener)', attribute: 'false', options: {}, lands: 'neither' },
+			{
+				...surface,
+				door: 'show(opener)',
+				attribute: 'false',
+				options: { returnFocus: true },
+				lands: 'opener',
+			},
+			{ ...surface, door: 'show(opener)', attribute: 'true', options: {}, lands: 'opener' },
+			{
+				...surface,
+				door: 'show()',
+				attribute: 'false',
+				options: { returnFocus: true },
+				lands: 'before',
+			},
+			{ ...surface, door: 'show()', attribute: 'true', options: {}, lands: 'before' },
+		]),
+	)(
+		'returns the focus inside a $family to $lands after an opening by $door with data-bs-return-focus $attribute and the options $options',
+		async ({ family, create, door, attribute, options, lands }) => {
+			const root = render(
+				`<button id="before" type="button">Before</button><button id="opener" type="button" data-bs-toggle="${family}" data-bs-target="#surface">Open</button><div id="surface" class="${family} ${family}-start" tabindex="-1" data-bs-return-focus="${attribute}"><div class="modal-dialog"><button id="inside" type="button">Inside</button></div></div>`,
+			)
+			const opener = requireValue(root.querySelector<HTMLElement>('#opener'))
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const surface = create(requireValue(root.querySelector<HTMLElement>('#surface')), options)
+			const doors = new Map([
+				['press', () => opener.click()],
+				['show(opener)', () => surface.show(opener)],
+				['show()', () => surface.show()],
+			])
+			try {
+				requireValue(root.querySelector<HTMLElement>('#before')).focus()
+				requireValue(doors.get(door))()
+				await waitForCondition('the surface shows', () => surface.phase === 'shown')
+				requireValue(root.querySelector<HTMLElement>('#inside')).focus()
+				surface.hide()
+				await waitForCondition('the surface hides', () => surface.phase === 'hidden')
+				expect(
+					['before', 'opener'].find((id) => document.activeElement?.id === id) ?? 'neither',
+				).toBe(lands)
+			} finally {
+				surface.dispose()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it.each(
+		[
+			{ family: 'modal', create: createBootstrapModal },
+			{ family: 'offcanvas', create: createBootstrapOffcanvas },
+		].flatMap((surface) => [
+			{ ...surface, gone: [], lands: 'opener' },
+			{ ...surface, gone: ['opener'], lands: 'element' },
+			{ ...surface, gone: ['opener', 'element'], lands: 'selector' },
+			{ ...surface, gone: ['opener', 'element', 'selector'], lands: 'found' },
+		]),
+	)(
+		'returns the focus of a $family to its $lands by the order of its fallback after these left the page: $gone',
+		async ({ family, create, gone, lands }) => {
+			const root = render(
+				`<button id="opener" type="button">Open</button><button id="element" type="button">Element</button><button id="selector" type="button">Selector</button><div id="surface" class="${family} ${family}-start" tabindex="-1"><div class="modal-dialog"><button id="inside" type="button">Inside</button></div></div>`,
+			)
+			const opener = requireValue(root.querySelector<HTMLElement>('#opener'))
+			const surface = create(requireValue(root.querySelector<HTMLElement>('#surface')), {
+				returnFocus: {
+					fallback: [
+						requireValue(root.querySelector('#element')),
+						'#selector',
+						'#late',
+						() => root.querySelector('#found'),
+					],
+				},
+			})
+			// Both stand only after the start, so the selector `#late` finds nothing and the function finds `#found`.
+			root.append(
+				build('button', { attributes: { id: 'late', type: 'button' }, text: 'Late' }),
+				build('button', { attributes: { id: 'found', type: 'button' }, text: 'Found' }),
+			)
+			try {
+				surface.show(opener)
+				await waitForCondition('the surface shows', () => surface.phase === 'shown')
+				requireValue(root.querySelector<HTMLElement>('#inside')).focus()
+				for (const id of gone) root.querySelector(`#${id}`)?.remove()
+				surface.hide()
+				await waitForCondition('the surface hides', () => surface.phase === 'hidden')
+				expect(document.activeElement?.id).toBe(lands)
+			} finally {
+				surface.dispose()
+				root.remove()
+			}
+		},
+	)
+
+	it.each(
+		[
+			{ family: 'modal', create: createBootstrapModal },
+			{ family: 'offcanvas', create: createBootstrapOffcanvas },
+		].flatMap((surface) => [
+			{ ...surface, backdrop: true, keyboard: true, escape: true, press: true },
+			{ ...surface, backdrop: 'static' as const, keyboard: true, escape: true, press: false },
+			{ ...surface, backdrop: true, keyboard: false, escape: false, press: true },
+			{ ...surface, backdrop: 'static' as const, keyboard: false, escape: false, press: false },
+		]),
+	)(
+		'closes a $family with backdrop $backdrop and keyboard $keyboard on Escape: $escape, on a press on the backdrop: $press, and sends hidePrevented for each refusal',
+		async ({ family, create, backdrop, keyboard, escape, press }) => {
+			const root = render(
+				`<div class="${family} ${family}-end" tabindex="-1"><div class="modal-dialog"><button type="button">Inside</button></div></div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>(`.${family}`))
+			const refusals = createRecorder<readonly [Event]>()
+			const bounces = createRecorder<readonly [boolean]>()
+			host.addEventListener(`hidePrevented.bs.${family}`, refusals.handler)
+			const observer = new MutationObserver(() =>
+				bounces.handler(host.classList.contains('modal-static')),
+			)
+			observer.observe(host, { attributes: true, attributeFilter: ['class'] })
+			try {
+				for (const [act, closes] of new Map([
+					[() => userEvent.keyboard('{Escape}'), escape],
+					[
+						() =>
+							userEvent.click(requireValue(document.elementFromPoint(5, innerHeight - 5)), {
+								position: { x: 5, y: innerHeight - 5 },
+							}),
+						press,
+					],
+				])) {
+					const surface = create(host, { backdrop, keyboard })
+					surface.show()
+					await waitForCondition('the surface shows', () => surface.phase === 'shown')
+					requireValue(host.querySelector('button')).focus()
+					refusals.clear()
+					bounces.clear()
+					await act()
+					expect([surface.isShown(), refusals.count]).toEqual([!closes, Number(!closes)])
+					expect(bounces.calls.flat().includes(true)).toBe(!closes && family === 'modal')
+					surface.dispose()
+				}
+			} finally {
+				observer.disconnect()
+				root.remove()
+			}
+		},
+	)
+})
+
 describe('browser composition', () => {
 	it('retains each touch workaround owner through overlap and first release', async () => {
 		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })

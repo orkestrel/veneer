@@ -497,17 +497,15 @@ describe('tip engine audit', () => {
 	it.each(['tooltip', 'popover'] as const)(
 		'holds an opted-in %s under its panel and dismisses it on Escape',
 		async (profile) => {
-			const root = render('<button title="Help" data-bs-content="Details">Help</button>')
+			const root = render(
+				'<button title="Help" data-bs-content="Details" data-bs-persistent="true">Help</button>',
+			)
 			document.body.append(root)
 			const trigger = requireValue(root.querySelector('button'))
 			const tip =
 				profile === 'tooltip'
-					? createBootstrapTooltip(trigger, { persistent: true, animation: false })
-					: createBootstrapPopover(trigger, {
-							persistent: true,
-							animation: false,
-							trigger: 'hover',
-						})
+					? createBootstrapTooltip(trigger, { animation: false })
+					: createBootstrapPopover(trigger, { animation: false, trigger: 'hover' })
 			try {
 				trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
 				await waitForCondition('tip shown', () => tip.isShown())
@@ -1052,23 +1050,28 @@ describe('tip engine audit', () => {
 })
 
 describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
-	it.each([false, true])(
-		'keeps an interactive tip inside an offcanvas trap with a container: %s',
-		async (contained) => {
+	it.each([
+		{ surface: 'offcanvas', create: createBootstrapOffcanvas, contained: false },
+		{ surface: 'offcanvas', create: createBootstrapOffcanvas, contained: true },
+		{ surface: 'modal', create: createBootstrapModal, contained: false },
+		{ surface: 'modal', create: createBootstrapModal, contained: true },
+	])(
+		'lets the focus trap of a shown $surface reach a control of the tip by a container inside the panel: $contained',
+		async ({ surface, create, contained }) => {
 			const root = render(
-				'<div class="offcanvas offcanvas-start" tabindex="-1"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div>',
+				`<div class="${surface} ${surface}-start" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>`,
 			)
-			const element = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+			const element = requireValue(root.querySelector<HTMLElement>(`.${surface}`))
 			const host = requireValue(element.querySelector<HTMLElement>('button'))
-			const offcanvas = createBootstrapOffcanvas(element)
+			const layer = create(element)
 			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
 				title: '<a href="#read">Read</a>',
 				html: true,
 				...(contained ? { container: element } : {}),
 			})
 			try {
-				offcanvas.show()
-				await waitForCondition('offcanvas focus trap activates', () => offcanvas.phase === 'shown')
+				layer.show()
+				await waitForCondition('the focus trap activates', () => layer.phase === 'shown')
 				tip.show()
 				const link = requireValue(tip.tip?.querySelector<HTMLElement>('a'))
 				link.focus()
@@ -1076,7 +1079,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 				expect(element.contains(document.activeElement)).toBe(true)
 			} finally {
 				tip.dispose()
-				offcanvas.dispose()
+				layer.dispose()
 				root.remove()
 			}
 		},
@@ -1276,35 +1279,6 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			root.remove()
 		}
 	})
-	it.each([false, true])(
-		'keeps an interactive tip inside its focus trap with a container: %s',
-		async (contained) => {
-			const root = render(
-				'<div class="modal" tabindex="-1"><div class="modal-dialog"><button title="Hint" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button></div></div>',
-			)
-			const element = requireValue(root.querySelector<HTMLElement>('.modal'))
-			const host = requireValue(element.querySelector<HTMLElement>('button'))
-			const modal = createBootstrapModal(element)
-			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
-				title: '<a href="#read">Read</a>',
-				html: true,
-				...(contained ? { container: element } : {}),
-			})
-			try {
-				modal.show()
-				await waitForCondition('modal focus trap activates', () => modal.phase === 'shown')
-				tip.show()
-				const link = requireValue(tip.tip?.querySelector<HTMLElement>('a'))
-				link.focus()
-				expect(document.activeElement === link).toBe(contained)
-				expect(element.contains(document.activeElement)).toBe(true)
-			} finally {
-				tip.dispose()
-				modal.dispose()
-				root.remove()
-			}
-		},
-	)
 	it('reserves a delegated subtree before document boot', async () => {
 		const root = render(
 			`<section><button data-bs-toggle="${profile}" title="Child" data-bs-content="Body" data-bs-animation="false">Host</button></section>`,
@@ -4124,18 +4098,20 @@ describe('Tip markup options', () => {
 		'keeps the panel $gap px from the edge of the view with the markup: $attributes',
 		async ({ attributes, gap }) => {
 			const root = render(
-				`<button type="button" class="position-fixed top-50 start-0" style="inline-size: 80px" ${attributes} data-bs-placement="top" data-bs-fallback-placements='["top"]'data-bs-title="Rates" data-bs-content="Rates change at 06:00 in every port on the route." data-bs-animation="false">R</button>`,
+				`<button type="button" class="position-fixed top-50 start-0" style="inline-size: 80px" ${attributes} data-bs-placement="top" data-bs-fallback-placements='["top"]' data-bs-title="Rates change at 06:00 in every port on the route." data-bs-content="Rates change at 06:00 in every port on the route." data-bs-animation="false">R</button>`,
 			)
-			const tip = createBootstrapPopover(requireValue(root.querySelector('button')))
 			try {
-				tip.show()
-				await waitForFrame()
-				await waitForFrame()
-				await waitForFrame()
-				expect(tip.placement).toBe('top')
-				expect(Math.round(requireValue(tip.tip).getBoundingClientRect().left)).toBe(gap)
+				for (const create of [createBootstrapTooltip, createBootstrapPopover]) {
+					const tip = create(requireValue(root.querySelector('button')))
+					tip.show()
+					await waitForFrame()
+					await waitForFrame()
+					await waitForFrame()
+					expect(tip.placement).toBe('top')
+					expect(Math.round(requireValue(tip.tip).getBoundingClientRect().left)).toBe(gap)
+					tip.dispose()
+				}
 			} finally {
-				tip.dispose()
 				root.remove()
 			}
 		},
@@ -4176,17 +4152,25 @@ describe('Tip markup options', () => {
 		{ markup: '<button data-bs-title="Erase it"><img alt="Delete"></button>', label: null },
 		{ markup: '<button data-bs-title="<b>Erase</b>" data-bs-html="true"></button>', label: null },
 		{ markup: '<input data-bs-title="Erase it">', label: null },
-	])('labels a trigger with no name of its own by its text title: $markup', ({ markup, label }) => {
-		const root = render(markup)
-		const trigger = requireValue(root.querySelector<HTMLElement>('[data-bs-title]'))
-		const tip = createBootstrapTooltip(trigger)
-		try {
-			expect(trigger.getAttribute('aria-label')).toBe(label)
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
+		{ markup: '<button title="Delete"><i></i></button>', label: 'Delete' },
+		{ markup: '<button title="Erase it">Delete</button>', label: null },
+		{ markup: '<button><i></i></button>', options: { title: 'Delete' }, label: null },
+	])(
+		'labels a trigger with no name of its own by its text title: $markup',
+		({ markup, options, label }) => {
+			for (const create of [createBootstrapTooltip, createBootstrapPopover]) {
+				const root = render(markup)
+				const trigger = requireValue(root.querySelector<HTMLElement>('button, input'))
+				const tip = create(trigger, options)
+				try {
+					expect(trigger.getAttribute('aria-label')).toBe(label)
+				} finally {
+					tip.dispose()
+					root.remove()
+				}
+			}
+		},
+	)
 	it('takes back the name it gave a trigger at its teardown, so the next tip names the trigger again', () => {
 		const root = render('<button data-bs-title="Mute"><i></i></button>')
 		const trigger = requireValue(root.querySelector('button'))

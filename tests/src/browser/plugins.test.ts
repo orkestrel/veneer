@@ -3,7 +3,10 @@ import type { GridInterface } from '@orkestrel/table'
 import type {
 	ComponentContext,
 	BootstrapAlertInterface,
+	BootstrapAlertOptions,
 	BootstrapButtonInterface,
+	BootstrapButtonOptions,
+	BootstrapTabOptions,
 	BootstrapCarouselInterface,
 	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
@@ -3767,6 +3770,18 @@ describe('plugin factories', () => {
 		expect(component).toBeUndefined()
 	})
 
+	it('takes hooks alone in the options of a Button and of a Tab, and a focus return without a target beside them in those of an Alert', () => {
+		expectTypeOf<
+			| readonly ['Button', keyof BootstrapButtonOptions]
+			| readonly ['Tab', keyof BootstrapTabOptions]
+			| readonly ['Alert', keyof BootstrapAlertOptions]
+		>().toEqualTypeOf<
+			readonly ['Button', 'on'] | readonly ['Tab', 'on'] | readonly ['Alert', 'on' | 'returnFocus']
+		>()
+		expectTypeOf<keyof NonNullable<BootstrapAlertOptions['returnFocus']>>().toEqualTypeOf<
+			'fallback' | 'preventScroll'
+		>()
+	})
 	it('exposes each Bootstrap plugin and constructor through its public engine interface', () => {
 		expectTypeOf<ReturnType<typeof createBootstrapAlertPlugin>>().toEqualTypeOf<
 			PluginInterface<BootstrapAlertInterface>
