@@ -92,6 +92,12 @@ describe('text utilities', () => {
 				'content',
 				'counters(list-item, ".") " "',
 			],
+			[
+				'',
+				'.list-multilevel > li[value], .list-multilevel ol > li[value]',
+				'counter-set',
+				'list-item attr(value type(<integer>))',
+			],
 			['', '.writing-mode-vertical-rl', 'writing-mode', 'vertical-rl'],
 			['', '.text-upright', 'text-orientation', 'upright'],
 			['', '.text-emphasis-dot', 'text-emphasis', 'dot'],
@@ -442,7 +448,7 @@ describe('text utilities', () => {
 		expect(requireValue(cloned).slice(0, 2)).toEqual([16, 16])
 	})
 
-	it('marks each item with a check or a dash, and numbers a nested list by its own numbers and its parents from the start the list declares', () => {
+	it('marks each item with a check or a dash, and numbers a nested list by its own numbers and its parents from the start the list declares and the value an item sets', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -453,8 +459,9 @@ describe('text utilities', () => {
 			multilevel: 'list-multilevel',
 		})
 		// A marker inside its item moves the item's text by its own width, which a literal of the mark
-		// measures in the figures of one width that the browser gives every marker. A bullet list
-		// inside a numbered one keeps its bullets.
+		// measures in the figures of one width that the browser gives every marker. The step from 99 to
+		// 100 widens the mark, so it shows that the count goes on from a value. A bullet list inside a
+		// numbered one keeps its bullets.
 		const marks = [
 			['check', '\u2713 '],
 			['dash', '\u2013 '],
@@ -462,12 +469,15 @@ describe('text utilities', () => {
 			['five', '4.1 '],
 			['deep', '4.1.1 '],
 			['next', '5 '],
+			['valued', '99 '],
+			['under', '99.10 '],
+			['after', '100 '],
 		] as const
 		const fixture = render(
 			`<div style="list-style-position: inside">` +
 				'<ul class="list-check"><li data-mark="check">Seal</li></ul>' +
 				'<ul class="list-dash"><li data-mark="dash">Seal</li></ul>' +
-				'<ol class="list-multilevel" start="4"><li data-mark="four">Seal<ol><li data-mark="five">Seal<ol><li data-mark="deep">Seal</li></ol></li></ol><ul><li data-mark="bullet">Seal</li></ul></li><li data-mark="next">Seal</li></ol>' +
+				'<ol class="list-multilevel" start="4"><li data-mark="four">Seal<ol><li data-mark="five">Seal<ol><li data-mark="deep">Seal</li></ol></li></ol><ul><li data-mark="bullet">Seal</li></ul></li><li data-mark="next">Seal</li><li data-mark="valued" value="99">Seal<ol><li data-mark="under" value="10">Seal</li></ol></li><li data-mark="after">Seal</li></ol>' +
 				`${marks.map(([key, mark]) => `<p><span class="font-tabular" data-literal="${key}" style="white-space: pre">${mark}</span></p>`).join('')}</div>`,
 		)
 		teardown.add(() => fixture.remove())

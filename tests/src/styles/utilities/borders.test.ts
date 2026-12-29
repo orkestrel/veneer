@@ -94,6 +94,7 @@ describe('border utilities', () => {
 								`<div class="${names[side]}" data-side="${side}"></div><div class="border-${side}" data-stock="${side}"></div>`,
 						).join('') +
 							`<div class="border-0 ${names.end}" data-rail></div>` +
+							`<div class="border-0 border-bottom ${names.end}" data-both></div>` +
 							`<div class="${names.end} border-dashed" data-dashed></div>` +
 							'<div class="border-dashed" data-dashed-alone></div>' +
 							'<div data-bare></div>',
@@ -113,6 +114,7 @@ describe('border utilities', () => {
 								checked: physical,
 							})),
 							{ key: 'rail', selector: '[data-rail]', checked: drawn ? 'right' : '' },
+							{ key: 'both', selector: '[data-both]', checked: 'bottom' },
 							{ key: 'dashed', selector: '[data-dashed]', checked: '' },
 							{ key: 'dashed alone', selector: '[data-dashed-alone]', checked: '' },
 							{ key: 'bare', selector: '[data-bare]', checked: '' },
@@ -137,12 +139,14 @@ describe('border utilities', () => {
 						const observed = {
 							sides: SIDES.map(([side]) => found[`class ${side}`]),
 							rail: found['rail']?.['right'],
+							both: found['both'],
 							dashed: found['dashed']?.['right'],
 							bare: found['bare']?.['right'],
 						}
 						// Each side class draws what Bootstrap's own side class draws, from its breakpoint, and no
 						// other side. The rail pair draws over `border-0` from the breakpoint and draws nothing
-						// below it. The dashed style wins over the side, which keeps Bootstrap's width; below the
+						// below it. An unprefixed side beside the responsive one stays on both sides of the
+						// breakpoint. The dashed style wins over the side, which keeps Bootstrap's width; below the
 						// breakpoint the element reads as the dashed class alone. A bare box draws no border.
 						const expected = {
 							sides: SIDES.map(([side, physical]) =>
@@ -156,6 +160,12 @@ describe('border utilities', () => {
 								),
 							),
 							rail: drawn ? stockEnd : NONE,
+							both: {
+								top: NONE,
+								right: drawn ? stockEnd.slice(0, 2) : NONE,
+								bottom: requireValue(found['stock bottom']?.['bottom']),
+								left: NONE,
+							},
 							dashed: drawn ? [stockEnd[0], 'dashed'] : found['dashed alone']?.['right'],
 							bare: NONE,
 						}

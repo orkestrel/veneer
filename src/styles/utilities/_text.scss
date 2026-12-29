@@ -118,10 +118,17 @@ $column-counts: (2, 3);
 		list-style-type: vn-dash;
 	}
 
-	// The counter every list item keeps follows `start` and `value`, so the numbers do too.
+	// The counter every list item keeps follows `start`, so the numbers do too.
 	.list-multilevel > li::marker,
 	.list-multilevel ol > li::marker {
 		content: counters(list-item, '.') ' ';
+	}
+
+	// Chromium opens a level of its own for a `value`, which reads 4.7 in place of 7, so the class sets
+	// the number of the level that stands.
+	.list-multilevel > li[value],
+	.list-multilevel ol > li[value] {
+		counter-set: list-item attr(value type(<integer>));
 	}
 
 	.writing-mode-vertical-rl {

@@ -253,6 +253,58 @@ describe('sizing utilities', () => {
 		}
 	})
 
+	it('holds a table column at each min-w floor in a region too narrow for it, and lifts the floor from each breakpoint with the responsive zero, beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const { w: widths } = CLASS_NAMES.veneer.utilities.min
+		const breakpoints = [
+			['sm', 576],
+			['md', 768],
+			['lg', 992],
+			['xl', 1200],
+			['xxl', 1400],
+		] as const
+		const floors = ['12', '18', '24', '30', '36'] as const
+		const names = [
+			'',
+			...floors.map((key) => widths[key]),
+			...breakpoints.map(([key]) => `${widths['24']} ${widths[key]['0']}`),
+		]
+		try {
+			for (const [, width] of breakpoints) {
+				for (const viewport of [width - 1, width]) {
+					await page.viewport(viewport, 800)
+					const fixture = render(
+						names
+							.map(
+								(name) =>
+									`<div class="table-responsive" style="inline-size: 160px"><table class="table"><tbody><tr><th class="${name}">Hold at the dock</th><td>Rotterdam</td></tr></tbody></table></div>`,
+							)
+							.join(''),
+					)
+					try {
+						const [plain, ...columns] = Array.from(
+							fixture.querySelectorAll('th'),
+							(cell) => cell.getBoundingClientRect().width,
+						)
+						expect(requireValue(plain)).toBeLessThan(100)
+						expect(columns, `at ${viewport}`).toEqual([
+							...floors.map((key) => Number(key) * 16),
+							...breakpoints.map(([, from]) => (viewport < from ? 24 * 16 : plain)),
+						])
+					} finally {
+						fixture.remove()
+					}
+				}
+			}
+		} finally {
+			await page.viewport(original.width, original.height)
+		}
+	})
+
 	it('bounds prose at 66 characters of its own font in a wide column and leaves a narrow column its full width, beside an unclassed control and a Bootstrap mw-100 that outranks it', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		for (const text of [bootstrap, styles]) {

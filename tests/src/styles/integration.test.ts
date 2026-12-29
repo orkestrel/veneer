@@ -1079,12 +1079,20 @@ describe('style additions in the published cascade', () => {
 
 	// S7
 	it('paints each native meter fill down the full height of its track in light and dark at native scale', async () => {
-		for (const look of CONTRAST_LOOKS.filter(({ pack }) => !pack)) {
+		// The bounds put each value in a range of its own, and the range picks the color.
+		const ranges = [
+			[80, '--bs-success', '--bs-success-text-emphasis'],
+			[50, '--bs-warning-text-emphasis', '--bs-warning'],
+			[10, '--bs-danger', '--bs-danger-text-emphasis'],
+		] as const
+		for (const [look, [value, light, dark]] of CONTRAST_LOOKS.filter(({ pack }) => !pack).flatMap(
+			(each) => ranges.map((range) => [each, range] as const),
+		)) {
 			const fixture = renderContrastLook(
 				look,
 				'',
 				// A flex item sits on a whole pixel; an inline meter sits on its host font's baseline.
-				'<div class="d-flex"><meter min="0" max="100" low="30" high="70" optimum="90" value="80" aria-label="Capacity">80%</meter></div>',
+				`<div class="d-flex"><meter min="0" max="100" low="30" high="70" optimum="90" value="${value}" aria-label="Capacity">${value}%</meter></div>`,
 			)
 			teardown.add(() => fixture.remove())
 			const meter = requireValue(fixture.querySelector('meter'))
@@ -1097,14 +1105,11 @@ describe('style additions in the published cascade', () => {
 			expect(height, `${look.name} scale`).toBe(
 				meter.getBoundingClientRect().height * devicePixelRatio,
 			)
-			// The value of 80 paints the fill across the left four fifths; the track shows past it. Each
-			// height counts the rows of one column that paint its color.
-			const fill = readToken(
-				meter,
-				look.mode === 'light' ? '--bs-success' : '--bs-success-text-emphasis',
-			)
+			// The value paints the fill across its share of the width; the track shows past it. Each height
+			// counts the rows of one column that paint its color.
+			const fill = readToken(meter, look.mode === 'light' ? light : dark)
 			const track = readStyle(meter, 'background-color')
-			const filled = shot.getImageData(Math.floor(width * 0.4), 0, 1, height).data
+			const filled = shot.getImageData(Math.floor((width * value) / 200), 0, 1, height).data
 			const bare = shot.getImageData(Math.floor(width * 0.95), 0, 1, height).data
 			const rows = Array.from({ length: height }, (_, row) => row * 4)
 			expect(
@@ -1116,7 +1121,7 @@ describe('style additions in the published cascade', () => {
 						matchesColor(`rgb(${Array.from(filled.subarray(index, index + 3)).join(', ')})`, fill),
 					).length,
 				},
-				`${look.name} heights`,
+				`${look.name} heights at ${value}`,
 			).toStrictEqual({ track: height, fill: height })
 		}
 	})

@@ -11,6 +11,7 @@ import {
 import sheet from '../../../dist/src/styles/index.css?raw'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import guide from '../../../guides/veneer.md?raw'
+import skill from '../../../skills/enterprise-veneer/references/classes.md?raw'
 import { collectSelectorClasses, requireValue } from '@orkestrel/test'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES, TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -18,6 +19,7 @@ import {
 	LAYER_ORDER,
 	LAYER_STATEMENT,
 	collectLeaves,
+	collectSkillNames,
 	readGuideRows,
 	readSkillSpans,
 	readSkillTables,
@@ -1016,6 +1018,54 @@ describe('styles entry', () => {
 				return held.length === 1 && held[0] === value ? [] : [[token, value, ...held]]
 			}),
 		).toEqual([['--vn-tree-indent', '9rem', '1.25rem']])
+	})
+
+	it('holds a name for every value that the enterprise-veneer skill gives an uppercase word of a class or a token, beside a planted value', () => {
+		const words = Array.from(
+			skill.matchAll(/`([A-Z]+)` (?:is|with) (`[^.]+)\./gu),
+			([, word = '', values = '']) => [word, readSkillSpans(values)] as const,
+		)
+		expect(words.map(([word]) => word)).toEqual(['KEY', 'BREAKPOINT', 'SIDE', 'FAMILY'])
+		const held = new Set(
+			[CLASS_NAMES.veneer, CLASS_NAMES.bootstrap, TOKEN_NAMES.veneer].flatMap((registry) =>
+				collectLeaves(registry).map(([, name]) => name),
+			),
+		)
+		const { class: cells, token } = collectSkillNames(skill)
+		// A class with a word stands in the other cells too. The `Class` cells give each `N` its numbers.
+		const names = new Set([
+			...cells,
+			...readSkillSpans(skill).filter((span) => /^[a-z](?!.*-N\b)[\w-]*$/u.test(span)),
+		])
+		const [stated, planted] = [
+			words,
+			words.map(([word, values]) => [word, [...values, 'planted']] as const),
+		].map((entries) =>
+			[...names, ...token]
+				.filter((name) => entries.some(([word]) => name.includes(word)))
+				.flatMap((name) =>
+					entries.reduce(
+						(forms, [word, values]) =>
+							forms.flatMap((form) =>
+								form.includes(word) ? values.map((value) => form.replace(word, value)) : [form],
+							),
+						[name],
+					),
+				)
+				.filter((name) => !held.has(name)),
+		)
+		expect(stated).toEqual([])
+		expect(planted).toEqual(
+			expect.arrayContaining([
+				'callout-planted',
+				'svh-planted-25',
+				'border-lg-planted',
+				'syntax-planted',
+				'text-planted-emphasis',
+				'border-planted',
+				'd-planted-none',
+			]),
+		)
 	})
 
 	it('records every rule that redeclares Bootstrap selectors in the additions table both ways, beside a planted row and a planted rule (D-7)', () => {
