@@ -40,7 +40,7 @@ Load the sheets from a stylesheet that your entry module imports, in this order:
 
 Each line after `styles` holds one theme pack: the default pack, One Half, and High contrast.
 Leave out the line of each pack your page doesn't offer. A sheet face declares no types, so
-TypeScript reports TS2882 for a side-effect import of one in a module, such as
+TypeScript 6.0 and later report TS2882 for a side-effect import of one in a module, such as
 `import '@orkestrel/veneer/bootstrap'`. Import your stylesheet from the module instead. A consumer
 of the packed package on Vite 8.4.6 and TypeScript 7.1.2, with `vite/client` in its `types`,
 compiled, built, and loaded the stylesheet form on 2026-12-25 and refused the module form.
@@ -12321,7 +12321,7 @@ shape takes the `text-bg-KEY` fill and the sign takes the ink of that badge, bla
 text-emphasis token in one part, because the fill of each is the page of one color mode. Inside an
 `alert` or a `bg-KEY-subtle` part, every mark is one glyph in the text-emphasis token, as
 the icon of an alert is. On a solid `text-bg-KEY` fill of its own color, use the unkeyed `status-dot`,
-which reads `currentColor`, in place of `status-dot-primary` and `status-dot-light`, which hold no sign.
+which reads `currentColor`, in place of `status-dot-primary`, `status-dot-light`, and `status-dot-dark`, which draw one part.
 Forced colors paints the shape in `CanvasText` and the sign in `Canvas`. Give the mark adjacent visible words and `aria-hidden="true"`,
 or use `role="img"` and an `aria-label` when it stands alone. The Status dots reference shows every
 key beside its word, three marks that stand alone with a name, and a rail of marks where each list
@@ -14290,7 +14290,8 @@ that waits for its last day leaves the hidden `window` field empty, and a closed
 hook reads `day` and writes `The depot is closed at weekends.` or `The depot is closed on 17 March.`
 Review states Route, Goods, and Collection as the terms of one `dl`, each with an Edit button
 named for its group, as in `Edit goods`, that shows its step. Book submits through the Form: the
-Order status reads `Booking.`, Book and Back take `disabled`, and a second press sends nothing. A
+Order status reads `Booking.`, Book takes `aria-busy="true"` with its spinner and keeps the focus,
+Back takes `disabled`, and a second press sends nothing. A
 Reference of `offline` fails the first answer, which shows an `alert alert-danger` with Retry and
 keeps every entry. A window inside `SHIPMENT_REFUSED_WINDOW`, 24 to 25 March 2027, is refused with
 `No carrier has room on those days. Choose a wider window.`, shows Collection, and focuses the
@@ -14304,7 +14305,7 @@ to their opening state. The
 `refuses empty route fields, focuses Account, and advances on Enter from free text in Deliver to`,
 `refuses invalid pallets, weight, file format, file size, a sixth paper, and hazardous goods lacking a note`,
 `refuses an unchosen window, weekends, and 17 March on Collection`,
-`edits review groups, holds Book and Back during submission, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal`,
+`edits review groups, marks Book busy while holding Back, keeps Book focused and steady, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal`,
 `aligns the wizard status line with the legend, structures the hidden summary region, and opens papers through the browse command`,
 and
 `completes the shipment journey at %i px, copies the code, and resets the form on Another`
