@@ -194,6 +194,94 @@ describe('VeneerForm', () => {
 		}
 	})
 
+	it('marks the form and each submit button busy from a valid submit to its acceptance or its abort', async () => {
+		const root = render(
+			'<form id="busy"><input name="title" value="Dispatch"><button type="submit">Save</button><button type="reset">Discard</button></form><button type="submit" form="busy">Save and close</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const adapter = createVeneerForm(host)
+		try {
+			const marks: Array<ReadonlyArray<string | null>> = []
+			for (const settle of ['accept', 'abort'] as const) {
+				await userEvent.click(requireValue(host.querySelector('[type="submit"]')))
+				const receipt = requireValue(adapter.document.pending)
+				marks.push(
+					Array.from(root.querySelectorAll('form, button'), (part) =>
+						part.getAttribute('aria-busy'),
+					),
+				)
+				adapter.document[settle](receipt)
+				marks.push(
+					Array.from(root.querySelectorAll('form, button'), (part) =>
+						part.getAttribute('aria-busy'),
+					),
+				)
+			}
+			expect(marks).toStrictEqual([
+				['true', 'true', null, 'true'],
+				['false', 'false', null, 'false'],
+				['true', 'true', null, 'true'],
+				['false', 'false', null, 'false'],
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('renders before the factory returns, then after each value and each return to the saved ones, and holds a draft that a fill of each field returns as a change', async () => {
+		const root = render(
+			'<form><input name="title" value="Dispatch"><input name="note" value="Fragile"><button type="submit">Save</button><button type="reset">Discard</button></form>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
+		const note = requireValue(host.querySelector<HTMLInputElement>('[name="note"]'))
+		const first = createRecorder<readonly [Event]>()
+		const receipts: FormSubmission[] = []
+		const adapter = createVeneerForm(host, {
+			binding: { on: { submit: (receipt) => receipts.push(receipt) } },
+			on: { render: first.handler },
+		})
+		try {
+			expect(first.count).toBe(1)
+			const model = adapter.document
+			const heard: unknown[] = []
+			const drafts: Array<readonly [boolean, string]> = []
+			host.addEventListener('input', () => heard.push(model.values.title))
+			host.addEventListener(VENEER_FORM_EVENTS.render, () =>
+				drafts.push([model.dirty, JSON.stringify(model.values)]),
+			)
+			await userEvent.fill(input, 'Harbor')
+			await waitForCondition('the render holds the typed value', () => drafts.length > 0)
+			// The binding reads an input event at the document, after a listener of the form ran.
+			expect(heard).toStrictEqual(['Dispatch'])
+			// JSON drops an emptied field, so the draft holds no key for it.
+			await userEvent.clear(note)
+			await waitForCondition('the render holds the emptied field', () => !('note' in model.values))
+			const draft = requireValue(drafts.at(-1))
+			expect(draft).toStrictEqual([true, '{"title":"Harbor"}'])
+			await userEvent.click(requireValue(host.querySelector('[type="reset"]')))
+			await waitForCondition('a reset renders', () => drafts.at(-1)?.[0] === false)
+			expect(note.value).toBe('Fragile')
+			const stored = JSON.parse(draft[1])
+			for (const { name } of model.schema.fields) model.fill(name, stored[name])
+			expect([input.value, note.value, model.dirty]).toStrictEqual(['Harbor', '', true])
+			await userEvent.click(requireValue(host.querySelector('[type="submit"]')))
+			expect(drafts.at(-1)?.[0]).toBe(true)
+			expect(model.accept(requireValue(receipts[0]))).toBe(true)
+			// The render of an acceptance runs before accept returns, so a line written after it stays.
+			const count = drafts.length
+			expect(drafts.at(-1)).toStrictEqual([false, '{"title":"Harbor"}'])
+			await waitForDelay(100)
+			expect(drafts).toHaveLength(count)
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
 	it('frees the departure of a dirty document that ended', async () => {
 		const root = render('<form><input name="title"></form>')
 		document.body.append(root)
