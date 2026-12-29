@@ -3375,7 +3375,9 @@ See the [intake proofs](../tests/src/browser/VeneerIntake.test.ts),
 [accept parser proofs](../tests/src/browser/parsers.test.ts), and
 [engine leaf proofs](../tests/src/browser/helpers.test.ts). Picker changes, file drops, and file pastes in
 these source proofs use fixture-dispatched events with actual FileList and DataTransfer
-objects.
+objects, except in the
+`takes a picture that a person pastes by the keys while the focus stands inside the host, and none while it stands outside`
+case, which pastes through the keyboard, and in the cases that drop folders from disk.
 
 ### Retained file selection
 
@@ -4494,8 +4496,11 @@ The host dispatches the bubbling `state.vn.password` event after a change of `re
 check the rules, and no attribute, event, message, or word of it holds the value.
 
 While a required rule is unmet, the engine sets the custom validity of the field to the text of the first one.
-`VeneerForm` sets the custom validity of its fields too, so mark no rule as required in a form that
-`VeneerForm` owns; state that rule in its schema.
+In a form whose `VeneerForm` reads its fields from the markup, the empty `data-vn-feedback` element of the
+field shows that text, as the
+`gives the first unmet required rule to the empty feedback of a form that reads its markup, whichever engine starts first`
+case reads. The form adds its own message for a `required` and for a `minlength` of the field that fails, each on
+its own line. Where you pass a document, state the rule in that document and leave `data-vn-password-required` out.
 
 `tests/fixtures/matrices/password.md` rules every mark, view, hint, and hold. The
 `marks each rule as password.md rules for every kind of text`,

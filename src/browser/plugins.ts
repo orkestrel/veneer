@@ -174,7 +174,7 @@ import {
 	isRealmPointerEvent,
 } from './validators.js'
 import { VeneerWake } from './VeneerWake.js'
-import { attempt, isInstance } from '@orkestrel/contract'
+import { attempt, isInstance, isRecord } from '@orkestrel/contract'
 import { isFormError } from '@orkestrel/form'
 import { isGridError } from '@orkestrel/table'
 import { isFormBindingError } from '@orkestrel/form/browser'
@@ -1300,7 +1300,11 @@ export function createVeneerIntakePlugin(
 		create: (element, context) =>
 			new VeneerIntake(element, context, {
 				...options,
-				limit: { ...options.limit, ...readIntakeMarkup(element) },
+				// A limit of another form passes through, so the engine refuses it.
+				limit:
+					options.limit === undefined || isRecord(options.limit)
+						? { ...options.limit, ...readIntakeMarkup(element) }
+						: options.limit,
 			}),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.intake.host}]` },
 	})

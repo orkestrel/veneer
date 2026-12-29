@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest'
 import { commands, server, userEvent } from 'vitest/browser'
 import {
 	createEngineErrorListener,
+	createImageFile,
 	dispatchFilePaste,
 	dispatchFolderDrop,
 	dispatchIntakeSelection,
@@ -58,6 +59,13 @@ describe('Intake', () => {
 			).toThrow(expect.objectContaining({ code: 'INTAKE_OWNER' }))
 			expect(reads.count).toBe(0)
 			expect(context.component(host)).toBe(first)
+			// A host around this one names the same input.
+			const outer = document.createElement('div')
+			outer.setAttribute('data-vn-intake', first.input.id)
+			outer.append(host)
+			expect(() => createVeneerIntake(outer)).toThrow(
+				expect.objectContaining({ code: 'INTAKE_OWNER' }),
+			)
 			expect(first.destroyed).toBe(false)
 		} finally {
 			first.destroy()
@@ -107,6 +115,7 @@ describe('Intake', () => {
 			const { files, by } = requireValue(accepted.calls[0]?.[0]).detail
 			expect(by).toBe('drop')
 			expect(files.map(({ name }) => name)).toEqual(['label-099.txt', ...names])
+			expect(files.filter((file) => file.webkitRelativePath !== '')).toEqual([])
 			expect(await requireValue(files[0]).text()).toBe('older')
 			expect(Object.isFrozen(files)).toBe(true)
 			expect(host.hasAttribute('data-vn-over')).toBe(false)
@@ -193,11 +202,18 @@ describe('Intake', () => {
 		}
 	})
 
-	it('delivers immutable picker and fixture-drop snapshots and resets same-file selection before hooks', () => {
+	it('delivers immutable picker, drop, and paste snapshots and resets same-file selection before hooks', () => {
 		const { host, input } = renderIntakeFixture()
+		const proposed = createRecorder<readonly [VeneerIntakeEventMap['intake']]>()
 		const accept = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const intake = createVeneerIntake(host, {
-			on: { intake: () => expect(input.value).toBe(''), accept: accept.handler },
+			on: {
+				intake: (event) => {
+					expect(input.value).toBe('')
+					proposed.handler(event)
+				},
+				accept: accept.handler,
+			},
 		})
 		const file = new File(['pdf'], 'Report.PDF', { type: 'application/pdf' })
 		input.accept = '.pdf'
@@ -209,8 +225,15 @@ describe('Intake', () => {
 			const drop = createDragEvent('drop', { dataTransfer: transfer })
 			host.dispatchEvent(drop)
 			expect(drop.defaultPrevented).toBe(true)
-			expect(accept.count).toBe(3)
-			expect(accept.calls.map(([event]) => event.detail.by)).toEqual(['picker', 'picker', 'drop'])
+			dispatchFilePaste(host, [file])
+			for (const { calls } of [proposed, accept])
+				expect(calls.map(([event]) => event.detail.by)).toEqual([
+					'picker',
+					'picker',
+					'drop',
+					'paste',
+				])
+			expect(input.files).toHaveLength(0)
 			for (const [event] of accept.calls) {
 				expect(event.detail.files).toEqual([file])
 				expect(event.cancelable).toBe(false)
@@ -277,6 +300,18 @@ describe('Intake', () => {
 			dispatchIntakeSelection(input, [])
 			input.dispatchEvent(new Event('cancel'))
 			expect(refused.count).toBe(3)
+			const scan = new File([''], 'scan.png', { type: 'image/png' })
+			for (const accept of ['image/*,text/*', 'application/*', '*/*', '*', '*.png', 'scan.*']) {
+				input.accept = accept
+				dispatchIntakeSelection(input, [scan])
+				expect(refused.calls.at(-1)?.[0].detail.issues).toEqual([{ reason: 'format' }])
+			}
+			expect([refused.count, accepted.count]).toEqual([9, 1])
+			for (const family of ['image', 'audio', 'video']) {
+				input.accept = `.pdf,${family}/*`
+				dispatchIntakeSelection(input, [new File([''], 'a.bin', { type: `${family}/ogg` })])
+			}
+			expect([refused.count, accepted.count]).toEqual([9, 4])
 		} finally {
 			intake.destroy()
 			host.remove()
@@ -392,9 +427,12 @@ describe('Intake', () => {
 		}
 	})
 
-	it('keeps the hover on an Escape that a composition or another listener takes', () => {
+	it('keeps the hover on an Escape that a composition or another listener takes, and reports no hover by an event', () => {
 		const { host, input } = renderIntakeFixture()
-		const intake = createVeneerIntake(host)
+		const events = createRecorder<readonly [Event]>()
+		const intake = createVeneerIntake(host, {
+			on: { intake: events.handler, accept: events.handler, refuse: events.handler },
+		})
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'manifest.txt'))
 		const stop = new AbortController()
@@ -409,6 +447,8 @@ describe('Intake', () => {
 			stop.abort()
 			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
 			expect(intake.over).toBe(false)
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
+			expect(events.count).toBe(0)
 		} finally {
 			intake.destroy()
 			host.remove()
@@ -477,8 +517,37 @@ describe('Intake', () => {
 			expect(() => new VeneerIntake(host, context)).toThrow(
 				expect.objectContaining({ code: 'INTAKE_OWNER' }),
 			)
+			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: selection }))
+			expect(host.hasAttribute('data-vn-over')).toBe(true)
 			intake.destroy()
+			expect(host.hasAttribute('data-vn-over')).toBe(false)
 			expect(input.files?.length).toBe(1)
+			for (const text of [
+				'{"accept":".pdf"}',
+				'{"limit":{"width":1}}',
+				'{"limit":5}',
+				'{"limit":null}',
+				'{"limit":[]}',
+				'{"limit":{"size":"5"}}',
+				'{"on":true}',
+			])
+				expect(() => createVeneerIntake(host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
+				)
+			for (const text of ['{"limit":5}', '{"limit":null}', '{"limit":[]}'])
+				expect(() =>
+					createVeneerIntakePlugin(JSON.parse(text)).create(host, new VeneerRegistry(document)),
+				).toThrow(expect.objectContaining({ code: 'INTAKE_OPTIONS' }))
+			for (const [name, value] of [
+				['data-vn-limit-size', '1.5'],
+				['data-vn-limit-count', '0'],
+			] as const) {
+				host.setAttribute(name, value)
+				expect(() => createVeneerIntake(host)).toThrow(
+					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
+				)
+				host.removeAttribute(name)
+			}
 			for (const size of [-1, 0.5, Infinity, Number.MAX_SAFE_INTEGER + 1])
 				expect(() => createVeneerIntake(host, { limit: { size } })).toThrow(
 					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
@@ -487,8 +556,20 @@ describe('Intake', () => {
 				expect(() => createVeneerIntake(host, { limit: { count } })).toThrow(
 					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
 				)
-			const next = createVeneerIntake(host, { limit: { size: 0, count: 1 } })
+			const reasons: string[] = []
+			const next = createVeneerIntake(host, {
+				limit: { size: 0, count: 1 },
+				on: {
+					accept: ({ detail }) => reasons.push(`took ${detail.files.length}`),
+					refuse: ({ detail }) => reasons.push(...detail.issues.map((issue) => issue.reason)),
+				},
+			})
 			expect(next).not.toBe(intake)
+			input.multiple = true
+			const empty = new File([''], 'seal.txt')
+			const byte = new File(['1'], 'seal.txt')
+			for (const files of [[empty], [byte], [empty, empty]]) dispatchIntakeSelection(input, files)
+			expect(reasons).toEqual(['took 1', 'size', 'count'])
 			next.destroy()
 		} finally {
 			intake.destroy()
@@ -506,6 +587,10 @@ describe('Intake', () => {
 			(host: HTMLElement) => host.querySelector('input')?.setAttribute('type', 'text'),
 		],
 		['no input', (host: HTMLElement) => host.setAttribute('data-vn-intake', '')],
+		[
+			'nothing, as the host lacks it,',
+			(host: HTMLElement) => host.removeAttribute('data-vn-intake'),
+		],
 	])('refuses a marker that names %s with INTAKE_INPUT', (_name, prepare) => {
 		const { host, input } = renderIntakeFixture()
 		try {
@@ -1073,6 +1158,47 @@ describe('Intake', () => {
 			expect(accepted.calls.every(([event]) => event.detail.by === 'paste')).toBe(true)
 		} finally {
 			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('takes a picture that a person pastes by the keys while the focus stands inside the host, and none while it stands outside', async () => {
+		const { host } = renderIntakeFixture()
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const pastes = createRecorder<readonly [ClipboardEvent]>()
+		const listeners = new AbortController()
+		const buttons = ['Outside', 'Inside'].map((name) => {
+			const button = document.createElement('button')
+			button.type = 'button'
+			button.textContent = name
+			return button
+		})
+		const [outside, inside] = buttons
+		host.before(requireValue(outside))
+		host.append(requireValue(inside))
+		document.addEventListener('paste', pastes.handler, listeners)
+		const intake = createVeneerIntake(host, { on: { accept: accepted.handler } })
+		try {
+			await userEvent.click(requireValue(outside))
+			const picture = await createImageFile('image/png', 'seal.png')
+			await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
+			const counts: number[] = []
+			for (const button of buttons) {
+				requireValue(button).focus()
+				await userEvent.keyboard('{Control>}v{/Control}')
+				await waitForCondition('the page hears the paste', () => pastes.count > counts.length)
+				counts.push(accepted.count)
+			}
+			expect(counts).toEqual([0, 1])
+			expect(pastes.calls.map(([event]) => [event.isTrusted, event.target])).toEqual(
+				buttons.map((button) => [true, button]),
+			)
+			const { files, by } = requireValue(accepted.calls[0]?.[0]).detail
+			expect([by, files.map(({ type }) => type)]).toEqual(['paste', ['image/png']])
+		} finally {
+			listeners.abort()
+			intake.destroy()
+			outside?.remove()
 			host.remove()
 		}
 	})

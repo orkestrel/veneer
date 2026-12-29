@@ -2,12 +2,12 @@
 
 ## VeneerAttach
 
-| Field     | Value                                                                                                                   |
-| --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Take when | A form keeps files until it is saved: from several picks, a drop, a paste, or under a type, size, or count rule         |
-| Refuse    | A file list of your own; `VeneerIntake` alone in a form that posts: it empties the input                                |
-| Create    | `createVeneerAttach(host, options)`; `createVeneerAttachPlugin(options)`                                                |
-| Host      | `data-vn-attach` beside `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input and the list |
+| Field     | Value                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| Take when | A form keeps files until it is saved: from several picks, a drop, a paste, or under a type, size, or count rule |
+| Refuse    | A file list of your own; `VeneerIntake` alone in a form that posts: it empties the input                        |
+| Create    | `createVeneerAttach(host, options)`; `createVeneerAttachPlugin(options)`                                        |
+| Host      | `data-vn-attach` beside `data-vn-intake` with the id of the input, on a `div` that wraps the input and the list |
 
 ```html
 <div class="drop-zone rounded-3 p-3" data-vn-attach data-vn-intake="permits" data-vn-limit="5">
@@ -41,21 +41,21 @@
 
 | Option     | Attribute       | Default              | Effect                                                                                                                      |
 | ---------- | --------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `limit`    | `data-vn-limit` | none                 | Most files in the list, a whole number from `1`                                                                             |
+| `limit`    | `data-vn-limit` | none                 | Most files that a batch can leave in the list; a whole number from `1`                                                      |
 | `render`   | none            | none                 | Returns the `Node` that a row shows before its remove button, from `(file)`; without it, the row shows the name of the file |
 | `describe` | none            | `describeAttachFile` | Returns the name of a remove button from `(file)`                                                                           |
 | `on`       | none            | none                 | Listeners `change`, `refuse`                                                                                                |
 
-| Member                    | Returns                 | Effect                                                                                                                                           |
-| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `files`                   | `readonly File[]`       | The files that the form posts, in order                                                                                                          |
-| `remove(file)`, `clear()` | `boolean`               | Removes the first entry that is this `File`; removes every file; `false`, with the list kept, while the input is `disabled` or refuses the write |
-| `intake`                  | `VeneerIntakeInterface` | The intake of the host                                                                                                                           |
+| Member                    | Returns                 | Effect                                                                                                                                                                  |
+| ------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files`                   | `readonly File[]`       | The files of the input, in order                                                                                                                                        |
+| `remove(file)`, `clear()` | `boolean`               | Removes the first entry that is this `File`; removes every file; `false` for a file that the list does not hold, and while the input is `disabled` or refuses the write |
+| `intake`                  | `VeneerIntakeInterface` | The intake of the host                                                                                                                                                  |
 
-| Event              | Cancelable | Detail                     | Fires                                                                                                                                                                             |
-| ------------------ | ---------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `change.vn.attach` | No         | `{ files }`                | After the list changed, and after one `input` event of the input, which a `VeneerForm` around the host reads: dispatch none of your own. A form reset dispatches no `input` event |
-| `refuse.vn.attach` | No         | `{ reason, files, error }` | After a refusal that kept the list; `reason` is `limit`, `multiple`, or `write`, and `files` holds the refused files                                                              |
+| Event              | Cancelable | Detail                     | Fires                                                                                                                                                                                                             |
+| ------------------ | ---------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `change.vn.attach` | No         | `{ files }`                | After the list changed, and after one `input` event of the input: dispatch none of your own; a `VeneerForm` around the host reads that event; a change by a form reset or by a refused write has no `input` event |
+| `refuse.vn.attach` | No         | `{ reason, files, error }` | After the list refused an accepted batch or a write; `reason` is `limit`, `multiple`, or `write`; `files` holds the whole refused list, which can hold kept files                                                 |
 
 | Code             | Thrown when                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -63,13 +63,13 @@
 | `ATTACH_OPTIONS` | `limit` or `data-vn-limit` is no whole number from `1`, an option stands in no `Option` row, or its value is of another form than its row states |
 
 - Give the input a `name` and `multiple`, and the form `method="post" enctype="multipart/form-data"`.
-- Where your script sends the form, read `new FormData(form)`.
-- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, codes, and rules for a paste hold on this host, and the engine starts that intake itself.
+- Where your script sends the form, read `new FormData(form)`, and call `clear()` after the save.
+- Set the types, the size, and the count of one batch by § VeneerIntake: its attributes, events, command, codes, and rules for a paste hold on this host. The engine starts that intake itself.
 - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
-- For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
-- For a folder, write `webkitdirectory` on the input and `data-vn-limit` at `1024` or less: a form in a `VeneerForm` holds at most 1024 files in one field.
-- After a removal, move no focus: the engine focuses the next remove button. After the last row, it focuses the input where the input takes focus, else the first enabled `button` with `command="--browse"` for the host.
-- After a form reset, expect an empty list and one `change.vn.attach`.
+- For an action in a row, put a `button` in the `Node` of `render`: the engine answers a press on its own remove button alone, and writes `disabled` on that button alone. Give the element of `render` `flex-grow-1 text-break`, and write a later change into it yourself: the engine calls `render` one time for each row.
+- For a folder, write `webkitdirectory` on the input and `data-vn-limit` at `1024` or less: the document of a `VeneerForm` holds at most 1024 files in one field.
+- After a removal, move no focus: a removed row that held the focus gives it to the next remove button. The last row gives it to the input where the input takes focus, else to the first enabled `button` with `command="--browse"` for the host.
+- After a form reset, expect an empty list one task later, and one `change.vn.attach` where the list held a file.
 - After `destroy()`, expect the rows gone, the files kept in the input, and the intake that the engine started ended.
 
 ## VeneerEditor
@@ -355,12 +355,12 @@
 
 ## VeneerIntake
 
-| Field     | Value                                                                                                                                                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | The page takes each file at the pick, the drop, or the paste, under a type, size, or count rule                                                                                                                           |
-| Refuse    | A `dragover` handler of your own; a `paste` listener of your own for files, on the host or on the page; a plain pick of any file: take `form-control`; a form that keeps the files until it is saved: take `VeneerAttach` |
-| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                                                                                                                  |
-| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                                                                                    |
+| Field     | Value                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | The page takes each file at the pick, the drop, or the paste, under a type, size, or count rule                                                                                                         |
+| Refuse    | A `dragover` handler of your own; a `paste` listener of your own for files, on the host or on the page; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach` |
+| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                                                                                                |
+| Host      | `data-vn-intake` with the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                                                                          |
 
 ```html
 <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-limit-size="5242880">
@@ -386,9 +386,9 @@
 </div>
 ```
 
-| Part           | On       | Written by | Meaning                                       |
-| -------------- | -------- | ---------- | --------------------------------------------- |
-| `data-vn-over` | The host | Engine     | Files are dragged over it; the sheet tints it |
+| Part           | On       | Written by | Meaning                                                      |
+| -------------- | -------- | ---------- | ------------------------------------------------------------ |
+| `data-vn-over` | The host | Engine     | Files are dragged over it; write no paint of your own for it |
 
 | Option  | Attribute                                   | Default | Effect                                                                                                           |
 | ------- | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -401,30 +401,31 @@
 | `over`               | `boolean`          | Files are dragged over the host                                            |
 | `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
 
-| Event              | Cancelable | Detail                  | Fires                                                                                               |
-| ------------------ | ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker`, `drop`, or `paste` |
-| `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                               |
-| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`                  |
+| Event              | Cancelable | Detail                  | Fires                                                                                                                                                                                                      |
+| ------------------ | ---------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker`, `drop`, or `paste`                                                                                                        |
+| `accept.vn.intake` | No         | `{ files, by }`         | After an `intake.vn.intake` that no listener prevented, where the host still takes files                                                                                                                   |
+| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds its `reason`; a `format` or a `size` issue of one file adds its `index` and its `file`; an `unreadable` issue of one entry adds its `index` alone |
 
 | Code             | Thrown when                                                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `INTAKE_INPUT`   | The host lacks `data-vn-intake`, or the id names no `type="file"` input inside the host                                                                                                                 |
 | `INTAKE_OPTIONS` | `size` or `data-vn-limit-size` is no whole number from `0`, `count` or `data-vn-limit-count` is none from `1`, an option stands in no `Option` row, or its value is of another form than its row states |
-| `INTAKE_OWNER`   | Another live intake owns the input, or the factory names another input for a live host                                                                                                                  |
+| `INTAKE_OWNER`   | Another live intake owns the input                                                                                                                                                                      |
 
 - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
 - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
-- For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
-- Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped or pasted entry, and `files` holds the readable ones alone.
+- For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`. Expect `unreadable` for an entry that the browser cannot read, a batch of folders that hold no file, or a folder on an input without `webkitdirectory`.
+- Name the `file` of a `format` or a `size` issue in its sentence, where the issue holds one. Refuse `files[index]`: `index` counts every entry, and `files` holds the readable ones alone.
 - For a button of your own that opens the file chooser, write `type="button"`, `command="--browse"`, and the `id` of the host in `commandfor`. Refuse a script that calls `click()` on the file input.
 - Where that button stands in the place of the input, write `d-none` and `tabindex="-1"` on the input, and keep its `label`.
-- For folders, write `webkitdirectory` on the input: an input without it refuses a dropped folder.
+- For several files in one batch, write `multiple` on the input.
+- For folders, write `webkitdirectory` on the input: an input without it refuses a dropped folder. Read no path from `webkitRelativePath`: a file of a dropped folder has none.
 - To refuse files, write `disabled` on the input. To refuse drops and pastes alone, write `aria-disabled="true"` on the host.
-- Expect a paste of files to pass as a drop does, with `paste` in `by`, only while the focus stands inside the host.
+- Expect a paste of files to pass as a drop does, with `paste` in `by`. Expect none while the focus stands outside the host.
 - In a text field, a `textarea`, or an editable region inside the host, expect a paste with plain text to stay with that field, and a paste of files without plain text, such as a picture copied from a page, to reach the host.
-- Expect no event from a paste that a listener prevented, or under `disabled` or `aria-disabled="true"`: the engine leaves that paste to the browser.
-- To follow a drag, observe `data-vn-over` on the host: no event reports it.
+- Expect no event from a paste that a listener prevented. Under `disabled` or `aria-disabled="true"`, expect none either: the engine leaves that paste to the browser.
+- For the state of a drag, observe `data-vn-over` on the host: no event reports it.
 - After `destroy()`, expect `data-vn-over` gone and the selection of the input kept.
 
 ## VeneerInterval
@@ -579,29 +580,29 @@ window.addEventListener('pageshow', write)
 </div>
 ```
 
-| Part                        | On                                       | Written by | Meaning                                                                                                                              |
-| --------------------------- | ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `data-vn-password-rule`     | A `form-rule`                            | You        | `length`, `lower`, `upper`, `digit`, `symbol`, `differ`, or `match`; the engine writes `is-valid` on a met one                       |
-| `data-vn-password-field`    | A `differ` or `match` rule               | You        | The id of the input that it compares                                                                                                 |
-| `data-vn-password-required` | A rule                                   | You        | While the rule is unmet, the form refuses the submission and shows the sentence of this value, or the rule's words where it is empty |
-| `data-vn-password-word`     | A `visually-hidden` element in each rule | You        | Receives the word of its state                                                                                                       |
-| `data-vn-password-meter`    | A `meter`                                | You        | Receives the count of rules as `max` and the count of met rules as `value`                                                           |
-| `data-vn-password-level`    | An element with `role="status"`          | You        | Receives that count in words                                                                                                         |
-| `data-vn-password-caps`     | An element with `hidden` and an `id`     | You        | Shows while Caps Lock is on; the engine names it in `aria-describedby` of the field                                                  |
+| Part                        | On                                       | Written by | Meaning                                                                                                                                 |
+| --------------------------- | ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-password-rule`     | A `form-rule`                            | You        | `length`, `lower`, `upper`, `digit`, `symbol`, `differ`, or `match`; the engine writes `is-valid` on a met one                          |
+| `data-vn-password-field`    | A `differ` or `match` rule               | You        | The id of the input that it compares                                                                                                    |
+| `data-vn-password-required` | A rule                                   | You        | While the rule is unmet, the form refuses the submission and shows the sentence of this value, or the rule's words where it is empty    |
+| `data-vn-password-word`     | A `visually-hidden` element in each rule | You        | Receives the word of its state                                                                                                          |
+| `data-vn-password-meter`    | A `meter`                                | You        | Receives the count of rules as `max` and the count of met rules as `value`                                                              |
+| `data-vn-password-level`    | An element with `role="status"`          | You        | Receives that count in words                                                                                                            |
+| `data-vn-password-caps`     | An element with `hidden` and an `id`     | You        | Shows from a key with Caps Lock on to a key without it or the loss of the focus; the engine names it in `aria-describedby` of the field |
 
-| Option     | Attribute                   | Default                  | Effect                                                                                      |
-| ---------- | --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
-| `duration` | `data-vn-password-duration` | `5000`                   | Milliseconds that shown text outlasts the focus; `0` keeps it until a press or a submission |
-| `describe` | none                        | `describePasswordNotice` | Returns every word from `{ reason, level, total }`; `reason` is `met`, `unmet`, or `level`  |
-| `on`       | none                        | none                     | Listener `state`                                                                            |
+| Option     | Attribute                   | Default                  | Effect                                                                                     |
+| ---------- | --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `duration` | `data-vn-password-duration` | `5000`                   | Milliseconds that shown text outlasts the focus; `0` keeps it after the focus leaves       |
+| `describe` | none                        | `describePasswordNotice` | Returns every word from `{ reason, level, total }`; `reason` is `met`, `unmet`, or `level` |
+| `on`       | none                        | none                     | Listener `state`                                                                           |
 
-| Member                  | Returns                                   | Effect                                                                                   |
-| ----------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `reveal()`, `conceal()` | `boolean`                                 | Shows the text; hides it                                                                 |
-| `state`                 | `{ revealed, caps, level, total, valid }` | The text shows, Caps Lock is on, the met rules, all rules, and every required one is met |
-| `input`                 | `HTMLInputElement`                        | The field                                                                                |
-| `hold`                  | `VeneerHoldInterface`                     | Restores what the engine wrote at `destroy()`; call no member of it                      |
-| `command="--reveal"`    | none                                      | Shows or hides the text, and writes `aria-pressed` and `active` on the button            |
+| Member                  | Returns                                   | Effect                                                                                                                                                                       |
+| ----------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reveal()`, `conceal()` | `boolean`                                 | Shows the text; hides it                                                                                                                                                     |
+| `state`                 | `{ revealed, caps, level, total, valid }` | The text shows, the last key in the field reported Caps Lock and the focus has not left since, the count of met rules, the count of all rules, and every required one is met |
+| `input`                 | `HTMLInputElement`                        | The field                                                                                                                                                                    |
+| `hold`                  | `VeneerHoldInterface`                     | Restores the attributes and the classes of the page at `destroy()`; call no member of it                                                                                     |
+| `command="--reveal"`    | none                                      | Shows or hides the text, and writes `aria-pressed` and `active` on the button                                                                                                |
 
 | Event               | Cancelable | Detail                                    | Fires                                                 |
 | ------------------- | ---------- | ----------------------------------------- | ----------------------------------------------------- |
@@ -615,8 +616,8 @@ window.addEventListener('pageshow', write)
 - At a sign-in, leave out the rules, `aria-describedby`, and `minlength`, and write `autocomplete="current-password"`.
 - Put a second password in a host of its own, with a `match` rule whose `data-vn-password-field` names the first input.
 - Write in `data-vn-password-required` what a valid answer is, as "Enter 12 characters or more.", where the text of the rule names a property alone.
-- With `data-vn-password-required`, leave `novalidate` off the form.
-- In a form of `VeneerForm`, leave the `data-vn-feedback` element of the field empty: it receives the refusal of the first unmet required rule. Where you pass a document, write the rule in that document and leave `data-vn-password-required` out.
+- With `data-vn-password-required`, leave `novalidate` off the form, and call no `setCustomValidity` on the field.
+- In a form of `VeneerForm`, leave the `data-vn-feedback` element of the field empty: it receives the refusal of the first unmet required rule, beside the messages of the form for `required` and `minlength`. Where you pass a document, write the rule in that document and leave `data-vn-password-required` out.
 - At a submission, call nothing: the engine hides the text before a listener of the form runs.
 - After a form reset, call `conceal()`: shown text stays shown. Expect the rules to read the emptied field one task later.
 - After `destroy()`, expect the text hidden, and the words, the marks, and the meter as the page wrote them.
