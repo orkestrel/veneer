@@ -58,6 +58,7 @@ import {
 	TREE_SLOT_ROWS,
 	OPTION_FORM_CASES,
 	compareOptionSteps,
+	describeOptionValue,
 } from '../../setupBrowser.js'
 import { attempt, isArray, isObject, isRecord } from '@orkestrel/contract'
 import { isFormBindingError } from '@orkestrel/form/browser'
@@ -3872,6 +3873,133 @@ describe('Bootstrap input projection', () => {
 			oracle.destroy()
 		}
 	})
+	it.each([
+		{
+			plugin: 'Carousel',
+			resolve: () => resolveCarouselOptions({}),
+			shared: ['interval', 'keyboard', 'pause', 'ride', 'touch', 'wrap'],
+			added: {},
+		},
+		{
+			plugin: 'Collapse',
+			resolve: () => resolveCollapseOptions({}),
+			shared: ['parent', 'toggle'],
+			added: { searchable: 'false' },
+		},
+		{
+			plugin: 'Dropdown',
+			resolve: () => resolveDropdownOptions({}),
+			shared: ['autoClose', 'boundary', 'display', 'offset', 'popperConfig', 'reference'],
+			added: { returnFocus: 'false' },
+		},
+		{
+			plugin: 'Modal',
+			resolve: () => resolveModalOptions({}),
+			shared: ['backdrop', 'focus', 'keyboard'],
+			added: { returnFocus: 'false' },
+		},
+		{
+			plugin: 'Offcanvas',
+			resolve: () => resolveOffcanvasOptions({}),
+			shared: ['backdrop', 'keyboard', 'scroll'],
+			added: { returnFocus: 'false' },
+		},
+		{
+			plugin: 'ScrollSpy',
+			resolve: () => resolveScrollspyOptions({}),
+			shared: ['offset', 'rootMargin', 'smoothScroll', 'target', 'threshold'],
+			added: { edges: 'false' },
+		},
+		{
+			plugin: 'Toast',
+			resolve: () => resolveToastOptions({}),
+			shared: ['animation', 'autohide', 'delay'],
+			added: { overlay: 'false' },
+		},
+		{
+			plugin: 'Tooltip',
+			resolve: () => resolveTipOptions({}, {}, 'tooltip'),
+			shared: [
+				'title',
+				'html',
+				'template',
+				'customClass',
+				'sanitize',
+				'sanitizeFn',
+				'allowList',
+				'placement',
+				'fallbackPlacements',
+				'offset',
+				'boundary',
+				'container',
+				'popperConfig',
+				'trigger',
+				'delay',
+				'animation',
+				'selector',
+			],
+			added: { padding: '8', autoClose: 'false', persistent: 'false' },
+		},
+		{
+			plugin: 'Popover',
+			resolve: () => resolveTipOptions({}, {}, 'popover'),
+			shared: [
+				'title',
+				'html',
+				'template',
+				'customClass',
+				'sanitize',
+				'sanitizeFn',
+				'allowList',
+				'placement',
+				'fallbackPlacements',
+				'offset',
+				'boundary',
+				'container',
+				'popperConfig',
+				'trigger',
+				'delay',
+				'animation',
+				'selector',
+				'content',
+			],
+			added: {
+				padding: '8',
+				autoClose: 'false',
+				persistent: 'false',
+				returnFocus: 'false',
+				role: 'tooltip',
+			},
+		},
+	])(
+		'defaults each option of a $plugin as Bootstrap does, and each option that Veneer adds to its own value',
+		async ({ plugin, resolve, shared, added }) => {
+			const oracle = await createOracle({ plugin, markup: '<div id="host"></div>' })
+			try {
+				const { config } = oracle.construct(
+					requireValue(oracle.root.querySelector('#host')),
+					plugin,
+				)
+				expect(Object.keys(config).sort()).toEqual([...shared].sort())
+				const options = resolve()
+				expect(
+					Object.fromEntries(
+						[...shared, ...Object.keys(added)].map((name) => [
+							name,
+							describeOptionValue(Reflect.get(options, name)),
+						]),
+					),
+				).toEqual({
+					...Object.fromEntries(
+						Object.entries(config).map(([name, value]) => [name, describeOptionValue(value)]),
+					),
+					...added,
+				})
+			} finally {
+				oracle.destroy()
+			}
+		},
+	)
 })
 
 describe('targets and focusable selection', () => {
@@ -4387,6 +4515,11 @@ describe('tip template rendering', () => {
 			).toBe('<a aria-label="Link">Text</a>')
 			expect(sanitizeMarkup('<a href="https://example.test/path">Safe</a>')).toContain('href=')
 			expect(sanitizeMarkup('<section><b>Removed with parent</b></section>')).toBe('')
+			expect(
+				sanitizeMarkup(
+					'<p>Send it?</p><button type="button" data-bs-dismiss="popover">No</button>',
+				),
+			).toBe('<p>Send it?</p>')
 		} finally {
 			oracle.destroy()
 		}

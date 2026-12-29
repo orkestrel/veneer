@@ -1163,6 +1163,38 @@ describe('distribution', () => {
 			},
 		)
 
+		it('compiles every sheet route with /scss after it, and refuses the bare route as an import of a TypeScript module with TS2882', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const routes = stage.excluded
+				.filter((subpath) => !/scss|\.json$/u.test(subpath))
+				.map((subpath) => `@orkestrel/veneer${subpath.slice(1)}`)
+			expect(routes).toEqual([
+				'@orkestrel/veneer/bootstrap',
+				'@orkestrel/veneer/styles',
+				'@orkestrel/veneer/styles/themes',
+				'@orkestrel/veneer/onehalf',
+				'@orkestrel/veneer/highcontrast',
+			])
+			for (const [index, route] of routes.entries()) {
+				const compiled = compileString(`@use 'pkg:${route}/scss';`, {
+					importers: [new NodePackageImporter(stage.consumer)],
+				})
+				expect(compiled.css.length).toBeGreaterThan(0)
+				writeFile(join(stage.consumer, 'sheets', `sheet-${index}.ts`), `import '${route}'\n`)
+			}
+			// Control: the script entry of the same package, which the compiler takes.
+			writeFile(join(stage.consumer, 'sheets', 'script.ts'), "import '@orkestrel/veneer/browser'\n")
+			const project = writeProject(stage, 'sheets', BROWSER_DRIVER, [
+				...routes.map((_route, index) => `./sheets/sheet-${index}.ts`),
+				'./sheets/script.ts',
+			])
+			expect(checkProject(stage, project)).toEqual(
+				routes.map((route, index) =>
+					expect.stringMatching(new RegExp(`sheet-${index}\\.ts.*TS2882.*'${route}'`, 'u')),
+				),
+			)
+		})
+
 		it('builds the documented bare Sass module through Vite', async (context) => {
 			const stage = requireConsumer(STAGE, context)
 			const entry = join(stage.consumer, 'meter.scss')
@@ -1772,6 +1804,53 @@ describe('distribution', () => {
 					cards: cards.map(({ engine }) => `${engine}: destroyed`),
 					planted: planted.map(({ engine, host }) => `${engine}: refused ${refusals[host.form]}`),
 				})
+			} finally {
+				await browser.close()
+			}
+		})
+
+		it('boots a page with no bundler by one import map of the documented names, and refuses the page without any one of them [requires a browser]', async (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const names = [
+				'@orkestrel/contract',
+				'@orkestrel/emitter',
+				'@orkestrel/form',
+				'@orkestrel/form/browser',
+				'@orkestrel/table',
+				'@orkestrel/table/browser',
+				'@orkestrel/veneer',
+				'@orkestrel/veneer/browser',
+			]
+			const targets = names.map((name) => {
+				const [scope, member, face = 'core'] = name.split('/')
+				return [name, `/node_modules/${scope}/${member}/dist/src/${face}/index.js`] as const
+			})
+			const page = join(stage.consumer, 'index.html')
+			onTestFinished(() => rmSync(page))
+			const browser = await launchBrowser(
+				resolveBrowser(resolvePinnedBrowser(), process.platform, process.env),
+				context,
+			)
+			try {
+				const readings: string[] = []
+				for (const absent of ['none', ...names]) {
+					const imports = Object.fromEntries(targets.filter(([name]) => name !== absent))
+					writeFile(
+						page,
+						`<!doctype html>\n<html lang="en">\n<head><title>Map</title><script type="importmap">${JSON.stringify({ imports })}</script></head>\n<body>\n<script type="module">\nimport '@orkestrel/veneer'\nimport { createVeneer } from '@orkestrel/veneer/browser'\nglobalThis.subject = createVeneer(document).destroyed\n</script>\n</body>\n</html>\n`,
+					)
+					readings.push(
+						await drivePage(browser, stage.consumer, (view) =>
+							view.evaluate<unknown>('globalThis.subject'),
+						).then(String, String),
+					)
+				}
+				expect(readings).toEqual([
+					'false',
+					...names.map((name) =>
+						expect.stringContaining(`Failed to resolve module specifier "${name}"`),
+					),
+				])
 			} finally {
 				await browser.close()
 			}

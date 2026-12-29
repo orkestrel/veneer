@@ -4,7 +4,7 @@
 
 - Load the two sheets of every page by `screen.md` § Load and boot, and the sheet of a theme pack by `paint.md` § Pick a pack and a mode.
 - Link the stylesheet from the page. Import it from the entry module only where `types` of `tsconfig.json` holds `vite/client`.
-- Refuse a sheet route in a TypeScript import, as in `import '@orkestrel/veneer/styles'`: the compiler fails with TS2882.
+- Refuse a sheet route in a TypeScript import, as in `import '@orkestrel/veneer/styles'`: TypeScript 6 fails with TS2882.
 - Refuse Bootstrap's own sheet beside these routes.
 - On a page with no bundler, map these names in one `<script type="importmap">` before the first module: `@orkestrel/veneer`, `@orkestrel/form`, and `@orkestrel/table`, each with its `/browser` route, and `@orkestrel/contract` and `@orkestrel/emitter`. Map a name to `dist/src/core/index.js` of its package under `node_modules/`, and its `/browser` route to `dist/src/browser/index.js` there.
 - In a Sass file under Vite, write `@use '@orkestrel/veneer/styles/scss'`. Each sheet route takes `/scss`.
@@ -34,9 +34,9 @@ createVeneer(document, {
 - To change the plugins of a root, call `destroy()` on its scope, then `createVeneer`.
 - Spread `createBootstrapPlugins()` first. A later plugin of the same family replaces the earlier one in its place.
 - On a page that calls factories alone, boot the scope all the same: without the Dropdown plugin, no press outside a menu closes it.
-- For the marked hosts and the commands of an engine, add its plugin. The scope starts each marked host as it boots, or at the window's `load` event while the document loads, and each other host at the first press that names it.
+- For the marked hosts and the commands of an engine, add its plugin. The scope starts each marked host as it boots. It starts any other host at the first press that names it, but the host of a `--popout` button as it boots. While the document loads, it starts the marked hosts at the window's `load` event.
 - After you add markup to a booted page, call `start(element)` on the scope that `createVeneer` returned, with the element that holds the markup. Before you remove markup, call `stop(element)`: the scope ends the engines that it started there, and stays live.
-- Refuse a host in a plugin factory, as in `createVeneerSplitterPlugin(host)`: it takes options.
+- Refuse a host in a plugin factory, as in `createVeneerSplitterPlugin(host)`.
 - Give a scope on an element, `createVeneer(host, { plugins })`, its own full list: the nearest scope alone serves an element, and a family that its list lacks does nothing there.
 
 ## Construct one engine
@@ -185,15 +185,15 @@ export function mountPanes(host: HTMLElement): () => void {
 ## Bootstrap families
 
 - Refuse Bootstrap's own script and Popper on the page. In the place of `new bootstrap.Modal(host, options)`, call the factory of the family, as `createBootstrapModal(host, options)`.
-- Refuse Bootstrap's class statics, as `VERSION` and `Default`, a selector string in a constructor, and the jQuery interface: the entry has none.
-- Take the whole markup and the `data-bs-*` options from `enterprise-bootstrap`, and write the parts of the following table: the plugins read them.
+- Refuse Bootstrap's class statics, as `VERSION` and `Default`, a selector string in a constructor, and the jQuery interface.
+- Take the whole markup and the `data-bs-*` options from `enterprise-bootstrap`, and write the parts of the following table.
 - Start a Popover or a Tooltip by its factory, or by its plugin with `{ boot: true }` after the spread. Show a Toast by `createBootstrapToast(host).show()`. Any other family starts at boot or at its first press, with no call of yours: `createBootstrapPlugins()` starts a Scrollspy at boot, on each host with `data-bs-spy="scroll"` in the root of the scope.
 
-| Family    | Parts                                                                                                                                                                                             |
+| Family    | Write                                                                                                                                                                                             |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Alert     | `data-bs-dismiss="alert"` on a `button` in the `alert`                                                                                                                                            |
 | Button    | `data-bs-toggle="button"` on a `button` that holds a pressed state and does no more: the plugin writes `active` and `aria-pressed`                                                                |
-| Carousel  | `carousel-item` parts in the `carousel`; `data-bs-target="#ID"` with `data-bs-slide="next"` or `data-bs-slide-to="N"` on a `button`; `data-bs-ride="carousel"` on the host to move from the start |
+| Carousel  | `carousel-item` parts in the `carousel`; `data-bs-target="#ID"` with `data-bs-slide="next"` or `data-bs-slide-to="N"` on a `button`; `data-bs-ride="carousel"` on a host that moves with no press |
 | Collapse  | `data-bs-toggle="collapse"` and `data-bs-target="#ID"` on a `button`; the `id` on the `collapse`                                                                                                  |
 | Dropdown  | `data-bs-toggle="dropdown"` on a `button` beside its `dropdown-menu`                                                                                                                              |
 | Modal     | `data-bs-toggle="modal"` and `data-bs-target="#ID"` on the opener; a `modal-dialog` in the `modal`; `data-bs-dismiss="modal"` on a `button` in it; `fade` on the `modal` for the motion           |
@@ -204,44 +204,47 @@ export function mountPanes(host: HTMLElement): () => void {
 | Toast     | `data-bs-dismiss="toast"` on a `button` in the `toast`                                                                                                                                            |
 | Tooltip   | `data-bs-toggle="tooltip"` and `title` on the trigger                                                                                                                                             |
 
-- Leave to the engine what it writes: `aria-expanded` on each trigger of a Collapse and on each toggle of a Dropdown; `hidden="until-found"` on a searchable `collapse`; `aria-modal` on a Modal, and `role="dialog"` where its markup names no role; `aria-describedby` on the trigger of a shown Popover or Tooltip; `aria-label` on a Tooltip trigger with no name of its own; `aria-haspopup`, `aria-expanded`, and `aria-controls` on the trigger of a dialog Popover.
+- Write `aria-expanded` on each trigger of a Collapse and on each toggle of a Dropdown, `true` where the page draws its panel open and `false` elsewhere. Leave each later change to the engine.
+- Leave to the engine what it writes: `hidden="until-found"` on a closed, searchable `collapse`; `aria-modal` on a shown Modal or Offcanvas, and `role="dialog"` where its markup names no role; `aria-describedby` on the trigger of a shown Tooltip; `aria-describedby` on the trigger of a shown Popover that is no dialog; `aria-label` on a `button` with no name of its own that opens a Tooltip or a Popover, from its `title` or its plain `data-bs-title`; `aria-haspopup`, `aria-expanded`, and `aria-controls` on the trigger of a dialog Popover.
+- Where the title of such a `button` is an option or HTML, write its `aria-label` yourself.
 
-Add an attribute of the following table to the host, or to the toggle of a Dropdown, a Popover, or a Tooltip. In a factory call, pass the same name in camel case, as `returnFocus: true`.
+Add an attribute of the following table to the host, or to the toggle of a Dropdown, a Popover, or a Tooltip. In a factory call, pass the words after `data-bs-` in camel case, as `returnFocus: true`.
 
-| Veneer attribute               | Family                    | Effect                                                                |
-| ------------------------------ | ------------------------- | --------------------------------------------------------------------- |
-| `data-bs-searchable="true"`    | Collapse                  | The browser's search finds the text of the closed panel and opens it  |
-| `data-bs-return-focus="true"`  | Dropdown                  | The focus returns to the toggle after a press on an item              |
-| `data-bs-return-focus="true"`  | Modal, Offcanvas, Popover | The focus returns to the opener after a close                         |
-| `data-bs-edges="true"`         | Scrollspy                 | Marks the first link at the start of the scroll, the last at its end  |
-| `data-bs-overlay="true"`       | Toast                     | Hides the toast when a Modal or an Offcanvas opens                    |
-| `data-vn-popover="NAME"`       | Popover                   | Shows a clone of the `popover` in `<template data-vn-popover="NAME">` |
-| `data-bs-role="dialog"`        | Popover                   | Makes the panel a dialog that takes the focus                         |
-| `data-bs-persistent="true"`    | Popover, Tooltip          | Escape closes it, and the pointer over the panel holds it             |
-| `data-bs-auto-close="outside"` | Popover, Tooltip          | A press outside closes it                                             |
-| `data-bs-padding="N"`          | Popover, Tooltip          | Keeps `N` pixels, 8 by default, between the panel and its boundary    |
+| Veneer attribute               | Family           | Effect                                                                |
+| ------------------------------ | ---------------- | --------------------------------------------------------------------- |
+| `data-bs-searchable="true"`    | Collapse         | The browser's search finds the text of the closed panel and opens it  |
+| `data-bs-return-focus="true"`  | Dropdown         | The focus returns to the toggle after a press on an item              |
+| `data-bs-return-focus="true"`  | Modal, Offcanvas | The focus inside it returns to the opener after a close               |
+| `data-bs-return-focus="true"`  | Popover          | The focus inside its panel returns to the trigger after a close       |
+| `data-bs-edges="true"`         | Scrollspy        | Marks the first link at the start of the scroll, the last at its end  |
+| `data-bs-overlay="true"`       | Toast            | Hides the toast when a Modal or an Offcanvas opens                    |
+| `data-vn-popover="NAME"`       | Popover          | Shows a clone of the `popover` in `<template data-vn-popover="NAME">` |
+| `data-bs-role="dialog"`        | Popover          | Makes the panel a dialog that takes the focus                         |
+| `data-bs-persistent="true"`    | Popover, Tooltip | Escape closes it, and the pointer over the panel holds it             |
+| `data-bs-auto-close="outside"` | Popover, Tooltip | A press outside closes it                                             |
+| `data-bs-padding="N"`          | Popover, Tooltip | Keeps `N` pixels, 8 by default, between the panel and its boundary    |
 
-- Put every space beside a `collapse` panel inside it, as padding of one child: `div class="collapse"`, then `div class="pt-3"`, then the content. Refuse a `gap` of the parent, a margin on the content, and a border, a padding, or `card` on the panel: each makes the page jump at an end of the motion.
+- Put every space beside a `collapse` panel inside it, as padding of one child: write `div class="collapse"`, then `div class="pt-3"`, then the content. Refuse a `gap` of the parent, a margin on the content, and a border, a padding, or `card` on the panel: each makes the page jump at an end of the motion.
 - Put a `collapse-horizontal` panel in a `d-flex` row with no wrap, and give its content one width with `text-nowrap`. Refuse `flex-wrap`: the panel drops under the button as it grows.
 - In a factory call for a Collapse, pass `toggle: false`: without it, the call opens or closes the panel.
-- Expect a Collapse to ignore `show()`, `hide()`, and `toggle()` while its panel moves, as Bootstrap does: read `phase`, or wait for `shown.bs.collapse` or `hidden.bs.collapse`. Refuse `dispose()` as a way to turn it around.
-- After a press on a `data-bs-toggle` opener, expect the focus of a Modal or an Offcanvas to return to that opener, with no option. For `show(opener)` in a script, pass `returnFocus: true`, or write `data-bs-return-focus="true"` on the host: the focus then returns to `opener`, or, with none, to the element that held the focus at the show. Expect the `modal` of a Palette to return it with no option. Where an item of a menu opens the part, hand over the toggle of the menu as `opener`: write no fallback for that.
+- A Collapse ignores `show()`, `hide()`, and `toggle()` while its panel moves, as Bootstrap does: read `phase`, or wait for `shown.bs.collapse` or `hidden.bs.collapse`. Refuse `dispose()` during the motion.
+- After a press on a `data-bs-toggle` opener, the focus of a Modal or an Offcanvas returns to that opener, with no option. For `show(opener)` in a script, pass `returnFocus: true`, or write `data-bs-return-focus="true"` on the host: the focus then returns to `opener`, or, with none, to the element that held the focus at the show. Where an item of a menu opens the part, hand over the toggle of the menu as `opener`: write no fallback for that.
 - Where the opener can leave the page, write `data-bs-return-focus='{"fallback":["#next-row"]}'`, or pass `returnFocus: { fallback: [row, '#create', find] }`: after the opener, the engine tries each entry in order, an element, a selector, or a function that returns one.
 - Where an act inside the surface chooses the place, pass `returnFocus: { target: find }`: the engine calls the function at the return, before the opener, and tries the opener, then `fallback`, where it returns nothing. Refuse a `hidden` listener that moves the focus.
-- For a target that the page draws after the engine starts, pass a function: the engine resolves a selector as it starts, and calls a function at the return.
-- To return the focus with no scroll, add `preventScroll: true` beside `fallback`, in the option or in the record of the attribute.
-- On an Alert that can hold the focus as it closes, pass `returnFocus: { fallback }` to `createBootstrapAlert` as the page draws the alert: after `closed.bs.alert`, where the alert held the focus, the engine focuses the first entry that takes it. An Alert has no opener, reads no attribute for it, and takes no `true` and no `target`.
+- For a target that the page draws later, pass a function: the engine resolves a selector as it starts, and calls a function at the return.
+- For a return with no scroll, add `preventScroll: true` beside `fallback`, in the option or in the record of the attribute.
+- On an Alert that can hold the focus as it closes, pass `returnFocus: { fallback }` to `createBootstrapAlert` as the page draws the alert: after `closed.bs.alert`, where the alert held the focus, the engine focuses the first entry that takes it. Refuse `data-bs-return-focus`, `returnFocus: true`, and a `target` there.
 - Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. In the `template`, write one whole `popover` with its `popover-arrow`, `popover-header`, and `popover-body`. Close it by a `button` of the template with `data-bs-dismiss="popover"`: the sanitizer removes a `button` from a string.
 - Refuse untrusted text in a named template: the engine does not sanitize it. Refuse `sanitize: false` and a `sanitizeFn` of your own on text that a reader wrote.
-- For a Popover or a Tooltip with controls inside a Modal or an Offcanvas, pass `container`, an element inside the panel: the focus reaches no control outside it.
+- For a Popover or a Tooltip with controls inside a Modal or an Offcanvas, pass `container`, an element inside the panel: the focus trap of the panel lets the focus reach no control outside it.
 - At the `hide.bs.offcanvas` event, call `hide()` on each Popover and Tooltip inside the panel: a closed Offcanvas keeps the box of each trigger, and so its tip.
 - Open a submenu by a `dropdown-item dropdown-toggle` with `data-bs-toggle="dropdown"` and `aria-haspopup="menu"`, directly in a `dropend` of the menu.
 - On a Modal, write `aria-labelledby`, and `aria-describedby` where it asks a question.
-- To refuse both Escape and a press on the backdrop, pass `backdrop: 'static'` and `keyboard: false` to a Modal or an Offcanvas: a static backdrop alone refuses no Escape. Expect `hidePrevented` at each refused close, and a bounce of the Modal.
+- Where a Modal or an Offcanvas refuses both Escape and a press on the backdrop, pass `backdrop: 'static'` and `keyboard: false`: a static backdrop alone refuses no Escape. Each refusal sends `hidePrevented`, and a Modal bounces. Where Back on a phone must close the part, pass neither: either option alone refuses the close request that Back sends.
 - After the content of a shown Modal changes height, call `handleUpdate()`.
 - Where the page requires Trusted Types, name the policy `veneer` in `trusted-types`.
 
-Pass a factory the options of the following table, flat and under Bootstrap's own names. Expect the default of Bootstrap 5.3.8 for each, and `false` for each option of the preceding table but `padding`.
+Pass a factory the options of the following table, flat and under Bootstrap's own names. Each of Bootstrap's options has the default of Bootstrap 5.3.8. Each option of the preceding table is `false` by default, but `padding` is `8` and `role` is `'tooltip'`.
 
 | Family               | Options beside `on`                                                                             |
 | -------------------- | ----------------------------------------------------------------------------------------------- |
@@ -259,7 +262,7 @@ Pass a factory the options of the following table, flat and under Bootstrap's ow
 | Tooltip, its opening | `trigger`, `delay`, `animation`, `selector`, `autoClose`, `persistent`                          |
 | Popover              | Those of Tooltip, with `content`, `returnFocus`, and `role`                                     |
 
-Call the members of the following table: Bootstrap's own methods, and the reads that Veneer adds.
+Call the members of the following table.
 
 | Family           | Members beside `element`, `isDisposed()`, and `dispose()`                                                |
 | ---------------- | -------------------------------------------------------------------------------------------------------- |
@@ -275,6 +278,6 @@ Call the members of the following table: Bootstrap's own methods, and the reads 
 | Tab              | `isActive()`, `pane`, `show()`                                                                           |
 | Toast            | `isShown()`, `phase`, `show()`, `hide()`                                                                 |
 
-- On a Button, call `toggle(true)` or `toggle(false)` to set the pressed state: a call that changes no state fires no `toggle.vn.button`. Call `toggle()` to turn it over.
-- Read `phase` as `hidden`, `showing`, `shown`, or `hiding`. Read `isShown()` as `true` from the start of a show to the start of a hide; on a Toast, to the end of the hide.
-- On a Popover or a Tooltip, also call `enable()`, `disable()`, and `toggleEnabled()`. To change its words, call `setContent` with a record of slots: `'.tooltip-inner'`, or `'.popover-header'` and `'.popover-body'`. On a shown panel, the call fills the slots in place.
+- On a Button, call `toggle(true)` for the pressed state and `toggle(false)` for the other: a call that changes no state fires no `toggle.vn.button`. Call `toggle()` for the opposite of the state that it has.
+- Read `phase` as `hidden`, `showing`, `shown`, or `hiding`. `isShown()` is `true` from the start of a show to the start of a hide. On a Toast, it stays `true` to the end of the hide.
+- On a Popover or a Tooltip, also call `enable()`, `disable()`, and `toggleEnabled()`. For other words, call `setContent` with a record of the slots, `'.tooltip-inner'`, or `'.popover-header'` and `'.popover-body'`. On a shown panel, the call fills the slots in place.
