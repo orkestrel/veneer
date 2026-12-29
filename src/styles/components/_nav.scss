@@ -32,7 +32,7 @@
 
 		.nav-link:is(
 			.active,
-			[aria-current]:not([aria-current='false'], [aria-current=''], .disabled)
+			[aria-current]:not([aria-current='false'], [aria-current=''], .disabled, :disabled)
 		) {
 			color: var(--bs-emphasis-color);
 			anchor-name: --vn-nav-link;

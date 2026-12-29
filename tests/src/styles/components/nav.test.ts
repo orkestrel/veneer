@@ -225,4 +225,39 @@ describe('nav components', () => {
 			}
 		}
 	})
+
+	it('skips a current link with the disabled class and a current button with the disabled attribute in nav-indicator', async () => {
+		await stageMedia({ motion: false })
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<nav class="nav nav-indicator" data-case="class"><a class="nav-link disabled" aria-current="page" href="#lanes">Lanes</a></nav>' +
+				'<nav class="nav nav-indicator" data-case="class-control"><a class="nav-link disabled" href="#lanes">Lanes</a></nav>' +
+				'<nav class="nav nav-indicator" data-case="attr"><button type="button" class="nav-link" aria-current="page" disabled>Lanes</button></nav>' +
+				'<nav class="nav nav-indicator" data-case="attr-control"><button type="button" class="nav-link" disabled>Lanes</button></nav>' +
+				'<nav class="nav nav-indicator" data-case="enabled"><button type="button" class="nav-link" aria-current="page">Lanes</button></nav>',
+		)
+		teardown.add(() => fixture.remove())
+		const navs = Object.fromEntries(
+			Array.from(fixture.querySelectorAll<HTMLElement>('nav[data-case]'), (nav) => {
+				const link = requireValue(nav.firstElementChild)
+				return [
+					requireValue(nav.dataset.case),
+					{
+						drawn: readPixels(nav, 'width', '::after') > 0,
+						color: readStyle(link, 'color'),
+						emphasis: readStyle(nav, 'border-bottom-color', '::after'),
+					},
+				]
+			}),
+		)
+		expect(requireValue(navs['class'])).toStrictEqual(requireValue(navs['class-control']))
+		expect(requireValue(navs['class']).drawn).toBe(false)
+		expect(requireValue(navs['attr'])).toStrictEqual(requireValue(navs['attr-control']))
+		expect(requireValue(navs['attr']).drawn).toBe(false)
+		expect(requireValue(navs['enabled']).drawn).toBe(true)
+		expect(requireValue(navs['enabled']).color).toBe(requireValue(navs['enabled']).emphasis)
+	})
 })

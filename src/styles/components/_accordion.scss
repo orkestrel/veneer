@@ -1,6 +1,7 @@
 // A plus on a closed header and a minus on an open one, in the stroke and the two inks of Bootstrap
 // 5.3.8's chevrons. Bootstrap writes its ink into the image and names its dark images on the marker
-// itself, so the rules here do too. The direct path keeps the chevron of an accordion inside a panel.
+// itself, so the rules here do too. The direct path keeps the chevron of an accordion inside a panel,
+// and the dark scope stops at any nested color mode so the nearest `data-bs-theme` decides.
 $closed: 'M8 2v12M2 8h12';
 $open: 'M2 8h12';
 
@@ -15,8 +16,11 @@ $open: 'M2 8h12';
 		--bs-accordion-btn-icon-transform: none;
 	}
 
-	[data-bs-theme='dark'] .accordion-plus > * > * > .accordion-button::after {
-		--bs-accordion-btn-icon: #{marker($closed, '6ea8fe')};
-		--bs-accordion-btn-active-icon: #{marker($open, '6ea8fe')};
+	@scope ([data-bs-theme='dark']) to ([data-bs-theme]) {
+		:scope.accordion-plus > * > * > .accordion-button::after,
+		.accordion-plus > * > * > .accordion-button::after {
+			--bs-accordion-btn-icon: #{marker($closed, '6ea8fe')};
+			--bs-accordion-btn-active-icon: #{marker($open, '6ea8fe')};
+		}
 	}
 }

@@ -84,4 +84,64 @@ describe('accordion components', () => {
 			])
 		},
 	)
+
+	it('paints the plus and minus in the ink of the nearest color mode when the mode sits on the accordion, on an ancestor, or on a light part inside a dark one', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const items = `<div class="accordion-item">${CLOSED}</div><div class="accordion-item">${OPEN}</div>`
+		const nests = [
+			{
+				label: 'dark on accordion',
+				markup: `<div class="accordion accordion-plus" data-bs-theme="dark">${items}</div>`,
+				inks: ['#6ea8fe', '#6ea8fe'],
+			},
+			{
+				label: 'dark on ancestor',
+				markup: `<div data-bs-theme="dark"><div class="accordion accordion-plus">${items}</div></div>`,
+				inks: ['#6ea8fe', '#6ea8fe'],
+			},
+			{
+				label: 'light inside dark',
+				markup: `<div data-bs-theme="dark"><div data-bs-theme="light"><div class="accordion accordion-plus">${items}</div></div></div>`,
+				inks: ['#212529', '#052c65'],
+			},
+			{
+				label: 'light on accordion inside dark',
+				markup: `<div data-bs-theme="dark"><div class="accordion accordion-plus" data-bs-theme="light">${items}</div></div>`,
+				inks: ['#212529', '#052c65'],
+			},
+			{
+				label: 'dark inside light inside dark',
+				markup: `<div data-bs-theme="dark"><div data-bs-theme="light"><div data-bs-theme="dark"><div class="accordion accordion-plus">${items}</div></div></div></div>`,
+				inks: ['#6ea8fe', '#6ea8fe'],
+			},
+		]
+		const fixture = render(nests.map(({ markup }) => markup).join(''))
+		teardown.add(() => fixture.remove())
+		const results = Array.from(fixture.querySelectorAll('.accordion-plus'), (accordion, index) => {
+			const buttons = Array.from(accordion.querySelectorAll('button'), (button) => {
+				for (const turn of button.getAnimations({ subtree: true })) turn.finish()
+				const image = decodeURIComponent(readStyle(button, 'background-image', '::after'))
+				const ink = requireValue(/stroke='(#[\da-f]{6})'/u.exec(image)?.[1])
+				return {
+					ink,
+					clear:
+						measureContrast(
+							requireValue(parseCSSColor(ink)),
+							requireValue(parseCSSColor(readStyle(button, 'background-color'))),
+						) >= 3,
+				}
+			})
+			return {
+				label: requireValue(nests[index]).label,
+				inks: buttons.map(({ ink }) => ink),
+				clear: buttons.map(({ clear }) => clear),
+			}
+		})
+		expect(results).toStrictEqual(
+			nests.map(({ label, inks }) => ({ label, inks, clear: [true, true] })),
+		)
+	})
 })

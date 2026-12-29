@@ -21,7 +21,7 @@
 		// The current or active row fills its marker.
 		&:is(
 				.active,
-				[aria-current]:not([aria-current='false'], [aria-current=''], .disabled)
+				[aria-current]:not([aria-current='false'], [aria-current=''], .disabled, :disabled)
 			)::before {
 			background-color: currentColor;
 		}

@@ -1011,6 +1011,61 @@ describe('contrast modifiers', () => {
 		},
 	)
 
+	it.each(DARK_LOOKS)(
+		'lifts a dark part inside a light island under a dark root and relights a light part inside it again, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const content =
+				`<div data-case="outer">${PROGRESS_FORMS}</div>` +
+				`<div data-bs-theme="light" class="bg-body" data-case="island">${PROGRESS_FORMS}</div>` +
+				`<div data-bs-theme="light" class="bg-body"><div data-bs-theme="dark" class="bg-body" data-case="inner-dark">${PROGRESS_FORMS}</div></div>` +
+				`<div data-bs-theme="light" class="bg-body"><div data-bs-theme="dark" class="bg-body"><div data-bs-theme="light" class="bg-body" data-case="inner-light">${PROGRESS_FORMS}</div></div></div>`
+			const scoped = renderContrastLook(look, PROGRESS, content)
+			const stock = renderContrastLook(look, '', content)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			const results = []
+			for (const root of [scoped, stock]) {
+				const cases: Record<string, Array<string | readonly number[]>> = {}
+				for (const group of root.querySelectorAll<HTMLElement>(
+					'[data-surface="body"] [data-case]',
+				)) {
+					const paint: Array<string | readonly number[]> = []
+					for (const bar of group.querySelectorAll('.progress-bar'))
+						paint.push(readStyle(bar, 'color'), readStyle(bar, 'background-color'))
+					paint.push(await readShotPixel(requireValue(group.querySelector('progress')), 0.25, 0.5))
+					cases[requireValue(group.dataset.case)] = paint
+				}
+				results.push(cases)
+			}
+			const [lifted, plain] = results.map((entry) => requireValue(entry))
+			expect(Object.keys(requireValue(lifted))).toEqual([
+				'outer',
+				'island',
+				'inner-dark',
+				'inner-light',
+			])
+			expect(requireValue(lifted)['inner-dark'], `${look.name} inner-dark`).toEqual(
+				requireValue(lifted).outer,
+			)
+			expect(
+				requireValue(requireValue(lifted)['inner-dark']).filter(
+					(value, index) =>
+						JSON.stringify(value) ===
+						JSON.stringify(requireValue(requireValue(plain)['inner-dark'])[index]),
+				),
+				`${look.name} inner-dark vs stock`,
+			).toEqual([])
+			expect(requireValue(lifted).island, `${look.name} island`).toEqual(requireValue(plain).island)
+			expect(requireValue(lifted)['inner-light'], `${look.name} inner-light`).toEqual(
+				requireValue(plain)['inner-light'],
+			)
+		},
+	)
+
 	it('keeps a dark native progress on the fill forced colors paint, as its stock twin paints it', async () => {
 		teardown.add(() => releaseMedia())
 		for (const text of [bootstrap, styles, themes]) {
