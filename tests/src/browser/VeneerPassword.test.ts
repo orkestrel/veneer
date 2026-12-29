@@ -5,6 +5,7 @@ import {
 	VeneerPassword,
 	VeneerRegistry,
 	createBootstrapModal,
+	createVeneerForm,
 	createVeneerPassword,
 	createVeneerPasswordPlugin,
 } from '@src/browser'
@@ -26,12 +27,12 @@ const FIXTURE = `
 			<meter min="0" max="1" value="1" aria-label="Rules met" data-vn-password-meter></meter>
 			<span role="status" data-vn-password-level>Author text</span>
 			<ul id="password-rules">
-				<li class="form-rule" data-vn-password-rule="length" data-vn-password-required>12 characters or more <span data-vn-password-word></span></li>
-				<li class="form-rule" data-vn-password-rule="lower">A lower-case letter <span data-vn-password-word></span></li>
-				<li class="form-rule" data-vn-password-rule="upper">An upper-case letter <span data-vn-password-word></span></li>
-				<li class="form-rule" data-vn-password-rule="digit">A digit <span data-vn-password-word></span></li>
-				<li class="form-rule" data-vn-password-rule="symbol">A symbol <span data-vn-password-word></span></li>
-				<li class="form-rule" data-vn-password-rule="differ" data-vn-password-field="password-account" data-vn-password-required>Not the account name <span data-vn-password-word></span></li>
+				<li class="form-rule" data-vn-password-rule="length" data-vn-password-required>12 characters or more <span class="visually-hidden" data-vn-password-word></span></li>
+				<li class="form-rule" data-vn-password-rule="lower">A lower-case letter <span class="visually-hidden" data-vn-password-word></span></li>
+				<li class="form-rule" data-vn-password-rule="upper">An upper-case letter <span class="visually-hidden" data-vn-password-word></span></li>
+				<li class="form-rule" data-vn-password-rule="digit">A digit <span class="visually-hidden" data-vn-password-word></span></li>
+				<li class="form-rule" data-vn-password-rule="symbol">A symbol <span class="visually-hidden" data-vn-password-word></span></li>
+				<li class="form-rule" data-vn-password-rule="differ" data-vn-password-field="password-account" data-vn-password-required>Not the account name <span class="visually-hidden" data-vn-password-word></span></li>
 			</ul>
 		</div>
 		<button type="submit">Save</button>
@@ -45,12 +46,18 @@ describe('VeneerPassword', () => {
 		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
 		const password = createVeneerPassword(host)
 		const { hold } = password
+		const meter = requireValue(root.querySelector('meter'))
+		const rule = requireValue(root.querySelector('[data-vn-password-rule="lower"]'))
 		try {
+			password.input.value = 'freight'
+			password.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			expect([meter.max, rule.className]).toStrictEqual([6, 'form-rule is-valid'])
 			hold.attributes.acquire(host, 'data-export-proof')
 			host.setAttribute('data-export-proof', 'held')
 			password.destroy()
 			expect(password.hold).toBe(hold)
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
+			expect([meter.max, rule.className]).toStrictEqual([1, 'form-rule'])
 		} finally {
 			password.destroy()
 			root.remove()
@@ -119,6 +126,63 @@ describe('VeneerPassword', () => {
 		}
 	})
 
+	it('reports the text in view, Caps Lock, the count, and the validity, each at its change alone', () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
+		// The state holds Caps Lock on a host that has no part for it.
+		requireValue(root.querySelector('[data-vn-password-caps]')).remove()
+		const states = createRecorder<readonly [VeneerPasswordEventMap['state']]>()
+		const password = createVeneerPassword(host, { on: { state: states.handler } })
+		const { input } = password
+		const rest = { revealed: false, caps: false, level: 0, total: 6, valid: false }
+		try {
+			password.reveal()
+			input.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', modifierCapsLock: true }))
+			// The second and the third text meet three rules each, and the second alone meets the required ones.
+			for (const value of ['f', 'freightlanes', 'fL', 'fR']) {
+				input.value = value
+				input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			}
+			expect(password.state).toStrictEqual({ ...rest, revealed: true, caps: true, level: 3 })
+			expect(states.calls.map(([{ detail }]) => detail)).toStrictEqual([
+				{ ...rest, revealed: true },
+				{ ...rest, revealed: true, caps: true },
+				{ ...rest, revealed: true, caps: true, level: 2 },
+				{ ...rest, revealed: true, caps: true, level: 3, valid: true },
+				{ ...rest, revealed: true, caps: true, level: 3 },
+			])
+			input.dispatchEvent(new FocusEvent('blur'))
+			expect(password.state).toStrictEqual({ ...rest, revealed: true, level: 3 })
+		} finally {
+			password.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses an option it does not take and a value of another form with PASSWORD_OPTIONS', () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
+		const rest = root.innerHTML
+		try {
+			for (const text of [
+				'{"delay":80}',
+				'{"duration":"80"}',
+				'{"describe":"Met"}',
+				'{"on":true}',
+			]) {
+				expect(() => createVeneerPassword(host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'PASSWORD_OPTIONS' }),
+				)
+				expect(root.innerHTML).toBe(rest)
+			}
+			const password = createVeneerPassword(host, JSON.parse('{"duration":80}'))
+			expect(password.destroyed).toBe(false)
+			password.destroy()
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('compares with the other field while either one changes, whatever the case of the account name, and matches the exact text of the first password', async () => {
 		const root = render(`
 			<input id="password-other" value="dana.keller">
@@ -151,14 +215,29 @@ describe('VeneerPassword', () => {
 		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
 		const input = requireValue(root.querySelector<HTMLInputElement>('#password-new'))
 		const account = requireValue(root.querySelector<HTMLInputElement>('#password-account'))
+		const form = requireValue(root.querySelector('form'))
+		const save = requireValue(root.querySelector('[type="submit"]'))
+		const submits = createRecorder<readonly [Event]>()
+		requireValue(root.querySelector('[data-vn-password-rule="differ"]')).setAttribute(
+			'data-vn-password-required',
+			'Choose another text than the account name.',
+		)
+		form.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
 		const password = createVeneerPassword(host)
 		try {
 			expect([input.validity.customError, input.validationMessage]).toStrictEqual([
 				true,
 				'12 characters or more',
 			])
+			await userEvent.click(save)
+			expect(submits.count).toBe(0)
 			input.focus()
 			await pressKeys('freightlanes')
+			await userEvent.click(save)
+			expect(submits.count).toBe(1)
 			expect([input.validity.valid, password.state.valid, password.state.level]).toStrictEqual([
 				true,
 				true,
@@ -167,14 +246,60 @@ describe('VeneerPassword', () => {
 			account.select()
 			await pressKeys('FreightLanes')
 			expect([input.validationMessage, password.state.valid]).toStrictEqual([
-				'Not the account name',
+				'Choose another text than the account name.',
 				false,
 			])
+			await userEvent.click(save)
+			expect(submits.count).toBe(1)
 			password.destroy()
 			expect(input.validity.customError).toBe(false)
 		} finally {
 			password.destroy()
 			root.remove()
+		}
+	})
+
+	it('gives the first unmet required rule to the empty feedback of a form that reads its markup, whichever engine starts first', async () => {
+		for (const ahead of [true, false]) {
+			const root = render(
+				FIXTURE.replace('<meter', '<div data-vn-feedback="password"></div><meter'),
+			)
+			const form = requireValue(root.querySelector('form'))
+			const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
+			const feedback = requireValue(root.querySelector('[data-vn-feedback]'))
+			const submits = createRecorder<readonly [Event]>()
+			requireValue(root.querySelector<HTMLInputElement>('#password-new')).required = true
+			const early = ahead ? createVeneerPassword(host) : undefined
+			const adapter = createVeneerForm(form, { guarded: false, on: { submit: submits.handler } })
+			const password = early ?? createVeneerPassword(host)
+			try {
+				form.requestSubmit()
+				await waitForCondition('the form states the refusal', () => feedback.textContent !== '')
+				// The form words `required` and `minlength` itself, each on its own line.
+				expect(feedback.textContent?.split('\n')).toStrictEqual([
+					'This field is required',
+					'12 characters or more',
+				])
+				password.input.focus()
+				await pressKeys(SECRET.slice(0, 2))
+				form.requestSubmit()
+				await waitForCondition('the form states the length', () =>
+					requireValue(feedback.textContent).includes('Must be at least 12'),
+				)
+				expect(feedback.textContent?.split('\n')).toStrictEqual([
+					'12 characters or more',
+					'Must be at least 12',
+				])
+				expect(submits.count).toBe(0)
+				await pressKeys(SECRET.slice(2))
+				form.requestSubmit()
+				await waitForCondition('the form is sent', () => submits.count === 1)
+				expect(feedback.textContent).toBe('')
+			} finally {
+				password.destroy()
+				adapter.destroy()
+				root.remove()
+			}
 		}
 	})
 
@@ -216,11 +341,12 @@ describe('VeneerPassword', () => {
 				input.setSelectionRange(start, end, direction)
 				for (const type of ['text', 'password']) {
 					await userEvent.click(button)
-					expect([input.type, button.ariaPressed, password.state.revealed]).toStrictEqual([
-						type,
-						String(type === 'text'),
-						type === 'text',
-					])
+					expect([
+						input.type,
+						button.ariaPressed,
+						button.classList.contains('active'),
+						password.state.revealed,
+					]).toStrictEqual([type, String(type === 'text'), type === 'text', type === 'text'])
 					expect([
 						input.selectionStart,
 						input.selectionEnd,
@@ -295,7 +421,9 @@ describe('VeneerPassword', () => {
 			const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
 			const password = createVeneerPassword(host, { duration })
 			try {
+				password.input.focus()
 				password.reveal()
+				password.input.blur()
 				// No event marks a wait that never starts.
 				await waitForDelay(100)
 				expect(password.input.type).toBe('text')
@@ -443,7 +571,7 @@ describe('VeneerPassword', () => {
 		}
 	})
 
-	it('checks the rules again after a reset empties the form, and keeps them when a page prevents the reset', async () => {
+	it('checks the rules one task after a reset empties the form, keeps them when a page prevents the reset, and keeps shown text in view through both', async () => {
 		const root = render(FIXTURE)
 		const form = requireValue(root.querySelector('form'))
 		const password = createVeneerPassword(
@@ -452,13 +580,17 @@ describe('VeneerPassword', () => {
 		try {
 			password.input.focus()
 			await pressKeys(SECRET)
+			password.reveal()
 			expect(password.state.level).toBe(6)
 			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
 			form.reset()
 			await waitForDelay(20)
 			expect(password.state.level).toBe(6)
 			form.reset()
-			await waitForCondition('the rules are unmet', () => password.state.level === 0)
+			expect([password.input.value, password.state.level]).toStrictEqual(['', 6])
+			await waitForDelay(0)
+			expect([password.state.level, password.input.type]).toStrictEqual([0, 'text'])
+			expect(password.conceal()).toBe(true)
 		} finally {
 			password.destroy()
 			root.remove()
@@ -475,7 +607,16 @@ describe('VeneerPassword', () => {
 		)
 		try {
 			expect(root.querySelector('[data-vn-password-level]')?.textContent).toBe('level 6/6')
-			expect(root.querySelector('[data-vn-password-word]')?.textContent).toBe('met 6/6')
+			expect(root.querySelector('meter')?.ariaValueText).toBe('level 6/6')
+			const words = [...root.querySelectorAll('[data-vn-password-word]')]
+			expect(words.map(({ textContent }) => textContent)).toStrictEqual(
+				Array.from({ length: 6 }, () => 'met 6/6'),
+			)
+			input.value = ''
+			input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			expect(words.map(({ textContent }) => textContent)).toStrictEqual(
+				Array.from({ length: 6 }, () => 'unmet 0/6'),
+			)
 		} finally {
 			password.destroy()
 			root.remove()

@@ -13,6 +13,7 @@ import {
 	attempt,
 	boundsOf,
 	groupOption,
+	isRecord,
 	isSafeInteger,
 	isString,
 	optionalOption,
@@ -84,7 +85,11 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		const resolved = resolveOptions(
 			{
 				...pickDefined(options),
-				limit: { ...readIntakeMarkup(element), ...pickDefined(options.limit) },
+				// A limit of another form passes through, so the check of the options refuses it.
+				limit:
+					options.limit === undefined || isRecord(options.limit)
+						? { ...readIntakeMarkup(element), ...pickDefined(options.limit) }
+						: options.limit,
 			},
 			{
 				limit: groupOption({
