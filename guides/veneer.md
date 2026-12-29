@@ -13316,7 +13316,7 @@ attributes: the root `[data-workbench]`, the banner `[data-workbench-banner]`, t
 `carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids`
 case reads the mounted shell's classes; see the [factory proofs](../tests/app/browser/factories.test.ts).
 Where stock classes fall short, the page composes the nearest stock answer, and the
-[library gaps](../.orkestrel/veneer/gaps.md) record the need as a numbered gap.
+[library gaps](../ROADMAP.md) record the need as a numbered gap.
 
 The interface is English: the document declares `lang="en"`, no element declares another
 language, and the copy of every example and page holds only Latin-script letters. Every native `select` keeps the operating system's popup:
@@ -13551,9 +13551,8 @@ and remembers the choice under the `veneer.workbench.theme` local storage key fr
 in force and stores nothing. The
 `presses the shell choice in force, paints the mode it resolves to, and stores it from the change event under an emulated %s preference`
 case reads each press. The served page loads its entry as a render-blocking module in the `head`, so
-its first frame carries the resolved mode. The built single-file showcase loads its entry as a plain
-module, so its first frame can precede the resolved mode, which gap 90 of the
-[library gaps](../.orkestrel/veneer/gaps.md) records. The body wears `bg-page`. The One Half and High contrast items of the Theme menu set the root's
+its first frame carries the resolved mode. The built single-file showcase keeps the
+`blocking="render"` attribute on its inlined entry, so its first frame carries the mode too. The body wears `bg-page`. The One Half and High contrast items of the Theme menu set the root's
 `data-vn-theme` to `onehalf` or `highcontrast` and remember it under the `veneer.workbench.pack`
 key. The item of the applied pack changes nothing; Default is the way back: it removes the
 attribute and the key, and the page returns to Bootstrap's look. The two choices

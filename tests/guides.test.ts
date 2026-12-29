@@ -5,13 +5,7 @@ import { readInventory } from '@orkestrel/test/server'
 import { basename, resolve } from 'node:path'
 import { createVitest } from 'vitest/node'
 
-const PATTERNS: readonly string[] = [
-	'src/**/*.ts',
-	'tests/**/*.ts',
-	'guides/*.md',
-	'*.md',
-	'.orkestrel/veneer/**/*.md',
-]
+const PATTERNS: readonly string[] = ['src/**/*.ts', 'tests/**/*.ts', 'guides/*.md', '*.md']
 const FENCE_LANGUAGES: readonly string[] = Object.freeze(['sh', 'text', 'ts', 'css', 'scss'])
 const EXAMPLE_LANGUAGE = 'ts'
 const MODULES: Readonly<Record<string, GuideModule>> = Object.freeze({
