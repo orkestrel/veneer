@@ -503,8 +503,8 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_FOLLOW_EVENTS`           | const     | `Readonly<Record<keyof VeneerFollowEventMap, string>>`                                                                                                                                                                                                                                                           | Maps settled following hooks to their wire events.                                                                                                                                        |
 | `createVeneerFollow`             | function  | `(element: HTMLElement, options?: VeneerFollowOptions) => VeneerFollowInterface`                                                                                                                                                                                                                                 | Creates or returns the registered following controller for a scroll host.                                                                                                                 |
 | `createVeneerFollowPlugin`       | function  | `(options?: VeneerFollowOptions) => PluginInterface<VeneerFollowInterface>`                                                                                                                                                                                                                                      | Creates the following plugin without registering components or listeners.                                                                                                                 |
-| `VeneerSticky`                   | class     | `new (element: HTMLElement, context: ComponentContext<VeneerStickyInterface>) => VeneerStickyInterface`                                                                                                                                                                                                          | Writes the rendered height of a part fixed over the page as the root's sticky size.                                                                                                       |
-| `VeneerStickyInterface`          | interface | `{ hold, size }`                                                                                                                                                                                                                                                                                                 | Describes a part fixed over the page whose rendered height the root's sticky size carries.                                                                                                |
+| `VeneerSticky`                   | class     | `new (element: HTMLElement, context: ComponentContext<VeneerStickyInterface>) => VeneerStickyInterface`                                                                                                                                                                                                          | Writes the rendered height of a part over the page, plus its computed top when it is fixed or sticky, as the root's sticky size.                                                          |
+| `VeneerStickyInterface`          | interface | `{ hold, size }`                                                                                                                                                                                                                                                                                                 | Describes a part over the page whose rendered height, plus its computed top when it is fixed or sticky, the root's sticky size carries.                                                   |
 | `createVeneerSticky`             | function  | `(element: HTMLElement) => VeneerStickyInterface`                                                                                                                                                                                                                                                                | Creates or returns the registered sticky size writer for a part fixed over the page.                                                                                                      |
 | `createVeneerStickyPlugin`       | function  | `() => PluginInterface<VeneerStickyInterface>`                                                                                                                                                                                                                                                                   | Creates the sticky size plugin without registering components or listeners.                                                                                                               |
 | `VeneerCopierFormat`             | type      | `'text/html' \| 'image/png' \| 'image/svg+xml'`                                                                                                                                                                                                                                                                  | Names the clipboard type a copy writes beside the plain text.                                                                                                                             |
@@ -5340,8 +5340,11 @@ specimen and keeps `overflow-auto svh-25`.
 
 Mark the part fixed over the page, such as a `fixed-top` banner, with `data-vn-sticky`, and load
 the styles sheet. `createVeneerSticky(banner)` measures the part's rendered height in the task that
-calls it and writes it on the root as `--vn-sticky-size`, then follows each size change through a
-`ResizeObserver`; `size` reports the last height it wrote. Call it as soon as the part is in the
+calls it — adding its computed `top` when its computed `position` is `fixed` or `sticky` and `top`
+is set, so a `fixed-top` bar under `--vn-inset-top` clears the cutout while an unset `top`, a
+bottom-edge bar, or an in-flow part keeps its height alone — and writes the result on the root as
+`--vn-sticky-size`, then follows each size change through a `ResizeObserver`; `size` reports the
+last size it wrote. Call it as soon as the part is in the
 document: a fresh load's fragment scroll can run before an observer's first callback, and a late
 write does not correct a landing that already happened. `createVeneerStickyPlugin()` adopts a
 marked part when a scope boots, which runs after document load. `destroy` stops observing, and its
@@ -5350,9 +5353,9 @@ marked part when a scope boots, which runs after document load. `destroy` stops 
 The `composables/_sticky.scss` partial declares `--vn-sticky-size: 0px` on the root and sets the
 root's `scroll-padding-top` from it, so a fragment scroll and a keyboard focus scroll land below the
 fixed part. With no engine running the size is zero and the root scrolls as Bootstrap leaves it.
-The padding carries the part's height alone: a gap inside it would move the page on every focus
-inside a part stuck flush under the banner. The `modifiers/_sticky.scss` partial reads the size in
-opt-in classes:
+The padding carries the sticky size alone with no added gap: a gap inside it would move the page on
+every focus inside a part stuck flush under the banner. The `modifiers/_sticky.scss` partial reads
+the size in opt-in classes:
 
 | Class                                                                                              | Layer       | Declares                                                                                                                      |
 | -------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -5369,7 +5372,7 @@ container (`overflow-auto`, `overflow-y-auto`, `overflow-scroll`, `overflow-y-sc
 or `offcanvas-body`) reset `--vn-sticky-size` to `0px` at zero specificity in
 `modifiers/_sticky.scss`, and each breakpoint form of the four `overflow` classes, such as
 `overflow-y-lg-auto`, resets it from its breakpoint up alone, so `sticky-below` sticks flush to the container's own top edge instead of
-inheriting the page banner's height. The block-axis visible forms (`overflow-visible`,
+inheriting the page banner's sticky size. The block-axis visible forms (`overflow-visible`,
 `overflow-y-visible`, and their breakpoint forms such as `overflow-lg-visible` and
 `overflow-y-lg-visible`) follow the reset of their width at the same zero specificity with
 `--vn-sticky-size: inherit`, so a box that stops scrolling on the block axis reads its parent's
@@ -5377,8 +5380,9 @@ value again; inline-only and `hidden` forms keep the reset. A box inside a scrol
 `--vn-sticky-size` keeps that value.
 
 The `writes the part height on the root in its own task, before it observes, and follows each size change`,
-`restores the root's authored size on destroy and leaves the hold to its parent`, and
-`adopts a marked part when a scope boots its plugin and leaves an unmarked part alone` cases
+`restores the root's authored size on destroy and leaves the hold to its parent`,
+`adopts a marked part when a scope boots its plugin and leaves an unmarked part alone`, and
+`includes the computed top of a fixed or sticky part in the sticky size, clears a fixed-top banner under an inset, and keeps height alone on an unset top, a bottom-edge part, and an in-flow part` cases
 exercise the [sticky engine](../tests/src/browser/VeneerSticky.test.ts). The
 `pads the root by the sticky size alone, so a target lands flush under the fixed part and a focus inside a stuck part moves no page, beside the zero default and the bare root`
 case reads the [composable](../tests/src/styles/composables/sticky.test.ts), and the
@@ -10158,7 +10162,10 @@ rule skips it at no added specificity, in every disabling form, and it keeps Boo
 the placeholder's forced-colors fill. The
 `leaves a disabled placeholder button the stock paint in every form that disables a button, beside a plain disabled button that the scope lifts, in $name`
 case reads each form beside its stock twin. An outline button keeps a transparent fill and a secondary border, a link button a
-transparent fill and border, a checked toggle inverts to the page color on the secondary color, and
+transparent fill and border — with a disabled `btn-link` carrying `link-body-emphasis` or a theme
+`link-*` helper declaring `--bs-secondary-color` and `currentcolor` `text-decoration-color` as
+`!important` inside `@media (forced-colors: none)` so layered importance overrides Bootstrap's
+unlayered link helpers — a checked toggle inverts to the page color on the secondary color, and
 the check input keeps Bootstrap's own dimming. A disabled text control, select, nav link, page link,
 list item, and navbar link keep Bootstrap's paint, but for the edge of a field in an `input-group`, which already reads 4.5:1 or more or, for a navbar
 link, shows on no page. In a `btn-group`, a `btn-group-vertical`, and an `input-group`, neighbors share
@@ -10182,7 +10189,9 @@ and
 `paints a disabled control in a nested color-mode island from the island's own secondary color, in $name`
 cases read the two scopes together and a nested mode, and the
 `lifts a disabled btn-body to the solid pair the scope gives a disabled btn-secondary, undimmed at 4.5:1, where Bootstrap's own dimming tells the two apart, in $name`
-case reads the neutral button; see the
+and
+`paints a disabled link button carrying link-body-emphasis or a theme link helper in the secondary ink of a plain disabled link button under contrast-disabled and prefers-contrast: more, and keeps stock paint under contrast-none, in $name`
+cases read the neutral button and colored link buttons; see the
 [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
 Add `contrast-progress` to a page root or to any container to lift a progress bar on its dark track.

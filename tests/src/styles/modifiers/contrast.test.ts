@@ -2439,4 +2439,128 @@ describe('contrast modifiers', () => {
 			expect(moreBounded, `${name} more bounded`).toStrictEqual(boundedColors)
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'paints a disabled link button carrying link-body-emphasis or a theme link helper in the secondary ink of a plain disabled link button under contrast-disabled and prefers-contrast: more, and keeps stock paint under contrast-none, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(() => releasePointer())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			const helpers = ['link-body-emphasis', ...THEME_KEYS.map((key) => `link-${key}`)]
+			const forms = ['disabled', 'class', 'aria', 'busy', 'fieldset']
+			const properties = [...DISABLED_PROPERTIES, 'text-decoration-color']
+			const states = helpers.flatMap((helper) => forms.map((form) => `${helper}-${form}`))
+			const markup = [
+				'<button type="button" class="btn btn-link" data-state="plain" disabled>Retry</button>',
+				'<button type="button" class="btn btn-link link-body-emphasis" data-state="enabled-emphasis">Retry</button>',
+				...helpers.flatMap((helper) => [
+					`<button type="button" class="btn btn-link ${helper}" data-state="${helper}-disabled" disabled>Retry</button>`,
+					`<a class="btn btn-link ${helper} disabled" data-state="${helper}-class" role="button">Retry</a>`,
+					`<button type="button" class="btn btn-link ${helper}" data-state="${helper}-aria" aria-disabled="true">Retry</button>`,
+					`<button type="button" class="btn btn-link ${helper}" data-state="${helper}-busy" aria-busy="true">Retry</button>`,
+					`<fieldset disabled><a class="btn btn-link ${helper}" data-state="${helper}-fieldset" href="#">Retry</a></fieldset>`,
+				]),
+			]
+				.map((control) => `<div class="p-1">${control}</div>`)
+				.join('')
+			const scoped = renderSurfaceLook(look, DISABLED, markup)
+			const stock = renderSurfaceLook(look, '', markup)
+			const bounded = renderSurfaceLook(look, `${DISABLED} ${NONE}`, markup)
+			teardown.add(() => scoped.remove())
+			teardown.add(() => stock.remove())
+			teardown.add(() => bounded.remove())
+			const plainPaint = collectPlanted(scoped, 'plain').map((subject) =>
+				properties.map((property) => readStyle(subject, property)),
+			)
+			expect(plainPaint, `${look.name} plain`).toHaveLength(4)
+			const stockSnapshot = Object.fromEntries(
+				states.map((state) => [
+					state,
+					collectPlanted(stock, state).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+				]),
+			)
+			for (const state of states) {
+				expect(collectPlanted(scoped, state), `${look.name} ${state}`).toHaveLength(4)
+				for (const [index, subject] of collectPlanted(scoped, state).entries()) {
+					expect(
+						properties.map((property) => readStyle(subject, property)),
+						`${look.name} ${state}`,
+					).toEqual(plainPaint[index])
+					expect(
+						matchesColor(readStyle(subject, 'color'), readToken(subject, '--bs-secondary-color')),
+						`${look.name} ${state} secondary`,
+					).toBe(true)
+					expect(
+						readDisabledContrast(subject),
+						`${look.name} ${state} contrast`,
+					).toBeGreaterThanOrEqual(4.5)
+					expect(readOpacityChain(subject), `${look.name} ${state} opacity`).toBe(1)
+				}
+				// Under contrast-none, each disabled colored link button keeps Bootstrap's stock paint.
+				expect(
+					collectPlanted(bounded, state).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+					`${look.name} ${state} none`,
+				).toEqual(stockSnapshot[state])
+			}
+			// A disabled link-body-emphasis button differs in ink and underline color from its enabled twin.
+			for (const [index, subject] of collectPlanted(
+				scoped,
+				'link-body-emphasis-disabled',
+			).entries()) {
+				const twin = requireValue(collectPlanted(scoped, 'enabled-emphasis')[index])
+				expect(readStyle(subject, 'color'), `${look.name} emphasis rest ink`).not.toBe(
+					readStyle(twin, 'color'),
+				)
+				expect(
+					readStyle(subject, 'text-decoration-color'),
+					`${look.name} emphasis rest decoration`,
+				).not.toBe(readStyle(twin, 'text-decoration-color'))
+			}
+			// Hover and keyboard focus on focusable disabled colored link buttons keep the secondary ink.
+			for (const state of ['link-body-emphasis-aria', 'link-primary-busy']) {
+				const subject = requireValue(collectPlanted(scoped, state)[0])
+				subject.focus()
+				await userEvent.hover(subject)
+				expect(
+					properties.map((property) => readStyle(subject, property)),
+					`${look.name} ${state} interactive`,
+				).toEqual(plainPaint[0])
+				await releasePointer()
+				subject.blur()
+			}
+			// Under prefers-contrast: more with no class, every disabled colored link button matches the
+			// plain disabled link button while contrast-none holds Bootstrap's stock paint.
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			await waitForAnimations(document.body)
+			for (const state of states) {
+				expect(
+					collectPlanted(stock, state).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+					`${look.name} more ${state}`,
+				).toEqual(plainPaint)
+				expect(
+					collectPlanted(bounded, state).map((subject) =>
+						properties.map((property) => readStyle(subject, property)),
+					),
+					`${look.name} more none ${state}`,
+				).toEqual(stockSnapshot[state])
+			}
+		},
+	)
 })

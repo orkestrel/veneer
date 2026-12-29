@@ -2677,11 +2677,11 @@ export interface VeneerFollowOptions {
 	readonly on?: ComponentHooks<VeneerFollowEventMap>
 }
 
-/** Describes a part fixed over the page whose rendered height the root's sticky size carries. */
+/** Describes a part over the page whose rendered height, plus its computed top when it is fixed or sticky, the root's sticky size carries. */
 export interface VeneerStickyInterface extends VeneerComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after destruction; it restores the root's sticky size. */
 	readonly hold: VeneerHoldInterface
-	/** Reports the rendered height in CSS pixels last written as the root's sticky size, measured at construction and on each size change; destruction keeps the last reading. */
+	/** Reports the size in CSS pixels last written as the root's sticky size, measured at construction and on each size change; destruction keeps the last reading. */
 	readonly size: number
 }
 
