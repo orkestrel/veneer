@@ -19502,6 +19502,7 @@ export async function driveConfirmGuard(
 		}
 		if (host === 'armed') button.click()
 		else if (host === 'disabled') button.disabled = true
+		else if (host === 'inert') button.inert = true
 		else if (host === 'hidden') button.hidden = true
 		else if (host === 'destroyed') confirm.destroy()
 		state.verdict = verdict
@@ -19545,33 +19546,38 @@ export async function driveConfirmGuard(
 }
 
 /**
- * Drives one `confirm.md` Guarded host press subject across click, `button.click()`, Enter, Space, and double click.
- * @param subject - Matrix subject with `from`, `press-kind`, `peers`, and `verdict`.
+ * Drives one `confirm.md` Guarded host press subject on a modal or an offcanvas across click, `button.click()`, Enter, Space, and double click.
+ * @param subject - Matrix subject with `from`, `surface`, `press-kind`, `peers`, and `verdict`.
  * @returns The observed `press-closes` and `press-host` outcomes.
  * @example
- * await driveConfirmPress({ from: 'armed', 'press-kind': 'script', peers: 'two', verdict: 'accepts' })
+ * await driveConfirmPress({ from: 'armed', surface: 'modal', 'press-kind': 'script', peers: 'two', verdict: 'accepts' })
  */
 export async function driveConfirmPress(
 	subject: Readonly<Record<string, unknown>>,
 ): Promise<Readonly<Record<string, string>>> {
 	const from = String(subject.from)
+	const surface = String(subject.surface)
 	const press = String(subject['press-kind'])
 	const peers = String(subject.peers)
 	const verdict = String(subject.verdict)
+	const surfaceClass = surface === 'modal' ? 'modal' : 'offcanvas offcanvas-end'
 	const peerMarkup =
 		peers === 'two'
-			? '<button id="guard-peer" type="button" class="btn btn-body" data-bs-dismiss="modal">Discard</button>'
+			? `<button id="guard-peer" type="button" class="btn btn-body" data-bs-dismiss="${surface}">Discard</button>`
 			: ''
 	const root = render(
-		`<div id="guard-press-modal" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button id="guard-primary" type="button" class="btn btn-body" data-bs-dismiss="modal">Cancel</button>${peerMarkup}</div></div></div>`,
+		`<div id="guard-press-surface" class="${surfaceClass}" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button id="guard-primary" type="button" class="btn btn-body" data-bs-dismiss="${surface}">Cancel</button>${peerMarkup}</div></div></div>`,
 	)
 	const errors = createRecorder<readonly [ErrorEvent]>()
 	const stopErrors = recordWindowErrors(window, errors.handler)
 	const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
-	const modalElement = requireValue(root.querySelector<HTMLElement>('#guard-press-modal'))
+	const surfaceElement = requireValue(root.querySelector<HTMLElement>('#guard-press-surface'))
 	const primary = requireValue(root.querySelector<HTMLButtonElement>('#guard-primary'))
 	const peer = root.querySelector<HTMLButtonElement>('#guard-peer')
-	const modal = createBootstrapModal(modalElement, { focus: false })
+	const overlay =
+		surface === 'modal'
+			? createBootstrapModal(surfaceElement, { focus: false })
+			: createBootstrapOffcanvas(surfaceElement, { scroll: true })
 	const state = { verdict: 'accepts' }
 	const confirm = createVeneerConfirm(primary, {
 		kept: true,
@@ -19595,8 +19601,8 @@ export async function driveConfirmPress(
 					},
 				})
 	try {
-		modal.show()
-		await waitForCondition('the press modal rests shown', () => modal.phase === 'shown')
+		overlay.show()
+		await waitForCondition('the pressed surface rests shown', () => overlay.phase === 'shown')
 		if (from === 'armed') primary.click()
 		state.verdict = verdict
 		if (press === 'click') await userEvent.click(primary)
@@ -19613,14 +19619,14 @@ export async function driveConfirmPress(
 			)
 		}
 		return Object.freeze({
-			'press-closes': modal.isShown() ? 'no' : 'yes',
+			'press-closes': overlay.isShown() ? 'no' : 'yes',
 			'press-host': confirm.armed ? 'armed' : 'resting',
 		})
 	} finally {
 		stopErrors()
 		confirm.destroy()
 		peerConfirm?.destroy()
-		modal.dispose()
+		overlay.dispose()
 		scope.destroy()
 		root.remove()
 		await parkPointer()

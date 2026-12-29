@@ -8639,6 +8639,7 @@ describe('Vue fixtures', () => {
 		expect(
 			await driveConfirmPress({
 				from: 'resting',
+				surface: 'offcanvas',
 				'press-kind': 'script',
 				peers: 'one',
 				verdict: 'declines',

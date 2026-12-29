@@ -16,11 +16,13 @@ import {
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	adoptSheet,
 	createDragEvent,
 	createKeyboardEvent,
 	createPointerEvent,
 	parkPointer,
 	readProtocolPoint,
+	readStyle,
 	render,
 	sendProtocol,
 	sendTouch,
@@ -38,6 +40,8 @@ import {
 } from '@src/browser'
 import { userEvent } from 'vitest/browser'
 import { beforeAll, describe, expect, it } from 'vitest'
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
 import {
 	DRAG_AXIS_CASES,
 	DRAG_CLEANUP_CASES,
@@ -60,6 +64,7 @@ import {
 	renderDragReactions,
 	renderTouchGroup,
 	renderTouchList,
+	renderTreeGrips,
 	sendPen,
 	startNativeDrag,
 	startTouchDrag,
@@ -205,10 +210,14 @@ describe('VeneerDrag', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('ol'))
 		const first = requireValue(host.querySelector<HTMLElement>('li'))
+		const notices = createRecorder<readonly [unknown]>()
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerDragPlugin({
-					describe: (move) => (move ? `Place ${move.position}/${move.total}` : 'Ordre'),
+					describe: (move) => {
+						notices.handler(move)
+						return move ? `Place ${move.position}/${move.total}` : 'Ordre'
+					},
 				}),
 			],
 		})
@@ -218,6 +227,10 @@ describe('VeneerDrag', () => {
 			await userEvent.click(first)
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
 			await expect.poll(() => output.value).toBe('Place 2/2')
+			expect(notices.calls).toStrictEqual([
+				[undefined],
+				[{ count: 1, position: 2, total: 2, label: '' }],
+			])
 			await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
 			await expect.poll(() => output.value).toBe('Place 1/2')
 			const event = new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', altKey: true })
@@ -884,15 +897,26 @@ describe('VeneerDrag', () => {
 		const middle = requireValue(members[1])
 		const last = requireValue(members[2])
 		const starts = createRecorder<readonly [VeneerDragEventMap['start']]>()
+		const hosts = createRecorder<readonly [HTMLElement]>()
 		const scope = createVeneer(root, {
 			plugins: [
-				createVeneerDragPlugin({ selection: () => [first, last], on: { start: starts.handler } }),
+				createVeneerDragPlugin({
+					selection: (host) => {
+						hosts.handler(host)
+						return [first, last]
+					},
+					on: { start: starts.handler },
+				}),
 			],
 		})
 		try {
+			await userEvent.click(requireValue(last.querySelector('button[command="--first"]')))
+			expect(Array.from(source.children)).toEqual([first, last, middle])
+			expect(starts.calls[0]?.[0].detail.members).toEqual([first, last])
 			await userEvent.click(requireValue(middle.querySelector('button[command="--first"]')))
 			expect(Array.from(source.children)).toEqual([middle, first, last])
-			expect(starts.calls[0]?.[0].detail.members).toEqual([middle])
+			expect(starts.calls[1]?.[0].detail.members).toEqual([middle])
+			expect(hosts.calls).toEqual([[source], [source]])
 			starts.clear()
 			scope.destroy()
 			for (const { invalid, disabled } of [
@@ -1539,6 +1563,7 @@ describe('VeneerDrag', () => {
 				keys: [key],
 				source,
 				target: source,
+				before: source.lastElementChild?.getAttribute('data-vn-key'),
 				from: [0],
 				to: 1,
 				by: 'keyboard',
@@ -1553,6 +1578,7 @@ describe('VeneerDrag', () => {
 				keys: [key],
 				source,
 				target,
+				before: target.lastElementChild?.getAttribute('data-vn-key'),
 				from: [1],
 				to: 1,
 				by: 'command',
@@ -3000,6 +3026,8 @@ describe('VeneerDrag', () => {
 		const events = createRecorder<readonly [Event]>()
 		for (const name of Object.values(VENEER_DRAG_EVENTS))
 			root.addEventListener(name, events.handler)
+		const holders = createRecorder<readonly [Element | null]>()
+		root.addEventListener(VENEER_DRAG_EVENTS.move, () => holders.handler(lamp.parentElement))
 		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
 		try {
 			await userEvent.click(requireValue(lamp.querySelector<HTMLElement>('[draggable]')))
@@ -3026,7 +3054,23 @@ describe('VeneerDrag', () => {
 			expect(events.calls[7]?.[0]).toMatchObject({ detail: { by: 'command' } })
 			expect(events.calls[10]?.[0]).toMatchObject({ detail: { by: 'command' } })
 			expect(lamp.parentElement).toBe(source)
+			events.clear()
+			await DRAG_INPUT_ACTIONS.mouse.grab(
+				requireValue(lamp.querySelector<HTMLElement>('[draggable]')),
+			)
+			await DRAG_INPUT_ACTIONS.mouse.drop(target)
+			await waitForCondition('the pointer drop ends', () => events.count === 3)
+			expect(events.calls.map(([event]) => [event.type, event.target])).toEqual([
+				[VENEER_DRAG_EVENTS.start, source],
+				[VENEER_DRAG_EVENTS.move, target],
+				[VENEER_DRAG_EVENTS.end, source],
+			])
+			expect(events.calls[1]?.[0]).toMatchObject({ detail: { by: 'pointer' } })
+			expect(lamp.parentElement).toBe(target)
+			// Each proposal finds the row in the list it leaves, or stays in.
+			expect(holders.calls).toEqual([[source], [source], [target], [target], [source]])
 		} finally {
+			await releaseNativeDrag()
 			await parkPointer()
 			scope.destroy()
 			root.remove()
@@ -4445,7 +4489,11 @@ describe('VeneerDrag', () => {
 				'Gift wrap --next',
 				'Gift wrap --last',
 			])
+			const order = Array.from(source.children)
+			expect(source.nextElementSibling?.localName).toBe('output')
 			drag.destroy()
+			expect(source.nextElementSibling?.localName).not.toBe('output')
+			expect(Array.from(source.children)).toEqual(order)
 			expect(
 				Array.from(source.querySelectorAll('button[command]:disabled'), (button) =>
 					button.getAttribute('aria-label'),
@@ -5386,6 +5434,12 @@ describe('VeneerDrag', () => {
 			// The reason counts the rows of the host, so it leaves with the first change to them.
 			requireValue(target.lastElementChild).remove()
 			await expect.poll(() => target.nextElementSibling?.textContent).toBe('')
+			// The refusal of the plugin guards each list, so the way back is refused too.
+			const hose = requireValue(target.querySelector<HTMLElement>('li'))
+			await userEvent.click(requireValue(hose.querySelector('[command="--backward"]')))
+			expect(hose.parentElement).toBe(target)
+			expect(asks.calls.at(-1)?.[0]).toMatchObject({ source: target, target: source })
+			await expect.poll(() => source.nextElementSibling?.textContent).toBe('The dock is full.')
 		} finally {
 			await parkPointer()
 			scope.destroy()
@@ -5520,6 +5574,281 @@ describe('VeneerDrag', () => {
 			expect(root.querySelector('output')).toBeNull()
 		},
 	)
+
+	it('stands its output after the table of a thead, a tbody, and a tfoot host', () => {
+		const root = render(
+			['thead', 'tbody', 'tfoot']
+				.map(
+					(section) =>
+						`<table><${section} data-vn-drag aria-label="Stops"><tr draggable="true"><td>Harbor</td></tr></${section}></table>`,
+				)
+				.join(''),
+		)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			expect(Array.from(root.children, ({ localName }) => localName)).toStrictEqual([
+				'table',
+				'output',
+				'table',
+				'output',
+				'table',
+				'output',
+			])
+			expect(root.querySelector('table output')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('names the edge of the drop top, right, bottom, or left on an item, in a column and in a row', () => {
+		for (const [direction, first, last] of [
+			['column', 'top', 'bottom'],
+			['row', 'left', 'right'],
+		] as const) {
+			const root = render(
+				`<div data-vn-drag style="position:fixed;top:20px;left:20px;display:flex;flex-direction:${direction}">${[
+					'A',
+					'B',
+					'C',
+				]
+					.map(
+						(name) =>
+							`<div draggable="true" style="width:80px;height:80px;flex-shrink:0">${name}</div>`,
+					)
+					.join('')}</div>`,
+			)
+			const items = Array.from(root.querySelectorAll('[draggable]'))
+			const [head, middle, tail] = items
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			try {
+				requireValue(head).dispatchEvent(createDragEvent('dragstart', { clientX: 40, clientY: 40 }))
+				for (const [item, edges] of [
+					[middle, [null, null, first]],
+					[tail, [null, null, last]],
+				] as const) {
+					const box = requireValue(item).getBoundingClientRect()
+					requireValue(item).dispatchEvent(
+						createDragEvent('dragover', { clientX: box.right - 5, clientY: box.bottom - 5 }),
+					)
+					expect(items.map((each) => each.getAttribute('data-vn-insert'))).toStrictEqual(edges)
+					expect(items.map((each) => each.hasAttribute('data-vn-grabbed'))).toStrictEqual([
+						true,
+						false,
+						false,
+					])
+				}
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('refuses an option it does not take and a value of another form with DRAG_OPTIONS and leaves the host free', () => {
+		const host = document.createElement('ul')
+		for (const text of [
+			'{"delay":80}',
+			'{"limited":"yes"}',
+			'{"layout":"masonry"}',
+			'{"selection":[]}',
+			'{"refuse":"Full"}',
+			'{"commit":true}',
+			'{"describe":"Moved"}',
+			'{"on":true}',
+		])
+			expect(() => createVeneerDrag(host, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'DRAG_OPTIONS' }),
+			)
+		const drag = createVeneerDrag(host)
+		expect(drag.destroyed).toBe(false)
+		drag.destroy()
+	})
+
+	it('refuses a grid layout with TREE_LAYOUT on a host whose tree moves rows, and takes it beside a tree that moves none', () => {
+		const { root, host } = renderTreeGrips()
+		const plain = renderTreeGrips()
+		plain.host.removeAttribute('data-vn-reorder')
+		const trees = [engines.createVeneerTree(host), engines.createVeneerTree(plain.host)]
+		try {
+			expect(() => createVeneerDrag(host, { layout: 'grid' })).toThrow(
+				expect.objectContaining({ code: 'TREE_LAYOUT' }),
+			)
+			const drag = createVeneerDrag(plain.host, { layout: 'grid' })
+			expect(drag.layout).toBe('grid')
+			drag.destroy()
+		} finally {
+			for (const tree of trees) tree.destroy()
+			root.remove()
+			plain.root.remove()
+		}
+	})
+
+	it.each([
+		{ input: 'native', held: [false, false] },
+		{ input: 'touch', held: [true, false] },
+		{ input: 'pen', held: [true, false] },
+	])(
+		'ends a $input drag with no move by abort(native), whose true leaves a touch or a pen',
+		({ input, held }) => {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const item = requireValue(host.firstElementChild)
+			const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+			const order = Array.from(host.children)
+			const moves = createRecorder<readonly [Event]>()
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			const drag = createVeneerDrag(host, { on: { move: moves.handler, end: ends.handler } })
+			const point = { pointerType: input, clientX: 40, clientY: 40, button: 0 }
+			try {
+				for (const event of input === 'native'
+					? [createDragEvent('dragstart', { clientX: 40, clientY: 40 })]
+					: [
+							createPointerEvent('pointerdown', point),
+							createPointerEvent('pointermove', { ...point, clientY: 60 }),
+						])
+					grip.dispatchEvent(event)
+				expect(item.hasAttribute('data-vn-grabbed')).toBe(true)
+				expect(
+					[true, false].map((native) => {
+						drag.abort(native)
+						return item.hasAttribute('data-vn-grabbed')
+					}),
+				).toStrictEqual(held)
+				expect(ends.calls.map(([event]) => event.detail.outcome)).toStrictEqual(['unchanged'])
+				expect(moves.count).toBe(0)
+				expect(Array.from(host.children)).toStrictEqual(order)
+			} finally {
+				drag.destroy()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('hears no pointer, key, or command from the factory alone, and hears each after the scope composes the plugin', () => {
+		const root = renderDragGroup()
+		const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const item = requireValue(host.firstElementChild)
+		const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+		const next = requireValue(item.querySelector<HTMLElement>('[command="--next"]'))
+		const starts = createRecorder<readonly [Event]>()
+		const drag = createVeneerDrag(host, { on: { start: starts.handler } })
+		const teardown = createTeardown()
+		const counts: number[] = []
+		try {
+			for (const plugins of [[], [createVeneerDragPlugin()]]) {
+				const scope = createVeneer(root, { plugins })
+				teardown.add(() => scope.destroy())
+				grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+				counts.push(starts.count)
+				next.click()
+				counts.push(starts.count)
+				grip.dispatchEvent(createDragEvent('dragstart', { clientX: 40, clientY: 40 }))
+				counts.push(starts.count)
+				drag.abort()
+				scope.destroy()
+			}
+			expect(counts).toStrictEqual([0, 0, 0, 1, 2, 3])
+		} finally {
+			void teardown.destroy()
+			drag.destroy()
+			root.remove()
+		}
+	})
+
+	it('shows the hint of an empty list, and the sentence of a refusal under the host that an ::after rule of the page misplaces', async () => {
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		const root = render(
+			'<ul id="yard" class="list-group" data-vn-drag="crates" data-vn-hint="Drop crates here" aria-label="Yard"><li class="list-group-item" draggable="true" tabindex="0">Crate A</li><li class="list-group-item" draggable="true" tabindex="0">Crate B</li></ul><ul id="dock" class="list-group" data-vn-drag="crates" data-vn-hint="Drop crates here" aria-label="Dock" style="height:80px"></ul><p>Yard office</p>',
+		)
+		const yard = requireValue(root.querySelector<HTMLElement>('#yard'))
+		const dock = requireValue(root.querySelector<HTMLElement>('#dock'))
+		const after = requireValue(root.querySelector('p'))
+		const item = requireValue(yard.querySelector<HTMLElement>('li'))
+		const top = after.getBoundingClientRect().top
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin({ refuse: () => 'The dock is full.' })],
+		})
+		try {
+			expect([yard, dock].map((host) => readStyle(host, 'content', '::before'))).toStrictEqual([
+				'none',
+				'"Drop crates here"',
+			])
+			const [own, line] = Array.from(root.querySelectorAll('output'))
+			const spoken = requireValue(own)
+			const shown = requireValue(line)
+			expect(after.getBoundingClientRect().top).toBe(top)
+			await userEvent.click(item)
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			await expect.poll(() => spoken.value).toBe('Moved to position 2 of 2')
+			expect(spoken.getBoundingClientRect().height).toBeLessThanOrEqual(1)
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			await expect.poll(() => shown.value).toBe('The dock is full.')
+			expect(shown.getBoundingClientRect().height).toBeGreaterThan(1)
+			expect(
+				Math.abs(shown.getBoundingClientRect().top - dock.getBoundingClientRect().bottom),
+			).toBeLessThanOrEqual(8)
+			expect(after.getBoundingClientRect().top).toBe(top)
+			sheets.push(
+				adoptSheet('#dock::after { position: absolute; inset: 0 0 auto auto; height: 8px }'),
+			)
+			expect(
+				Math.abs(shown.getBoundingClientRect().top - dock.getBoundingClientRect().bottom),
+			).toBeGreaterThan(8)
+		} finally {
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+			for (const sheet of sheets) sheet.release()
+		}
+	})
+
+	it('drags by a swipe on a button grip or on a draggable item, and scrolls and ends the drag on an inline grip', async () => {
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		const root = render(
+			`<ul class="list-group" data-vn-drag aria-label="Crates" style="position:absolute;top:0;left:0;width:300px;height:400px;overflow-y:auto">${[
+				'<button type="button" draggable="true">Grip</button>',
+				'<span draggable="true">Grip</span>',
+				'Crate',
+			]
+				.map((content) => `<li class="list-group-item">${content}</li>`)
+				.join('')
+				.repeat(6)}</ul>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('ul'))
+		const whole = requireValue(host.children[5])
+		whole.setAttribute('draggable', 'true')
+		const button = requireValue(host.querySelector('li:nth-child(4) button'))
+		const inline = requireValue(host.querySelector('li:nth-child(5) span'))
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const seen = createRecorder<readonly [string]>()
+		for (const name of [VENEER_DRAG_EVENTS.start, VENEER_DRAG_EVENTS.end])
+			host.addEventListener(name, ({ type }) => seen.handler(type))
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		try {
+			for (const [part, scrolls, events] of [
+				[whole, false, [VENEER_DRAG_EVENTS.start]],
+				[button, false, [VENEER_DRAG_EVENTS.start]],
+				[inline, true, [VENEER_DRAG_EVENTS.start, VENEER_DRAG_EVENTS.end]],
+			] as const) {
+				await sendTouch('touchStart', part, { x: 20, y: 10 })
+				for (const y of [190, 175, 160]) await sendTouch('touchMove', host, { x: 60, y })
+				// No event marks a pan that never starts.
+				await waitForDelay(100)
+				expect(host.scrollTop > 0).toBe(scrolls)
+				expect(seen.calls.map(([type]) => type)).toStrictEqual(events)
+				await sendTouch('touchEnd')
+				seen.clear()
+			}
+		} finally {
+			await releaseTouchDrag()
+			scope.destroy()
+			root.remove()
+			for (const sheet of sheets) sheet.release()
+		}
+	})
 
 	it('asks refuse with the frozen transfer under limited to disable refused transfer commands without writing a word or paint', async () => {
 		const root = renderDragGroup()
@@ -5674,18 +6003,21 @@ describe('VeneerDrag', () => {
 			item.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
 		)
 		const asks = createRecorder<readonly [VeneerDragTransfer]>()
+		const moves = createRecorder<readonly [VeneerDragEventMap['move']]>()
 		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerDragPlugin({
+					// Each answer reads its own sentence, so the output shows no earlier one.
 					refuse: (transfer) => {
 						asks.handler(transfer)
-						return 'The dock is full.'
+						return `The dock is full at ask ${asks.count}.`
 					},
-					on: { end: ends.handler },
+					on: { move: moves.handler, end: ends.handler },
 				}),
 			],
 		})
+		const output = requireValue(target.nextElementSibling)
 		try {
 			// Native drop on a refusing host asks refuse once for the drop and reports that sentence.
 			await DRAG_INPUT_ACTIONS.mouse.grab(grip)
@@ -5705,8 +6037,11 @@ describe('VeneerDrag', () => {
 				anchor: item,
 				members: [item],
 				outcome: 'unchanged',
-				reason: 'The dock is full.',
+				reason: `The dock is full at ask ${asks.count}.`,
 			})
+			await expect
+				.poll(() => [output.textContent, output.classList.contains('visually-hidden')])
+				.toStrictEqual([`The dock is full at ask ${asks.count}.`, false])
 			// Pointer release over a refusing host asks refuse once for the release.
 			await DRAG_INPUT_ACTIONS.touch.grab(grip)
 			await waitForCondition('touch drag grabs item', () => item.hasAttribute('data-vn-grabbed'))
@@ -5720,8 +6055,11 @@ describe('VeneerDrag', () => {
 				anchor: item,
 				members: [item],
 				outcome: 'unchanged',
-				reason: 'The dock is full.',
+				reason: `The dock is full at ask ${asks.count}.`,
 			})
+			await expect
+				.poll(() => [output.textContent, output.classList.contains('visually-hidden')])
+				.toStrictEqual([`The dock is full at ask ${asks.count}.`, false])
 			// Crossing key asks refuse once and reports that sentence.
 			const beforeKey = asks.count
 			grip.focus()
@@ -5731,8 +6069,11 @@ describe('VeneerDrag', () => {
 				anchor: item,
 				members: [item],
 				outcome: 'unchanged',
-				reason: 'The dock is full.',
+				reason: `The dock is full at ask ${asks.count}.`,
 			})
+			await expect
+				.poll(() => [output.textContent, output.classList.contains('visually-hidden')])
+				.toStrictEqual([`The dock is full at ask ${asks.count}.`, false])
 			// Transfer command asks refuse once and reports that sentence.
 			const beforeCommand = asks.count
 			await userEvent.click(forward)
@@ -5741,8 +6082,12 @@ describe('VeneerDrag', () => {
 				anchor: item,
 				members: [item],
 				outcome: 'unchanged',
-				reason: 'The dock is full.',
+				reason: `The dock is full at ask ${asks.count}.`,
 			})
+			await expect
+				.poll(() => [output.textContent, output.classList.contains('visually-hidden')])
+				.toStrictEqual([`The dock is full at ask ${asks.count}.`, false])
+			expect(moves.count).toBe(0)
 		} finally {
 			await releaseNativeDrag()
 			await releaseTouchDrag()

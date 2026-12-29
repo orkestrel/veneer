@@ -2,7 +2,7 @@
 
 ## Before a card
 
-- Where `Create` names no factory, start a host that you insert after `load` by `createVeneer(document).start(host)`, and reach its controller by `new VeneerRegistry(document).component(createVeneerMenuPlugin(), host)`, with the plugin of the card.
+- Where `Create` names no factory, start a host that you insert after `load` by `start(host)` on the scope whose `createVeneer` call lists the plugin of the card, and reach its controller by `new VeneerRegistry(document).component(createVeneerMenuPlugin(), host)`, with that plugin.
 
 ## VeneerCalendar
 
@@ -104,42 +104,42 @@ Rules:
 
 ## VeneerConfirm
 
-| Field     | Value                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------- |
-| Take when | A button does a small loss, and a second press confirms it in place                               |
-| Refuse    | `confirm()`; a dialog for a small loss; a link; an option of `VeneerPalette`, which gates its own |
-| Create    | `createVeneerConfirm(host, options)`; `createVeneerConfirmPlugin(options)`                        |
-| Host      | `data-vn-confirm` on a `button`                                                                   |
+| Field     | Value                                                                        |
+| --------- | ---------------------------------------------------------------------------- |
+| Take when | A button does a small loss, and a second press confirms it in place          |
+| Refuse    | `confirm()`; a dialog for a small loss; a link; an option of `VeneerPalette` |
+| Create    | `createVeneerConfirm(host, options)`; `createVeneerConfirmPlugin(options)`   |
+| Host      | `data-vn-confirm` on a `button`                                              |
 
 ```html
 <button class="btn btn-body" type="button" data-vn-confirm>Delete</button>
 ```
 
-| Part                               | On                                                                                         | Written by | Meaning                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-armed`                    | The host                                                                                   | Engine     | Waits for the second press                                                                                                |
-| A warning glyph and the armed word | The host without `kept`, in the place of its content                                       | Engine     | The armed label; the button keeps its width, takes the focus, and takes the word as its `aria-label` where it carries one |
-| `id`                               | The host, under `kept`                                                                     | You        | The name that `for` of each `output` lists                                                                                |
-| `for`                              | An `output`, under `kept`                                                                  | You        | The `id` of the host; receives the sentence of `describe`                                                                 |
-| `data-vn-tone`                     | That `output`, or an element around it                                                     | You        | The tone of the line at rest: `classes.md` § Modifiers                                                                    |
-| `btn-danger`                       | The host, under `kept`                                                                     | Engine     | Stands in the place of the variant class while armed                                                                      |
-| The sentence of `describe`         | Each `output` whose `for` lists the `id` of the host                                       | Engine     | Stands in the place of the child nodes while armed                                                                        |
-| `data-vn-tone="warning"`           | Each such `output` where it carries `data-vn-tone`, or else its nearest ancestor that does | Engine     | Stands in the place of the tone at rest while armed                                                                       |
+| Part                               | On                                                                                         | Written by | Meaning                                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-armed`                    | The host                                                                                   | Engine     | Waits for the second press                                                                                                         |
+| A warning glyph and the armed word | The host without `kept`, in the place of its content                                       | Engine     | The armed label; the button keeps at least its width, takes the focus, and takes the word as its `aria-label` where it carries one |
+| `id`                               | The host, under `kept`                                                                     | You        | The name that `for` of each `output` lists                                                                                         |
+| `for`                              | An `output`, under `kept`                                                                  | You        | The `id` of the host; receives the sentence of `describe`                                                                          |
+| `data-vn-tone`                     | That `output`, or an element around it                                                     | You        | The tone of the line at rest: `classes.md` § Modifiers                                                                             |
+| `btn-danger`                       | The host, under `kept`                                                                     | Engine     | Stands in the place of the variant class while armed                                                                               |
+| The sentence of `describe`         | Each `output` whose `for` lists the `id` of the host                                       | Engine     | Stands in the place of the child nodes while armed                                                                                 |
+| `data-vn-tone="warning"`           | Each such `output` where it carries `data-vn-tone`, or else its nearest ancestor that does | Engine     | Stands in the place of the tone at rest while armed                                                                                |
 
-| Option     | Attribute                              | Default     | Effect                                                                                                                                                                       |
-| ---------- | -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `describe` | none                                   | `'Confirm'` | Armed word, from `(button)`; under `kept`, the sentence for each `output` whose `for` lists the `id` of the button, and no sentence without the option or from an empty text |
-| `duration` | none                                   | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus                                                                                      |
-| `guarded`  | `data-vn-confirm-guarded`, by presence | `false`     | On a button with `data-bs-dismiss`, refuses every other close of its `modal` or `offcanvas` and arms the button, unless `when` returns `false`                               |
-| `kept`     | `data-vn-confirm-kept`, by presence    | `false`     | Keeps the button's own content and name while armed, and puts `btn-danger` in the place of its variant class                                                                 |
-| `when`     | none                                   | none        | Lets a press act at once on `false`, from `(button)`                                                                                                                         |
-| `on`       | none                                   | none        | Listeners `arm`, `disarm`                                                                                                                                                    |
+| Option     | Attribute                              | Default     | Effect                                                                                                                                                                                     |
+| ---------- | -------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `describe` | none                                   | `'Confirm'` | Armed word, from `(button)`; under `kept`, the sentence for each `output` whose `for` lists the `id` of the button, and no sentence without the option or from an empty text               |
+| `duration` | none                                   | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus                                                                                                    |
+| `guarded`  | `data-vn-confirm-guarded`, by presence | `false`     | On a button with `data-bs-dismiss`, refuses every other close of its `modal` or `offcanvas` and arms the button, unless `when` returns `false` or the button is disabled, inert, or hidden |
+| `kept`     | `data-vn-confirm-kept`, by presence    | `false`     | Keeps the button's own content and name while armed, and puts `btn-danger` in the place of its variant class                                                                               |
+| `when`     | none                                   | none        | Lets a press act at once on `false`, from `(button)`                                                                                                                                       |
+| `on`       | none                                   | none        | Listeners `arm`, `disarm`                                                                                                                                                                  |
 
-| Member           | Returns                            | Effect                                      |
-| ---------------- | ---------------------------------- | ------------------------------------------- |
-| `armed`          | `boolean`                          | The button waits for its second press       |
-| `receive(event)` | `void`                             | Gates one event; the engine calls it itself |
-| `hold`           | `VeneerHoldInterface \| undefined` | Owns what the engine wrote, while armed     |
+| Member           | Returns                            | Effect                                                                                               |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `armed`          | `boolean`                          | The button waits for its second press                                                                |
+| `receive(event)` | `void`                             | Gates one event; leave the call to the engine                                                        |
+| `hold`           | `VeneerHoldInterface \| undefined` | While armed, holds the resting attributes that the engine puts back at the end; call no member of it |
 
 | Event               | Cancelable | Detail | Fires                                                              |
 | ------------------- | ---------- | ------ | ------------------------------------------------------------------ |
@@ -158,13 +158,13 @@ After:
 
 Rules:
 
-- Do the work in the button's own `click`, `command`, or form submission: the first press reaches none of them.
+- Do the work in the button's own `click`, `command`, or form submission: the first press reaches none of them. Where the button carries `aria-disabled="true"`, refuse the press in your own `click` handler: its first press acts.
 - Confirm by two separate presses: the engine holds back the second click of a double click.
 - Name the loss in `describe`, as in `() => 'Delete 3 files'`. Write no glyph in it.
 - Under `kept`, pass the sentence in `describe` and write its `output` by `patterns.md` § Confirm a destructive action: the engine shows the armed state itself.
 - Under `kept`, refuse a class swap, a copy of the `output`, and a write of the sentence or of the tone in `arm.vn.confirm` and `disarm.vn.confirm`: the engine writes all three, and returns the variant class, the former tone, and the same child nodes with their listeners.
-- Expect a write of yours while armed to stay: the engine returns a part only while it holds the engine's own write, which is the sentence alone in the `output`, `warning` in the tone, and `btn-danger` with no other variant class on the button.
-- For a `modal` or an `offcanvas` that holds a draft, write `data-bs-dismiss`, `data-vn-confirm`, `data-vn-confirm-kept`, and `data-vn-confirm-guarded` on its `Cancel`, and pass `when`, which returns `true` while the draft holds a change. Refuse a `hide` listener of your own: the engine refuses Escape, a press on the backdrop, every other dismiss button, and `hide()`, arms `Cancel`, and lets the second press of `Cancel` close. Before your own `hide()` after a save, make `when` return `false`.
+- Under `kept`, expect a write of yours to the `output`, the tone, or the variant class while armed to stay: the engine returns a part only while it holds the engine's own write, which is the sentence alone in the `output`, `warning` in the tone, and `btn-danger` with no other variant class on the button.
+- For a `modal` or an `offcanvas` that holds a draft, write `data-bs-dismiss`, `data-vn-confirm`, `data-vn-confirm-kept`, and `data-vn-confirm-guarded` on its `Cancel`, and make `when` return `true` for a changed draft and `false` for a clean one. Refuse a `hide` listener of your own: the engine refuses Escape, a press on the backdrop, every other dismiss button, and `hide()`, arms `Cancel`, and lets the second press of `Cancel` close. Before your own `hide()` after a save, make `when` return `false`.
 
 ## VeneerDrag
 
@@ -233,20 +233,20 @@ Rules:
 | ----------- | ------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------- |
 | `limited`   | `data-vn-limited`, by presence | `false`            | Disables each command button that would move nothing                                                          |
 | `layout`    | `data-vn-layout`               | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
-| `selection` | none                           | none               | Returns the selected direct children of `(source)`, which move together                                       |
+| `selection` | none                           | none               | Returns the selected direct children of `(source)`, which move together where the held item is one of them    |
 | `refuse`    | none                           | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
 | `commit`    | none                           | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
 | `describe`  | none                           | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
 | `on`        | none                           | none               | Listeners `start`, `move`, `end`                                                                              |
 
-| Member                                                                              | Returns              | Effect                                                                               |
-| ----------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| `refresh()`                                                                         | `void`               | Sets the command buttons again under `limited`; call it after your selection changes |
-| `abort(native)`                                                                     | `void`               | Ends a drag with no move; `true` leaves one by touch or pen                          |
-| `layout`                                                                            | `'linear' \| 'grid'` | The layout in force                                                                  |
-| `receive(event, item)`                                                              | `void`               | Takes one input event; the plugin calls it                                           |
-| `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end                        |
-| `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after                       |
+| Member                                                                              | Returns              | Effect                                                                                                                    |
+| ----------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `refresh()`                                                                         | `void`               | Sets the command buttons again under `limited`; call it after your selection changes, and after you add or remove an item |
+| `abort(native)`                                                                     | `void`               | Ends a drag with no move; `true` leaves one by touch or pen                                                               |
+| `layout`                                                                            | `'linear' \| 'grid'` | The layout in force                                                                                                       |
+| `receive(event, item)`                                                              | `void`               | Takes one input event; leave the call to the plugin                                                                       |
+| `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end                                                             |
+| `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after                                                            |
 
 | Event           | Cancelable | Detail                                      | Fires                                                                                                                                  |
 | --------------- | ---------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -268,12 +268,13 @@ Rules:
 - Compose `createVeneerDragPlugin()` in the scope even where you call the factory: the plugin brings the pointer, the keys, and the commands.
 - Refuse an `::after` rule on the host: the sheet anchors the line of a refusal to that box.
 - Where lists share items, give each item `--backward` and `--forward` buttons too.
-- Return a whole sentence from `refuse`: the output shows it, the list takes `drag-danger` and no drop line, `move.vn.drag` does not fire, and `outcome` reads `unchanged`. Pass `refuse` in the factory call of the one list that has the rule: a `refuse` of the plugin serves every list.
-- Give a draggable item `tabindex="0"`. Write `aria-disabled="true"` on an item that must stay.
-- Make a grip a `button`, never an inline `span`: a finger on an inline box scrolls the page.
-- Phone: write `draggable` on a grip, never on a whole item of a list that scrolls. A finger on a `draggable` part scrolls nothing.
-- Save the order on `end.vn.drag` when `outcome` reads `moved`, and read the list from `members[0].parentElement`.
-- Pass one `commit` function to every list that shares items, through the plugin, where a framework renders them before `commit` returns. Where Vue renders them, follow `vue.md` § Reorder a list.
+- Return a whole sentence from `refuse`, and change nothing there: the output shows the sentence, `move.vn.drag` does not fire, and `outcome` reads `unchanged`. While a refused drag is over the list, the list takes `drag-danger` and no drop line.
+- Pass `refuse`, beside the plugin's options, in the factory call of the one list that has the rule: a `refuse` of the plugin serves every list.
+- Give a draggable item `tabindex="0"`. Write `aria-disabled="true"` on an item that the reader must not move, and leave it out of `selection`: other items still pass it.
+- Make a grip a `button`, never an inline `span`: a swipe on the text of an inline grip scrolls and ends the drag.
+- Where a finger scrolls the list, write `draggable` on a grip, never on a whole item: a swipe on a `draggable` item drags it.
+- Save the order on `end.vn.drag` when `outcome` reads `moved`. Without `commit`, read the list from `members[0].parentElement`; under `commit`, read your data.
+- Where a framework renders the lists inside `commit`, pass one `commit` function to every list that shares items, through the plugin. Where Vue renders them, follow `vue.md` § Reorder a list.
 
 ## VeneerMenu
 

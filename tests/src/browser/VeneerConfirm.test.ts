@@ -174,6 +174,107 @@ describe('Confirm', () => {
 		}
 	})
 
+	it('holds a click, a command, and a form submission back on the first press and lets each act on the second', () => {
+		const root = render(
+			'<form><button type="submit">Send</button></form><div id="confirm-target"></div><button type="button" commandfor="confirm-target" command="--clear">Clear</button>',
+		)
+		const target = requireValue(root.querySelector('#confirm-target'))
+		const buttons = Array.from(root.querySelectorAll('button'))
+		const acts = createRecorder<readonly [string]>()
+		root.addEventListener('click', ({ type }) => acts.handler(type))
+		target.addEventListener('command', ({ type }) => acts.handler(type))
+		requireValue(root.querySelector('form')).addEventListener('submit', (event) => {
+			event.preventDefault()
+			acts.handler(event.type)
+		})
+		const confirms = buttons.map((button) => createVeneerConfirm(button, { duration: 0 }))
+		try {
+			for (const button of buttons) {
+				acts.clear()
+				button.click()
+				expect(acts.count).toBe(0)
+				button.click()
+				expect(acts.calls).toEqual([['click'], [button.form ? 'submit' : 'command']])
+			}
+		} finally {
+			for (const confirm of confirms) confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses an option it does not take and a value of another form with CONFIRM_OPTIONS and leaves the host free', () => {
+		const button = document.createElement('button')
+		for (const text of [
+			'{"delay":80}',
+			'{"describe":"Delete"}',
+			'{"duration":"80"}',
+			'{"guarded":"yes"}',
+			'{"kept":1}',
+			'{"when":true}',
+			'{"on":true}',
+		])
+			expect(() => createVeneerConfirm(button, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'CONFIRM_OPTIONS' }),
+			)
+		const confirm = createVeneerConfirm(button)
+		expect(confirm.destroyed).toBe(false)
+		confirm.destroy()
+	})
+
+	it('waits at a duration of 0 for the second press, Escape, or lost focus alone', async () => {
+		const root = render('<button type="button">Remove</button><input aria-label="Elsewhere">')
+		const button = requireValue(root.querySelector('button'))
+		const input = requireValue(root.querySelector('input'))
+		const confirm = createVeneerConfirm(button, { duration: 0 })
+		try {
+			for (const key of ['{Enter}', '{Escape}', '{Tab}']) {
+				button.click()
+				// No event marks a timer that never runs, and a delay of 0 runs at once.
+				await waitForDelay(20)
+				expect(confirm.armed).toBe(true)
+				await userEvent.keyboard(key)
+				expect(confirm.armed).toBe(false)
+			}
+			expect(document.activeElement).toBe(input)
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('gates an event one time, whether the page or the engine itself hands it to receive(event)', () => {
+		const root = render('<button type="button">Remove</button>')
+		const button = requireValue(root.querySelector('button'))
+		const stop = new AbortController()
+		const gates = createRecorder<readonly [boolean]>()
+		const clicks = createRecorder<readonly [Event]>()
+		button.addEventListener('click', clicks.handler)
+		// The page hears the window ahead of the engine, whose own listeners read the same event after it.
+		window.addEventListener(
+			'click',
+			(event) => {
+				confirm.receive(event)
+				gates.handler(confirm.armed)
+			},
+			{ capture: true, signal: stop.signal },
+		)
+		const confirm = createVeneerConfirm(button, { duration: 0 })
+		try {
+			button.click()
+			expect([confirm.armed, clicks.count]).toStrictEqual([true, 0])
+			button.click()
+			expect([confirm.armed, clicks.count]).toStrictEqual([false, 1])
+			expect(gates.calls).toStrictEqual([[true], [false]])
+			stop.abort()
+			button.click()
+			expect([confirm.armed, clicks.count, gates.count]).toStrictEqual([true, 1, 2])
+		} finally {
+			stop.abort()
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
 	it('holds back the second click of a double click without acting', async () => {
 		const root = render('<button type="button">Remove</button>')
 		document.body.append(root)
@@ -463,25 +564,34 @@ describe('Confirm', () => {
 		}
 	})
 
-	it('keeps an armed button at least as wide as its resting label', async () => {
+	it('keeps an armed button at least as wide as its resting label', () => {
 		const root = render(
-			'<div class="d-flex"><button type="button" class="btn btn-danger">Remove every saved document</button></div>',
+			'<div class="d-flex"><button type="button" class="btn btn-danger" aria-label="Remove the drafts">Remove every saved document</button><button type="button">x</button></div>',
 		)
 		document.body.append(root)
-		const button = requireValue(root.querySelector('button'))
-		const width = button.getBoundingClientRect().width
-		const confirm = createVeneerConfirm(button)
+		const [button, short] = Array.from(root.querySelectorAll('button')).map((each) => ({
+			element: each,
+			width: each.getBoundingClientRect().width,
+			confirm: createVeneerConfirm(each),
+		}))
+		const long = requireValue(button)
+		const brief = requireValue(short)
 		try {
-			button.focus()
-			await userEvent.keyboard('{Enter}')
-			expect(confirm.armed).toBe(true)
-			expect(button.textContent).toBe(' Confirm')
-			expect(button.getBoundingClientRect().width).toBeCloseTo(width, 1)
+			long.element.click()
+			expect(long.confirm.armed).toBe(true)
+			expect(long.element.textContent).toBe(' Confirm')
+			expect(long.element.getBoundingClientRect().width).toBeCloseTo(long.width, 1)
+			expect(document.activeElement).toBe(long.element)
+			expect(long.element.getAttribute('aria-label')).toBe('Confirm')
+			brief.element.click()
+			expect(brief.element.getBoundingClientRect().width).toBeGreaterThan(brief.width)
+			expect(brief.element.hasAttribute('aria-label')).toBe(false)
 		} finally {
-			confirm.destroy()
+			long.confirm.destroy()
+			brief.confirm.destroy()
 			root.remove()
 		}
-		expect(button.hasAttribute('style')).toBe(false)
+		expect(long.element.hasAttribute('style')).toBe(false)
 	})
 
 	it('ignores a disabled button and every event off its path', async () => {
@@ -548,9 +658,16 @@ describe('Confirm', () => {
 		const button = requireValue(root.querySelector('button'))
 		const clicks = createRecorder<readonly [Event]>()
 		button.addEventListener('click', clicks.handler)
-		const confirm = createVeneerConfirm(button, { when: () => root.hasAttribute('data-gate') })
+		const asks = createRecorder<readonly [HTMLButtonElement]>()
+		const confirm = createVeneerConfirm(button, {
+			when: (host) => {
+				asks.handler(host)
+				return root.hasAttribute('data-gate')
+			},
+		})
 		try {
 			await userEvent.click(button)
+			expect(asks.calls).toEqual([[button]])
 			expect(confirm.armed).toBe(false)
 			expect(clicks.count).toBe(1)
 			expect(button.textContent).toBe('Remove')
@@ -1242,6 +1359,29 @@ describe('Confirm', () => {
 			{ guarded: 'option', surface: 'modal', route: 'escape', host: 'armed', verdict: 'accepts' },
 			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'destroyed', verdict: 'accepts' },
 			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'disabled', verdict: 'accepts' },
+			{ guarded: 'option', surface: 'modal', route: 'escape', host: 'inert', verdict: 'accepts' },
+			{ guarded: 'off', surface: 'modal', route: 'hide', host: 'inert', verdict: 'accepts' },
+			{
+				guarded: 'option',
+				surface: 'modal',
+				route: 'static-backdrop',
+				host: 'inert',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'nested-modal',
+				route: 'hide',
+				host: 'inert',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'responsive-inline',
+				route: 'resize',
+				host: 'inert',
+				verdict: 'accepts',
+			},
 			{
 				guarded: 'markup',
 				surface: 'offcanvas',
@@ -1264,6 +1404,13 @@ describe('Confirm', () => {
 				host: 'resting',
 				verdict: 'accepts',
 			},
+			...buildMatrixSubjects({
+				guarded: ['option', 'markup'],
+				surface: ['modal', 'offcanvas'],
+				route: ['escape', 'backdrop', 'other', 'hide'],
+				host: ['resting'],
+				verdict: ['accepts'],
+			}),
 			{ guarded: 'option', surface: 'modal', route: 'other', host: 'resting', verdict: 'declines' },
 			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'resting', verdict: 'throws' },
 			{ guarded: 'option', surface: 'modal', route: 'backdrop', host: 'armed', verdict: 'accepts' },
@@ -1286,14 +1433,33 @@ describe('Confirm', () => {
 			(row) => row.section === 'Guarded host press',
 		)
 		const subjects = [
-			{ from: 'resting', 'press-kind': 'click', peers: 'one', verdict: 'accepts' },
-			{ from: 'resting', 'press-kind': 'script', peers: 'two', verdict: 'declines' },
-			{ from: 'resting', 'press-kind': 'enter', peers: 'one', verdict: 'throws' },
-			{ from: 'armed', 'press-kind': 'click', peers: 'one', verdict: 'accepts' },
-			{ from: 'armed', 'press-kind': 'script', peers: 'two', verdict: 'accepts' },
-			{ from: 'armed', 'press-kind': 'enter', peers: 'one', verdict: 'declines' },
-			{ from: 'armed', 'press-kind': 'space', peers: 'two', verdict: 'throws' },
-			{ from: 'armed', 'press-kind': 'run', peers: 'one', verdict: 'accepts' },
+			{
+				from: 'resting',
+				surface: 'modal',
+				'press-kind': 'click',
+				peers: 'one',
+				verdict: 'accepts',
+			},
+			{
+				from: 'resting',
+				surface: 'modal',
+				'press-kind': 'script',
+				peers: 'two',
+				verdict: 'declines',
+			},
+			{ from: 'resting', surface: 'modal', 'press-kind': 'enter', peers: 'one', verdict: 'throws' },
+			{ from: 'armed', surface: 'modal', 'press-kind': 'click', peers: 'one', verdict: 'accepts' },
+			{ from: 'armed', surface: 'modal', 'press-kind': 'script', peers: 'two', verdict: 'accepts' },
+			{ from: 'armed', surface: 'modal', 'press-kind': 'enter', peers: 'one', verdict: 'declines' },
+			{ from: 'armed', surface: 'modal', 'press-kind': 'space', peers: 'two', verdict: 'throws' },
+			{ from: 'armed', surface: 'modal', 'press-kind': 'run', peers: 'one', verdict: 'accepts' },
+			...buildMatrixSubjects({
+				from: ['resting', 'armed'],
+				surface: ['offcanvas'],
+				'press-kind': ['click', 'script', 'enter', 'space', 'run'],
+				peers: ['one'],
+				verdict: ['accepts'],
+			}),
 		]
 		const cases: MatrixCase[] = []
 		for (const subject of subjects)
@@ -1352,14 +1518,16 @@ describe('Confirm', () => {
 	it('restores kept class, output text, and tone before disarm and before the confirming click handler runs', () => {
 		const root = render(`
 			<div data-vn-tone="secondary">
-				<button id="order-button" type="button" class="btn btn-body" data-vn-confirm-kept>Reset</button>
+				<button id="order-button" type="button" class="btn btn-body" aria-label="Reset the order" data-vn-confirm-kept>Reset</button>
 				<output for="order-button">Ready.</output>
+				<output for="other-button">Other.</output>
 			</div>
 		`)
 		document.body.append(root)
 		const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-tone]'))
 		const button = requireValue(root.querySelector<HTMLButtonElement>('#order-button'))
-		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const [first, other] = Array.from(root.querySelectorAll('output'))
+		const output = requireValue(first)
 		const log: string[] = []
 		button.addEventListener('click', () => {
 			log.push(`click:${button.className}|${output.textContent}|${strip.dataset.vnTone ?? ''}`)
@@ -1382,6 +1550,14 @@ describe('Confirm', () => {
 				'Press Reset again to clear everything.',
 				'warning',
 			])
+			expect([button.textContent, button.getAttribute('aria-label')]).toStrictEqual([
+				'Reset',
+				'Reset the order',
+			])
+			expect(requireValue(other).textContent).toBe('Other.')
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(log.splice(0)).toStrictEqual(['disarm:btn btn-body|Ready.|secondary'])
+			button.click()
 			button.click()
 			expect(log).toStrictEqual([
 				'disarm:btn btn-body|Ready.|secondary',
@@ -1391,6 +1567,40 @@ describe('Confirm', () => {
 				'btn btn-body',
 				'Reset complete.',
 				'success',
+			])
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('turns the tone of each output to warning while armed, or else that of its nearest ancestor alone', () => {
+		const root = render(`
+			<button id="tone-button" type="button" class="btn btn-body">Reset</button>
+			<div data-vn-tone="secondary"><output for="tone-button" data-vn-tone="info">Own.</output></div>
+			<div data-vn-tone="success"><p data-vn-tone="primary"><output for="tone-button">Near.</output></p></div>
+		`)
+		const button = requireValue(root.querySelector('button'))
+		const tones = Array.from(root.querySelectorAll('[data-vn-tone]'))
+		const confirm = createVeneerConfirm(button, {
+			kept: true,
+			duration: 0,
+			describe: () => 'Press Reset again.',
+		})
+		try {
+			button.click()
+			expect(tones.map((each) => each.getAttribute('data-vn-tone'))).toStrictEqual([
+				'secondary',
+				'warning',
+				'success',
+				'warning',
+			])
+			button.click()
+			expect(tones.map((each) => each.getAttribute('data-vn-tone'))).toStrictEqual([
+				'secondary',
+				'info',
+				'success',
+				'primary',
 			])
 		} finally {
 			confirm.destroy()
@@ -1472,10 +1682,15 @@ describe('Confirm', () => {
 		const input = requireValue(root.querySelector<HTMLInputElement>('#u1-input'))
 		const cancel = requireValue(root.querySelector<HTMLButtonElement>('#u1-cancel'))
 		const modal = createBootstrapModal(modalElement, { focus: false })
-		const confirm = createVeneerConfirm(cancel, { duration: 0 })
+		const arms = createRecorder<readonly [Event]>()
+		const confirm = createVeneerConfirm(cancel, { duration: 0, on: { arm: arms.handler } })
 		try {
 			modal.show()
 			await waitForCondition('u1 modal opens', () => modal.phase === 'shown')
+			cancel.click()
+			expect([modal.isShown(), confirm.armed, arms.count]).toStrictEqual([true, true, 1])
+			cancel.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect([modal.isShown(), confirm.armed]).toStrictEqual([true, false])
 			input.focus()
 			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
 			expect([modal.isShown(), confirm.armed, document.activeElement === cancel]).toStrictEqual([
@@ -1483,6 +1698,7 @@ describe('Confirm', () => {
 				true,
 				true,
 			])
+			expect(arms.count).toBe(2)
 			cancel.dispatchEvent(
 				new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
 			)
@@ -1627,6 +1843,7 @@ describe('Confirm', () => {
 
 	it('never holds a person in a guarded surface when the host is disabled, aria-disabled, inside a disabled fieldset, inert, or hidden', async () => {
 		const variants = [
+			'<button type="button" class="btn btn-body" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>',
 			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded disabled>Close</button>',
 			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded aria-disabled="true">Close</button>',
 			'<button type="button" class="btn btn-body disabled" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>',
@@ -1708,6 +1925,7 @@ describe('Confirm', () => {
 					<output for="destroy-button">Saved.</output>
 				</div></div>
 			</div>
+			<button id="destroy-plain" type="button" class="btn btn-body" aria-label="Delete the file">Delete</button>
 		`)
 		document.body.append(root)
 		const modalElement = requireValue(root.querySelector<HTMLElement>('#destroy-modal'))
@@ -1721,7 +1939,17 @@ describe('Confirm', () => {
 			describe: () => 'Press Close again.',
 			on: { disarm: disarms.handler },
 		})
+		const plain = requireValue(root.querySelector<HTMLButtonElement>('#destroy-plain'))
+		const authored = plain.outerHTML
+		const swapped = createVeneerConfirm(plain, { duration: 0, on: { disarm: disarms.handler } })
 		try {
+			plain.click()
+			expect([plain.textContent, plain.getAttribute('aria-label')]).toStrictEqual([
+				' Confirm',
+				'Confirm',
+			])
+			swapped.destroy()
+			expect(plain.outerHTML).toBe(authored)
 			modal.show()
 			await waitForCondition('destroy-check modal opens', () => modal.phase === 'shown')
 			modal.hide()
@@ -1745,6 +1973,7 @@ describe('Confirm', () => {
 			)
 			expect(modal.isShown()).toBe(false)
 		} finally {
+			swapped.destroy()
 			confirm.destroy()
 			modal.dispose()
 			root.remove()
@@ -1832,6 +2061,17 @@ describe('Confirm', () => {
 			const records: MutationRecord[] = []
 			const observer = new MutationObserver((list) => void records.push(...list))
 			observer.observe(first, { childList: true, subtree: true, characterData: true })
+			const reports = createRecorder<readonly [string, string, string | undefined, boolean]>()
+			for (const name of [VENEER_CONFIRM_EVENTS.disarm, 'click'])
+				button.addEventListener(name, ({ type }) =>
+					reports.handler(
+						type,
+						button.className,
+						strip.dataset.vnTone,
+						firstNodes.every((node) => node.parentNode === first) &&
+							secondNodes.every((node) => node.parentNode === second),
+					),
+				)
 			const confirm = createVeneerConfirm(button, {
 				duration: end === 'elapse' ? 30 : 0,
 				describe: () => 'Press Reset again to clear.',
@@ -1886,7 +2126,15 @@ describe('Confirm', () => {
 				expect([...records, ...observer.takeRecords()]).toHaveLength(1)
 				expect(Array.from(first.childNodes)).toStrictEqual(firstNodes)
 				expect(Array.from(second.childNodes)).toStrictEqual(secondNodes)
+				expect(firstNodes.every((node) => node.parentNode === first)).toBe(true)
+				expect(button.className).toBe('btn btn-body')
 				expect(strip.dataset.vnTone).toBe('secondary')
+				expect(reports.calls).toStrictEqual(
+					[
+						...(end === 'destroy' ? [] : ['disarm.vn.confirm']),
+						...(end === 'press' ? ['click'] : []),
+					].map((type) => [type, 'btn btn-body', 'secondary', true]),
+				)
 				itemButton.click()
 				expect(itemClicks.count).toBe(1)
 			} finally {
@@ -1937,6 +2185,7 @@ describe('Confirm', () => {
 			</div>
 		`)
 		document.body.append(root)
+		const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-tone]'))
 		const button = requireValue(root.querySelector<HTMLButtonElement>('#nodes-replace-btn'))
 		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
 		const confirm = createVeneerConfirm(button, {
@@ -1954,6 +2203,22 @@ describe('Confirm', () => {
 			output.replaceChildren(lead, list)
 			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
 			expect(Array.from(output.childNodes)).toStrictEqual([lead, list])
+			expect([button.className, strip.dataset.vnTone]).toStrictEqual(['btn btn-body', 'secondary'])
+			button.click()
+			button.classList.add('btn-success')
+			strip.dataset.vnTone = 'info'
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(Array.from(output.childNodes)).toStrictEqual([lead, list])
+			expect([button.className, strip.dataset.vnTone]).toStrictEqual([
+				'btn btn-danger btn-success',
+				'info',
+			])
+			button.click()
+			const sentence = requireValue(output.firstChild)
+			const note = document.createElement('small')
+			output.append(note)
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(Array.from(output.childNodes)).toStrictEqual([sentence, note])
 		} finally {
 			confirm.destroy()
 			root.remove()

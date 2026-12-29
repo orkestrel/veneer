@@ -2749,7 +2749,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			'nested-modal',
 		]
 		const routes = ['escape', 'backdrop', 'static-backdrop', 'other', 'hide', 'resize']
-		const hosts = ['resting', 'armed', 'disabled', 'hidden', 'destroyed']
+		const hosts = ['resting', 'armed', 'disabled', 'inert', 'hidden', 'destroyed']
 		const pressKinds = ['click', 'script', 'enter', 'space', 'run']
 		const axes = { disabled: flags, verdict: verdicts }
 		const chart = {
@@ -2798,12 +2798,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				guarded: ['off', 'option', 'markup'],
 				surface: ['responsive-inline'],
 				route: ['resize'],
-				host: ['resting', 'disabled', 'hidden', 'destroyed'],
+				host: ['resting', 'disabled', 'inert', 'hidden', 'destroyed'],
 				verdict: verdicts,
 			}),
 		]
 		const hostPresses = buildMatrixSubjects({
 			from: live,
+			surface: ['modal', 'offcanvas'],
 			'press-kind': pressKinds,
 			peers: ['one', 'two'],
 			verdict: verdicts,
