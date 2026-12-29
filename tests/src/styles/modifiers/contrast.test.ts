@@ -222,6 +222,7 @@ const FIXED_SURFACES = [
 	{ surface: 'navbar-dark bg-dark', lifts: ['dark'] },
 	{ surface: 'navbar-dark', lifts: ['dark'] },
 	{ surface: 'text-bg-dark', lifts: ['dark'] },
+	{ surface: 'bg-dark', lifts: ['dark'] },
 	{ surface: 'bg-light', lifts: ['light'] },
 	{ surface: 'bg-white', lifts: ['light'] },
 	{ surface: 'bg-primary', lifts: [] },
@@ -318,6 +319,14 @@ const ISOLATIONS = [
 		scopes: `${CHECK} ${OUTLINE}`,
 		markup: `${OUTLINE_STATES}${BOX_STATES}`,
 		lifted: [...OUTLINE_LIFTED, ...BOX_LIFTED],
+	},
+	// The progress scope lifts in dark alone, so no reading lifts in every look.
+	{
+		name: PROGRESS,
+		scopes: PROGRESS,
+		markup:
+			'<progress class="%own%" data-state="fill" value="50" max="100" aria-label="Unloaded"></progress>',
+		lifted: [],
 	},
 ]
 

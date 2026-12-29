@@ -19,7 +19,9 @@ import bootstrap from '../../../fixtures/styles/bootstrap.scss?inline'
 import pack from '../../../fixtures/styles/pack.scss?inline'
 import other from '../../../fixtures/styles/other.scss?inline'
 import early from '../../../fixtures/styles/early.scss?inline'
+import contrast from '../../../fixtures/styles/highcontrast.json'
 import derived from '../../../fixtures/styles/onehalf.json'
+import manifest from '../../../../package.json'
 import { LAYER_ORDER, LAYER_STATEMENT, collectLeaves } from '../../../setup.js'
 import { collectLiteralTokens, collectTokenMisses } from '../../../setupBrowser.js'
 import { flattenRules, readPlacement, readScopes, scanSheetRules } from '../../../setupStyles.js'
@@ -202,6 +204,112 @@ describe('theme packs', () => {
 			)
 		},
 	)
+
+	it.each(['light', 'dark'] as const)(
+		"gives each name its look in %s from the sheet of its package route alone, Bootstrap's look to no name, and the look of no pack to two names in one attribute",
+		(mode) => {
+			const sheets = import.meta.glob<string>('../../../../dist/src/**/index.css', {
+				query: '?raw',
+				import: 'default',
+				eager: true,
+			})
+			for (const text of [stock, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(`
+				<div data-bs-theme="${mode}" data-part></div>
+				<div data-vn-theme="onehalf highcontrast" data-bs-theme="${mode}" data-part></div>
+				<div data-vn-theme="onehalf" data-bs-theme="${mode}" data-part>
+					<div data-vn-theme="default" data-bs-theme="${mode}" data-part></div>
+					<div data-vn-theme="onehalf highcontrast" data-bs-theme="${mode}" data-part></div>
+				</div>
+				<div data-vn-theme="highcontrast" data-bs-theme="${mode}" data-part>
+					<div data-vn-theme="default" data-bs-theme="${mode}" data-part></div>
+				</div>
+			`)
+			teardown.add(() => fixture.remove())
+			const parts = Array.from(fixture.querySelectorAll('[data-part]'))
+			const plain = requireValue(parts[0])
+			const looks = Object.entries({
+				bootstrap: Object.fromEntries(
+					Object.keys(FIXTURE.light).map((name) => [name, readToken(plain, name)]),
+				),
+				onehalf: FIXTURE[mode],
+				highcontrast: contrast[mode],
+			})
+			const readings = (['./onehalf', './highcontrast', './styles/themes'] as const).map(
+				(route) => {
+					const adopted = adoptSheet(
+						requireValue(sheets[`../../../../${manifest.exports[route].slice(2)}`]),
+					)
+					teardown.add(() => adopted.release())
+					return parts.map(
+						(part) => looks.find(([, look]) => collectTokenMisses(part, look).length === 0)?.[0],
+					)
+				},
+			)
+			expect(readings).toEqual([
+				['bootstrap', 'bootstrap', 'onehalf', undefined, undefined, 'bootstrap', 'bootstrap'],
+				['bootstrap', 'bootstrap', 'onehalf', undefined, undefined, 'highcontrast', undefined],
+				['bootstrap', 'bootstrap', 'onehalf', 'bootstrap', undefined, 'highcontrast', 'bootstrap'],
+			])
+		},
+	)
+
+	it('shows the light map on a part of a dark page that names a pack and no mode, and paints neither the surface nor the ink of a part until it wears bg-body text-body', () => {
+		const sheets = import.meta.glob<string>(
+			'../../../../dist/src/{highcontrast,onehalf}/index.css',
+			{
+				query: '?raw',
+				import: 'default',
+				eager: true,
+			},
+		)
+		for (const text of [stock, styles, sheet, ...Object.values(sheets)]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		// The attributes of a part, and the fill and the ink that its classes paint.
+		const parts = [
+			['data-vn-theme="default"', '#fff', '#212529'],
+			['data-vn-theme="default" data-bs-theme="dark"', '#212529', '#dee2e6'],
+			...(
+				[
+					['onehalf', FIXTURE],
+					['highcontrast', contrast],
+				] as const
+			).flatMap(([name, maps]) => [
+				[`data-vn-theme="${name}"`, maps.light['--bs-body-bg'], maps.light['--bs-body-color']],
+				[
+					`data-vn-theme="${name}" data-bs-theme="dark"`,
+					maps.dark['--bs-body-bg'],
+					maps.dark['--bs-body-color'],
+				],
+			]),
+			['data-bs-theme="light"', '#fff', '#212529'],
+		]
+		const fixture = render(
+			`<div class="bg-body text-body" data-bs-theme="dark">${parts.map(([attributes]) => `<div ${attributes}>Quay</div><div ${attributes} class="bg-body text-body">Quay</div>`).join('')}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const page = requireValue(fixture.firstElementChild)
+		for (const [index, [attributes, fill, ink]] of parts.entries()) {
+			const [bare, worn] = [0, 1].map((step) => requireValue(page.children[index * 2 + step]))
+			expect(readStyle(requireValue(bare), 'background-color'), `${attributes}`).toBe(
+				'rgba(0, 0, 0, 0)',
+			)
+			expect(readStyle(requireValue(bare), 'color'), `${attributes}`).toBe(readStyle(page, 'color'))
+			expect(
+				matchesColor(readStyle(requireValue(worn), 'background-color'), requireValue(fill)),
+				`${attributes}`,
+			).toBe(true)
+			expect(
+				matchesColor(readStyle(requireValue(worn), 'color'), requireValue(ink)),
+				`${attributes}`,
+			).toBe(true)
+		}
+	})
 
 	it("declares Bootstrap's compiled mode values and the styles sheet's root defaults in the Default pack's light and dark maps, for every name One Half's maps declare", () => {
 		const handles = [sheet, compiled, styles].map((text) => adoptSheet(text))

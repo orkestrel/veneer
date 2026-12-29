@@ -86,6 +86,136 @@ const MARK_INKS: ReadonlyMap<string, string> = new Map([
 	['danger', '--bs-white'],
 ])
 const NEUTRAL_MARKS: ReadonlySet<string> = new Set(['light', 'dark'])
+// The picture of Bootstrap Icons that each key draws, and the one of the shape under its sign. The disc
+// is a `circle` element there, so it stands as the outline that opens `dash-circle-fill`.
+const MARK_DISC = 'M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0'
+const MARK_PICTURES: Readonly<Record<string, readonly [icon: string, shape?: string]>> = {
+	primary: ['circle-fill'],
+	secondary: ['dash-circle-fill', 'circle-fill'],
+	success: ['check-circle-fill', 'circle-fill'],
+	info: ['info-circle-fill', 'circle-fill'],
+	warning: ['exclamation-triangle-fill', 'triangle-fill'],
+	danger: ['exclamation-octagon-fill', 'octagon-fill'],
+	light: ['circle'],
+	dark: ['pause-circle-fill'],
+}
+
+// The selector and the declaration of a consumer rule, the markup in its scope, a property of the part
+// to read, and whether the rule moves it.
+const TOKEN_SCOPES: ReadonlyArray<
+	readonly [selector: string, declaration: string, markup: string, property: string, moves: boolean]
+> = [
+	[
+		'[data-depot]',
+		'--bs-card-bg: #010203',
+		'<div class="card" %part%></div>',
+		'background-color',
+		false,
+	],
+	[
+		'[data-depot] .card',
+		'--bs-card-bg: #010203',
+		'<div class="card" %part%></div>',
+		'background-color',
+		true,
+	],
+	[
+		'[data-depot]',
+		'--bs-btn-padding-x: 3rem',
+		'<a class="btn btn-body" %part%>Go</a>',
+		'padding-left',
+		false,
+	],
+	[
+		'[data-depot] .btn',
+		'--bs-btn-padding-x: 3rem',
+		'<a class="btn btn-body" %part%>Go</a>',
+		'padding-left',
+		true,
+	],
+	...THEME_KEYS.flatMap((key) =>
+		(
+			[
+				[`bg-${key}`, 'background-color'],
+				[`text-${key}`, 'color'],
+				[`link-${key}`, 'color'],
+			] as const
+		).flatMap(([name, property]) =>
+			(
+				[
+					['#010203', '', false],
+					['1, 2, 3', '-rgb', true],
+				] as const
+			).map(
+				([value, twin, moves]) =>
+					[
+						'[data-depot]',
+						`--bs-${key}${twin}: ${value}`,
+						`<a class="${name}" %part%>Go</a>`,
+						property,
+						moves,
+					] as const,
+			),
+		),
+	),
+	...THEME_KEYS.flatMap((key) =>
+		(
+			[
+				[`text-bg-${key}`, 'color', false],
+				[`text-bg-${key}`, 'background-color', true],
+				[`btn btn-${key}`, 'color', false],
+				[`btn btn-${key}`, 'background-color', true],
+			] as const
+		).map(
+			([name, property, moves]) =>
+				[
+					'[data-depot]',
+					`--bs-${key}: #010203; --bs-${key}-rgb: 1, 2, 3`,
+					`<a class="${name}" %part%>Go</a>`,
+					property,
+					moves,
+				] as const,
+		),
+	),
+	...['body', 'body-secondary', 'body-tertiary'].flatMap((name) => {
+		const token = `--bs-${name === 'body' ? 'body' : name.slice(5)}-bg`
+		return [
+			[
+				'[data-depot]',
+				`${token}: #010203`,
+				`<i class="bg-${name}" %part%></i>`,
+				'background-color',
+				false,
+			],
+			[
+				'[data-depot]',
+				`${token}-rgb: 1, 2, 3`,
+				`<i class="bg-${name}" %part%></i>`,
+				'background-color',
+				true,
+			],
+		] as const
+	}),
+	['[data-depot]', '--bs-link-color: #010203', '<a href="#dock" %part%>Go</a>', 'color', false],
+	['[data-depot]', '--bs-link-color-rgb: 1, 2, 3', '<a href="#dock" %part%>Go</a>', 'color', true],
+	...['light', 'dark'].flatMap((mode) =>
+		(
+			[
+				['[data-depot]', false],
+				['[data-depot] [data-bs-theme]', true],
+			] as const
+		).map(
+			([selector, moves]) =>
+				[
+					selector,
+					'--bs-tertiary-bg-rgb: 1, 2, 3',
+					`<div data-bs-theme="${mode}"><i class="bg-body-tertiary" %part%></i></div>`,
+					'background-color',
+					moves,
+				] as const,
+		),
+	),
+]
 
 // The class of the box that holds two hosts of an engine and the element after them.
 const STATUS_PARENTS: Readonly<Record<string, string>> = {
@@ -483,6 +613,24 @@ describe('design library integration', () => {
 				button.blur()
 			}
 		}
+	})
+
+	it('moves a component by its own token on its element alone, a palette color by its -rgb twin, and a part with a mode of its own by a rule for the part, and keeps the ink of a role', () => {
+		const readings = TOKEN_SCOPES.map(([selector, declaration, markup, property]) => {
+			const adopted = adoptSheet(`${selector} { ${declaration}; }`)
+			const part = markup.replace('%part%', 'data-part')
+			const fixture = render(`<div data-depot>${part}</div><div>${part}</div>`)
+			try {
+				const [scoped, plain] = Array.from(fixture.querySelectorAll('[data-part]'), (element) =>
+					readStyle(element, property),
+				)
+				return [selector, declaration, markup, property, scoped !== plain]
+			} finally {
+				fixture.remove()
+				adopted.release()
+			}
+		})
+		expect(readings).toStrictEqual(TOKEN_SCOPES.map((row) => [...row]))
 	})
 
 	it('applies responsive svh scales only from each Bootstrap breakpoint', async () => {
@@ -1259,6 +1407,59 @@ describe('style additions in the published cascade', () => {
 				)
 			}
 		}
+	})
+
+	it('draws for each status the picture of Bootstrap Icons that holds its sign, and no sign under a live or a small mark', () => {
+		const icons = import.meta.glob<string>(
+			'../../../node_modules/bootstrap-icons/icons/{circle,*-circle-fill,*triangle-fill,*octagon-fill}.svg',
+			{ query: '?raw', import: 'default', eager: true },
+		)
+		const pictures: Readonly<Record<string, string | undefined>> = {
+			...Object.fromEntries(
+				Object.entries(icons).map(([path, text]) => [
+					path.replace(/^.*\/|\.svg$/gu, ''),
+					/ d="([^"]+)"/u.exec(text)?.[1],
+				]),
+			),
+			'circle-fill': MARK_DISC,
+		}
+		expect(pictures['dash-circle-fill']?.startsWith(MARK_DISC)).toBe(true)
+		const drawn = THEME_KEYS.map((key) =>
+			render(
+				`<i class="status-dot status-dot-${key}"></i><i class="status-dot status-dot-live status-dot-${key}"></i><i class="status-dot status-dot-sm status-dot-${key}"></i>`,
+			),
+		)
+		for (const fixture of drawn) teardown.add(() => fixture.remove())
+		expect(
+			drawn.map(({ children }) =>
+				Array.from(children, (mark) =>
+					[getComputedStyle(mark), getComputedStyle(mark, '::before')].map((part) => ({
+						paths: Array.from(part.maskImage.matchAll(/ d='([^']+)'/gu), (match) => match[1]),
+						clear: part.backgroundColor === 'rgba(0, 0, 0, 0)',
+					})),
+				),
+			),
+		).toStrictEqual(
+			THEME_KEYS.map((key) => {
+				const [icon, shape = icon] = requireValue(MARK_PICTURES[key])
+				// The sign is its shape less its icon, and the part that would hold it stays clear with none.
+				const sign = Array.from(new Set([shape, icon]), (name) => requireValue(pictures[name]))
+				return [
+					[
+						{ paths: [requireValue(pictures[shape])], clear: false },
+						{ paths: sign, clear: shape === icon },
+					],
+					[
+						{ paths: [], clear: true },
+						{ paths: [], clear: false },
+					],
+					[
+						{ paths: [MARK_DISC], clear: false },
+						{ paths: [MARK_DISC], clear: true },
+					],
+				]
+			}),
+		)
 	})
 
 	// S2

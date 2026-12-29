@@ -787,6 +787,44 @@ describe('paint components', () => {
 		expect(await walkTabRings(start, NAMES.length)).toEqual(NAMES.map((name) => `${name} 3px`))
 	})
 
+	it('draws no ring on a focused btn with no variant class, or on a control with a shadow class, beside the ring of its twin', async () => {
+		teardown.add(() => releaseMedia())
+		await stageMedia({ motion: false })
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const looks = ['btn btn-body', 'btn btn-primary', 'btn btn-link', 'form-control', 'nav-link']
+		const rows = [
+			['btn', false],
+			...looks.map((look) => [look, true] as const),
+			...['shadow', 'shadow-sm', 'shadow-lg', 'shadow-none'].flatMap((shadow) =>
+				looks.map((look) => [`${look} ${shadow}`, false] as const),
+			),
+		] as const
+		const fixture = render(
+			`<button type="button">Start</button>${rows
+				.map(([name]) =>
+					name.startsWith('form-control')
+						? `<input class="${name}" aria-label="Berth">`
+						: `<button type="button" class="${name}">Go</button>`,
+				)
+				.join('')}`,
+		)
+		teardown.add(() => fixture.remove())
+		requireValue(fixture.querySelector('button')).focus()
+		const readings = []
+		for (const [name] of rows) {
+			await userEvent.tab()
+			const active = requireValue(document.activeElement)
+			expect(active.className).toBe(name)
+			expect(active.matches(':focus-visible')).toBe(true)
+			expect(readStyle(active, 'outline-style')).toBe('none')
+			readings.push([name, / 0px 0px 0px 4px$/u.test(readStyle(active, 'box-shadow'))])
+		}
+		expect(readings).toEqual(rows)
+	})
+
 	it("repaints every covered component from a sentinel pack in a light root and a dark island, keeping Bootstrap's inks", () => {
 		const fixture = render(
 			`<div data-vn-theme="fixture">${SUBJECTS}${TEXT}${LABELS}<div data-bs-theme="dark">${SUBJECTS}${TEXT}${LABELS}</div></div>`,
