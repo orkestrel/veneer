@@ -9032,8 +9032,10 @@ engine's write changes them, as § Toast stack states. The following partials na
 the attribute form, as `[class~='collapse']`, and stay out: `utilities/_scriptless.scss` paints only a
 page that runs no script, as § Without script states, one rule of `components/_heading.scss`
 returns a heading to Bootstrap's own size, as § Heading sizes states, one rule of `components/_button.scss` hides a direct-child spinner under `aria-busy="false"`, as
-§ Pending paint and motion preference states, one rule of
-`components/_paint.scss` turns the caret of an open inline submenu, as § Submenus states, one rule
+§ Pending paint and motion preference states, three rules of
+`components/_paint.scss` turn the caret of an open inline submenu, as § Submenus states, and draw
+the focus ring on keyboard-focused carousel arrows and plaintext fields, as § Pending paint and
+motion preference states, one rule
 of `modifiers/_sticky.scss` and its form at each breakpoint reset `--vn-sticky-size` to `0px` on direct
 children of scroll containers, as § Sticky offset states, and two rules
 of `components/_forced.scss` paint the label of a checked `btn-check` and a pressed `btn` that carries `active` in `Highlight` under forced colors
@@ -11424,7 +11426,8 @@ belong to the consuming interface.
 Add `form-control-flush` beside `form-control` for an editable field that keeps Bootstrap's padding
 and uses a secondary-color underline at rest with square corners. On hover-capable devices the
 field shows its full `--bs-border-color` box at `--bs-border-radius`. Focus shows the full
-`--vn-form-focus-border` box, the radius, and Bootstrap's focus ring. Readonly and disabled fields keep their dimensions, transparent surface,
+`--vn-form-focus-border` box, the radius, and Bootstrap's focus ring, including on a readonly field.
+At rest, readonly and disabled fields keep their dimensions, transparent surface,
 and text color. Validation classes retain their validation paint. The underline clears 3:1 on the
 body in the default and One Half packs, in light and dark; a custom surface needs its own reading.
 A field that `VeneerForm` marks with `data-vn-changed` draws its bottom edge dashed in
@@ -12860,8 +12863,16 @@ Bootstrap alone those controls show no focus. Under `forced-colors: active`, the
 each of those focuses as a `Highlight` outline of twice the border width, as the `ring` mixin draws
 Veneer's own rings. A focus that Bootstrap leaves to the browser's outline, such as a dropdown
 item's, takes the reset floor's outline, which returns under forced colors as the same `Highlight`
-outline; a plaintext field, which declares `outline: 0` with no shadow, reads the same with and
-without `./styles`. Each of these rules takes the `forced` admission of § Additions.
+outline. Bootstrap also clears the outline on the carousel arrows (`.carousel-control-prev` and
+`.carousel-control-next`) and on `.form-control-plaintext` without drawing a shadow;
+`components/_paint.scss` draws the package ring under `:focus-visible` on those controls (inset on
+the carousel arrows so the ring stays inside the carousel box) and returns each ring as a
+`Highlight` outline under forced colors through the `ring` mixin, as the
+`draws the inset focus ring of the pack on keyboard-focused carousel arrows inside the carousel box, and draws none at rest or on a pointer click, in $name`
+case and the
+`draws the focus ring of the pack on a keyboard-focused form-control-plaintext, and draws none at rest, in $name`
+case read; see the [paint proofs](../tests/src/styles/components/paint.test.ts). Each rule in
+`components/_forced.scss` takes the `forced` admission of § Additions.
 
 The
 `fills each placeholder, grow spinner, and vertical rule in the text color under forced colors, where Bootstrap alone fills them with the canvas, and keeps a bg-KEY placeholder its utility color`
@@ -12869,8 +12880,10 @@ case, the
 `reads the vertical rule at 3:1 or more against its surface under forced colors, where Bootstrap's opacity of 0.25 would leave the restored fill below it, and leaves the placeholder and the grow spinner their Bootstrap opacity`
 case, the
 `draws each arrow as one point in the text color under forced colors, where Bootstrap alone paints its transparent borders too, and leaves the arrow as Bootstrap draws it otherwise`
+case, the
+`draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none`
 case, and the
-`draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it`
+`draws a Highlight outline on keyboard-focused carousel arrows and form-control-plaintext under forced colors, inset on the arrows, where Bootstrap alone draws none`
 case read the rules with Bootstrap alone and with `./styles` added, in light and dark, under forced
 colors and away from them; see the [forced proofs](../tests/src/styles/components/forced.test.ts).
 

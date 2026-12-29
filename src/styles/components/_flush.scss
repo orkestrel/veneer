@@ -26,18 +26,18 @@
 			border-block-end-style: dashed;
 		}
 
-		&:focus {
-			border-color: var(--vn-form-focus-border);
-			border-radius: var(--bs-border-radius);
-			@include ring;
-		}
-
 		&[readonly],
 		&:disabled {
 			color: var(--bs-body-color);
 			border-color: transparent;
 			border-radius: 0;
 			box-shadow: none;
+		}
+
+		&:focus {
+			border-color: var(--vn-form-focus-border);
+			border-radius: var(--bs-border-radius);
+			@include ring;
 		}
 	}
 }

@@ -58,14 +58,25 @@ const RINGS: ReadonlyArray<readonly [string, string]> = [
 	['.btn-close:focus', '<button type="button" class="btn-close" aria-label="Close"></button>'],
 	['.focus-ring:focus', '<a class="focus-ring" href="#forced">Ring</a>'],
 ]
-// Controls: a dropdown item declares no zero outline, so Bootstrap alone leaves it the browser's own
-// ring and the reset floor draws it; a plaintext field declares a zero outline with no shadow, so the
-// ring rule leaves it out.
+// Control: a dropdown item declares no zero outline, so Bootstrap alone leaves it the browser's own
+// ring and the reset floor draws it.
 const CONTROLS: ReadonlyArray<readonly [string, string]> = [
 	['.dropdown-item:focus', '<a class="dropdown-item" href="#forced">Kiel</a>'],
+]
+// Controls whose outline Bootstrap clears without drawing a shadow, which the paint partial rings
+// through the `ring` mixin, inset on the carousel arrows.
+const ADDED_RINGS: ReadonlyArray<readonly [string, string]> = [
 	[
-		'.form-control-plaintext:focus',
-		'<input class="form-control-plaintext" readonly value="Kiel" aria-label="Port">',
+		'.carousel-control-prev',
+		'<div class="carousel slide"><div class="carousel-inner"><div class="carousel-item active">Slide</div></div><button class="carousel-control-prev" type="button" data-ring=".carousel-control-prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous</span></button></div>',
+	],
+	[
+		'.carousel-control-next',
+		'<div class="carousel slide"><div class="carousel-inner"><div class="carousel-item active">Slide</div></div><button class="carousel-control-next" type="button" data-ring=".carousel-control-next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next</span></button></div>',
+	],
+	[
+		'.form-control-plaintext',
+		'<input class="form-control-plaintext" readonly value="Kiel" aria-label="Port" data-ring=".form-control-plaintext">',
 	],
 ]
 
@@ -505,7 +516,7 @@ describe('forced components', () => {
 		},
 	)
 
-	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it', async () => {
+	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none', async () => {
 		teardown.add(() => releaseMedia())
 		const subjects = [...RINGS, ...CONTROLS]
 		const markup = MODES.map(
@@ -589,16 +600,75 @@ describe('forced components', () => {
 				.filter((reading) => reading[1] === '.dropdown-item:focus')
 				.map((reading) => reading.slice(0, 5)),
 		).toEqual(MODES.map((mode) => [mode, '.dropdown-item:focus', 'solid', '2px', 'Highlight']))
-		// The plaintext field reads alike in both arrangements and draws no outline.
-		expect(
-			requireValue(added).filter((reading) => reading[1] === '.form-control-plaintext:focus'),
-		).toEqual(
-			requireValue(alone).filter((reading) => reading[1] === '.form-control-plaintext:focus'),
+	})
+
+	it('draws a Highlight outline on keyboard-focused carousel arrows and form-control-plaintext under forced colors, inset on the arrows, where Bootstrap alone draws none', async () => {
+		teardown.add(() => releaseMedia())
+		const markup = MODES.map(
+			(mode) =>
+				`<div data-bs-theme="${mode}" class="bg-body text-body">${ADDED_RINGS.map(([, html]) => html).join('')}</div>`,
+		).join('')
+		const samples: Record<string, string[][]> = {}
+		for (const forced of [true, false]) {
+			await stageMedia({ forced })
+			for (const [arrangement, texts] of ARRANGEMENTS) {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(`<button type="button" data-start>Start</button>${markup}`)
+				const key = `${forced ? 'forced' : 'rest'} ${arrangement}`
+				const entries: string[][] = []
+				samples[key] = entries
+				try {
+					requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+					for (const mode of MODES) {
+						for (const [name] of ADDED_RINGS) {
+							await userEvent.tab()
+							const active = requireValue(document.activeElement)
+							expect(active.getAttribute('data-ring'), `${key} ${mode}`).toBe(name)
+							expect(active.matches(':focus-visible'), `${key} ${mode} ${name}`).toBe(true)
+							const highlight = requireValue(
+								parseCSSColor('Highlight', requireValue(active.closest('[data-bs-theme]'))),
+							)
+							const color = readStyle(active, 'outline-color')
+							entries.push([
+								mode,
+								name,
+								readStyle(active, 'outline-style'),
+								readStyle(active, 'outline-width'),
+								matchesColor(requireValue(parseColor(color)), highlight) ? 'Highlight' : color,
+								readStyle(active, 'outline-offset'),
+								readStyle(active, 'box-shadow'),
+							])
+						}
+					}
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			}
+		}
+		const [alone, added, rest] = ['forced alone', 'forced added', 'rest added'].map((key) =>
+			requireValue(samples[key]),
 		)
+		const expectedAlone = MODES.flatMap((mode) =>
+			ADDED_RINGS.map(([name]) => [mode, name, 'none', 'none']),
+		)
+		const expectedAdded = MODES.flatMap((mode) =>
+			ADDED_RINGS.map(([name]) => [mode, name, 'solid', '2px', 'Highlight']),
+		)
+		const expectedInset = MODES.flatMap((mode) => [
+			[mode, '.carousel-control-prev', '-2px'],
+			[mode, '.carousel-control-next', '-2px'],
+		])
+		const expectedRest = MODES.flatMap((mode) => ADDED_RINGS.map(([name]) => [mode, name, 'none']))
+		expect(
+			requireValue(alone).map((entry) => [entry[0], entry[1], entry[2], entry[6]]),
+		).toStrictEqual(expectedAlone)
+		expect(requireValue(added).map((entry) => entry.slice(0, 5))).toStrictEqual(expectedAdded)
 		expect(
 			requireValue(added)
-				.filter((reading) => reading[1] === '.form-control-plaintext:focus')
-				.map((reading) => reading[2]),
-		).toEqual(['none', 'none'])
+				.filter((entry) => entry[1] !== '.form-control-plaintext')
+				.map((entry) => [entry[0], entry[1], entry[5]]),
+		).toStrictEqual(expectedInset)
+		expect(requireValue(rest).map((entry) => entry.slice(0, 3))).toStrictEqual(expectedRest)
 	})
 })
