@@ -1017,13 +1017,13 @@ Rules:
 </div>
 ```
 
-| Part                                        | On                  | Written by | Meaning                                                                                                                                                                    |
-| ------------------------------------------- | ------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-timer-text`                        | An element          | You        | Receives the hours, minutes, and seconds, as `00:05:00`; a timer that counts up shows tenths while it does not run, as `00:00:12.3`                                        |
-| `data-vn-timer-value`, `data-vn-timer-word` | An element for each | You        | `day`, `hour`, `minute`, or `second`: receives the count of that unit, and the largest unit of the host takes the whole rest; receives its word, in the language of `lang` |
-| `data-vn-timer-progress`                    | A `progress`        | You        | Shows the time left; write `duration` on the host, and a name, `value="1"`, and `max="1"` on the part                                                                      |
-| `max`, `value`                              | The `progress`      | Engine     | `duration`; the time left                                                                                                                                                  |
-| `hidden`                                    | The `next` element  | Engine     | Removed at zero alone                                                                                                                                                      |
+| Part                                        | On                  | Written by           | Meaning                                                                                                                                                                    |
+| ------------------------------------------- | ------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-timer-text`                        | An element          | You                  | Receives the hours, minutes, and seconds, as `00:05:00`; a timer that counts up shows tenths while it does not run, as `00:00:12.3`                                        |
+| `data-vn-timer-value`, `data-vn-timer-word` | An element for each | You                  | `day`, `hour`, `minute`, or `second`: receives the count of that unit, and the largest unit of the host takes the whole rest; receives its word, in the language of `lang` |
+| `data-vn-timer-progress`                    | A `progress`        | You                  | Shows the time left; write `duration` on the host, and a name, `value="1"`, and `max="1"` on the part                                                                      |
+| `max`, `value`                              | The `progress`      | Engine               | `duration`; the time left                                                                                                                                                  |
+| `hidden`                                    | The `next` element  | You; then the engine | Removed at zero alone                                                                                                                                                      |
 
 | Option     | Attribute                | Default | Effect                                                                                                                           |
 | ---------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- |

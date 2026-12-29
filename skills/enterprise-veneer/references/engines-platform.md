@@ -269,17 +269,17 @@ Rules:
 <main class="sticky-offset"><h2 class="sticky-target" id="docks">Docks</h2></main>
 ```
 
-| Part                              | On                                     | Written by | Meaning                                               |
-| --------------------------------- | -------------------------------------- | ---------- | ----------------------------------------------------- |
-| `sticky-offset`                   | The content after the host             | You        | Starts at the foot of the host                        |
-| `sticky-target`                   | A part that a `#` link names           | You        | Lands clear of the host                               |
-| `sticky-below`, `sticky-lg-below` | A part that sticks as the page scrolls | You        | Sticks at the foot of the host; the same from `lg` up |
-| `--vn-sticky-size`                | The root                               | Engine     | The height of the host                                |
+| Part                              | On                                     | Written by | Meaning                                                               |
+| --------------------------------- | -------------------------------------- | ---------- | --------------------------------------------------------------------- |
+| `sticky-offset`                   | The content after the host             | You        | Starts at the foot of the host                                        |
+| `sticky-target`                   | A part that a `#` link names           | You        | Lands clear of the host                                               |
+| `sticky-below`, `sticky-lg-below` | A part that sticks as the page scrolls | You        | Sticks at the foot of the host; the same from `lg` up                 |
+| `--vn-sticky-size`                | The root                               | Engine     | The height of the host, and its `top` where it is `fixed` or `sticky` |
 
-| Member | Returns               | Effect                              |
-| ------ | --------------------- | ----------------------------------- |
-| `size` | `number`              | The height of the host in pixels    |
-| `hold` | `VeneerHoldInterface` | Owns `--vn-sticky-size` of the root |
+| Member | Returns               | Effect                                   |
+| ------ | --------------------- | ---------------------------------------- |
+| `size` | `number`              | The size in pixels that the root carries |
+| `hold` | `VeneerHoldInterface` | Owns `--vn-sticky-size` of the root      |
 
 After:
 
