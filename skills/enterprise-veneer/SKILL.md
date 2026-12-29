@@ -59,21 +59,21 @@ description: >-
 
 Take the first rung that performs the task:
 
-1. Element: a native element or attribute.
-2. Bootstrap: a component or a utility.
-3. Class: a look or a layout that Bootstrap's sheet lacks.
-4. Engine: state, keys, focus, or announcement that no element gives.
-5. Gap: § Report a gap.
+1. Take a native element or attribute.
+2. Take a Bootstrap component or utility.
+3. Take a class for looks or layouts that Bootstrap's sheet lacks.
+4. Take an engine for state, keys, focus, or announcement that elements lack.
+5. Follow § Report a gap.
 
 ## Ownership
 
 Give each state one owner:
 
-- Element: the value, the validation, and the submission.
-- Engine: the state, the keys, the focus, and the announcement of its host.
-- Document of `@orkestrel/form`: the values, the checks, and the saved baseline of a `VeneerForm`.
-- Grid of `@orkestrel/table`: the rows, the sort, the filter, the selection, and the pages of a `VeneerTable`.
-- Application: data, routes, storage, and words.
+- Leave value, validation, and submission to the element.
+- Leave a host's state, keys, focus, and announcement to its engine.
+- Leave the values, checks, and saved baseline of a `VeneerForm` to its `@orkestrel/form` document.
+- Leave the rows, sort, filter, selection, and pages of a `VeneerTable` to its `@orkestrel/table` grid.
+- Hold data, routes, storage, and words in the application.
 
 Refuse a copy of a state in your script.
 

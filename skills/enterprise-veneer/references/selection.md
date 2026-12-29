@@ -259,7 +259,7 @@ Before a row that shows a set, follow the line of `records.md` under § Componen
 | Take an order                         | `list-group` beside a `card`, `sticky-lg-top` | bootstrap | Lists § Group                              |
 | Take an email address                 | `input-group` with `type="email"`             | bootstrap | Bootstrap deep § Layout & labels           |
 | Say that a page opens later           | `createVeneerTime`                            | engine    | `engines-content.md` § VeneerTime          |
-| Say that a page failed                | `h1`, `btn btn-primary`, `command="--copy"`   | bootstrap | `patterns.md` § Write copy                 |
+| Say that a page failed                | `h1`, `btn btn-primary`, `command="--copy"`   | engine    | `patterns.md` § Write copy                 |
 
 ## Helpers
 

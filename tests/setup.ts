@@ -759,11 +759,14 @@ export interface CaseCitation {
 	readonly rule: 'word' | 'column'
 }
 
-/** Records a registration title, its modifiers, its matcher, and its optional disk location. */
+/** Records a registration title, the head and the body it stands in, its modifiers, those of the suites around it, its matcher, and its optional disk location. */
 export interface CaseTitle {
 	readonly title: string
+	readonly head: string
+	readonly body: string
 	readonly line: number
 	readonly modifiers: readonly string[]
+	readonly suites: readonly string[]
 	readonly file?: string
 	readonly matcher: RegExp | undefined
 }
@@ -992,7 +995,9 @@ export class CaseScanner {
  * Reads literal titles from bounded Vitest registration forms outside comments and strings.
  * @param source - TypeScript source text.
  * @returns Decoded title records and the number of registration heads encountered.
- * @remarks Reads only the registration grammar and never evaluates code.
+ * @remarks
+ * Reads only the registration grammar and never evaluates code. The body of an `it` or a `test` is its
+ * whole registration but the title, as {@link renderCaseSource} writes it; the body of a `describe` is empty.
  * @example
  * readCaseRegistrations("it('opens', () => {})").titles[0]?.title // 'opens'
  */
@@ -1002,6 +1007,7 @@ export function readCaseRegistrations(source: string): {
 } {
 	const scanner = new CaseScanner(source)
 	const reads: Array<{ readonly opens: boolean; readonly title: CaseTitle | undefined }> = []
+	const suites: Array<{ readonly end: number; readonly modifiers: readonly string[] }> = []
 	for (const head of scanner.tokens()) {
 		if (!['it', 'test', 'describe'].includes(head.text) || scanner.previous === '.') continue
 		const first = readCaseToken(source, head.end, head.text)
@@ -1012,6 +1018,9 @@ export function readCaseRegistrations(source: string): {
 				/^(?:skip|only|todo|concurrent|each|for|skipIf|runIf)$/u.test(
 					readCaseToken(source, first.end, '.').text,
 				))
+		const around = suites.filter(({ end }) => head.start < end).flatMap((suite) => suite.modifiers)
+		if (head.text === 'describe' && modifiers.length > 0)
+			suites.push({ end: scanCaseGroup(source, next.start) ?? source.length, modifiers })
 		const argument = next.text === '(' ? readCaseToken(source, next.end, '(') : undefined
 		const after =
 			argument === undefined ? undefined : readCaseToken(source, argument.end, argument.text)
@@ -1019,8 +1028,16 @@ export function readCaseRegistrations(source: string): {
 			argument?.title !== undefined && after !== undefined && [',', ')'].includes(after.text)
 				? {
 						title: argument.title,
+						head: head.text,
+						body:
+							head.text === 'describe'
+								? ''
+								: renderCaseSource(
+										`${source.slice(head.start, argument.start)}${source.slice(argument.end, scanCaseGroup(source, next.start) ?? argument.end)}`,
+									),
 						line: source.slice(0, argument.start).split(/\r\n|[\r\n\u2028\u2029]/u).length,
 						modifiers,
+						suites: around,
 						matcher: buildCaseMatcher(argument.title),
 					}
 				: undefined
@@ -1030,6 +1047,24 @@ export function readCaseRegistrations(source: string): {
 		titles: reads.flatMap(({ title }) => (title === undefined ? [] : [title])),
 		heads: reads.filter(({ opens }) => opens).length,
 	}
+}
+
+/**
+ * Renders TypeScript source without its comments, each run of white space as one space.
+ * @param source - TypeScript source text.
+ * @returns The source on one line.
+ * @example
+ * renderCaseSource('open() // the list\n\tclose()') // 'open() close()'
+ */
+export function renderCaseSource(source: string): string {
+	const tokens = [...new CaseScanner(source).tokens()]
+	return tokens
+		.map(({ start, text }, index) => {
+			const spaced = index > 0 && start > (tokens[index - 1]?.end ?? start)
+			return `${spaced ? ' ' : ''}${text.replaceAll(/\s+/gu, ' ')}`
+		})
+		.join('')
+		.trim()
 }
 
 /**
@@ -1139,7 +1174,7 @@ export function buildCaseMatcher(title: string): RegExp | undefined {
  */
 export function filterUnresolvedCases(
 	citations: readonly CaseCitation[],
-	titles: readonly CaseTitle[],
+	titles: ReadonlyArray<Omit<CaseTitle, 'head' | 'body' | 'suites'>>,
 ): readonly CaseCitation[] {
 	return citations.filter(
 		({ span }) =>
@@ -4343,15 +4378,15 @@ export function readTokenDefaults(css: string, token: string): readonly string[]
 	return [...new Set(read.length > 0 ? read : declared)]
 }
 
-/** Describes one statement of a card in TypeScript, on one line, that compiles only while the cell is true. */
-export interface SkillStatement {
+/** Describes one assertion of a card in TypeScript, on one line, that compiles only while the cell is true. */
+export interface SkillAssertion {
 	readonly column: SkillColumn
 	readonly label: string
 	readonly code: string
 }
 
-/** Holds the one line that opens a module of {@link SkillStatement} entries, with the types they compare by. */
-export const SKILL_STATEMENT_HEAD = [
+/** Holds the one line that opens a module of {@link SkillAssertion} entries, with the types they compare by. */
+export const SKILL_ASSERTION_HEAD = [
 	"import type * as Browser from '@orkestrel/veneer/browser'",
 	"import type { GridInterface } from '@orkestrel/table'",
 	"import type { TableBindingInterface } from '@orkestrel/table/browser'",
@@ -4365,18 +4400,18 @@ export const SKILL_STATEMENT_HEAD = [
 ].join('; ')
 
 /**
- * Builds the statements that hold only while an engine card lists the exact keys of the engine's
+ * Builds the assertions that hold only while an engine card lists the exact keys of the engine's
  * options, events, and members.
  *
  * @remarks
- * A table that lists nothing owes a statement only where the type exists, and the members that every
- * controller shares stand in no card. A statement names its types in full, so it needs no head.
+ * A table that lists nothing owes an assertion only where the type exists, and the members that every
+ * controller shares stand in no card. An assertion names its types in full, so it needs no head.
  *
  * @param card - The card to state.
  * @param declarations - The text that declares the browser types.
- * @returns At most one statement for each of the three tables.
+ * @returns At most one assertion for each of the three tables.
  */
-export function buildSkillNames(card: SkillCard, declarations: string): readonly SkillStatement[] {
+export function buildSkillNames(card: SkillCard, declarations: string): readonly SkillAssertion[] {
 	const shared = "'element' | 'destroyed' | 'destroy'"
 	const tables: ReadonlyArray<readonly [SkillColumn, string, readonly string[]]> = [
 		['Option', `${card.engine}Options`, card.options],
@@ -4426,7 +4461,7 @@ export function readSkillArguments(call: string): readonly string[] {
  * declaration of the engine's interface.
  *
  * @remarks
- * An object literal names keys of its parameter, which {@link buildSkillStatements} states.
+ * An object literal names keys of its parameter, which {@link buildSkillAssertions} states.
  *
  * @param cards - The cards to read.
  * @param declared - The parameter names of each method, keyed by interface and member.
@@ -4484,7 +4519,7 @@ export function readSkillCalls(text: string, engine: string): readonly SkillCall
 }
 
 /**
- * Builds the statement of one argument of a `Create` call.
+ * Builds the assertion of one argument of a `Create` call.
  *
  * @param word - The argument as the cell names it.
  * @param type - The TypeScript of the parameter at its place.
@@ -4493,7 +4528,7 @@ export function readSkillCalls(text: string, engine: string): readonly SkillCall
  * @throws Thrown when the word is none that a `Create` cell takes.
  */
 export function buildSkillArgument(word: string, type: string, engine: string): string {
-	const statements = new Map([
+	const assertions = new Map([
 		['host', `[${type}] extends [Element] ? true : false`],
 		['form', `Same<${type}, HTMLFormElement>`],
 		['table', `Same<${type}, HTMLTableElement>`],
@@ -4505,13 +4540,13 @@ export function buildSkillArgument(word: string, type: string, engine: string): 
 			`[ReturnType<typeof Browser.readListboxAnatomy>, HTMLElement] extends [${type}, Place<Input<typeof Browser.readListboxAnatomy>, "0">] ? true : false`,
 		],
 	])
-	const statement = statements.get(word)
-	if (statement === undefined) throw new Error(`No argument stands in "${word}"`)
-	return statement
+	const assertion = assertions.get(word)
+	if (assertion === undefined) throw new Error(`No argument stands in "${word}"`)
+	return assertion
 }
 
 /**
- * Builds the statement of one `Returns` cell for one member.
+ * Builds the assertion of one `Returns` cell for one member.
  *
  * @remarks
  * The cell holds a type, `{ a, b }`, `{ a, b } | undefined`, `readonly { a, b }[]`, or the word
@@ -4542,7 +4577,7 @@ export function buildSkillReturn(text: string, type: string): string {
 }
 
 /**
- * Builds the statement of one `Detail` cell for one event.
+ * Builds the assertion of one `Detail` cell for one event.
  *
  * @param text - The cell: `none` for `null`, `{}` for an empty object, or `{ a, b }`.
  * @param type - The TypeScript of the event's detail.
@@ -4558,20 +4593,20 @@ export function buildSkillDetail(text: string, type: string): string {
 }
 
 /**
- * Builds the statements of one card that compile only while its `Default`, `Returns`, `Detail`, and
+ * Builds the assertions of one card that compile only while its `Default`, `Returns`, `Detail`, and
  * `Create` cells, and the calls of its `Member` cells, agree with the types of the package.
  *
  * @remarks
  * A `Default` cell states here only whether the caller owes the option. A command row returns
  * nothing, so its cell reads `none` and names no type. A call names every argument it can take, and
  * a `Create` cell leaves out a factory or a plugin only where the package has none. One more
- * statement holds the engine's default registry to its options, so that a page can spread it.
+ * assertion holds the engine's default registry to its options, so that a page can spread it.
  *
  * @param card - The card to state.
- * @returns At least one statement for each cell of the first four columns, and for each `Member` call its count and the keys of each object argument; each goes under {@link SKILL_STATEMENT_HEAD}.
+ * @returns At least one assertion for each cell of the first four columns, and for each `Member` call its count and the keys of each object argument; each goes under {@link SKILL_ASSERTION_HEAD}.
  * @throws Thrown when a cell holds a form that no type reads.
  */
-export function buildSkillStatements(card: SkillCard): readonly SkillStatement[] {
+export function buildSkillAssertions(card: SkillCard): readonly SkillAssertion[] {
 	const lines: Array<readonly [SkillColumn, string, string]> = []
 	const registry = SKILL_DEFAULTS[card.engine]
 	if (registry !== undefined)
@@ -4799,6 +4834,169 @@ export function matchesSkillName(name: string, registry: ReadonlySet<string>): b
 	return registry.values().some((entry) => pattern.test(entry))
 }
 
+/** Lists the layers of the selection ladder, cheapest first, as the `Layer` column of the selection table names them. */
+export const SELECTION_LAYERS = Object.freeze(['element', 'bootstrap', 'class', 'engine'] as const)
+
+/** Names one layer of the selection ladder. */
+export type SelectionLayer = (typeof SELECTION_LAYERS)[number]
+
+/** Maps a file that an `Open` cell names, or one section of it, to the layer that owns its parts. Any other file lays out parts of several layers. */
+export const SELECTION_OWNERS: Readonly<Record<string, SelectionLayer | undefined>> = Object.freeze(
+	{
+		'classes.md § Composables': 'bootstrap',
+		'classes.md § Elements': 'element',
+		'engines-components.md': 'engine',
+		'engines-content.md': 'engine',
+		'engines-forms.md': 'engine',
+		'engines-lists.md': 'engine',
+		'engines-platform.md': 'engine',
+		'paint.md': 'class',
+		'scope.md': 'engine',
+		'scope.md § Bootstrap families': 'bootstrap',
+	},
+)
+
+/** Describes one row of the selection table whose layer the opened part does not give, with the reason. */
+export interface SelectionException {
+	readonly task: string
+	readonly layer: SelectionLayer
+	readonly reason: string
+}
+
+/** Lists each row of the selection table whose layer needs a judgment. */
+export const SELECTION_EXCEPTIONS: readonly SelectionException[] = Object.freeze([
+	{
+		task: 'Load the look',
+		layer: 'class',
+		reason: 'The row takes the two sheets that hold the classes, and no class of them.',
+	},
+	{
+		task: 'Serve a right-to-left language',
+		layer: 'element',
+		reason: 'The `dir` attribute turns the page, and the logical classes follow it.',
+	},
+	{
+		task: 'Let the reader choose a theme pack',
+		layer: 'class',
+		reason: 'The sheet of a pack alone reads `data-vn-theme`, and no engine does.',
+	},
+	{
+		task: 'Write running text',
+		layer: 'element',
+		reason: 'The elements carry the text, and the opened heading rules type alone.',
+	},
+	{
+		task: 'Play one sound or video',
+		layer: 'element',
+		reason: 'The opened card of the player sends one file to `controls`, with no engine.',
+	},
+	{
+		task: 'Keep content in the page, with no overlay',
+		layer: 'element',
+		reason: 'A `section` in the flow of the page does the task, and the classes set its look.',
+	},
+	{
+		task: 'Go to one place',
+		layer: 'element',
+		reason: 'An `a` with its `href` does the task, and `icon-link` sets a glyph in it.',
+	},
+	{
+		task: 'Offer an action',
+		layer: 'bootstrap',
+		reason: 'The part is `btn`, and `btn-body` is one more look of it.',
+	},
+	{
+		task: 'Show where a page stands',
+		layer: 'bootstrap',
+		reason: 'The part is `breadcrumb`, and `breadcrumb-chevron` is one more look of it.',
+	},
+	{
+		task: 'Say that a place holds no record',
+		layer: 'bootstrap',
+		reason:
+			'The heading tells it, and `data-vn-empty` marks a row only where an engine filters the records.',
+	},
+	{
+		task: 'Show how full something is',
+		layer: 'element',
+		reason: 'The opened Bootstrap heading writes a `meter`, which Bootstrap gives no class.',
+	},
+])
+
+/**
+ * Infers the layer of one row of the selection table from the part that its `Open` cell opens.
+ *
+ * @remarks
+ * A heading with no file is one of `enterprise-bootstrap`, so Bootstrap owns its part, unless the
+ * `Take` cell names a higher layer beside it. A file or a
+ * section of {@link SELECTION_OWNERS} gives its owner. Any other section gives the highest layer that
+ * the `Take` cell names: an engine by its factory, its attribute, or its command, and a class by the
+ * registry that holds it.
+ *
+ * @param row - The row.
+ * @param classes - The class names of Bootstrap and of Veneer.
+ * @returns The highest layer that the opened headings give, absent where the row opens none.
+ * @example
+ * inferSelectionLayer({ Take: '`dl`', Open: 'Lists § Description' }, { bootstrap, veneer }) // 'bootstrap'
+ */
+export function inferSelectionLayer(
+	{ Take = '', Open = '' }: Readonly<Record<string, string>>,
+	classes: Readonly<Record<'bootstrap' | 'veneer', ReadonlySet<string>>>,
+): SelectionLayer | undefined {
+	const taken = readSkillSpans(Take)
+		.flatMap((span) => span.split(' '))
+		.map((name): SelectionLayer => {
+			if (/^(?:createVeneer|data-vn-|command=)/u.test(name)) return 'engine'
+			if (/^(?:createBootstrap|data-bs-)/u.test(name)) return 'bootstrap'
+			if (matchesSkillName(name, classes.bootstrap)) return 'bootstrap'
+			return matchesSkillName(name, classes.veneer) ? 'class' : 'element'
+		})
+	const opened = Open.split('; ').flatMap((route): readonly SelectionLayer[] => {
+		const file = /^`([\w-]+\.md)` /u.exec(route)?.[1]
+		const sections = route.split(/(?:^|,? )§ /u).slice(1)
+		if (file === undefined) {
+			return sections.flatMap(() => [
+				'bootstrap' as const,
+				...taken.filter((layer) => layer !== 'element'),
+			])
+		}
+		return sections.flatMap(
+			(section) => SELECTION_OWNERS[`${file} § ${section}`] ?? SELECTION_OWNERS[file] ?? taken,
+		)
+	})
+	return SELECTION_LAYERS.findLast((layer) => opened.includes(layer))
+}
+
+/**
+ * Reports each row of the selection table whose `Layer` cell differs from the layer of the part it opens.
+ *
+ * @param rows - The rows of the table.
+ * @param classes - The class names of Bootstrap and of Veneer.
+ * @param exceptions - The rows that a judgment holds. Default: {@link SELECTION_EXCEPTIONS}.
+ * @returns One line for each false cell, and one for each exception that names no row or that {@link inferSelectionLayer} already gives.
+ */
+export function scanSelectionLayers(
+	rows: ReadonlyArray<Readonly<Record<string, string>>>,
+	classes: Readonly<Record<'bootstrap' | 'veneer', ReadonlySet<string>>>,
+	exceptions: readonly SelectionException[] = SELECTION_EXCEPTIONS,
+): readonly string[] {
+	return [
+		...rows.flatMap((row) => {
+			const layer =
+				exceptions.find(({ task }) => task === row.Task)?.layer ?? inferSelectionLayer(row, classes)
+			return row.Layer === layer
+				? []
+				: [`${row.Task ?? ''}: reads ${row.Layer ?? 'no layer'}, and opens ${layer ?? 'no part'}`]
+		}),
+		...exceptions
+			.filter(({ task, layer }) => {
+				const row = rows.find(({ Task }) => Task === task)
+				return row === undefined || inferSelectionLayer(row, classes) === layer
+			})
+			.map(({ task }) => `${task}: the exception serves no row`),
+	]
+}
+
 /** Lists the acts that the scope matrix drives on the owner of a component. */
 export const SCOPE_ACTS = Object.freeze([
 	'press',
@@ -4846,4 +5044,510 @@ export function readMatrixDefaults(markdown: string): MatrixSubject {
 			return [[column, value]]
 		})
 	return Object.freeze(Object.fromEntries(entries))
+}
+
+/** Lists the columns and the card fields that state the reader's task or a route, so they state no behavior, and `Layer`, which {@link scanSelectionLayers} holds. */
+export const CLAIM_ROUTES: readonly string[] = Object.freeze([
+	'Task',
+	'Read',
+	'Layer',
+	'Open',
+	'Symbols',
+	'Take when',
+	'Take for',
+])
+
+/** Lists the skill files that hold a decision matrix, whose legend and `id` tables the `enterprise-veneer` cases of the tree project read. */
+export const CLAIM_MATRICES: readonly string[] = Object.freeze([
+	'references/fields.md',
+	'references/notices.md',
+	'references/records.md',
+	'references/surfaces.md',
+	'references/ways.md',
+])
+
+/** Describes one statement of a skill file: its place, what it is about, the column or the card field it stands in, empty outside a table, and its words. */
+export interface SkillStatement {
+	readonly path: string
+	readonly heading: string
+	readonly subject: string
+	readonly column: string
+	readonly text: string
+}
+
+/** Describes one table, fence, list item, or paragraph of a skill section, with a list item's indent. */
+export interface SkillBlock {
+	readonly form: 'table' | 'fence' | 'entry' | 'paragraph'
+	readonly indent: number
+	readonly text: string
+}
+
+/** Names one word that marks a behavior, and the pattern that finds it outside code spans and quotations. */
+export interface ClaimMark {
+	readonly mark: string
+	readonly pattern: RegExp
+}
+
+/** Names one key, code, call, or event that a statement holds, with the form it takes in a case and in a matrix cell, and for an event the form of its hook in {@link readCaseHooks}. */
+export interface ClaimGround {
+	readonly name: string
+	readonly source: RegExp
+	readonly cell: RegExp
+	readonly hook: RegExp | undefined
+}
+
+/**
+ * Lists the marks of a behavior, which no row of the role `direction` can hold.
+ *
+ * @remarks
+ * A part of Veneer marks a behavior where a verb follows it, as in `the engine writes`; `leave it to the
+ * engine` marks none. A purpose is `to` and a verb, so the words that open a noun after `to` are left out.
+ * A result and a clause after `, which` mark the behavior that follows an order in one statement. A verb
+ * marks the behavior of a named part where its object follows, as in `an input gives its value`, unless a
+ * word such as `that` ties the verb to a noun.
+ */
+export const CLAIM_MARKS: readonly ClaimMark[] = Object.freeze([
+	{ mark: 'expect', pattern: /\bexpect(?:s|ed)?\b/iu },
+	{ mark: 'fires', pattern: /\bfires\b/iu },
+	{ mark: 'returns', pattern: /\breturns\b/iu },
+	{ mark: 'throws', pattern: /\bthrows\b/iu },
+	...['engine', 'scope', 'sheet', 'plugin', 'browser'].map((part) => ({
+		mark: `the ${part}`,
+		pattern: new RegExp(
+			String.raw`\bthe ${part} (?:\w+ly |alone |also |never |only |still |then )?(?!as\b|its\b|this\b)(?:[a-z]+(?:s|ed)|can|drew|kept|must|put|ran|sent|took|wrote)\b`,
+			'iu',
+		),
+	})),
+	{ mark: 'without it', pattern: /\bwithout (?:it|them)\b/iu },
+	{ mark: 'until', pattern: /\buntil\b/iu },
+	{ mark: 'so that', pattern: /\bso that\b/iu },
+	{ mark: 'while', pattern: /\bwhile\b/iu },
+	{
+		mark: 'to and a verb',
+		pattern:
+			/\bto (?!(?:a|all|alone|an|another|any|both|each|either|every|it|its|no|none|nothing|one|that|the|them|these|this|those|twelve|two|which|your)\b)[a-z]{2,}\b/iu,
+	},
+	{ mark: 'which', pattern: /, which\b/iu },
+	{
+		mark: 'a result',
+		pattern:
+			/, (?:and|so) (?:it|they|(?:a|an|each|every|no|the) [\w-]+) (?:[a-z]+ly |also |never |then )?(?:are|can|is|[a-z]{2,}s)\b/iu,
+	},
+	{
+		mark: 'a verb and its object',
+		pattern:
+			/^(?:(?!\b(?:as|that|what|when|where|which|who|whose)\b).)*?(?<!\b(?:the|a|an|your|each) )\b(?!(?:across|focus|pass|press|unless)\b)[a-z]{3,}s (?:both|its|no|nothing)\b/iu,
+	},
+])
+
+/** Lists the columns and the card fields whose cells tell the reader what to refuse, to write, or to take, so a noun alone gives a direction there. */
+export const CLAIM_ADVICE: readonly string[] = Object.freeze([
+	'Refuse',
+	'Host',
+	'Pair with',
+	'Take',
+	'Write',
+	'Set',
+	'Do',
+	'Press',
+])
+
+/** Lists the verbs by which the skill gives an order to the reader. */
+export const CLAIM_ORDERS: readonly string[] = Object.freeze(
+	[
+		'act add align answer ask author await bind boot build call carry catch change check choose',
+		'clone close compare compose confirm construct copy correct count create destroy dispatch do',
+		'draw edit empty end enter fill filter find focus fold follow give group guard hand hide hold',
+		'hook import insert install join keep key label lay leave let link list listen load lock look',
+		'make map mark match meet move name narrow observe offer open paint pass pick plant point press',
+		'prevent put reach react read redraw refuse remove render repeat replace report resolve restore',
+		'return run sanitize save say scroll search select send serve set show size skip speak split',
+		'spread stack stand start state store submit take tell undo unfold unmount wait word wrap write',
+	].flatMap((line) => line.split(' ')),
+)
+
+/** Finds the order that opens a statement, alone or after the condition it holds under. */
+const CLAIM_ORDER = new RegExp(
+	[
+		String.raw`^(?:(?:and|then),? )?`,
+		// A condition ends at its first comma, or at the comma after a list or after `, an empty one included`.
+		String.raw`(?:(?:after|ahead|around|as|at|before|beside|between|by|for|from|if|in|inside|on|outside|over|to|under|when|where|while|with|without)\b[^,]*(?:(?:, (?!(?:it|its|no|nothing|the|they)\b)[^,]*)*, (?:and|or) [^,]*|, an? [^,]* included)?, ){0,2}`,
+		String.raw`(?:(?:also|and|never|only|then) )?`,
+		// The keys Enter and End, a participle, and a noun with its verb open a behavior.
+		String.raw`(?!(?:end|enter) (?!(?:a|an|each|every|one|the|your)\b))`,
+		String.raw`(?!(?:cut|empty|open|put|read|set|split) (?:after|and|as|at|before|by|from|on|through|until|when|while)\b)`,
+		String.raw`(?:${CLAIM_ORDERS.join('|')})\b(?! (?:are|at first|can|closes|does|goes|has|is|lands|leaves|moves|of|opens|returns|runs|starts|stays|was)\b)`,
+	].join(''),
+	'iu',
+)
+
+/** Names a key of the keyboard as the skill writes it in a sentence. */
+const CLAIM_KEY =
+	/(?<![\w-])(?:Enter|Escape|Tab|Space|Home|End|Page(?:Up|Down)|Backspace|Delete|Arrow(?:Up|Down|Left|Right)|Shift|Control|Alt|Meta|F\d{1,2})(?![\w-])/gu
+
+/** Maps a key to the forms beside its quoted or braced name by which a case can press it. */
+const CLAIM_KEY_FORMS: Readonly<Record<string, string>> = Object.freeze({
+	Alt: String.raw`\baltKey\b(?!: false)`,
+	Control: String.raw`\bctrlKey\b(?!: false)|\bControlOrMeta\b`,
+	Meta: String.raw`\bmetaKey\b(?!: false)|\bControlOrMeta\b`,
+	Shift: String.raw`\bshiftKey\b(?!: false)`,
+	Space: String.raw`\{ \}|\bkey: ' '|\bkeyboard\(' '\)`,
+	Tab: String.raw`\.tab\(`,
+})
+
+/**
+ * Masks the code spans and the quotations of one text, each character as an underscore.
+ *
+ * @param text - A statement, or a text of several.
+ * @returns The text at its own length.
+ */
+export function maskSkillSpans(text: string): string {
+	return text.replaceAll(/`[^`]*`|"[^"]*"/gu, (span) => '_'.repeat(span.length))
+}
+
+/**
+ * Normalizes a text to the words that a quoted matrix cell can hold.
+ *
+ * @param text - A statement or a case title.
+ * @returns The text without the marks of Markdown and without quotation marks, each run of white space as one space.
+ */
+export function normalizeClaimText(text: string): string {
+	return text
+		.replaceAll(/[`"*\\<>[\]|~]/gu, '')
+		.replaceAll(/\s+/gu, ' ')
+		.trim()
+}
+
+/**
+ * Renders the first words of a statement, by which a person finds it from its row.
+ *
+ * @param text - The statement.
+ * @returns The first eight words, without marks.
+ */
+export function renderClaimLead(text: string): string {
+	return normalizeClaimText(text).split(' ').slice(0, 8).join(' ')
+}
+
+/**
+ * Collects the marks of a behavior that one statement holds outside its code spans and its quotations.
+ *
+ * @param text - The statement.
+ * @returns The name of each mark, in the order of {@link CLAIM_MARKS}.
+ */
+export function collectClaimMarks(text: string): readonly string[] {
+	const masked = maskSkillSpans(text)
+	return CLAIM_MARKS.filter(({ pattern }) => pattern.test(masked)).map(({ mark }) => mark)
+}
+
+/**
+ * Checks whether a text is a route alone: one heading of the skill after its mark, or several.
+ *
+ * @param text - The statement.
+ * @param headings - The headings of the skill, whose files a guides case resolves.
+ * @returns If `true`, the text is a citation such as `§ Write a button` and no word more; if `false`, it states something of its own.
+ */
+export function matchesClaimRoute(text: string, headings: readonly string[]): boolean {
+	return text.split(/, (?=(?:`[\w-]+\.md` )?§ )/u).every((route) => {
+		const title = /^(?:`[\w-]+\.md` )?§ (.+)$/u.exec(route)?.[1]
+		return title !== undefined && headings.includes(title)
+	})
+}
+
+/**
+ * Checks whether the form of a statement admits the role `direction`.
+ *
+ * @remarks
+ * Every other form is a claim, whatever its section. {@link collectClaimMarks} still refuses a direction
+ * that states a behavior beside its order. A false noun in a column of {@link CLAIM_ADVICE} keeps its form,
+ * so a second reader checks those cells.
+ *
+ * @param statement - The statement.
+ * @param headings - The headings of the skill.
+ * @returns If `true`, the statement opens with an order of {@link CLAIM_ORDERS}, is a route alone, opens its cell in a column of {@link CLAIM_ADVICE}, or names the reader in `Written by`; if `false`, a case must prove it.
+ */
+export function matchesClaimDirection(
+	{ subject, column, text }: SkillStatement,
+	headings: readonly string[],
+): boolean {
+	return (
+		CLAIM_ORDER.test(maskSkillSpans(text)) ||
+		matchesClaimRoute(text, headings) ||
+		// After a colon the subject ends in the words before it, and the statement gives a reason.
+		(CLAIM_ADVICE.includes(column) && subject.split(' > ').at(-1) === column) ||
+		(column === 'Written by' && text === 'You')
+	)
+}
+
+/**
+ * Reads the keys of one object literal, and none of an object inside it.
+ *
+ * @param source - The source between the braces.
+ * @param offset - Offset at which to start. Default: `0`.
+ * @param previous - The token before the offset. Default: a comma, as an entry follows.
+ * @returns Each key, in source order.
+ * @example
+ * readCaseKeys("open: { shut: 1 }, close() {}, 'move': go") // ['open', 'close', 'move']
+ */
+export function readCaseKeys(source: string, offset = 0, previous = ','): readonly string[] {
+	const token = readCaseToken(source, offset, previous)
+	if (token.text === '') return []
+	const next = scanCaseGroup(source, token.start) ?? token.end
+	const left = readCaseKeys(source, next, next === token.end ? token.text : ')')
+	const key = token.title ?? token.text
+	return previous === ',' && /^[\w$]+$/u.test(key) ? [key, ...left] : left
+}
+
+/**
+ * Reads the event hooks that a case passes: each key of an `on` object.
+ *
+ * @param body - The body of a case, as {@link renderCaseSource} writes it.
+ * @returns For an `on` object inside a call that names an engine, the event of each key, such as `change.vn.listbox`; for one outside such a call, the key alone.
+ * @example
+ * readCaseHooks('createVeneerListbox(host, { on: { change: record } })') // ['change.vn.listbox']
+ */
+export function readCaseHooks(body: string): readonly string[] {
+	const calls = Array.from(
+		body.matchAll(/(Veneer|Bootstrap)(?!Plugins\b)([A-Z][a-z]+)\w*\(/gu),
+		({ 0: name, 1: brand, 2: family = '', index }) => ({
+			start: index,
+			end: scanCaseGroup(body, index + name.length - 1) ?? index,
+			event: `${brand === 'Veneer' ? 'vn' : 'bs'}.${family.toLowerCase()}`,
+		}),
+	)
+	return Array.from(body.matchAll(/\bon: ?\{/gu)).flatMap(({ 0: text, index }) => {
+		const open = index + text.length
+		const event = calls.findLast(({ start, end }) => start < index && index < end)?.event
+		return readCaseKeys(body.slice(open, (scanCaseGroup(body, open - 1) ?? open) - 1)).map((key) =>
+			event === undefined ? key : `${key}.${event}`,
+		)
+	})
+}
+
+/**
+ * Reads the names of one statement that its proof must hold: each key, error code, call, and event.
+ *
+ * @remarks
+ * A code, a call, and an event count in a code span alone. A key also counts in the sentence, where the
+ * skill writes most of them. A verb that opens a statement, as in `Enter the name`, is no key. A case holds
+ * a key as it presses it: quoted, braced, or as the flag of an event. It holds an event by the event's
+ * whole name, by the registry of its engine, or by a hook of `on`.
+ *
+ * @param text - The statement.
+ * @returns Each name one time, with the pattern of a case and the pattern of a matrix cell.
+ */
+export function readClaimGrounds(text: string): readonly ClaimGround[] {
+	const spans = readSkillSpans(text)
+	const prose = maskSkillSpans(text).replace(
+		/^(?:Enter|End|Space|Delete|Shift|Control) (?=(?:a|all|an|each|every|one|the|your)\b)/u,
+		'',
+	)
+	const keys = [
+		...(prose.match(CLAIM_KEY) ?? []),
+		...spans.flatMap((span) => (/^[\w+]+$/u.test(span) ? (span.match(CLAIM_KEY) ?? []) : [])),
+		...Array.from(
+			prose.matchAll(/(?<=\S )(Left|Right|Up|Down)\b/gu),
+			([, side = '']) => `Arrow${side}`,
+		),
+		...(/\barrow keys?\b/iu.test(prose) ? ['Arrow'] : []),
+	]
+	return [
+		...[...new Set(keys)].map((name) => ({
+			name,
+			source: new RegExp(
+				[
+					String.raw`['"\x60{+/]${name === 'Arrow' ? 'Arrow(?:Up|Down|Left|Right)' : name}['"\x60}+>/]`,
+					...(CLAIM_KEY_FORMS[name] === undefined ? [] : [CLAIM_KEY_FORMS[name]]),
+				].join('|'),
+				'u',
+			),
+			cell:
+				name === 'Arrow'
+					? /\b(?:arrow\w*|up|down|left|right)\b/iu
+					: new RegExp(String.raw`\b(?:${name}|${name.replace(/^Arrow/u, '')})\b`, 'iu'),
+			hook: undefined,
+		})),
+		...[...new Set(spans)].flatMap((span): readonly ClaimGround[] => {
+			const call = /^(?:[\w$]+\.)*([a-z]\w*)\(/u.exec(span)?.[1]
+			const [, hook, brand, family = ''] = /^([a-z]\w*)\.(vn|bs)\.(\w+)$/iu.exec(span) ?? []
+			if (/^[A-Z]+(?:_[A-Z]+)+$/u.test(span)) {
+				const code = new RegExp(String.raw`\b${span}\b`, 'u')
+				return [{ name: span, source: code, cell: code, hook: undefined }]
+			}
+			if (call !== undefined)
+				return [
+					{
+						name: span,
+						source: new RegExp(String.raw`\b${call}\(`, 'u'),
+						cell: new RegExp(String.raw`\b${call}\b`, 'u'),
+						hook: undefined,
+					},
+				]
+			if (hook === undefined || /^[A-Z]+$/u.test(hook)) return []
+			// `FAMILY` stands for each engine of its brand.
+			const owner = /^[A-Z]+$/u.test(family) ? String.raw`[a-z]+` : family
+			const registry = `${brand === 'vn' ? 'VENEER' : 'BOOTSTRAP'}_${/^[A-Z]+$/u.test(family) ? '[A-Z]+' : family.toUpperCase()}_EVENTS`
+			return [
+				{
+					name: span,
+					source: new RegExp(
+						String.raw`\b${hook}\.${brand ?? ''}\.${owner}\b|\b${registry}\.${hook}\b`,
+						'u',
+					),
+					cell: new RegExp(String.raw`\b${hook}\b`, 'u'),
+					hook: new RegExp(String.raw`^${hook}(?:\.${brand ?? ''}\.${owner})?$`, 'u'),
+				},
+			]
+		}),
+	]
+}
+
+/**
+ * Splits one text into its statements: at a sentence end, at a semicolon, and at a colon, never inside a code span or a quotation.
+ *
+ * @param text - A paragraph, a list item, or a cell.
+ * @returns Each statement without its closing mark, with the statement before a colon as the subject of the one after it.
+ */
+export function splitSkillStatements(
+	text: string,
+): ReadonlyArray<Pick<SkillStatement, 'subject' | 'text'>> {
+	const masked = maskSkillSpans(text)
+	const cuts = [...masked.matchAll(/(?<=[.?!][)\]]*)\s+|[;:]\s+/gu)]
+	const pieces = [0, ...cuts.map((cut) => cut.index + cut[0].length)].map((start, index) => ({
+		joint: index === 0 ? '' : (cuts[index - 1]?.[0].trim() ?? ''),
+		text: text
+			.slice(start, cuts[index]?.index)
+			.replace(/[.;:]\s*$/u, '')
+			.trim(),
+	}))
+	return pieces.flatMap(({ joint, text: piece }, index) =>
+		/[\p{L}\p{N}]/u.test(piece)
+			? [{ subject: joint === ':' ? (pieces[index - 1]?.text ?? '') : '', text: piece }]
+			: [],
+	)
+}
+
+/**
+ * Reads the blocks of one skill section in source order.
+ *
+ * @param section - The section's text, with or without its heading.
+ * @returns Each block, a wrapped line joined to the line it continues.
+ */
+export function readSkillBlocks(section: string): readonly SkillBlock[] {
+	const marker = String.raw`[ \t]*(?:[-*+]|\d+[.)])[ \t]+`
+	const pattern = new RegExp(
+		String.raw`(?<table>(?:^\|[^\n]*(?:\n|$))+)|^(?<fence>~~~)$|^(?<indent>[ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?<entry>[^\n]+(?:\n(?!${marker}|\||~~~)[ \t]*[^\s][^\n]*)*)|^(?<paragraph>[ \t]*[^\s][^\n]*(?:\n(?!${marker}|\||~~~)[ \t]*[^\s][^\n]*)*)`,
+		'gmu',
+	)
+	return Array.from(
+		section
+			.replaceAll(SKILL_FENCE, '~~~')
+			.replaceAll(/^#{1,6} [^\n]*$/gmu, '')
+			.matchAll(pattern),
+		({ groups = {} }): SkillBlock => {
+			const { table, fence, entry, paragraph = '', indent = '' } = groups
+			if (table !== undefined) return { form: 'table', indent: 0, text: table.trim() }
+			if (fence !== undefined) return { form: 'fence', indent: 0, text: '' }
+			return {
+				form: entry === undefined ? 'paragraph' : 'entry',
+				indent: indent.length,
+				text: (entry ?? paragraph).replaceAll(/\s+/gu, ' ').trim(),
+			}
+		},
+	)
+}
+
+/**
+ * Finds the block that leads another in: the line that ends in a colon before its list or its table.
+ *
+ * @param blocks - The blocks of one section.
+ * @param index - The position of the list item or the table that the line leads in.
+ * @returns The block that leads it in, absent where none does.
+ */
+export function findSkillLeader(
+	blocks: readonly SkillBlock[],
+	index: number,
+): SkillBlock | undefined {
+	const block = blocks[index]
+	if (block?.form !== 'entry' && block?.form !== 'table') return undefined
+	const leader =
+		block.form === 'table'
+			? blocks[index - 1]
+			: blocks
+					.slice(0, index)
+					.findLast(({ form, indent }) => form !== 'entry' || indent < block.indent)
+	return leader?.text.endsWith(':') === true ? leader : undefined
+}
+
+/**
+ * Reads the cells of one pipe table that no named column holds, each with its row's subject.
+ *
+ * @param table - The table's text.
+ * @param held - The columns to leave out.
+ * @returns Each cell after the first of its row, whose subject names the row's first cell and the cell's column. In a table of the columns `Field` and `Value`, the field is the column.
+ */
+export function readSkillCells(
+	table: string,
+	held: readonly string[],
+): ReadonlyArray<Pick<SkillStatement, 'subject' | 'column' | 'text'>> {
+	return (readSkillTables(table)[0] ?? []).flatMap((row) => {
+		if (row.Field !== undefined && row.Value !== undefined)
+			return held.includes(row.Field)
+				? []
+				: [{ subject: row.Field, column: row.Field, text: row.Value }]
+		const [first, ...cells] = Object.entries(row)
+		return cells
+			.filter(([column]) => !held.includes(column))
+			.map(([column, text]) => ({ subject: `${first?.[1] ?? ''} > ${column}`, column, text }))
+	})
+}
+
+/**
+ * Reads the statements of one skill file that no other check holds, in source order.
+ *
+ * @remarks
+ * A statement is a part of a paragraph, of a list item, or of a table cell, as {@link splitSkillStatements}
+ * cuts it. The frontmatter, the headings, the fences, and the line that leads a list or a table in hold
+ * none, and neither do the `Reading` and `Axes` sections and the `id` tables of {@link CLAIM_MATRICES}. The
+ * first cell of a row names its subject. In a table of the columns `Field` and `Value`, the first cell
+ * names the column. {@link CLAIM_ROUTES} take a column out of every table, and {@link SKILL_COLUMNS} out of
+ * the tables of an engine card, where the direct readings hold them.
+ *
+ * @param path - The file's path relative to the skill's directory.
+ * @param markdown - The file's text.
+ * @returns Each statement, whose subject joins the lead-in words, the first cell and the column, and the statement before its colon.
+ */
+export function readSkillStatements(path: string, markdown: string): readonly SkillStatement[] {
+	const matrix = CLAIM_MATRICES.includes(path)
+	return markdown
+		.replace(/^---\n[\s\S]*?\n---\n/u, '')
+		.replaceAll(SKILL_FENCE, '~~~')
+		.split(/^(?=#{1,6} )/mu)
+		.flatMap((section) => {
+			const heading = readSkillHeadings(section)[0] ?? ''
+			if (matrix && ['Reading', 'Axes'].includes(heading)) return []
+			const held = heading.startsWith('Veneer') ? [...CLAIM_ROUTES, ...SKILL_COLUMNS] : CLAIM_ROUTES
+			const blocks = readSkillBlocks(section)
+			return blocks.flatMap((block, index) => {
+				if (matrix && /^\|\s*id\s*\|/u.test(block.text)) return []
+				const leader = findSkillLeader(blocks, index)
+				const lead =
+					leader === undefined ? '' : (splitSkillStatements(leader.text).at(-1)?.text ?? '')
+				const leads = findSkillLeader(blocks, index + 1) === block
+				const parts =
+					block.form === 'table'
+						? readSkillCells(block.text, held)
+						: [{ subject: '', column: '', text: block.text }]
+				return parts.flatMap((part) =>
+					splitSkillStatements(part.text)
+						.slice(0, leads ? -1 : undefined)
+						.map(({ subject, text }) => ({
+							path,
+							heading,
+							subject: [lead, part.subject, subject].filter((word) => word !== '').join(' > '),
+							column: part.column,
+							text,
+						})),
+				)
+			})
+		})
 }

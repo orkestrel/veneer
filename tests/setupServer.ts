@@ -5,9 +5,10 @@ import type {
 	InventoryRecord,
 	PackageImport,
 	ScriptCommand,
+	SkillAssertion,
 	SkillStatement,
 } from './setup.js'
-import type { Matrix, MatrixSubject, MatrixValue, TLACase } from '@orkestrel/test'
+import type { Matrix, MatrixRow, MatrixSubject, MatrixValue, TLACase } from '@orkestrel/test'
 import type { NodeScriptResult, ScratchInterface } from '@orkestrel/test/server'
 import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -19,19 +20,36 @@ import { promisify } from 'node:util'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import {
 	buildMatrixSubjects,
+	describeMatrixFinding,
 	requireValue,
 	resolveMatrix,
 	resolveRoot,
+	scanMatrixCases,
+	scanMatrixIdle,
+	scanMatrixSilent,
 	traceMatrix,
 } from '@orkestrel/test'
-import { createScratch, executeNodeScript, readInventory } from '@orkestrel/test/server'
+import {
+	createScratch,
+	executeNodeScript,
+	listMatrices,
+	readInventory,
+	readMatrix,
+} from '@orkestrel/test/server'
 import type { ESTree } from 'vite'
 import { compile, compileString, NodePackageImporter } from 'sass'
 import { parseSync, Visitor } from 'vite'
 import {
+	collectClaimMarks,
+	matchesClaimDirection,
+	matchesClaimRoute,
+	normalizeClaimText,
+	readCaseHooks,
 	readCaseRegistrations,
+	readClaimGrounds,
 	readSkillTables,
-	SKILL_STATEMENT_HEAD,
+	renderClaimLead,
+	SKILL_ASSERTION_HEAD,
 	isEngineRecord,
 	isInventoryRecord,
 } from './setup.js'
@@ -2532,18 +2550,18 @@ export function renderSkillSymbol(name: string): string {
 }
 
 /**
- * Compiles the statements of the skill's cards against the workspace types and reports each false one.
- * @param statements - The statements, each on one line, as `buildSkillStatements` returns them.
- * @returns The label of each statement that does not compile, with the compiler's message.
+ * Compiles the assertions of the skill's cards against the workspace types and reports each false one.
+ * @param assertions - The assertions, each on one line, as `buildSkillAssertions` returns them.
+ * @returns The label of each assertion that does not compile, with the compiler's message.
  * @example
- * inspectSkillStatements([{ column: 'Detail', label: 'planted', code: ';(true) satisfies false' }])
+ * inspectSkillAssertions([{ column: 'Detail', label: 'planted', code: ';(true) satisfies false' }])
  */
-export function inspectSkillStatements(statements: readonly SkillStatement[]): readonly string[] {
+export function inspectSkillAssertions(assertions: readonly SkillAssertion[]): readonly string[] {
 	return compileWorkspaceModules({
-		skill: [SKILL_STATEMENT_HEAD, ...statements.map(({ code }) => code), ''].join('\n'),
+		skill: [SKILL_ASSERTION_HEAD, ...assertions.map(({ code }) => code), ''].join('\n'),
 	}).map(
-		// The head takes line 1, so the first statement stands on line 2.
-		({ line, message }) => `${statements[line - 2]?.label ?? 'head'}: ${message}`,
+		// The head takes line 1, so the first assertion stands on line 2.
+		({ line, message }) => `${assertions[line - 2]?.label ?? 'head'}: ${message}`,
 	)
 }
 
@@ -4267,5 +4285,562 @@ export function executeResolveScript(
 	return executeNodeScript(BOOTSTRAP_RESOLVE_SCRIPT, {
 		directory: WORKSPACE_ROOT,
 		arguments: [baseFile, chainedFile, ...facts.flatMap((fact) => ['--fact', fact])],
+	})
+}
+
+/** Maps a skill file, or one section of it, to the test files and the directories under `tests/` that can prove its statements. A card has its homes from {@link collectClaimHomes}. */
+export const CLAIM_HOMES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+	'SKILL.md': ['guides.test.ts', 'tree.test.ts', 'src/browser/', 'src/styles/'],
+	'SKILL.md § Install': ['distribution.test.ts'],
+	'references/classes.md': ['src/styles/', 'src/bootstrap/', 'src/onehalf/', 'src/highcontrast/'],
+	'references/engines-components.md': ['src/browser/'],
+	'references/engines-content.md': ['src/browser/'],
+	'references/engines-forms.md': ['src/browser/'],
+	'references/engines-lists.md': ['src/browser/'],
+	'references/engines-platform.md': ['src/browser/'],
+	'references/fields.md': ['tree.test.ts', 'guides.test.ts'],
+	'references/layout.md': ['src/styles/', 'src/bootstrap/', 'src/onehalf/', 'src/highcontrast/'],
+	'references/notices.md': ['tree.test.ts', 'guides.test.ts'],
+	'references/paint.md': ['src/styles/', 'src/bootstrap/', 'src/onehalf/', 'src/highcontrast/'],
+	'references/patterns.md': ['guides.test.ts', 'src/browser/', 'src/styles/', 'src/vue/'],
+	'references/proof.md': ['guides.test.ts', 'src/browser/', 'src/styles/'],
+	'references/records.md': ['tree.test.ts', 'guides.test.ts'],
+	'references/scope.md': ['src/browser/', 'src/core/'],
+	'references/scope.md § Load the sheets': ['distribution.test.ts', 'src/styles/'],
+	'references/screen.md': ['guides.test.ts', 'src/browser/', 'src/styles/'],
+	'references/selection.md': ['guides.test.ts', 'tree.test.ts', 'src/browser/', 'src/styles/'],
+	'references/surfaces.md': ['tree.test.ts', 'guides.test.ts'],
+	'references/symbols.md': ['guides.test.ts'],
+	'references/vue.md': ['src/vue/', 'src/browser/'],
+	'references/ways.md': ['tree.test.ts', 'guides.test.ts'],
+})
+
+/** Maps an engine card to the engine it composes, whose cases can prove a statement of the card. */
+export const CLAIM_FAMILIES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+	VeneerAutocomplete: ['Listbox'],
+	VeneerCombobox: ['Listbox'],
+	VeneerPalette: ['Listbox'],
+	VeneerTagger: ['Listbox'],
+})
+
+/** Lists the test files under `tests/` that hold cases of every engine, where a case proves a card only by its family's name. */
+export const CLAIM_SHARES: readonly string[] = Object.freeze([
+	'src/browser/integration.test.ts',
+	'src/browser/helpers.test.ts',
+	'src/browser/factories.test.ts',
+	'src/browser/plugins.test.ts',
+])
+
+/**
+ * Infers the matrix scope that holds the rulings of one skill file.
+ *
+ * @param path - The file's path relative to the skill's directory.
+ * @returns `claims` and the file's stem in camel case.
+ * @example
+ * inferClaimScope('references/engines-lists.md') // 'claimsEnginesLists'
+ */
+export function inferClaimScope(path: string): string {
+	const words = basename(path, '.md').toLowerCase().split('-')
+	return [
+		'claims',
+		...words.map((word) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`),
+	].join('')
+}
+
+/**
+ * Computes the digest that binds one statement to its row.
+ *
+ * @param path - The file's path relative to the skill's directory.
+ * @param heading - The heading over the statement.
+ * @param subject - What the statement is about, as {@link SkillStatement} holds it.
+ * @param text - The statement.
+ * @returns A letter and hexadecimal digits, the same for each spelling of the white space.
+ */
+export function computeClaimDigest(
+	path: string,
+	heading: string,
+	subject: string,
+	text: string,
+): string {
+	const words = [path, heading, subject, text].map((part) => part.replaceAll(/\s+/gu, ' ').trim())
+	return `s${createHash('sha256').update(JSON.stringify(words)).digest('hex').slice(0, 12)}`
+}
+
+/**
+ * Computes the digest of the evidence that a claim cites.
+ *
+ * @param body - The body of the case.
+ * @param rows - The cited matrix rows. Default: none.
+ * @returns A letter and hexadecimal digits, which change with the body and with each cited row. Rows are read by their conditions and their outcomes alone.
+ */
+export function computeEvidenceDigest(body: string, rows: readonly MatrixRow[] = []): string {
+	const text = [
+		body.replaceAll(/\s+/gu, ' ').trim(),
+		...rows.map(({ id, checks, outcomes }) => JSON.stringify([id, checks, outcomes])),
+	].join('\n')
+	return `p${createHash('sha256').update(text).digest('hex').slice(0, 12)}`
+}
+
+/**
+ * Reads one cell of a claims row as text.
+ *
+ * @param row - The row.
+ * @param column - The column of the condition or of the outcome.
+ * @returns The cell's text, empty where the cell is blank.
+ */
+export function readClaimCell(row: MatrixRow, column: string): string {
+	return String(
+		row.checks.find(({ field }) => field === column)?.value ??
+			row.outcomes.find(({ key }) => key === column)?.value ??
+			'',
+	)
+}
+
+/**
+ * Indexes the statements of one skill file by their digests.
+ *
+ * @param statements - The statements.
+ * @returns Each statement by its {@link computeClaimDigest}; two equal statements of one subject make one entry.
+ */
+export function indexClaimStatements(
+	statements: readonly SkillStatement[],
+): ReadonlyMap<string, SkillStatement> {
+	return new Map(
+		statements.map((statement) => [
+			computeClaimDigest(statement.path, statement.heading, statement.subject, statement.text),
+			statement,
+		]),
+	)
+}
+
+/**
+ * Filters the rows of a claims file to the claims that a person ruled.
+ *
+ * @param matrix - The claims file.
+ * @returns Each row that holds and reads `claim`.
+ */
+export function filterRuledClaims(matrix: Matrix): readonly MatrixRow[] {
+	return matrix.rows.filter(
+		(row) => row.state === 'holds' && readClaimCell(row, 'role') === 'claim',
+	)
+}
+
+/**
+ * Collects the test files and the directories that can prove the statements of one section.
+ *
+ * @param path - The file's path relative to the skill's directory.
+ * @param heading - The section's heading.
+ * @returns For an engine card, its mirror test, the mirror test of the engine it composes, and {@link CLAIM_SHARES}; for another section, its entries of {@link CLAIM_HOMES}.
+ */
+export function collectClaimHomes(path: string, heading: string): readonly string[] {
+	return path.startsWith('references/engines-') && heading.startsWith('Veneer')
+		? [
+				...[heading, ...(CLAIM_FAMILIES[heading] ?? []).map((word) => `Veneer${word}`)].map(
+					(engine) => `src/browser/${engine}.test.ts`,
+				),
+				...CLAIM_SHARES,
+			]
+		: [...(CLAIM_HOMES[path] ?? []), ...(CLAIM_HOMES[`${path} § ${heading}`] ?? [])]
+}
+
+/**
+ * Reads the helpers that each Veneer engine imports.
+ *
+ * @param root - The workspace to read. Default: {@link WORKSPACE_ROOT}.
+ * @returns The names that each `src/browser/Veneer*.ts` imports from `helpers.ts`, by the engine's name after `Veneer`.
+ */
+export function readEngineHelpers(root = WORKSPACE_ROOT): ReadonlyMap<string, readonly string[]> {
+	return new Map(
+		Object.entries(readInventory(root, ['src/browser'], { extensions: ['.ts'] })).flatMap(
+			([file, text]): ReadonlyArray<readonly [string, readonly string[]]> => {
+				const engine = /^src\/browser\/Veneer(\w+)\.ts$/u.exec(file)?.[1]
+				return engine === undefined
+					? []
+					: [
+							[
+								engine,
+								Array.from(
+									text.matchAll(/^import \{([^}]*)\} from '\.\/helpers\.js'$/gmu),
+									([, names = '']) =>
+										names.match(/(?<=^|,)\s*\w+/gu)?.map((name) => name.trim()) ?? [],
+								).flat(),
+							],
+						]
+			},
+		),
+	)
+}
+
+/**
+ * Checks whether one case names an engine by a name that no other part of the page can hold.
+ *
+ * @param item - The case, with its workspace-relative file.
+ * @param engine - The engine's name after `Veneer`, such as `Menu`.
+ * @param helpers - The helpers that each engine imports, from {@link readEngineHelpers}.
+ * @returns If `true`, the case holds the engine's class, factory, registry, or event, its title cites the engine's matrix, as in `as menu.md rules`, or it stands in the helpers' file and calls a helper that bears the engine's name, such as `readMenuMarkup`, or that the engine imports; if `false`, a word such as `dropdown-menu` at most is there.
+ */
+export function matchesCaseEngine(
+	{ title, body, file = '' }: Pick<CaseTitle, 'title' | 'body' | 'file'>,
+	engine: string,
+	helpers: ReadonlyMap<string, readonly string[]>,
+): boolean {
+	const word = engine.toLowerCase()
+	return (
+		new RegExp(
+			String.raw`Veneer${engine}(?![a-z])|\bVENEER_${engine.toUpperCase()}_|\.vn\.${word}\b`,
+			'u',
+		).test(`${title}\n${body}`) ||
+		new RegExp(String.raw`\b${word}\.md\b`, 'u').test(title) ||
+		(file.endsWith('/helpers.test.ts') &&
+			(new RegExp(String.raw`\b[a-z]+${engine}(?![a-z])\w*\(`, 'u').test(body) ||
+				(helpers.get(engine) ?? []).some((name) =>
+					new RegExp(String.raw`(?:(?<![\w.])|\bbrowser\.)${name}\(`, 'u').test(body),
+				)))
+	)
+}
+
+/**
+ * Checks whether one case can prove a statement of one section.
+ *
+ * @param statement - The statement.
+ * @param item - The case, with its workspace-relative file.
+ * @param helpers - The helpers that each engine imports, from {@link readEngineHelpers}.
+ * @returns If `true`, the case stands in a home of the section, and a case of {@link CLAIM_SHARES} also names the engine of the card, or names the engine it composes and constructs no other; if `false`, it proves nothing there.
+ */
+export function matchesClaimHome(
+	{ path, heading }: Pick<SkillStatement, 'path' | 'heading'>,
+	{ file = '', title, body }: CaseTitle,
+	helpers: ReadonlyMap<string, readonly string[]>,
+): boolean {
+	const home = file.replace(/^tests\//u, '')
+	const admitted = collectClaimHomes(path, heading).some((entry) =>
+		entry.endsWith('/') ? home.startsWith(entry) : home === entry,
+	)
+	if (!admitted || !heading.startsWith('Veneer') || !CLAIM_SHARES.includes(home)) return admitted
+	if (matchesCaseEngine({ title, body, file }, heading.slice('Veneer'.length), helpers)) return true
+	const composed = CLAIM_FAMILIES[heading] ?? []
+	return (
+		composed.some((engine) => matchesCaseEngine({ title, body, file }, engine, helpers)) &&
+		Array.from(
+			body.matchAll(/\b(?:create|new )Veneer([A-Z][a-z]+)/gu),
+			([, engine = '']) => engine,
+		).every((engine) => composed.includes(engine))
+	)
+}
+
+/**
+ * Finds the cases that a claims row names as its proof.
+ *
+ * @param row - A claims row.
+ * @param cases - The cases of the test tree, those with `skip` or `todo` included.
+ * @returns Each case of the row's home whose title reads as the `proof` cell does.
+ */
+export function filterClaimCases(
+	row: MatrixRow,
+	cases: readonly CaseTitle[],
+): readonly CaseTitle[] {
+	const file = `tests/${readClaimCell(row, 'home')}`
+	const proof = normalizeClaimText(readClaimCell(row, 'proof'))
+	return cases.filter((item) => item.file === file && normalizeClaimText(item.title) === proof)
+}
+
+/**
+ * Finds the engine-matrix rows that a claims row cites.
+ *
+ * @param row - A claims row.
+ * @param matrices - The engine matrices by scope.
+ * @returns Each cited row that a matrix holds, in the order of the `rows` cell.
+ */
+export function filterClaimRows(
+	row: MatrixRow,
+	matrices: ReadonlyMap<string, Matrix>,
+): readonly MatrixRow[] {
+	return readClaimCell(row, 'rows')
+		.split(' ')
+		.flatMap(
+			(id) => matrices.get(id.replace(/-\d+$/u, ''))?.rows.find((each) => each.id === id) ?? [],
+		)
+}
+
+/**
+ * Reads the engine matrices that a test outside `tests/app` reads, by a raw import or by `readMatrix`.
+ *
+ * @param root - The workspace to read. Default: {@link WORKSPACE_ROOT}.
+ * @returns Each parsed matrix by its scope, without the claims files and the part catalogs.
+ */
+export function readEngineMatrices(root = WORKSPACE_ROOT): ReadonlyMap<string, Matrix> {
+	const directory = join(root, 'tests', 'fixtures', 'matrices')
+	const source = Object.entries(readInventory(root, ['tests'], { extensions: ['.ts'] }))
+		.filter(([file]) => !file.startsWith('tests/app/'))
+		.map(([, text]) => text)
+		.join('\n')
+	const read = new Set(
+		Array.from(
+			source.matchAll(/matrices\/(\w+)\.md\?raw|readMatrix\(MATRIX_ROOT, '(\w+)'\)/gu),
+			([, raw, parsed]) => raw ?? parsed ?? '',
+		),
+	)
+	return new Map(
+		listMatrices(directory)
+			.filter((scope) => read.has(scope) && !scope.startsWith('claims'))
+			.map((scope) => [scope, readMatrix(directory, scope)]),
+	)
+}
+
+/**
+ * Renders the row that a statement with no ruling needs, its rulings blank.
+ *
+ * @param id - The row's id.
+ * @param statement - The statement.
+ * @returns The row in the order of the columns of a claims file. No state stands in it, so a pasted row fails until a person rules it.
+ */
+export function renderClaimRow(id: string, statement: SkillStatement): string {
+	const { path, heading, subject, text } = statement
+	return `| ${id} | ${computeClaimDigest(path, heading, subject, text)} | "${renderClaimLead(text)}" | | | | | | | | |`
+}
+
+/**
+ * Scans one claims file and its skill file for a statement with no row, and a row with no statement.
+ *
+ * @remarks
+ * The three matrix scans run at the time `ruled` over the `lead` outcome alone, so an owed row binds too.
+ *
+ * @param matrix - The claims file.
+ * @param statements - The statements of the skill file.
+ * @returns One line for each statement that no row binds, with its row to paste; for each row whose first words or section differ from its statement's; and for each row that binds nothing.
+ */
+export function scanClaimStatements(
+	matrix: Matrix,
+	statements: readonly SkillStatement[],
+): readonly string[] {
+	const bound: Matrix = {
+		...matrix,
+		rows: matrix.rows.map((row) => ({
+			...row,
+			outcomes: row.outcomes.filter(({ key }) => key === 'lead'),
+		})),
+	}
+	const subjects = indexClaimStatements(statements)
+	const last = Math.max(0, ...matrix.rows.map(({ id }) => Number(/\d+$/u.exec(id)?.[0] ?? 0)))
+	const entries = [...subjects]
+	const silent = entries.filter(
+		([digest]) => scanMatrixSilent(bound, [{ statement: digest }], 'lead', 'ruled').length > 0,
+	)
+	const cases = entries
+		.filter((entry) => !silent.includes(entry))
+		.map(([digest, { text }]) => ({
+			label: text,
+			subject: { statement: digest },
+			observed: { lead: renderClaimLead(text) },
+		}))
+	return [
+		...silent.map(
+			([, statement], index) =>
+				`${statement.path} § ${statement.heading}: no row rules "${[statement.subject, statement.text].filter((part) => part !== '').join(' > ')}"\n${renderClaimRow(`${matrix.scope}-${last + index + 1}`, statement)}`,
+		),
+		...scanMatrixCases(bound, cases, 'ruled').map(describeMatrixFinding),
+		...matrix.rows.flatMap((row) => {
+			const statement = subjects.get(readClaimCell(row, 'statement'))
+			return statement === undefined ||
+				normalizeClaimText(row.section ?? '') === normalizeClaimText(statement.heading)
+				? []
+				: [`${row.id}: stands under ${row.section ?? 'no heading'}, not ${statement.heading}`]
+		}),
+		...scanMatrixIdle(
+			bound,
+			[...subjects.keys()].map((statement) => ({ statement })),
+			'ruled',
+		).map(({ id }) => `${id}: names no statement of the skill`),
+	]
+}
+
+/**
+ * Scans the ruled rows of one claims file for a ruling that its role does not admit.
+ *
+ * @param matrix - The claims file.
+ * @param statements - The statements of the skill file.
+ * @param headings - The headings of the skill, by which a route is a direction.
+ * @returns One line for each retired row, each row of no role, each claim that lacks a home, a proof, or evidence, and each direction that cites a proof, that {@link matchesClaimDirection} does not admit, or that holds a mark of a behavior.
+ */
+export function scanClaimRoles(
+	matrix: Matrix,
+	statements: readonly SkillStatement[],
+	headings: readonly string[],
+): readonly string[] {
+	const subjects = indexClaimStatements(statements)
+	return matrix.rows.flatMap((row) => {
+		if (row.state === 'owed') return []
+		if (row.state === 'out')
+			return [`${row.id}: no row of a claims file is out; cut the statement from the skill`]
+		const role = readClaimCell(row, 'role')
+		if (role === 'claim')
+			return ['home', 'proof', 'evidence']
+				.filter((column) => readClaimCell(row, column) === '')
+				.map((column) => `${row.id}: a claim needs its ${column}`)
+		if (role !== 'direction') return [`${row.id}: a row reads claim or direction, not ${role}`]
+		const statement = subjects.get(readClaimCell(row, 'statement'))
+		const text = statement?.text ?? ''
+		// A route names a heading, whose words are no statement.
+		const marks = matchesClaimRoute(text, headings) ? [] : collectClaimMarks(text)
+		return [
+			...['home', 'proof', 'rows', 'evidence']
+				.filter((name) => readClaimCell(row, name) !== '')
+				.map((name) => `${row.id}: a direction takes no ${name}`),
+			...(statement === undefined || matchesClaimDirection(statement, headings)
+				? []
+				: [`${row.id}: a direction gives no order to the reader; prove it as a claim`]),
+			...marks.map((mark) => `${row.id}: a direction holds the mark of a behavior, ${mark}`),
+		]
+	})
+}
+
+/**
+ * Scans the claims of one file for a proof that no case of its section gives.
+ *
+ * @param matrix - The claims file.
+ * @param statements - The statements of the skill file.
+ * @param cases - The cases of the test tree, those with `skip` or `todo` included.
+ * @param helpers - The helpers that each engine imports, from {@link readEngineHelpers}.
+ * @returns One line for each `proof` that names no case, several, a suite, or a case that does not run on each host, by its own modifier or by one of a suite around it, and for each case outside the homes of the section.
+ */
+export function scanClaimProofs(
+	matrix: Matrix,
+	statements: readonly SkillStatement[],
+	cases: readonly CaseTitle[],
+	helpers: ReadonlyMap<string, readonly string[]>,
+): readonly string[] {
+	const subjects = indexClaimStatements(statements)
+	return filterRuledClaims(matrix).flatMap((row) => {
+		const found = filterClaimCases(row, cases)
+		const statement = subjects.get(readClaimCell(row, 'statement'))
+		const [item] = found
+		const named = `${readClaimCell(row, 'home')} > ${readClaimCell(row, 'proof')}`
+		if (item === undefined) return [`${row.id}: no case reads ${named}`]
+		if (found.length > 1) return [`${row.id}: ${String(found.length)} cases read ${named}`]
+		return [
+			...(item.head === 'describe' ? [`${row.id}: a suite, no case, reads ${named}`] : []),
+			...[
+				...item.modifiers.map((modifier) => `${item.head}.${modifier}`),
+				...item.suites.map((modifier) => `describe.${modifier}`),
+			]
+				.filter((modifier) => /\.(?:runIf|skip|skipIf|todo)$/u.test(modifier))
+				.map((modifier) => `${row.id}: ${modifier} can keep the case from its run: ${named}`),
+			...(statement !== undefined && !matchesClaimHome(statement, item, helpers)
+				? [`${row.id}: § ${statement.heading} takes no proof from ${named}`]
+				: []),
+		]
+	})
+}
+
+/**
+ * Scans the claims of one file for a cited matrix row that proves nothing there.
+ *
+ * @param matrix - The claims file.
+ * @param statements - The statements of the skill file.
+ * @param matrices - The engine matrices that a running test reads.
+ * @returns One line for each cited id that no such matrix holds, whose row does not hold, or whose matrix neither bears the name of the card's engine, or of one it composes, nor names its class in the question.
+ */
+export function scanClaimRows(
+	matrix: Matrix,
+	statements: readonly SkillStatement[],
+	matrices: ReadonlyMap<string, Matrix>,
+): readonly string[] {
+	const subjects = indexClaimStatements(statements)
+	return filterRuledClaims(matrix).flatMap((row) => {
+		const heading = subjects.get(readClaimCell(row, 'statement'))?.heading ?? ''
+		const engines = [heading.slice('Veneer'.length), ...(CLAIM_FAMILIES[heading] ?? [])]
+		return readClaimCell(row, 'rows')
+			.split(' ')
+			.filter((id) => id !== '')
+			.flatMap((id) => {
+				const cited = matrices.get(id.replace(/-\d+$/u, ''))
+				const found = cited?.rows.find((each) => each.id === id)
+				if (cited === undefined || found === undefined)
+					return [`${row.id}: no matrix that a test reads holds ${id}`]
+				if (found.state !== 'holds') return [`${row.id}: ${id} reads ${found.state}`]
+				return heading.startsWith('Veneer') &&
+					!engines.some(
+						(engine) =>
+							cited.scope === engine.toLowerCase() ||
+							new RegExp(String.raw`Veneer${engine}(?![a-z])`, 'u').test(cited.question),
+					)
+					? [`${row.id}: the matrix of ${id} never names ${heading}`]
+					: []
+			})
+	})
+}
+
+/**
+ * Scans the claims of one file for evidence that changed after its ruling.
+ *
+ * @param matrix - The claims file.
+ * @param statements - The statements of the skill file.
+ * @param cases - The cases of the test tree.
+ * @param matrices - The engine matrices that a running test reads.
+ * @returns One line for each stale `evidence` cell: the case, the statement to read against it, and the digest to write after that reading. A claim whose case or cited row is absent gets none here, because {@link scanClaimProofs} and {@link scanClaimRows} report it.
+ */
+export function scanClaimEvidence(
+	matrix: Matrix,
+	statements: readonly SkillStatement[],
+	cases: readonly CaseTitle[],
+	matrices: ReadonlyMap<string, Matrix>,
+): readonly string[] {
+	const subjects = indexClaimStatements(statements)
+	return filterRuledClaims(matrix).flatMap((row) => {
+		const rows = filterClaimRows(row, matrices)
+		const body = filterClaimCases(row, cases)[0]?.body
+		const cited = readClaimCell(row, 'rows').split(' ').filter(Boolean)
+		if (body === undefined || rows.length < cited.length) return []
+		const digest = computeEvidenceDigest(body, rows)
+		const statement = subjects.get(readClaimCell(row, 'statement'))
+		return readClaimCell(row, 'evidence') === digest
+			? []
+			: [
+					`${row.id}: read "${[statement?.subject, statement?.text].filter(Boolean).join(' > ')}" against ${[readClaimCell(row, 'rows'), `${readClaimCell(row, 'home')} > ${readClaimCell(row, 'proof')}`].filter(Boolean).join(' and ')}, then write ${digest}`,
+				]
+	})
+}
+
+/**
+ * Scans the claims of one file for a name that their proof never holds.
+ *
+ * @param matrix - The claims file.
+ * @param statements - The statements of the skill file.
+ * @param cases - The cases of the test tree.
+ * @param matrices - The engine matrices that a running test reads.
+ * @returns One line for each key, error code, call, and event of a claim that neither the body of its case nor a cell of a cited row holds, and one for each claim whose proof holds none of those in its subject. A subject such as `show()` or `hide()` names several, and one of them is enough.
+ */
+export function scanClaimGrounds(
+	matrix: Matrix,
+	statements: readonly SkillStatement[],
+	cases: readonly CaseTitle[],
+	matrices: ReadonlyMap<string, Matrix>,
+): readonly string[] {
+	const subjects = indexClaimStatements(statements)
+	return filterRuledClaims(matrix).flatMap((row) => {
+		const { subject = '', text = '' } = subjects.get(readClaimCell(row, 'statement')) ?? {}
+		const body = filterClaimCases(row, cases)[0]?.body ?? ''
+		const cells = filterClaimRows(row, matrices)
+			.flatMap(({ checks, outcomes }) => [
+				...checks.flatMap(({ value }) => value),
+				...outcomes.map(({ value }) => value),
+			])
+			.join(' ')
+		const hooks = readCaseHooks(body)
+		const about = readClaimGrounds(subject)
+		const absent = [...about, ...readClaimGrounds(text)].filter(
+			({ source, cell, hook }) =>
+				!source.test(body) && !cell.test(cells) && !hooks.some((each) => hook?.test(each)),
+		)
+		return [
+			...absent
+				.filter((ground) => !about.includes(ground))
+				.map(({ name }) => `${row.id}: the proof never holds ${name}`),
+			...(about.length > 0 && about.every((ground) => absent.includes(ground))
+				? [
+						`${row.id}: the proof holds nothing of its subject, ${about.map(({ name }) => name).join(' or ')}`,
+					]
+				: []),
+		]
 	})
 }

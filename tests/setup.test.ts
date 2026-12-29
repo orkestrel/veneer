@@ -35,7 +35,7 @@ import {
 	buildSkillDetail,
 	buildSkillNames,
 	buildSkillReturn,
-	buildSkillStatements,
+	buildSkillAssertions,
 	collectEngineCommands,
 	collectEventRegistries,
 	collectSkillCells,
@@ -51,12 +51,32 @@ import {
 	buildSkillArgument,
 	readSkillArguments,
 	readSkillCalls,
+	inferSelectionLayer,
 	resolveSkillDefault,
 	scanOptionDefaults,
+	scanSelectionLayers,
+	SELECTION_EXCEPTIONS,
 	scanSkillArguments,
 	SKILL_COLUMNS,
 } from './setup.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
+import {
+	collectClaimMarks,
+	findSkillLeader,
+	maskSkillSpans,
+	matchesClaimDirection,
+	matchesClaimRoute,
+	normalizeClaimText,
+	readCaseHooks,
+	readCaseKeys,
+	readClaimGrounds,
+	readSkillBlocks,
+	readSkillCells,
+	readSkillStatements,
+	renderCaseSource,
+	renderClaimLead,
+	splitSkillStatements,
+} from './setup.js'
 import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES } from './setup.js'
 import { scanSignalListeners, SIGNAL_LISTENER_FORMS, SIGNAL_LISTENER_POPULATION } from './setup.js'
 import { readInventory } from '@orkestrel/test/server'
@@ -1902,6 +1922,30 @@ describe('guide case readers', () => {
 		expect(readCaseRegistrations('')).toEqual({ titles: [], heads: 0 })
 		expect(readCaseRegistrations('it.each(["unfinished"]')).toEqual({ titles: [], heads: 1 })
 	})
+	it('gives each case the modifiers of the suites around it, and none of a suite that closed before it', () => {
+		const source = [
+			"describe.skipIf(process.platform === 'win32')('suite', () => {",
+			"	it('first', () => {})",
+			"	describe.skip(NAME, () => { it('second', () => {}) })",
+			"	it.only('third', () => {})",
+			'})',
+			"describe('plain', () => { it('fourth', () => {}) })",
+			"describe.todo('fifth')",
+			"it('sixth', () => {})",
+		].join('\n')
+		expect(
+			readCaseRegistrations(source).titles.map(({ title, suites }) => [title, suites]),
+		).toStrictEqual([
+			['suite', []],
+			['first', ['skipIf']],
+			['second', ['skipIf', 'skip']],
+			['third', ['skipIf']],
+			['plain', []],
+			['fourth', []],
+			['fifth', []],
+			['sixth', []],
+		])
+	})
 	it('distinguishes regex literals after operators from division after values', () => {
 		expect(readCaseRegistrations("x && /it('ghost')/")).toEqual({ titles: [], heads: 0 })
 		expect(
@@ -3482,7 +3526,7 @@ export function createVeneerFanPlugin() {
 			buildSkillNames(card, 'interface VeneerLampOptions {').map(({ label }) => label),
 		).toEqual(['VeneerLamp Option', 'VeneerLamp Event', 'VeneerLamp Member'])
 		expect(buildSkillNames({ ...card, options: [], events: [], members: [] }, '')).toEqual([])
-		expect(buildSkillStatements(card).map(({ label }) => label)).toEqual([
+		expect(buildSkillAssertions(card).map(({ label }) => label)).toEqual([
 			'VeneerLamp Default 1 low',
 			'VeneerLamp Default 1 high',
 			'VeneerLamp Default 2 source',
@@ -3498,7 +3542,7 @@ export function createVeneerFanPlugin() {
 			'VeneerLamp Member 2 dim(step)',
 		])
 		expect(
-			buildSkillStatements({
+			buildSkillAssertions({
 				...card,
 				rows: [{ Member: '`glow({ from, to }, step)`', Returns: '`void`' }],
 			})
@@ -3579,6 +3623,89 @@ export function createVeneerFanPlugin() {
 	})
 })
 
+describe('selection layer reader', () => {
+	const classes = {
+		bootstrap: new Set(['btn', 'btn-primary', 'modal', 'row-cols-3']),
+		veneer: new Set(['prose', 'svh-75']),
+	}
+
+	it('takes the layer from the owner of the opened heading, and from the taken names where a section lays out several', () => {
+		expect(
+			[
+				['`prose`', '`engines-forms.md` § VeneerEditor'],
+				['`prose`', '`classes.md` § Elements'],
+				['`aria-busy`', '`classes.md` § Composables'],
+				['`createVeneer(document)`', 'Lists § Table'],
+				['`modal`', 'Lists § Table'],
+				['`modal`', '`scope.md` § Bootstrap families'],
+				['`modal`', '`scope.md` § Boot a scope'],
+				['`btn`', '`paint.md` § Ink a mark'],
+				['`details`', '`patterns.md` § Save a form'],
+				['`btn btn-primary`', '`patterns.md` § Save a form'],
+				['`btn svh-N`', '`layout.md` § Hold a window'],
+				['`btn`, `data-bs-theme`', '`patterns.md` § Save a form'],
+				['`btn`, `command="--copy"`', '`patterns.md` § Save a form'],
+				['`btn`, `data-vn-form`', '`patterns.md` § Save a form'],
+				['`btn`', 'Inputs § Text, § Number'],
+				['`btn`', 'Lists § Table; `engines-content.md` § VeneerTable'],
+				['`details`, `prose`', '`classes.md` § Elements, § Components'],
+				['`btn`', ''],
+			].map(([Take = '', Open = '']) => inferSelectionLayer({ Take, Open }, classes)),
+		).toStrictEqual([
+			'engine',
+			'element',
+			'bootstrap',
+			'engine',
+			'bootstrap',
+			'bootstrap',
+			'engine',
+			'class',
+			'element',
+			'bootstrap',
+			'class',
+			'bootstrap',
+			'engine',
+			'engine',
+			'bootstrap',
+			'engine',
+			'class',
+			undefined,
+		])
+	})
+
+	it('reports a false layer, an absent one, and an exception that no row or no judgment needs', () => {
+		const row = { Task: 'Ask', Take: '`modal`', Layer: 'bootstrap', Open: 'Overlays § Modal' }
+		expect(scanSelectionLayers([row], classes, [])).toStrictEqual([])
+		expect(
+			scanSelectionLayers(
+				[
+					{ ...row, Layer: 'class' },
+					{ Task: 'Tell', Take: '`output`', Open: 'Signals § Toast' },
+				],
+				classes,
+				[],
+			),
+		).toStrictEqual([
+			'Ask: reads class, and opens bootstrap',
+			'Tell: reads no layer, and opens bootstrap',
+		])
+		const exception = { task: 'Ask', layer: 'element', reason: 'The dialog is native.' } as const
+		expect(scanSelectionLayers([{ ...row, Layer: 'element' }], classes, [exception])).toStrictEqual(
+			[],
+		)
+		expect(scanSelectionLayers([row], classes, [exception])).toStrictEqual([
+			'Ask: reads bootstrap, and opens element',
+		])
+		expect(
+			scanSelectionLayers([row], classes, [
+				{ ...exception, layer: 'bootstrap' },
+				{ ...exception, task: 'Fold' },
+			]),
+		).toStrictEqual(['Ask: the exception serves no row', 'Fold: the exception serves no row'])
+		expect(SELECTION_EXCEPTIONS.filter(({ reason }) => reason === '')).toStrictEqual([])
+	})
+})
+
 describe('matrix default reader', () => {
 	it('reads scalar defaults from a Defaults table and refuses an invalid scalar', () => {
 		const markdown = [
@@ -3603,5 +3730,295 @@ describe('matrix default reader', () => {
 		expect(() =>
 			readMatrixDefaults('| column | default |\n| --- | --- |\n| place | not valid |\n'),
 		).toThrow('Invalid matrix default')
+	})
+})
+
+describe('skill statement reader', () => {
+	it('renders the source of a case without its comments and its title, and leaves a suite blank', () => {
+		expect(renderCaseSource("open() // the list\n\tclose('a  b') /* end */")).toBe(
+			"open() close('a b')",
+		)
+		const source =
+			"describe('suite', () => {\n\tit.skip('opens', () => {\n\t\topen() // now\n\t})\n})"
+		const { titles } = readCaseRegistrations(source)
+		expect(titles.map(({ title, head, body }) => ({ title, head, body }))).toStrictEqual([
+			{ title: 'suite', head: 'describe', body: '' },
+			{ title: 'opens', head: 'it', body: 'it.skip(, () => { open() })' },
+		])
+		const [changed] = readCaseRegistrations(source.replace('open()', 'close()')).titles.slice(1)
+		expect(changed?.body).toBe('it.skip(, () => { close() })')
+	})
+
+	it('masks code spans and quotations at their own length, and drops the marks a cell cannot hold', () => {
+		expect(maskSkillSpans('Set `a; b` to "c. D" now')).toBe('Set ______ to ______ now')
+		expect(normalizeClaimText('Write  `data-vn-filter="none"`,\n *then* wait')).toBe(
+			'Write data-vn-filter=none, then wait',
+		)
+		expect(renderClaimLead('`one` two three four five six seven eight nine')).toBe(
+			'one two three four five six seven eight',
+		)
+	})
+
+	it('splits a text at a sentence end, a semicolon, and a colon, and never inside a code span or a quotation', () => {
+		expect(
+			splitSkillStatements(
+				'Before a pick writes; prevented, the text stays. On a button: `a: b; c` clears "x; y" it.',
+			),
+		).toStrictEqual([
+			{ subject: '', text: 'Before a pick writes' },
+			{ subject: '', text: 'prevented, the text stays' },
+			{ subject: '', text: 'On a button' },
+			{ subject: 'On a button', text: '`a: b; c` clears "x; y" it' },
+		])
+		expect(splitSkillStatements('Version 1.2 holds')).toHaveLength(1)
+		expect(splitSkillStatements('—')).toStrictEqual([])
+	})
+
+	it('reads the blocks of a section, and the line that leads a list or a table in', () => {
+		const blocks = readSkillBlocks(
+			'## Berths\n\nUse one of these:\n\n- Close\n  the berth.\n  - Then wait.\n\n```ts\nopen()\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |\n',
+		)
+		expect(blocks.map(({ form, indent }) => [form, indent])).toStrictEqual([
+			['paragraph', 0],
+			['entry', 0],
+			['entry', 2],
+			['fence', 0],
+			['table', 0],
+		])
+		expect(blocks[1]?.text).toBe('Close the berth.')
+		expect(blocks.map((_, index) => findSkillLeader(blocks, index)?.text)).toStrictEqual([
+			undefined,
+			'Use one of these:',
+			undefined,
+			undefined,
+			undefined,
+		])
+	})
+
+	it('reads each cell under its row and its column, and a field as the column of its value', () => {
+		expect(
+			readSkillCells('| Part | On | Code |\n| - | - | - |\n| list | The input | A |\n', ['Code']),
+		).toStrictEqual([{ subject: 'list > On', column: 'On', text: 'The input' }])
+		expect(
+			readSkillCells('| Field | Value |\n| - | - |\n| Create | make() |\n| Host | A div |\n', [
+				'Create',
+			]),
+		).toStrictEqual([{ subject: 'Host', column: 'Host', text: 'A div' }])
+	})
+
+	it('reads every statement of a file but its frontmatter, headings, fences, lead-in lines, and held columns', () => {
+		const card = [
+			'---',
+			'name: berths',
+			'---',
+			'',
+			'# Berths',
+			'',
+			'## VeneerBerth',
+			'',
+			'```html',
+			'<p>One.</p>',
+			'```',
+			'',
+			'Between two fences.',
+			'',
+			'```html',
+			'<p>Two.</p>',
+			'```',
+			'',
+			'| Code | Thrown when |',
+			'| --- | --- |',
+			'| `BERTH_FULL` | No berth is free |',
+			'',
+			'On a full quay, do both:',
+			'',
+			'- Wait.',
+			'- Ask again; then leave.',
+		].join('\n')
+		const place = { path: 'references/engines-berths.md', heading: 'VeneerBerth', column: '' }
+		expect(readSkillStatements(place.path, card)).toStrictEqual([
+			{ ...place, subject: '', text: 'Between two fences' },
+			{
+				...place,
+				subject: '`BERTH_FULL` > Thrown when',
+				column: 'Thrown when',
+				text: 'No berth is free',
+			},
+			{ ...place, subject: 'On a full quay, do both', text: 'Wait' },
+			{ ...place, subject: 'On a full quay, do both', text: 'Ask again' },
+			{ ...place, subject: 'On a full quay, do both', text: 'then leave' },
+		])
+	})
+
+	it('holds the columns of an engine card alone, and the legend of a decision matrix alone', () => {
+		const table = '| Event | Code |\n| --- | --- |\n| Click | Runs |\n'
+		expect(readSkillStatements('references/scope.md', `## Quay\n\n${table}`)).toHaveLength(1)
+		expect(readSkillStatements('references/scope.md', `## VeneerQuay\n\n${table}`)).toHaveLength(0)
+		const legend =
+			'## Reading\n\n- Rows match.\n\n## Rows\n\n| id | why |\n| - | - |\n| ways-1 | One |\n'
+		expect(readSkillStatements('references/ways.md', legend)).toStrictEqual([])
+		expect(readSkillStatements('references/paint.md', legend)).toHaveLength(2)
+	})
+
+	it.each([
+		['After a reset, expect a closed list', ['expect']],
+		['The engine then clears the field', ['the engine']],
+		['Add it to the scope', []],
+		['Leave it to the engine', []],
+		['Write `until` and "while" as words', []],
+		['Add a row to show the count', ['to and a verb']],
+		['Wait until the answer, so that the row stays', ['until', 'so that']],
+		['Leave a berth to the crane, which starts after `load`', ['which']],
+		['Write the name, and the list closes', ['a result']],
+		['Write the name, and the words beside it', []],
+		['an `input` or a `textarea` gives its value', ['a verb and its object']],
+		['Name the berth that keeps its place', []],
+		['Pass its name to the crane', []],
+	])('collects the marks of a behavior in "%s"', (text, marks) => {
+		expect(collectClaimMarks(text)).toStrictEqual(marks)
+	})
+
+	it.each([
+		'call it after the crane stops',
+		'Then leave the berth',
+		'Never name the crane',
+		'After a storm, read the log',
+		'On a quay, a pier, or a mole, write the name',
+		'Under `ranged`, where `partial` reads `true`, empty the hold',
+		'End the shift',
+		'`berths.md` § Write a log, § Berths',
+	])('admits the order or the route "%s" as a direction in any section', (text) => {
+		const place = { path: 'references/engines-berths.md', subject: '`close()` > Effect' }
+		expect(
+			['VeneerBerth', 'Berths'].map((heading) =>
+				matchesClaimDirection({ ...place, heading, column: 'Effect', text }, [
+					'Write a log',
+					'Berths',
+				]),
+			),
+		).toStrictEqual([true, true])
+	})
+
+	it.each([
+		'Empties the berth',
+		'The crane stops, leave the berth',
+		'After a storm, the crane stops',
+		'After a storm, the crane stops, and it stays',
+		'On a storm, the crane stops, or leaves, write the name',
+		'Set by the engine',
+		'Focus returns to the crane',
+		'Enter writes the log',
+		'End goes to the last berth',
+		'Copy of the log',
+		'`berths.md` § Write a log empties the berth',
+		'§ Write a storm',
+	])('refuses the behavior "%s" as a direction in any section', (text) => {
+		const place = { path: 'references/engines-berths.md', subject: '`close()` > Effect' }
+		expect(
+			['VeneerBerth', 'Berths'].map((heading) =>
+				matchesClaimDirection({ ...place, heading, column: 'Effect', text }, ['Write a log']),
+			),
+		).toStrictEqual([false, false])
+	})
+
+	it('takes a text as a route only where each part is one whole heading', () => {
+		expect(
+			[
+				'`berths.md` § Write a log',
+				'`berths.md` § Write a log, § Berths',
+				'§ Berths',
+				'§ Berths are full',
+				'§ Berths, and the crane',
+				'Berths',
+			].map((text) => matchesClaimRoute(text, ['Write a log', 'Berths'])),
+		).toStrictEqual([true, true, true, false, false, false])
+	})
+
+	it('admits a noun in a column of advice, but not the reason after its colon, and `You` alone as the writer', () => {
+		const table = [
+			'| Field | Value |',
+			'| --- | --- |',
+			'| Refuse | A crane: it empties the berth; a pier: take `mole` |',
+			'',
+			'| Part | Written by | Effect |',
+			'| --- | --- | --- |',
+			'| log | You | A berth |',
+			'| name | Engine | A pier |',
+		].join('\n')
+		expect(
+			readSkillStatements('references/engines-berths.md', `## VeneerBerth\n\n${table}`).map(
+				(statement) => [statement.column, statement.text, matchesClaimDirection(statement, [])],
+			),
+		).toStrictEqual([
+			['Refuse', 'A crane', true],
+			['Refuse', 'it empties the berth', false],
+			['Refuse', 'a pier', true],
+			['Refuse', 'take `mole`', true],
+			['Written by', 'You', true],
+			['Effect', 'A berth', false],
+			['Written by', 'Engine', false],
+			['Effect', 'A pier', false],
+		])
+	})
+
+	it('reads the hooks of each `on` object with the engine whose call holds it, and no key of an object inside', () => {
+		expect(readCaseKeys("open: { shut: 1 }, close() {}, ...rest, 'move': go, end")).toStrictEqual([
+			'open',
+			'close',
+			'move',
+			'end',
+		])
+		expect(
+			readCaseHooks(
+				[
+					'const hooks = { on: { free: log } }',
+					'createVeneerBerth(host, { on: { change: (event) => log({ select: event }) } })',
+					'new BootstrapModal(host, { on: { show: log } })',
+					'createBootstrapPlugins({ modal: { on: { hide: log } } })',
+					"button.addEventListener('close', log)",
+				].join('\n'),
+			),
+		).toStrictEqual(['free', 'change.vn.berth', 'show.bs.modal', 'hide'])
+	})
+
+	it('reads the keys, the codes, the calls, and the events that a statement names', () => {
+		expect(
+			readClaimGrounds(
+				'Enter the name. Left or Tab moves, `clear()` throws `BERTH_FULL`, and `change.vn.berth` fires',
+			).map(({ name }) => name),
+		).toStrictEqual(['Tab', 'ArrowLeft', 'clear()', 'BERTH_FULL', 'change.vn.berth'])
+		const [event] = readClaimGrounds('`change.vn.berth` fires')
+		const change = requireValue(event)
+		expect(
+			[
+				"'change.vn.berth'",
+				'VENEER_BERTH_EVENTS.change',
+				'createVeneerBerth(host, { on: { select, change: log } })',
+				'on: { change: log }',
+				'VENEER_QUAY_EVENTS.change',
+				"on: { select: log } }); expect(events).toEqual(['input', 'change'])",
+				'on: { select: (event) => log({ change: event }) }',
+				'createVeneerQuay(host, { on: { change: log } })',
+				"'change.vn.berths'",
+			].map(
+				(body) =>
+					change.source.test(body) || readCaseHooks(body).some((hook) => change.hook?.test(hook)),
+			),
+		).toStrictEqual([true, true, true, true, false, false, false, false, false])
+	})
+
+	it.each([
+		['Control', "press('{Control>}k{/Control}')", 'const control = form.control'],
+		['Control', "press('ControlOrMeta+k')", "part.className = 'form-control'"],
+		['Control', '{ ctrlKey: true }', '{ ctrlKey: false }'],
+		['Shift', "press('{Shift>}{Tab}{/Shift}')", 'queue.shift()'],
+		['Meta', '{ metaKey: true }', 'const { metadata } = page'],
+		['Alt', "press('Alt+ArrowDown')", 'picture.alt'],
+		['Space', "{ key: ' ' }", "names.join(' ')"],
+		['Space', "press('{ }')", 'const Space = 1'],
+		['Home', "press('{Home}')", "row.innerHTML = '<a>Home</a>'"],
+	])('holds %s where a case writes %s, and not where it writes %s', (name, pressed, spoken) => {
+		const [key] = readClaimGrounds(`A press with ${name}`)
+		expect([pressed, spoken].map((body) => key?.source.test(body))).toStrictEqual([true, false])
 	})
 })

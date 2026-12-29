@@ -60,6 +60,7 @@ await new GuideCommand({
 		readSkillVeto,
 		resolveSkillDefault,
 		scanOptionDefaults,
+		scanSelectionLayers,
 		SKILL_DEFAULTS,
 		SKILL_EXCEPTIONS,
 		SKILL_NAME_KINDS,
@@ -927,6 +928,31 @@ await new GuideCommand({
 			).toEqual(['Planted'])
 			// The index gives each task one line.
 			expect(tasks.filter((task, index) => tasks.indexOf(task) !== index)).toEqual([])
+		})
+
+		it('states in every Layer cell of the selection table the layer of the part that the row opens, beside a planted cell, a planted route, and an exception that serves no row', () => {
+			const classes = {
+				bootstrap: new Set(collectLeaves(CLASS_NAMES.bootstrap).map(([, name]) => name)),
+				veneer: new Set(collectLeaves(CLASS_NAMES.veneer).map(([, name]) => name)),
+			}
+			expect(selection.length).toBeGreaterThan(0)
+			expect(selection.filter(({ Layer }) => Layer === undefined)).toEqual([])
+			expect(scanSelectionLayers(selection, classes)).toEqual([])
+			expect(
+				scanSelectionLayers(
+					selection.flatMap((row) => {
+						if (row.Task === 'Change the whole palette') return [{ ...row, Layer: 'engine' }]
+						if (row.Task === 'Draw a chart')
+							return [{ ...row, Open: '`engines-content.md` § VeneerTable' }]
+						return row.Task === 'Go to one place' ? [] : [row]
+					}),
+					classes,
+				),
+			).toEqual([
+				'Change the whole palette: reads engine, and opens class',
+				'Draw a chart: reads class, and opens engine',
+				'Go to one place: the exception serves no row',
+			])
 		})
 
 		it('holds one card for each Veneer engine, in the file its selection row opens, beside a planted engine', () => {

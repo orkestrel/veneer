@@ -354,15 +354,16 @@ describe('Autocomplete', () => {
 	it('accepts a call made from the change event that ends a commit', () => {
 		const fixture = renderListboxFixture()
 		const field = createVeneerAutocomplete(fixture.host)
-		const answers = createRecorder<readonly [boolean]>()
+		const answers = createRecorder<readonly [string, boolean, boolean]>()
 		try {
 			fixture.host.addEventListener(
 				engines.VENEER_AUTOCOMPLETE_EVENTS.change,
-				() => answers.handler(field.show()),
+				() => answers.handler(fixture.input.value, field.shown, field.show()),
 				{ once: true },
 			)
+			expect(field.show()).toBe(true)
 			expect(field.select(requireValue(fixture.options[1]))).toBe(true)
-			expect(answers.calls).toStrictEqual([[true]])
+			expect(answers.calls).toStrictEqual([['gdynia', false, true]])
 			expect(field.shown).toBe(true)
 		} finally {
 			field.destroy()
@@ -550,6 +551,14 @@ describe('Autocomplete', () => {
 			expect(autocomplete.hide()).toBe(false)
 			fixture.input.value = 'zz'
 			expect(autocomplete.show()).toBe(false)
+			fixture.input.value = 'gd'
+			expect(autocomplete.show()).toBe(true)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			expect([autocomplete.hide(), autocomplete.shown, fixture.input.value]).toEqual([
+				true,
+				false,
+				'gd',
+			])
 		} finally {
 			autocomplete.destroy()
 			fixture.root.remove()
@@ -697,6 +706,8 @@ describe('Autocomplete', () => {
 		next.type = 'button'
 		next.textContent = 'Next field'
 		fixture.root.append(next)
+		const changes = createRecorder<readonly [Event]>()
+		fixture.host.addEventListener('change.vn.autocomplete', changes.handler)
 		const autocomplete = createVeneerAutocomplete(fixture.host)
 		try {
 			fixture.input.focus()
@@ -722,8 +733,12 @@ describe('Autocomplete', () => {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
 			expect(autocomplete.shown).toBe(true)
+			expect(changes.count).toBe(1)
 			requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined).reset()
-			expect(autocomplete.shown).toBe(false)
+			expect([autocomplete.shown, fixture.input.value]).toEqual([false, ''])
+			// Absence window: a report of the restored text would wait one task at most.
+			await waitForDelay(30)
+			expect(changes.count).toBe(1)
 		} finally {
 			autocomplete.destroy()
 			fixture.root.remove()
@@ -908,6 +923,95 @@ describe('Autocomplete', () => {
 			fixture.root.remove()
 		}
 	})
+	it('refuses an option it does not take and a value of another form with AUTOCOMPLETE_OPTIONS', () => {
+		const fixture = renderListboxFixture()
+		try {
+			for (const text of ['{"delay":80}', '{"min":"2"}', '{"pressable":"yes"}', '{"on":true}'])
+				expect(() => createVeneerAutocomplete(fixture.host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'AUTOCOMPLETE_OPTIONS' }),
+				)
+			const autocomplete = createVeneerAutocomplete(fixture.host, JSON.parse('{"min":2}'))
+			expect(autocomplete.destroyed).toBe(false)
+			autocomplete.destroy()
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
+	it('lists no option and asks nothing under the least characters, and announces the sentence that describe returns', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		requireValue(fixture.options[1]).setAttribute('aria-disabled', 'true')
+		const queries = createRecorder<readonly [string]>()
+		const notices = createRecorder<readonly [number, string, number, boolean]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, {
+			min: 2,
+			describe: (count, query, disabled, more) => {
+				notices.handler(count, query, disabled, more)
+				return `${count} open and ${disabled} closed for ${query}`
+			},
+			on: { query: ({ detail }) => queries.handler(detail.query) },
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			// Absence window: a query of no delay waits one task.
+			await waitForDelay(30)
+			expect([queries.count, readListboxOptions(fixture.listbox)]).toEqual([0, []])
+			await userEvent.keyboard('d')
+			await waitForCondition('the least text is asked', () => queries.count === 1)
+			expect(queries.calls).toEqual([['gd']])
+			fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForCondition(
+				'the sentence is announced',
+				() => fixture.host.querySelector('output')?.textContent === '1 open and 1 closed for gd',
+			)
+			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
+			expect(notices.calls.at(-1)).toEqual([1, 'gd', 1, false])
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('calls each listener of on for its own event alone', async () => {
+		const fixture = renderListboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const calls = createRecorder<readonly [string, string]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, {
+			on: {
+				query: ({ type }) => calls.handler('query', type),
+				select: ({ type }) => calls.handler('select', type),
+				change: ({ type }) => calls.handler('change', type),
+				state: ({ type }) => calls.handler('state', type),
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('g')
+			await waitForCondition('the text is asked', () => calls.count > 0)
+			fixture.host.setAttribute('aria-busy', 'false')
+			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(true)
+			await waitForCondition('the state reports', () =>
+				calls.calls.some(([hook]) => hook === 'state'),
+			)
+			expect(
+				[...new Set(calls.calls.map((call) => call.join(' ')))].toSorted((left, right) =>
+					left.localeCompare(right, 'en'),
+				),
+			).toEqual([
+				'change change.vn.autocomplete',
+				'query query.vn.autocomplete',
+				'select select.vn.autocomplete',
+				'state state.vn.autocomplete',
+			])
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('rejects invalid anatomy and rolls back registry construction failures', () => {
 		const fixture = renderListboxFixture()
 		const inflow = renderListboxFixture({ popup: false })
@@ -1229,6 +1333,7 @@ describe('Autocomplete', () => {
 			late.remove()
 			autocomplete.destroy()
 			expect(host.isEqualNode(authored)).toBe(true)
+			expect([autocomplete.listbox.childElementCount, input.value]).toEqual([0, 'got'])
 		} finally {
 			autocomplete.destroy()
 			root.remove()
