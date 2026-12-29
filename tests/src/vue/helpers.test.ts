@@ -48,6 +48,7 @@ import {
 	Teleport,
 	createApp,
 	defineComponent,
+	effectScope,
 	h,
 	isReadonly,
 	isRef,
@@ -1960,6 +1961,185 @@ describe('useEngine', () => {
 			unmount()
 		}
 	})
+
+	it('ends the engine and clears the ref when create unmounts the component before it returns', async () => {
+		const plugin = createBootstrapCollapsePlugin()
+		const built = createRecorder<readonly [ReturnType<typeof createBootstrapCollapse>]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const held =
+			createRecorder<
+				readonly [Readonly<ShallowRef<ReturnType<typeof createBootstrapCollapse> | undefined>>]
+			>()
+		const root = document.body.appendChild(document.createElement('main'))
+		const app = createApp(
+			defineComponent({
+				setup: () => {
+					const collapse = useEngine(useTemplateRef<HTMLElement>('host'), (element) => {
+						const instance = createBootstrapCollapse(element, { toggle: false })
+						built.handler(instance)
+						app.unmount()
+						return instance
+					})
+					held.handler(collapse)
+					return () => h('div', { ref: 'host', class: 'collapse' })
+				},
+			}),
+		)
+		app.config.errorHandler = errors.handler
+		app.mount(root)
+		try {
+			await nextTick()
+			const [collapse] = requireValue(held.calls[0])
+			const [instance] = requireValue(built.calls[0])
+			const registry = new VeneerRegistry(document)
+			expect([
+				instance.isDisposed(),
+				collapse.value,
+				registry.component(plugin, instance.element),
+			]).toStrictEqual([true, undefined, undefined])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			app.unmount()
+			root.remove()
+		}
+	})
+
+	it('ends the engine and clears the ref when create stops its scope before it returns', async () => {
+		const plugin = createBootstrapCollapsePlugin()
+		const scope = effectScope()
+		const built = createRecorder<readonly [ReturnType<typeof createBootstrapCollapse>]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				return requireValue(
+					scope.run(() =>
+						useEngine(host, (element) => {
+							const instance = createBootstrapCollapse(element, { toggle: false })
+							built.handler(instance)
+							scope.stop()
+							return instance
+						}),
+					),
+				)
+			},
+			() => h('div', { ref: 'host', class: 'collapse' }),
+		)
+		try {
+			await nextTick()
+			const [instance] = requireValue(built.calls[0])
+			const registry = new VeneerRegistry(document)
+			expect([
+				instance.isDisposed(),
+				composed.value,
+				registry.component(plugin, instance.element),
+			]).toStrictEqual([true, undefined, undefined])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			scope.stop()
+			unmount()
+		}
+	})
+
+	it('ends a Veneer scope and clears the ref when create stops its scope before it returns', async () => {
+		const scope = effectScope()
+		const built = createRecorder<readonly [Veneer]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				return requireValue(
+					scope.run(() =>
+						useEngine(host, (element) => {
+							const instance = new Veneer(element)
+							built.handler(instance)
+							scope.stop()
+							return instance
+						}),
+					),
+				)
+			},
+			() => h('section', { ref: 'host' }),
+		)
+		try {
+			await nextTick()
+			const [instance] = requireValue(built.calls[0])
+			expect([instance.destroyed, composed.value]).toStrictEqual([true, undefined])
+			const fresh = new Veneer(instance.root)
+			fresh.destroy()
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			scope.stop()
+			unmount()
+		}
+	})
+
+	it('ends the engine and keeps it off the ref when create changes the host ref before it returns', async () => {
+		const plugin = createBootstrapCollapsePlugin()
+		const sole = document.body.appendChild(document.createElement('div'))
+		sole.className = 'collapse'
+		const first = document.body.appendChild(document.createElement('div'))
+		first.className = 'collapse'
+		const second = document.body.appendChild(document.createElement('div'))
+		second.className = 'collapse'
+		const cleared = shallowRef<HTMLElement | undefined>(sole)
+		const replaced = shallowRef<HTMLElement | undefined>(first)
+		const targets = new Map<HTMLElement, HTMLElement>([
+			[first, second],
+			[second, second],
+		])
+		const clearedBuilt = createRecorder<readonly [ReturnType<typeof createBootstrapCollapse>]>()
+		const clearedSeen =
+			createRecorder<readonly [ReturnType<typeof createBootstrapCollapse> | undefined]>()
+		const replacedBuilt = createRecorder<readonly [ReturnType<typeof createBootstrapCollapse>]>()
+		const replacedSeen =
+			createRecorder<readonly [ReturnType<typeof createBootstrapCollapse> | undefined]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const empty = useEngine(cleared, (element) => {
+					const instance = createBootstrapCollapse(element, { toggle: false })
+					clearedBuilt.handler(instance)
+					cleared.value = undefined
+					return instance
+				})
+				const swapped = useEngine(replaced, (element) => {
+					const instance = createBootstrapCollapse(element, { toggle: false })
+					replacedBuilt.handler(instance)
+					replaced.value = targets.get(element)
+					return instance
+				})
+				watch(empty, (value) => clearedSeen.handler(value), { flush: 'sync' })
+				watch(swapped, (value) => replacedSeen.handler(value), { flush: 'sync' })
+				return Object.freeze({ empty, swapped })
+			},
+			() => h('div'),
+		)
+		try {
+			await nextTick()
+			const [soleBuilt] = requireValue(clearedBuilt.calls[0])
+			const [firstBuilt] = requireValue(replacedBuilt.calls[0])
+			const [secondBuilt] = requireValue(replacedBuilt.calls[1])
+			const registry = new VeneerRegistry(document)
+			expect([
+				soleBuilt.isDisposed(),
+				composed.empty.value,
+				registry.component(plugin, sole),
+				clearedSeen.calls,
+			]).toStrictEqual([true, undefined, undefined, []])
+			expect([
+				firstBuilt.isDisposed(),
+				secondBuilt.isDisposed(),
+				composed.swapped.value,
+				registry.component(plugin, first),
+				registry.component(plugin, second),
+				replacedSeen.calls,
+			]).toStrictEqual([true, false, secondBuilt, undefined, secondBuilt, [[secondBuilt]]])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+			sole.remove()
+			first.remove()
+			second.remove()
+		}
+	})
 })
 
 describe('useEngineValue', () => {
@@ -2155,6 +2335,60 @@ describe('useEngineValue', () => {
 			expect(errors.calls).toStrictEqual([])
 		} finally {
 			unmount()
+		}
+	})
+
+	it('keeps the answer of a later read back when the engine ends during the call', async () => {
+		const attempts = createRecorder<readonly [boolean]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const held =
+			createRecorder<
+				readonly [
+					Readonly<ShallowRef<ReturnType<typeof createBootstrapCollapse> | undefined>>,
+					Readonly<ShallowRef<boolean | undefined>>,
+				]
+			>()
+		const root = document.body.appendChild(document.createElement('main'))
+		const app = createApp(
+			defineComponent({
+				setup: () => {
+					const collapse = useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+						createBootstrapCollapse(element, { toggle: false }),
+					)
+					const reads = Object.freeze([
+						(engine: ReturnType<typeof createBootstrapCollapse>) => engine.isShown(),
+						(engine: ReturnType<typeof createBootstrapCollapse>) => {
+							app.unmount()
+							return engine.isShown()
+						},
+					])
+					const shown = useEngineValue(collapse, [BOOTSTRAP_COLLAPSE_EVENTS.shown], (engine) => {
+						attempts.handler(engine.isShown())
+						return requireValue(reads[attempts.count - 1])(engine)
+					})
+					held.handler(collapse, shown)
+					return () => h('div', { ref: 'host', class: 'collapse' })
+				},
+			}),
+		)
+		app.config.errorHandler = errors.handler
+		app.mount(root)
+		try {
+			await nextTick()
+			const [collapse, shown] = requireValue(held.calls[0])
+			const instance = requireValue(collapse.value)
+			expect(shown.value).toBe(false)
+			instance.show()
+			await waitForCondition('the later read runs', () => attempts.count === 2)
+			expect([instance.isDisposed(), collapse.value, shown.value]).toStrictEqual([
+				true,
+				undefined,
+				undefined,
+			])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			app.unmount()
+			root.remove()
 		}
 	})
 })

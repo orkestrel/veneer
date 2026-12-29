@@ -8475,8 +8475,10 @@ event on the engine's host. Both composables follow these rules:
 
 - Call each composable in `setup`, before the first `await`.
 - Pass every option in `create`. It runs one time for each element, and again at each activation
-  under `KeepAlive`, and no reactive value that it reads builds the engine again. To build an engine with other options, change the `key` of the host.
-  `create` never unmounts its component. `create` never writes its host.
+  under `KeepAlive`, and no reactive value that it reads builds the engine again. To build an engine
+  with other options, change the `key` of the host. Where `create` unmounts the component, stops
+  its scope, or changes the host ref before it returns, `useEngine` ends the returned engine and
+  keeps the ref `undefined` while no host stands.
 - Read each ref as `undefined` while no engine lives: before Vue renders the host, while a `v-if`
   keeps the host out, and after the component unmounts.
 - Write to neither ref. Both are readonly at run time, and a write leaves the value as it was.

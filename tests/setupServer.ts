@@ -1403,8 +1403,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'endsWithComponent',
-				from: "\tif (state.phase === 'unmounted') return\n\tconst next = state.active ? state.host : 'none'\n\tif (next === 'none') return\n",
-				to: "\tconst next = state.active ? state.host : 'none'\n\tif (next === 'none') return\n",
+				from: "\tif (liveHost() !== next) {\n\t\tstate.held = 'none'\n\t\tstate.live[next] = false\n\t\treturn\n\t}\n",
+				to: '',
 			}),
 			Object.freeze({
 				target: 'servesPresentHost',

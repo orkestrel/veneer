@@ -4,6 +4,7 @@ import type { EngineHost } from './types.js'
 import { destroyComponent } from '@src/browser'
 import {
 	computed,
+	getCurrentScope,
 	onActivated,
 	onDeactivated,
 	onMounted,
@@ -42,6 +43,7 @@ export function useEngine<
 	host: EngineHost<TElement>,
 	create: (element: TElement) => TEngine,
 ): Readonly<ShallowRef<TEngine | undefined>> {
+	const scope = getCurrentScope()
 	const engine = shallowRef<TEngine>()
 	const held = shallowRef<TElement>()
 	const active = shallowRef(false)
@@ -84,7 +86,15 @@ export function useEngine<
 		([element, current]) => {
 			if (element === undefined || current !== undefined) return
 			held.value = element
-			engine.value = create(element)
+			const built = create(element)
+			// A `create` that ends its scope or changes its host leaves no live engine behind.
+			if (scope?.active === false || target.value !== element) {
+				held.value = undefined
+				if ('element' in built) destroyComponent(built)
+				else built.destroy()
+				return
+			}
+			engine.value = built
 		},
 		{ flush: 'post' },
 	)
@@ -135,7 +145,9 @@ export function useEngineValue<TEngine extends ComponentContract, TValue>(
 				current.element.addEventListener(
 					event,
 					() => {
-						value.value = read(current)
+						const answer = read(current)
+						// A `read` that ends its engine leaves no value behind.
+						if (!lifetime.signal.aborted) value.value = answer
 					},
 					{ signal: lifetime.signal },
 				)
