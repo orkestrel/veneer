@@ -23,18 +23,17 @@ Which case proves each statement of `references/patterns.md` in the `enterprise-
 
 ## Write copy
 
-| id                | statement     | lead                                         | role | home | proof | rows | evidence | why              | state      | today |
-| ----------------- | ------------- | -------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-1  | s58fa4f19a4f4 | "Word a button as a verb, Save, or"          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-2  | scf3a25c9b240 | "screen.md § Write a button"                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-3  | s6643ac1a5f6b | "Write a caption, a lead, or a help"         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-4  | s10a27bf36658 | "Leave it out where the part names itself"   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-5  | s8fa353de8e15 | "Refuse the name of an engine, a class,"     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-6  | s4c90fd62ad2c | "Write the noun beside each count, and the"  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-7  | s0cb6fdebbf6e | "1 shipment, 3 shipments"                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-8  | s8d2d47dc5112 | "End the label of a required field with"     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-9  | s88f1575979c3 | "On a page that failed, write what happened" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-10 | s95fdd43ac80a | "Put the error code last, with the copy"     |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                         | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | -------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsPatterns-1   | s58fa4f19a4f4 | "Word a button as a verb, Save, or"          | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-2   | scf3a25c9b240 | "screen.md § Write a button"                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-3   | s6643ac1a5f6b | "Write a caption, a lead, or a help"         | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-4   | s10a27bf36658 | "Leave it out where the part names itself"   | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-5   | s8fa353de8e15 | "Refuse the name of an engine, a class,"     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-296 | s5bc99a1091bb | "Write the noun beside each count, and the"  | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-8   | s8d2d47dc5112 | "End the label of a required field with"     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-9   | s88f1575979c3 | "On a page that failed, write what happened" | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-10  | s95fdd43ac80a | "Put the error code last, with the copy"     | direction |      |       |      |          | Advice. | holds |       |
 
 ## Report a result
 
@@ -60,28 +59,26 @@ Which case proves each statement of `references/patterns.md` in the `enterprise-
 
 ## Confirm a destructive action
 
-| id                | statement     | lead                                                               | role | home | proof | rows | evidence | why              | state      | today |
-| ----------------- | ------------- | ------------------------------------------------------------------ | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-28 | s64218c6429e3 | "Take the part from surfaces.md § Resolve each"                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-29 | s83a77149ffae | "one press and a toast with Undo, two"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-30 | s83e9a518cfa8 | "Refuse a part that it did not return"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-31 | s724ea6e1cba9 | "On a modal that asks, write role=alertdialog and"                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-32 | s97edce7e0e52 | "Where a button stands beside the gated one,"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-33 | s552017be98b5 | "the armed word then moves no neighbor"                            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-34 | s6d397552ffd4 | "Under data-vn-confirm-kept, write an id on the button,"           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-35 | s5f242869d9da | "describe: () = 'Press Discard again to drop"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-36 | s418d75828584 | "Write the result of the action in the"                            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-37 | sc2d77e307cbb | "Where the action can have nothing to lose,"                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-38 | se9090d335e56 | "when: () = model.dirty"                                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-39 | s8df5853ec2a6 | "For a question, put the button and the"                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-40 | s9731506f3841 | "Write role=alertdialog and aria-labelledby on the question, with" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-41 | s74e3e6c97e6c | "Move active to it, focus Cancel, take Escape"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-42 | s9760e5d4f771 | "Where the task asks that no slip runs"                            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-43 | sc7839bc90d49 | "two presses on the button by engines-components.md §"             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-44 | s574d84aaf580 | "Run the action at the press, or hold"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-45 | s6a19f1a303d4 | "Before a removal, read the index of the"                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-46 | s18485fc59fc9 | "On Undo, put the record back at that"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-47 | sbb6458ecb2e6 | "After a removal, focus the next row, then"                        |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                               | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | ------------------------------------------------------------------ | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsPatterns-28  | s64218c6429e3 | "Take the part from surfaces.md § Resolve each"                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-30  | s83e9a518cfa8 | "Refuse a part that it did not return"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-324 | s5278f150e35b | "On a modal that asks, write role=alertdialog and"                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-32  | s97edce7e0e52 | "Where a button stands beside the gated one,"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-297 | s49d9c0d9b9b5 | "Under data-vn-confirm-kept, write an id on the button,"           | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-298 | s57851041a5e5 | "Leave the armed look and its return to"                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-299 | s65953a383574 | "Write the result of the action in the"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-300 | s63b200243a4b | "Where a press can lose nothing, pass when,"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-39  | s8df5853ec2a6 | "For a question, put the button and the"                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-40  | s9731506f3841 | "Write role=alertdialog and aria-labelledby on the question, with" | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-41  | s74e3e6c97e6c | "Move active to it, focus Cancel, take Escape"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-321 | s7d22aaf1b8d7 | "Where the task asks that no slip runs"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-322 | s28efbd29665e | "In its click, show the Undo toast of"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-302 | s1eefcaf2888c | "Run the action at the press or after"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-45  | s6a19f1a303d4 | "Before a removal, read the index of the"                          | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-333 | sefabb0fb93d6 | "Add the click listener of Undo with {"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-326 | s246ad9ac9eea | "In it, put the record back at that"                               | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-47  | sbb6458ecb2e6 | "After a removal, focus the next row, then"                        | direction |      |       |      |          | Advice. | holds |       |
 
 ## Save a form
 
@@ -153,58 +150,48 @@ Which case proves each statement of `references/patterns.md` in the `enterprise-
 
 ## Write a time
 
-| id                 | statement     | lead                                                                     | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ------------------------------------------------------------------------ | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-103 | sdde8430beae2 | "Updated time datetime=2027-01-11T10:00:00Z data-vn-time2027-01-11/time" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-104 | sa8e2bc9d202e | "time datetime=2027-01-11Jan 11, 2027/time"                              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-105 | s2d306d7876ca | "time datetime=2027-01-11T10:00:00ZJan 11, 2027, 10:00 UTC/time"         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-106 | s4bc284de548f | "time datetime=PT2H30M2 h 30 min/time"                                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-107 | s28140db60a3c | "time data-vn-clock data-vn-clock-zone=Europe/Amsterdam--:--/time"       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-108 | sa0727f0f4304 | "Take the age for events of the last"                                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-109 | sb480d7a62252 | "Leave the words of an age as the"                                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-110 | s902397f8f4b5 | "Write no datetime in a data-vn-clock host, and"                         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-111 | s282453a897a0 | "the engine replaces it"                                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-112 | s3812c1076a18 | "Leave data-vn-clock-zone out for the reader's own zone"                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-113 | s0f5b42c00df1 | "Write every day of the product in one"                                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-114 | s2d6add7f13b5 | "Refuse 04/05/2027"                                                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-115 | s556408afeec4 | "Name the zone beside a moment"                                          |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                                                    | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | --------------------------------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsPatterns-103 | sdde8430beae2 | "Updated time datetime=2027-01-11T10:00:00Z data-vn-time2027-01-11/time"                | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-104 | sa8e2bc9d202e | "time datetime=2027-01-11Jan 11, 2027/time"                                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-105 | s2d306d7876ca | "time datetime=2027-01-11T10:00:00ZJan 11, 2027, 10:00 UTC/time"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-106 | s4bc284de548f | "time datetime=PT2H30M2 h 30 min/time"                                                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-303 | s7d4e81a85bf8 | "time class=font-monospace data-vn-clock data-vn-clock-zone=Europe/Amsterdam--:--/time" | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-108 | sa0727f0f4304 | "Take the age for events of the last"                                                   | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-304 | sf09c46f793e2 | "Leave the words of an age to the"                                                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-110 | s902397f8f4b5 | "Write no datetime in a data-vn-clock host, and"                                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-112 | s3812c1076a18 | "Leave data-vn-clock-zone out for the reader's own zone"                                | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-113 | s0f5b42c00df1 | "Write every day of the product in one"                                                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-114 | s2d6add7f13b5 | "Refuse 04/05/2027"                                                                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-115 | s556408afeec4 | "Name the zone beside a moment"                                                         | direction |      |       |      |          | Advice. | holds |       |
 
 ## Show a figure with its trend
 
-| id                 | statement     | lead                                             | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ------------------------------------------------ | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-116 | s69cdf60d4466 | "arrow-up-right"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-117 | s87c21a3f5e98 | "Up 4%"                                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-118 | s20090d93b918 | "success better, danger worse"                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-119 | sdb4a2823d774 | "arrow-down-right"                               |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-120 | sdc76a9789678 | "Down 12 pts"                                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-121 | sdb74826ec4ce | "success better, danger worse"                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-122 | s71ac0f49d9b6 | "dash"                                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-123 | s15751e267cb5 | "No change"                                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-124 | s296684a12680 | "secondary"                                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-125 | s297775d98800 | "Write one col for each figure"                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-126 | sb3c4ce8b48e0 | "Leave an odd last one at half the"              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-127 | s6771e9c4aae9 | "Carry the direction by the word and the"        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-128 | se82ea8d0f97f | "Write success on a fall that is better"         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-129 | s10a6136bb7ba | "Down 2 on exceptions"                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-130 | s07284bf58d66 | "Refuse an empty badge"                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-131 | sa40e4bbaf95b | "write No change"                                |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-132 | s5222d75f610d | "Keep the words of the badge in one"             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-133 | sb6482ca26db0 | "pts for points"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-134 | s0f9b34fdf1e5 | "Where the figure has no earlier value, leave"   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-135 | s8f364e8aaad5 | "Write the compared period one time, beside the" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-136 | s1767e9191156 | "vs. yesterday"                                  |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                            | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | --------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsPatterns-305 | s170aa672c84d | "use href=#arrow-up-right /, then Up 4%"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-306 | s457da0a3cc16 | "use href=#arrow-down-right /, then Down 12 pts"                | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-307 | sdcbe04f60928 | "use href=#dash /, then No change"                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-125 | s297775d98800 | "Write one col for each figure"                                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-308 | s9ef2b4881722 | "Under xl, leave an odd last one at"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-127 | s6771e9c4aae9 | "Carry the direction by the word and the"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-309 | s14f0a7cce946 | "In bg-KEY-subtle text-KEY-emphasis, write success on a change" | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-310 | s3f4cb0bef8c6 | "Keep the words of the badge in one"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-134 | s0f9b34fdf1e5 | "Where the figure has no earlier value, leave"                  | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-311 | s3defcca6b79b | "Write the compared period one time, beside the"                | direction |      |       |      |          | Advice. | holds |       |
 
 ## Show formatted text
 
-| id                 | statement     | lead                                                                               | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ---------------------------------------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-137 | s51cb9fb8f3eb | "Store formatted words as Markdown, and write host.innerHTML"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-138 | sabd2f78639f5 | "the call writes markup of the source as"                                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-139 | saff89b541034 | "Where the column is wide, put mw-measure beside"                                  |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-140 | s45f545a7e19b | "Where an address can be long, put text-break"                                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-141 | sac9be1854636 | "Where the reader edits those words, load renderMarkdownHTML(parseMarkdown(text))" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-142 | sdc982731deaf | "a task, the start of a list, and"                                                 |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                                               | role      | home                             | proof                                                                                                                                                                                                | rows | evidence      | why                                                                                             | state | today |
+| ------------------ | ------------- | ---------------------------------------------------------------------------------- | --------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------- | ----------------------------------------------------------------------------------------------- | ----- | ----- |
+| claimsPatterns-137 | s51cb9fb8f3eb | "Store formatted words as Markdown, and write host.innerHTML"                      | direction |                                  |                                                                                                                                                                                                      |      |               | Advice.                                                                                         | holds |       |
+| claimsPatterns-323 | s1ad6a137a36a | "the call writes a script of the source"                                           | claim     | src/browser/VeneerEditor.test.ts | "returns the tasks, the start of a list, and the language of a fence to the Markdown that filled its control, beside a Markdown whose script, event attributes, and script address reach no element" |      | pef0489d937c4 | The markup of the host holds the script as text, and the b and both links without an attribute. | holds |       |
+| claimsPatterns-327 | sd51c1e5af84a | "For words of another person, take markup from"                                    | direction |                                  |                                                                                                                                                                                                      |      |               | Advice.                                                                                         | holds |       |
+| claimsPatterns-328 | sefa58154f51c | "List in elements and attributes the names that"                                   | direction |                                  |                                                                                                                                                                                                      |      |               | Advice.                                                                                         | holds |       |
+| claimsPatterns-139 | saff89b541034 | "Where the column is wide, put mw-measure beside"                                  | direction |                                  |                                                                                                                                                                                                      |      |               | Advice.                                                                                         | holds |       |
+| claimsPatterns-140 | s45f545a7e19b | "Where an address can be long, put text-break"                                     | direction |                                  |                                                                                                                                                                                                      |      |               | Advice.                                                                                         | holds |       |
+| claimsPatterns-141 | sac9be1854636 | "Where the reader edits those words, load renderMarkdownHTML(parseMarkdown(text))" | direction |                                  |                                                                                                                                                                                                      |      |               | Advice.                                                                                         | holds |       |
+| claimsPatterns-142 | sdc982731deaf | "a task, the start of a list, and"                                                 | claim     | src/browser/VeneerEditor.test.ts | "returns the tasks, the start of a list, and the language of a fence to the Markdown that filled its control, beside a Markdown whose script, event attributes, and script address reach no element" |      | pef0489d937c4 | The Markdown from the value of the editor equals the Markdown that filled its control.          | holds |       |
 
 ## Compose a screen
 
@@ -288,29 +275,28 @@ Which case proves each statement of `references/patterns.md` in the `enterprise-
 
 ## Run a live board
 
-| id                 | statement     | lead                                                            | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | --------------------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-221 | sc7bf1aeafdfd | "Take the time of the place from engines-content.md"            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-222 | se7ebfbd5080d | "Lay the slots in col-12 col-lg-7 and the"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-223 | s17fcd19a0430 | "Clone one li of a template for each"                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-224 | sb6de4a7c0fbf | "Write the subject of each button in its"                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-225 | s0e3ee52f3be0 | "Depart KLM-418"                                                |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-226 | s872fea8ba256 | "For each taken slot, call createVeneerTimer(host, { deadline," |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-227 | s0db03da4fb4c | "Call destroy() on that timer before its row"                   |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-228 | s78535c77a7bc | "In end, take hidden off the badge, write"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-229 | sd02107b3210b | "Write every sentence of the board in the"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-230 | sb40274ffa48c | "the count that waits and the free slot"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-231 | s03e3a5f45a9e | "Name every late slot in one sentence"                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-232 | sbb775a41ecc9 | "Docks 1 and 2 are late."                                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-233 | s9409c117dd6c | "Where no slot is free, write the refusal"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-234 | sebde0c36698c | "Refuse disabled on that button"                                |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-235 | s36437af99ade | "Before a row with the focus leaves, call"                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-236 | s950d33965b28 | "After a departure, call push({ text }) on"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-237 | s41411759f570 | "In Undo, put the item back in its"                             |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-238 | sb5c0fb92bd70 | "Where another item took the slot, put the"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-239 | se22c6912e5e8 | "In tick of the clock, write offset in"                         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-240 | s0d7188bf729f | "1 hour ahead of you"                                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-241 | sd1ec4ab0321e | "Write the wake button and its status line"                     |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                            | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | --------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsPatterns-221 | sc7bf1aeafdfd | "Take the time of the place from engines-content.md"            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-222 | se7ebfbd5080d | "Lay the slots in col-12 col-lg-7 and the"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-223 | s17fcd19a0430 | "Clone one li of a template for each"                           | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-312 | s994c0bec7d83 | "Write the subject of each button in its"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-226 | s872fea8ba256 | "For each taken slot, call createVeneerTimer(host, { deadline," | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-227 | s0db03da4fb4c | "Call destroy() on that timer before its row"                   | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-228 | s78535c77a7bc | "In end, take hidden off the badge, write"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-329 | s04db59909001 | "Write every sentence on the slots and the"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-313 | s1bb52622e346 | "Write the count that waits and the free"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-314 | s9e82dd87f4ed | "Name every late slot in one sentence, as"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-233 | s9409c117dd6c | "Where no slot is free, write the refusal"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-234 | sebde0c36698c | "Refuse disabled on that button"                                | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-235 | s36437af99ade | "Before a row with the focus leaves, call"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-315 | s9318db750730 | "After a departure, call push({ text, template, delay"          | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-316 | sbd9fcd20187a | "Remove them at release.vn.toaster of that toast"               | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-330 | s266acd5bbe22 | "In the click of Undo, take the stored"                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-331 | s15e1946295a2 | "Put the item back in its slot"                                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-238 | sb5c0fb92bd70 | "Where another item took the slot, put the"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-332 | s61c387621af9 | "Focus the button of the item, then call"                       | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-241 | sd1ec4ab0321e | "Write the wake button and its status line"                     | direction |      |       |      |          | Advice. | holds |       |
 
 ## Create a record in steps
 
@@ -345,38 +331,36 @@ Which case proves each statement of `references/patterns.md` in the `enterprise-
 
 ## Offer a theme choice
 
-| id                 | statement     | lead                                                          | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ------------------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-268 | s255fe8ee6d57 | "Offer the pack in a btn-group of its"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-269 | s0a7261475d0a | "paint.md § Pick a pack and a mode"                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-270 | scf92ac8a8cd8 | "Offer the mode by engines-platform.md § VeneerMode"          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-271 | sbbb04c4814d8 | "Write one button for each pack that the"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-272 | s19b2527e1efd | "Refuse data-bs-toggle=button on it"                          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-273 | sd8414f9a6652 | "In the click of a button, call choosePack(buttons,"          |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-274 | saff8931da804 | "Where data-vn-theme of html equals that value, call"         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-275 | se4fc6b2d9351 | "Refuse a write of active or aria-pressed of"                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-276 | s64344dc43462 | "toggle(on) writes both"                                      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-277 | s43ea6fba6d23 | "Store the pack and the mode under two"                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-278 | sfea9630905f9 | "Read each key in its own try, and"                           |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-279 | se81f8ea2ed0b | "Take a stored value only where it equals"                    |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-280 | s4f49ab5d4cf8 | "After the buttons stand, call choosePack(buttons, pack) one" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-281 | sa45621009205 | "Where the browser refuses to store the choice,"              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-282 | s9f856abacfbf | "Under sm, show each mode as an icon"                         |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                          | role      | home                                          | proof                                                                      | rows | evidence      | why                                                             | state | today |
+| ------------------ | ------------- | ------------------------------------------------------------- | --------- | --------------------------------------------- | -------------------------------------------------------------------------- | ---- | ------------- | --------------------------------------------------------------- | ----- | ----- |
+| claimsPatterns-268 | s255fe8ee6d57 | "Offer the pack in a btn-group of its"                        | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-269 | s0a7261475d0a | "paint.md § Pick a pack and a mode"                           | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-270 | scf92ac8a8cd8 | "Offer the mode by engines-platform.md § VeneerMode"          | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-271 | sbbb04c4814d8 | "Write one button for each pack that the"                     | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-272 | s19b2527e1efd | "Refuse data-bs-toggle=button on it"                          | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-273 | sd8414f9a6652 | "In the click of a button, call choosePack(buttons,"          | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-274 | saff8931da804 | "Where data-vn-theme of html equals that value, call"         | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-275 | se4fc6b2d9351 | "Refuse a write of active or aria-pressed of"                 | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-276 | s64344dc43462 | "toggle(on) writes both"                                      | claim     | src/browser/bootstrap/BootstrapButton.test.ts | "sets the pressed state with force and skips the event when state matches" |      | p7ebc7d581152 | A forced toggle writes the class and the attribute, on and off. | holds |       |
+| claimsPatterns-277 | s43ea6fba6d23 | "Store the pack and the mode under two"                       | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-278 | sfea9630905f9 | "Read each key in its own try, and"                           | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-279 | se81f8ea2ed0b | "Take a stored value only where it equals"                    | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-280 | s4f49ab5d4cf8 | "After the buttons stand, call choosePack(buttons, pack) one" | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
+| claimsPatterns-317 | se38da0b6fd6a | "On a false from choosePack, keep the pack"                   | direction |                                               |                                                                            |      |               | Advice.                                                         | holds |       |
 
 ## Offer Go to
 
-| id                 | statement     | lead                                                             | role | home | proof | rows | evidence | why              | state      | today |
-| ------------------ | ------------- | ---------------------------------------------------------------- | ---- | ---- | ----- | ---- | -------- | ---------------- | ---------- | ----- |
-| claimsPatterns-283 | sab5689977968 | "Take engines-lists.md § VeneerPalette, with data-vn-shortcut=k" |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-284 | s405a760e555b | "Build its options from the list that draws"                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-285 | s473b4139ec04 | "Refuse a place that Go to alone reaches"                        |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-286 | sb85797f1dd87 | "Open it from a search icon alone in"                            |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-287 | s0bbc4fdb587b | "Write the data-vn-recent group first, labeled Recent, and"      |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-288 | sa9da0858467e | "Then write one group for each group of"                         |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-289 | s3c3f6036846a | "Label a group by engines-lists.md § VeneerListbox"              |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-290 | s4f141134cb60 | "Write each place as a class=dropdown-item text-wrap ps-4"       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-291 | s526e19f2e4f6 | "Word the count by describe"                                     |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-292 | se8134b7ddce2 | "1 matching page, 4 matching pages, No matching"                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-293 | s972a1e058c1a | "After a choice, focus the heading of the"                       |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-294 | sbd91ba555c68 | "On a fresh load, move no focus"                                 |      |      |       |      |          | Await the audit. | owed audit |       |
-| claimsPatterns-295 | s8b5061b02ae9 | "Where the page goes elsewhere while the palette"                |      |      |       |      |          | Await the audit. | owed audit |       |
+| id                 | statement     | lead                                                             | role      | home | proof | rows | evidence | why     | state | today |
+| ------------------ | ------------- | ---------------------------------------------------------------- | --------- | ---- | ----- | ---- | -------- | ------- | ----- | ----- |
+| claimsPatterns-283 | sab5689977968 | "Take engines-lists.md § VeneerPalette, with data-vn-shortcut=k" | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-284 | s405a760e555b | "Build its options from the list that draws"                     | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-285 | s473b4139ec04 | "Refuse a place that Go to alone reaches"                        | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-286 | sb85797f1dd87 | "Open it from a search icon alone in"                            | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-287 | s0bbc4fdb587b | "Write the data-vn-recent group first, labeled Recent, and"      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-288 | sa9da0858467e | "Then write one group for each group of"                         | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-289 | s3c3f6036846a | "Label a group by engines-lists.md § VeneerListbox"              | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-290 | s4f141134cb60 | "Write each place as a class=dropdown-item text-wrap ps-4"       | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-318 | sa74c6f7983e2 | "Word the count by describe, as 1 matching"                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-319 | s4800f3f90177 | "Where your script draws the place, focus its"                   | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-294 | sbd91ba555c68 | "On a fresh load, move no focus"                                 | direction |      |       |      |          | Advice. | holds |       |
+| claimsPatterns-320 | sddcbdf01187d | "At a move to another place under an"                            | direction |      |       |      |          | Advice. | holds |       |

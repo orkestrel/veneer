@@ -17,6 +17,13 @@ import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import { createFormBinding } from '@orkestrel/form/browser'
+import { parseDocument } from '@orkestrel/html'
+import {
+	htmlToMarkdown,
+	parseMarkdown,
+	renderMarkdown,
+	renderMarkdownHTML,
+} from '@orkestrel/markdown'
 import {
 	buildMatrixSubjects,
 	createRecorder,
@@ -2625,6 +2632,33 @@ describe('VeneerEditor', () => {
 		} finally {
 			editor.destroy()
 			root.remove()
+		}
+	})
+
+	it('returns the tasks, the start of a list, and the language of a fence to the Markdown that filled its control, beside a Markdown whose script, event attributes, and script address reach no element', () => {
+		const text =
+			'- [x] Charge the scanner\n- [ ] Clear the ramp\n\n3. Load the reefers\n4. Seal the doors\n\n```ts\nconst dock = 4\n```'
+		const markup =
+			'Hold <b onclick="stop()">dock 4</b> <a href="javascript:stop()">Plan</a> [Crew](javascript:stop()) <script>stop()</script>'
+		const host = render('<div class="prose"></div>')
+		const { root, editor, region, control } = renderEditor(renderMarkdownHTML(parseMarkdown(text)))
+		try {
+			host.innerHTML = renderMarkdownHTML(parseMarkdown(markup))
+			expect(host.innerHTML).toBe(
+				'<p>Hold <b>dock 4</b> <a>Plan</a> <a>Crew</a> &lt;script&gt;stop()&lt;/script&gt;</p>',
+			)
+			expect(region.querySelectorAll('li input, ol[start="3"], code.language-ts')).toHaveLength(4)
+			expect(renderMarkdown(htmlToMarkdown(parseDocument(editor.value)))).toBe(text)
+			// Control: the value of another list start leaves as another text.
+			control.value = control.value.replace('start="3"', 'start="5"')
+			editor.refresh()
+			expect(renderMarkdown(htmlToMarkdown(parseDocument(editor.value)))).toBe(
+				text.replace('3. ', '5. ').replace('4. ', '6. '),
+			)
+		} finally {
+			editor.destroy()
+			root.remove()
+			host.remove()
 		}
 	})
 

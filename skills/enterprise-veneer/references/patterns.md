@@ -5,7 +5,7 @@
 - Word a button as a verb, `Save`, or as the part that it opens, `Filters`: `screen.md` § Write a button.
 - Write a caption, a lead, or a help line as one short sentence of plain words. Leave it out where the part names itself.
 - Refuse the name of an engine, a class, or a code in words that the reader sees.
-- Write the noun beside each count, and the singular for one: `1 shipment`, `3 shipments`.
+- Write the noun beside each count, and the singular for one, as `1 shipment` and `3 shipments`.
 - End the label of a required field with `(required)`.
 - On a page that failed, write what happened in the `h1`, the next step in one sentence, and one `btn btn-primary` that leads out. Put the error code last, with the copy button of `screen.md` § Build the frame.
 
@@ -22,13 +22,13 @@ Take the task of each message from `notices.md` § Resolve each notice. Refuse a
 
 ## Confirm a destructive action
 
-- Take the part from `surfaces.md` § Resolve each surface: one press and a toast with `Undo`, two presses, a question in the place of the button, or a `modal`. Refuse a part that it did not return.
-- On a `modal` that asks, write `role="alertdialog"` and `aria-describedby`, and put the focus on `Cancel`.
-- Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one: the armed word then moves no neighbor.
-- Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
-- Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
+- Take the part from `surfaces.md` § Resolve each surface. Refuse a part that it did not return.
+- On a `modal` that asks, write `role="alertdialog"` and `aria-describedby`, and `autofocus` on `Cancel`.
+- Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one.
+- Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`, as `describe: () => 'Press Discard again to drop your changes.'`. Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button.
+- Where a press can lose nothing, pass `when`, as `when: () => model.dirty`.
 - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
-- Where the task asks that no slip runs an action and also that the reader can take it back, write both parts: two presses on the button by `engines-components.md` § VeneerConfirm, then, in its `click`, the `Undo` toast of `engines-components.md` § VeneerToaster, pushed with the `delay` that the task states, or else `5000`. Run the action at the press, or hold it until the toast leaves, by the rules of that card. Before a removal, read the index of the record. On `Undo`, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, and focus it.
+- Where the task asks that no slip runs an action and also that the reader can take it back, guard the button by `engines-components.md` § VeneerConfirm. In its `click`, show the `Undo` toast of `engines-components.md` § VeneerToaster, with the `delay` that the task states, or else `5000`. Run the action at the press or after the toast, by the rules of that card. Before a removal, read the index of the record. Add the `click` listener of `Undo` with `{ once: true }`. In it, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, focus it, and call `toaster.toasts.get(toast)?.hide()`.
 - After a removal, focus the next row, then the row before it, then the button that adds one.
 
 ## Save a form
@@ -143,17 +143,17 @@ export function bindRates(
 
 ## Write a time
 
-| The reader needs            | Write                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------ |
-| The age                     | `Updated <time datetime="2027-01-11T10:00:00Z" data-vn-time>2027-01-11</time>` |
-| The day                     | `<time datetime="2027-01-11">Jan 11, 2027</time>`                              |
-| The moment                  | `<time datetime="2027-01-11T10:00:00Z">Jan 11, 2027, 10:00 UTC</time>`         |
-| The length                  | `<time datetime="PT2H30M">2 h 30 min</time>`                                   |
-| The time of day, as it runs | `<time data-vn-clock data-vn-clock-zone="Europe/Amsterdam">--:--</time>`       |
+| The reader needs            | Write                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| The age                     | `Updated <time datetime="2027-01-11T10:00:00Z" data-vn-time>2027-01-11</time>`                  |
+| The day                     | `<time datetime="2027-01-11">Jan 11, 2027</time>`                                               |
+| The moment                  | `<time datetime="2027-01-11T10:00:00Z">Jan 11, 2027, 10:00 UTC</time>`                          |
+| The length                  | `<time datetime="PT2H30M">2 h 30 min</time>`                                                    |
+| The time of day, as it runs | `<time class="font-monospace" data-vn-clock data-vn-clock-zone="Europe/Amsterdam">--:--</time>` |
 
 - Take the age for events of the last days, and the day for a deadline, a booking, and a record.
-- Leave the words of an age as the engine writes them, in lower case, and write the sentence around the `time`.
-- Write no `datetime` in a `data-vn-clock` host, and write its text by `engines-content.md` § VeneerClock: the engine replaces it. Leave `data-vn-clock-zone` out for the reader's own zone.
+- Leave the words of an age to the engine, and write the sentence around the `time`.
+- Write no `datetime` in a `data-vn-clock` host, and write its text by `engines-content.md` § VeneerClock. Leave `data-vn-clock-zone` out for the reader's own zone.
 - Write every day of the product in one form, by one `Intl.DateTimeFormat`. Refuse `04/05/2027`.
 - Name the zone beside a moment.
 
@@ -170,7 +170,7 @@ export function bindRates(
 					<span
 						class="badge bg-success-subtle text-success-emphasis d-inline-flex align-items-center gap-1"
 					>
-						<svg class="bi" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+						<svg width="1em" height="1em" fill="currentColor" aria-hidden="true">
 							<use href="#arrow-up-right" />
 						</svg>
 						Up 4%
@@ -182,22 +182,22 @@ export function bindRates(
 </div>
 ```
 
-| Change  | Icon               | Words         | Color                            |
-| ------- | ------------------ | ------------- | -------------------------------- |
-| It rose | `arrow-up-right`   | `Up 4%`       | `success` better, `danger` worse |
-| It fell | `arrow-down-right` | `Down 12 pts` | `success` better, `danger` worse |
-| It held | `dash`             | `No change`   | `secondary`                      |
+| Change  | Write                                                  |
+| ------- | ------------------------------------------------------ |
+| It rose | `<use href="#arrow-up-right" />`, then `Up 4%`         |
+| It fell | `<use href="#arrow-down-right" />`, then `Down 12 pts` |
+| It held | `<use href="#dash" />`, then `No change`               |
 
-- Write one `col` for each figure. Leave an odd last one at half the width.
-- Carry the direction by the word and the icon, and the judgment by the color. Write `success` on a fall that is better: `Down 2` on exceptions.
-- Refuse an empty badge: write `No change`.
-- Keep the words of the badge in one line of a `col` at 320 px: `pts` for points.
+- Write one `col` for each figure. Under `xl`, leave an odd last one at half the width.
+- Carry the direction by the word and the icon, and the judgment by the color. In `bg-KEY-subtle text-KEY-emphasis`, write `success` on a change for the better, `danger` on one for the worse, and `secondary` on none.
+- Keep the words of the badge in one line of a `col` at 320 px, as `pts` for points.
 - Where the figure has no earlier value, leave the badge out.
-- Write the compared period one time, beside the heading of the set: `vs. yesterday`.
+- Write the compared period one time, beside the heading of the set, as `vs. yesterday`.
 
 ## Show formatted text
 
-- Store formatted words as Markdown, and write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: the call writes markup of the source as text.
+- Store formatted words as Markdown, and write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: the call writes a `script` of the source as text, and leaves out its event attributes and its `javascript:` addresses.
+- For words of another person, take `markup` from `renderMarkdownHTML(parseMarkdown(text))`, and write `host.innerHTML = renderHTML(createHTML(markup).sanitize({ elements, attributes }).document)` of `@orkestrel/html`. List in `elements` and `attributes` the names that those words need, and refuse `img`, `div`, and `class` there.
 - Where the column is wide, put `mw-measure` beside `prose`. Where an address can be long, put `text-break` beside it.
 - Where the reader edits those words, load `renderMarkdownHTML(parseMarkdown(text))` through the `textarea` of `engines-forms.md` § VeneerEditor, and store `renderMarkdown(htmlToMarkdown(parseDocument(editor.value)))`, with `parseDocument` of `@orkestrel/html`: a task, the `start` of a list, and the language of a code block return as they left.
 
@@ -258,8 +258,11 @@ export function bindRates(
 			>
 				<span class="font-monospace text-body text-nowrap" data-yard-plate></span>
 				<span class="text-break" data-yard-carrier></span>
-				<span class="font-tabular text-nowrap" data-yard-countdown>
-					<span data-vn-timer data-yard-timer><span data-vn-timer-text></span></span> left
+				<span class="text-nowrap" data-yard-countdown>
+					<span data-vn-timer data-yard-timer
+						><span class="font-monospace" data-vn-timer-text></span
+					></span>
+					left
 				</span>
 				<span class="font-tabular text-nowrap" data-yard-slot></span>
 			</div>
@@ -273,15 +276,14 @@ export function bindRates(
 
 - Take the time of the place from `engines-content.md` § VeneerClock, each countdown from `engines-content.md` § VeneerTimer, the screen lock from `engines-platform.md` § VeneerWake, and the toast from `engines-components.md` § VeneerToaster.
 - Lay the slots in `col-12 col-lg-7` and the queue in `col-12 col-lg-5` of one `row g-3`, each under an `h2` with `tabindex="-1"`.
-- Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span: `Depart KLM-418`.
+- Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span, after a space, as in `Depart KLM-418`.
 - For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
 - In `end`, take `hidden` off the `badge`, write `hidden` on the countdown, and write `status-dot-danger` on the dot in the place of `status-dot-primary`.
-- Write every sentence of the board in the one status line, by `writeStatus` of § Report a result: the count that waits and the free slot in `secondary`, a refusal in `warning`, a late slot in `danger`. Name every late slot in one sentence: `Docks 1 and 2 are late.`
+- Write every sentence on the slots and the queue in the one status line, by `writeStatus` of § Report a result. Write the count that waits and the free slot in `secondary`, a refusal in `warning`, and a late slot in `danger`. Name every late slot in one sentence, as in `Docks 1 and 2 are late.`
 - Where no slot is free, write the refusal in the status line and leave the focus on the button. Refuse `disabled` on that button.
 - Before a row with the focus leaves, call `returnFocus(button, undefined, { fallback })`, with the next button of its kind, then the first button of the other list, then the `h2` of the list in `fallback`.
-- After a departure, call `push({ text })` on the toaster, and keep the slot and its item until `release.vn.toaster` names that toast.
-- In `Undo`, put the item back in its slot and focus its button. Where another item took the slot, put the item first in the queue and say so in `warning`.
-- In `tick` of the clock, write `offset` in words beside the time: `1 hour ahead of you`.
+- After a departure, call `push({ text, template, delay })` on the toaster, with the `template` that holds `Undo`, and store the slot and its item. Remove them at `release.vn.toaster` of that toast.
+- In the `click` of `Undo`, take the stored slot and item out of the store, and do nothing where none stands. Put the item back in its slot. Where another item took the slot, put the item first in the queue and say so in `warning`. Focus the button of the item, then call `toaster.toasts.get(toast)?.hide()`.
 - Write the wake button and its status line in one `col-12 col-md-auto ms-md-auto` group of the bar.
 
 ## Create a record in steps
@@ -377,8 +379,7 @@ export function choosePack(
 - Store the pack and the mode under two keys, and remove the key of the pack with its attribute.
 - Read each key in its own `try`, and set the pack in the script that starts the mode, before the page draws. Take a stored value only where it equals one that you offer.
 - After the buttons stand, call `choosePack(buttons, pack)` one time with the pack in force.
-- Where the browser refuses to store the choice, keep it on the page and say `This browser could not remember the choice.`
-- Under `sm`, show each mode as an icon alone.
+- On a `false` from `choosePack`, keep the pack on the page and say `This browser could not remember the choice.`
 
 ## Offer Go to
 
@@ -387,6 +388,6 @@ export function choosePack(
 - Open it from a search icon alone in the header, named `Go to`, at every width.
 - Write the `data-vn-recent` group first, labeled `Recent`, and leave its options to the engine. Then write one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.
 - Write each place as `a class="dropdown-item text-wrap ps-4"` with `role="option"`, its title alone, and no icon.
-- Word the count by `describe`: `1 matching page`, `4 matching pages`, `No matching pages`.
-- After a choice, focus the heading of the place, with `tabindex="-1"` on it. On a fresh load, move no focus.
-- Where the page goes elsewhere while the palette is open, call `hide()` on the `modal` of the controller.
+- Word the count by `describe`, as `1 matching page`, `4 matching pages`, and `No matching pages`.
+- Where your script draws the place, focus its heading in the `click` of the option, with `tabindex="-1"` on the heading. On a fresh load, move no focus.
+- At a move to another place under an open palette, call `hide()` on the `modal` of the controller.
