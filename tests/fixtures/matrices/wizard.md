@@ -15,7 +15,7 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | column       | part      | from                                                                                                                                                                                                                       |
 | ------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | from         | condition | first, middle, or last of three steps, or destroyed                                                                                                                                                                        |
-| event        | condition | a press on Next, on Back, on the marker of the first step, or on the submit button, as Enter in a field presses it, a call of destroy, or a jump, which calls `show` with the last step                                    |
+| event        | condition | a press on Next, on Back, on the marker of the first step, or on the submit button, as Enter in a field presses it, a reset of the form, a call of destroy, or a jump, which calls `show` with the last step               |
 | fields       | condition | valid, or refused where the step that shows holds a refused field                                                                                                                                                          |
 | to           | outcome   | the step that shows: first, middle, last, or destroyed                                                                                                                                                                     |
 | emits        | outcome   | the events in order: show and change of the wizard, and the native submit of the form, or nothing                                                                                                                          |
@@ -25,7 +25,7 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | reports      | outcome   | the events in order: show, one for each proposal, and change                                                                                                                                                               |
 | field        | condition | bound where a live `VeneerForm` holds a document that declares the refused field, or native                                                                                                                                |
 | marks        | outcome   | the field where it carries `is-invalid`, or the step where it carries `was-validated`                                                                                                                                      |
-| kind         | condition | what the refused step holds: a text field, a set of radios, or a combobox, whose text field and select the check both refuse                                                                                               |
+| kind         | condition | what the refused step holds: a text field, barred for a text field beside a required one with `disabled`, a set of radios, or a combobox, whose text field and select the check both refuse                                |
 | count        | outcome   | the number of refused fields the status line says                                                                                                                                                                          |
 | place        | condition | whether a marker stands before the current step, at it, or after it                                                                                                                                                        |
 | button       | outcome   | open, or held where the button of the marker is disabled                                                                                                                                                                   |
@@ -78,6 +78,8 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | wizard-13 | destroyed      | not submit     |         | destroyed | nothing     | A destroyed wizard moves nowhere.                              | holds |       |
 | wizard-14 | destroyed      | submit         | valid   | destroyed | submit      | Without the wizard the browser submits the form as one page.   | holds |       |
 | wizard-15 | destroyed      | submit         | refused | destroyed | nothing     | Without the wizard the browser's own check holds the submit.   | holds |       |
+| wizard-60 | first          | reset          |         | first     | nothing     | A reset on the first step moves nowhere.                       | holds |       |
+| wizard-61 | middle \| last | reset          |         | first     | show change | A reset moves back to the first step and checks nothing.       | holds |       |
 
 ## Jumps
 
@@ -109,6 +111,7 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | wizard-27 | text     | one   | One control is one field.                                      | holds |       |
 | wizard-28 | radios   | one   | A set of radios is one choice.                                 | holds |       |
 | wizard-29 | combobox | one   | The reader sees one field, though the form holds two controls. | holds |       |
+| wizard-62 | barred   | one   | The browser validates no field with `disabled`.                | holds |       |
 
 ## Markers
 

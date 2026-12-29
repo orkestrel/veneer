@@ -169,21 +169,21 @@
 </template>
 ```
 
-| Part                                          | On                            | Written by | Meaning                                                                               |
-| --------------------------------------------- | ----------------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| `data-vn-editor-region`                       | The `contenteditable` element | You        | Holds the document                                                                    |
-| `data-vn-editor-control`                      | A `textarea` with `hidden`    | You        | Carries the markup in a form; leave it out where no form reads it                     |
-| `data-vn-editor-empty`                        | The region                    | Engine     | Stands while the region has no text, and shows its `aria-placeholder`                 |
-| `aria-pressed`, `active`                      | A button of a format          | Engine     | The format holds the whole selection                                                  |
-| `aria-disabled`, `disabled`                   | A button of a command         | Engine     | The selection refuses the command; a press does nothing                               |
-| `aria-required`, `aria-invalid`, `is-invalid` | The region                    | Engine     | The `textarea` is `required`; it failed a check of its form, or wears the mark itself |
-| `aria-invalid`, `is-invalid`                  | The `url` field of the prompt | Engine     | The engine refused its address; the next letter clears the mark                       |
+| Part                                          | On                            | Written by | Meaning                                                                                                                    |
+| --------------------------------------------- | ----------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-editor-region`                       | The `contenteditable` element | You        | Holds the document                                                                                                         |
+| `data-vn-editor-control`                      | A `textarea` with `hidden`    | You        | Carries the markup in a form; leave it out where no form reads it                                                          |
+| `data-vn-editor-empty`                        | The region                    | Engine     | Stands while the region holds one empty paragraph or heading, and shows its `aria-placeholder`                             |
+| `aria-pressed`, `active`                      | A button of a format          | Engine     | The format holds the whole selection                                                                                       |
+| `aria-disabled`, `disabled`                   | A button of a command         | Engine     | The selection refuses the command; or the history holds no step for it; or the region is locked; a press then does nothing |
+| `aria-required`, `aria-invalid`, `is-invalid` | The region                    | Engine     | The `textarea` is `required`; it failed a check of its form, or wears the mark itself                                      |
+| `aria-invalid`, `is-invalid`                  | The `url` field of the prompt | Engine     | The engine refused its address; the next letter clears the mark                                                            |
 
-| Option     | Attribute              | Default | Effect                                                                                                               |
-| ---------- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| `level`    | `data-vn-editor-level` | `2`     | The heading that `--heading` writes, `1` to `6`                                                                      |
-| `sanitize` | none                   | none    | Returns, from the markup of the control, of the region at the start, or of a paste, the markup that the engine reads |
-| `on`       | none                   | none    | Listeners `command`, `change`                                                                                        |
+| Option     | Attribute              | Default | Effect                                                                                                                                                    |
+| ---------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`    | `data-vn-editor-level` | `2`     | The heading that `--heading` writes, `1` to `6`                                                                                                           |
+| `sanitize` | none                   | none    | Returns, from the markup of the control, of the region at the start where the control is empty or absent, or of a paste, the markup that the engine reads |
+| `on`       | none                   | none    | Listeners `command`, `change`                                                                                                                             |
 
 | Member                                      | Returns                            | Effect                                                                                                                                 |
 | ------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -205,33 +205,35 @@
 | `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes, from a button, a shortcut, a press on a box, Enter in a task without words, Backspace before its first word, or `apply`; a key that undoes or redoes fires none |
 | `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, a `refresh()`, a reset, a paint of the form document, or a restore of the browser changed the value                                 |
 
-| Code             | Thrown when                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `EDITOR_ANATOMY` | The host has no region, or its control is not a `textarea`                                                              |
-| `EDITOR_OPTIONS` | `level` is outside `1` to `6`, an option stands in no `Option` row, or its value is of another form than its row states |
+| Code             | Thrown when                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `EDITOR_ANATOMY` | The host has no region, or its control is not a `textarea`                                                                         |
+| `EDITOR_OPTIONS` | The option `level` is outside `1` to `6`, an option stands in no `Option` row, or its value is of another form than its row states |
 
 - Pass `createBootstrapPopoverPlugin({ boot: true })` beside the engine: without it the Link button opens nothing.
-- Where the editor stands in a form of yours, give the Link button a `data-bs-container` outside that form: a form cannot hold a form.
+- Where the editor stands in a form of yours, name no element of that form in the `data-bs-container` of the Link button.
 - In a toolbar that folds by `data-vn-overflow`, write Link early: a popover closes with a button that hides.
 - Keep `novalidate` on the form of the prompt: without it the browser refuses an address without a scheme, such as `/plan`, and the engine hears no submit.
 - Keep the `invalid-feedback` after the field and the buttons, in the `input-group has-validation`: the engine writes `aria-invalid="true"` and `is-invalid` on the field for an address that it refuses, until the next letter.
-- Paint no selection of your own while the prompt is open: the engine paints the text that the address takes under `HIGHLIGHT_NAMES.selection`, the `vn-selection` highlight.
+- Paint no selection of your own under an open prompt: the engine paints the text that the address takes under `HIGHLIGHT_NAMES.selection`, the `vn-selection` highlight.
 - Keep a button whose `commandfor` names another host out of the toolbar of the editor: a press on it takes the focus from the region.
 - Expect `aria-pressed="true"` on both the `--list` and the `--task` button in a bulleted task: `--list` and `--ordered` name the kind of list, and `--task` its boxes.
 - Write no key handler for a task: a press on a box runs `--check`, Enter in a task without words returns the item to a paragraph, and Backspace before its first word takes the box off.
-- Set `required`, `readonly`, and `disabled` on the `textarea`: the engine writes the value there at each change, and the state of the `textarea` locks the region.
+- Set `required`, `readonly`, and `disabled` on the `textarea`: the engine writes the value there at each change; `readonly` and `disabled` lock the region.
 - For a required note, write an `invalid-feedback` after the region in the host, and name its id in `aria-describedby` of the region: after a failed check the engine writes `aria-invalid="true"` and `is-invalid` on the region.
 - Move no focus after a failed submit, `reportValidity()`, or `checkValidity()`: the engine focuses the region one task later where the `textarea` is the first invalid control of its form.
 - Without a `textarea`, lock the region with `contenteditable="false"`.
 - Count the characters, or check the value, in `change.vn.editor`.
-- After your script writes the `textarea`, call `refresh()`, and in a bound form call the `refresh()` of its binding after that. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `createVeneerForm` paints a document, or your script clears or fills it, call nothing: the engine loads the `textarea` at `render.vn.form`. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` in that task: the `textarea` holds the reset text before it.
+- In a bound form, create the editor before `createVeneerForm`.
+- After your script writes the `textarea`, call `refresh()`, and in a bound form call the `refresh()` of its binding after that. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `createVeneerForm` paints a document, or your script clears or fills it, call nothing: the engine loads the `textarea` at `render.vn.form`. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` one task later: the `textarea` alone holds the reset text before that.
 - Write a link with `http:`, `https:`, `mailto:`, `tel:`, or no scheme: the engine refuses every other address.
-- Undo in a script by `apply('--undo')`, never by `document.execCommand('undo')`, which takes back one letter.
+- Link in a script by `apply('--link', button)`, with the address in the `value` of that button.
+- Undo in a script by `apply('--undo')`: `document.execCommand('undo')` takes back one letter.
 - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
 - Expect a paste to bring its words with their marks, lists, tasks, `start`, and code language, and no style; expect one paragraph for each cell of a table, and no picture.
 - Expect plain text from every paste in a fence or in `code`, and from a page of several blocks in a list item or a quote.
-- Expect a paste of files without words to write nothing. To take those files, write the editor inside the host of § VeneerIntake.
-- To drop each element that Markdown lacks with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start, and on each paste, before its own markup law.
+- Expect a paste of files without words to write nothing. Where the note takes files, write the editor inside the host of § VeneerIntake.
+- Where each element that Markdown lacks must leave with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start where the `textarea` is empty or absent, and on each paste outside a fence and `code`, before its own markup law.
 - Where your server takes the value, sanitize the markup again.
 - Store the value as Markdown by `patterns.md` § Show formatted text.
 - After `destroy()`, expect the `textarea` to keep the value, the text to stay, and each button to have its own classes back.
@@ -705,13 +707,13 @@ window.addEventListener('pageshow', write)
 </form>
 ```
 
-| Part                     | On                                                                        | Written by | Meaning                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `data-vn-wizard-step`    | A `fieldset` that starts with its `legend`                                | You        | One step; the engine writes `hidden` on each step but the one that shows                              |
-| `data-vn-wizard-status`  | An element with `role="status"`                                           | You        | Receives the step, or the count of refused fields                                                     |
-| `data-vn-wizard-markers` | A list with one item for each step and a `button` with `disabled` in each | You        | Receives `aria-current="step"`; the engine enables the button of a finished step, which returns to it |
-| `was-validated`          | A step with a field that the browser refuses                              | Engine     | Shows the `invalid-feedback` of each refused field                                                    |
-| `is-invalid`             | An `input`, a `select`, or a `textarea` that `refuse` returns             | Engine     | Shows the `invalid-feedback` after that field                                                         |
+| Part                     | On                                                                     | Written by | Meaning                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `data-vn-wizard-step`    | A `fieldset` that starts with its `legend`                             | You        | One step; the engine writes `hidden` on each step but the one that shows                              |
+| `data-vn-wizard-status`  | An element with `role="status"`                                        | You        | Receives the step, or the count of refused fields                                                     |
+| `data-vn-wizard-markers` | A list with one item for each step and a `button` in each              | You        | Receives `aria-current="step"`; the engine enables the button of a finished step, which returns to it |
+| `was-validated`          | A step with a field that the browser refuses and no `VeneerForm` holds | Engine     | Shows the `invalid-feedback` of each refused field                                                    |
+| `is-invalid`             | An `input`, a `select`, or a `textarea` that `refuse` returns          | Engine     | Shows the `invalid-feedback` after that field                                                         |
 
 | Option     | Attribute | Default                | Effect                                                                                                                   |
 | ---------- | --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -726,26 +728,26 @@ window.addEventListener('pageshow', write)
 | `hold`                                     | `VeneerHoldInterface` | Restores what the engine wrote at `destroy()`; call no member of it       |
 | `command="--previous"`, `command="--next"` | none                  | Shows the step before; checks the step, then shows the next               |
 
-| Event              | Cancelable | Detail         | Fires                                                                |
-| ------------------ | ---------- | -------------- | -------------------------------------------------------------------- |
-| `show.vn.wizard`   | Yes        | `{ from, to }` | Before a move that the check lets through; prevented, the step stays |
-| `change.vn.wizard` | No         | `{ from, to }` | After the step shows and its `legend` has the focus                  |
+| Event              | Cancelable | Detail         | Fires                                                                                                               |
+| ------------------ | ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `show.vn.wizard`   | Yes        | `{ from, to }` | Before each move, and never for a move that a check refuses; prevented, the step stays                              |
+| `change.vn.wizard` | No         | `{ from, to }` | After the step shows and its `legend` has the focus; a reset while the focus stands outside the form moves no focus |
 
-| Code             | Thrown when                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `WIZARD_ANATOMY` | The host is no `form` or holds no step, a step is no `fieldset` or lacks its `legend`, or the markers or their buttons differ in number from the steps |
-| `WIZARD_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states                                                               |
+| Code             | Thrown when                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WIZARD_ANATOMY` | The host is no `form`, or a step is no `fieldset`; the host holds no step, a step lacks its `legend`, or the markers or their buttons differ in number from the steps |
+| `WIZARD_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states                                                                              |
 
 - Put the submit button in the last step: Enter in an earlier step moves forward.
-- Send the form from its own `submit` event, which fires after every step passes.
-- To save an unfinished form, add a button with `formnovalidate` after the submit button.
-- Fill a review step in `change.vn.wizard`, where `event.detail.to.name` names the step. Call `show(step)` from its Edit buttons.
+- Send the form from its own `submit` event: a press of a submit button without `formnovalidate` fires it after every step passes.
+- For a save of an unfinished form, add a button with `formnovalidate` after the last step, outside every step.
+- Fill a review step in `change.vn.wizard`: `event.detail.to` is the step that shows. Call `show(step)` from its Edit buttons.
 - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
-- To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
+- For the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
 - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
 - Where a move between steps that differ in height would move a part in sight, as the buttons of the step or the edge of a dialog, write one `div` with `level` whose children are the steps: `layout.md` § Hold panes at one height. Write no `tab-content`, no `tab-pane`, and no `inert`: a hidden step holds its height, and stays out of the tab order and the accessibility tree.
 - In a dialog, write `modal-content` on the `form`, and after the `modal-header` the status line with `px-3 pt-3 mb-0`, then that `div`. Write `d-flex flex-column` on each step, and in it the `legend` with `px-3 pt-2 mb-0`, a `modal-body flex-grow-1`, and a `modal-footer` with the buttons of that step.
-- After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
-- In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
+- After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step that the browser validates, the `select` of a `VeneerCombobox` included.
+- In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`: write its `invalid-feedback` after it. On any other element the engine writes no class: show the fault yourself. Expect a call of `refuse` for each step that a move forward or the last submit checks, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
 - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.
-- After `destroy()`, expect every step shown, and the status, the legends, and the markers as the page wrote them.
+- After `destroy()`, expect the steps, the status, the legends, and the markers as the page wrote them.

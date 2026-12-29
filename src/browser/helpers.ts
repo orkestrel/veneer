@@ -5518,7 +5518,8 @@ export function renderEditorMarkup(source: Element): string {
 	}
 	for (const mark of page.querySelectorAll('strong, em, a, :not(pre) > code'))
 		if (mark.textContent === '' && mark.querySelector('br') === null) mark.remove()
-	if (page.body.textContent === '') return ''
+	// A fence keeps its white space, which is no text.
+	if (page.body.textContent?.trim() === '') return ''
 	return page.body.innerHTML.replaceAll(/<input[^>]*>/gu, (box) => box.replaceAll('=""', ''))
 }
 

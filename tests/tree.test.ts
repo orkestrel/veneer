@@ -4055,7 +4055,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 						'command',
 						'composing',
 						'reset',
-						'write',
+						'refresh',
 					],
 				},
 			],
@@ -4442,7 +4442,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const markers = filterMatrixRows(matrix, (row) => row.section === 'Markers')
 		const presses = buildMatrixSubjects({
 			from: ['first', 'middle', 'last', 'destroyed'],
-			event: ['next', 'back', 'marker', 'submit', 'destroy'],
+			event: ['next', 'back', 'marker', 'submit', 'reset', 'destroy'],
 			fields: ['valid', 'refused'],
 		})
 		const calls = buildMatrixSubjects({
@@ -4453,7 +4453,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		})
 		const answers = buildMatrixSubjects({ handler: ['prevents', 'shows', 'destroys'] })
 		const fields = buildMatrixSubjects({ field: ['bound', 'native'] })
-		const kinds = buildMatrixSubjects({ kind: ['text', 'radios', 'combobox'] })
+		const kinds = buildMatrixSubjects({ kind: ['text', 'barred', 'radios', 'combobox'] })
 		const places = buildMatrixSubjects({ place: ['before', 'at', 'after'] })
 		const buttons = filterMatrixRows(matrix, (row) => row.section === 'Presses')
 		const verdicts = buildMatrixSubjects({

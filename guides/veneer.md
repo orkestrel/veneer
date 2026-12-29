@@ -7594,13 +7594,13 @@ The engine refuses a host without a region, or with a control that is no `textar
 is no record of hooks, and a key that `VeneerEditorOptions` lacks with `EDITOR_OPTIONS`, and leaves the
 host as it stands. A `data-vn-editor-level` with another value than `1` to `6` reads as the default. The host takes the following parts and attributes:
 
-| Attribute                | On                            | Written by | Meaning                                                                 |
-| ------------------------ | ----------------------------- | ---------- | ----------------------------------------------------------------------- |
-| `data-vn-editor`         | The host                      | You        | Boots the editor                                                        |
-| `data-vn-editor-region`  | The `contenteditable` element | You        | Holds the document                                                      |
-| `data-vn-editor-control` | A `textarea` in the host      | You        | Carries the value in a form; optional                                   |
-| `data-vn-editor-level`   | The host                      | You        | Names the level that `--heading` writes, `1` to `6`; the default is `2` |
-| `data-vn-editor-empty`   | The region                    | Engine     | Stands while the region has no text, and shows its `aria-placeholder`   |
+| Attribute                | On                            | Written by | Meaning                                                                                        |
+| ------------------------ | ----------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `data-vn-editor`         | The host                      | You        | Boots the editor                                                                               |
+| `data-vn-editor-region`  | The `contenteditable` element | You        | Holds the document                                                                             |
+| `data-vn-editor-control` | A `textarea` in the host      | You        | Carries the value in a form; optional                                                          |
+| `data-vn-editor-level`   | The host                      | You        | Names the level that `--heading` writes, `1` to `6`; the default is `2`                        |
+| `data-vn-editor-empty`   | The region                    | Engine     | Stands while the region holds one empty paragraph or heading, and shows its `aria-placeholder` |
 
 Each command belongs to a `button` whose `commandfor` names the host, anywhere in the page. The following
 table lists the commands, the shortcut of each, and the selection that rests its button:
@@ -7690,8 +7690,9 @@ holds the submit back before the engine hears it. For an address that it refuses
 carries in its `value` marks no field. The `data-bs-fallback-placements` attribute names the one other
 side that the prompt can take, so it stands under the row or over it. A popover closes with a
 button that hides, so where the toolbar folds by `data-vn-overflow`, write Link early in the row. Where
-the editor stands in your own form, give the popover a `data-bs-container` outside it, because a form
-cannot hold a form.
+the editor stands in your own form, name no element of that form in the `data-bs-container` of the popover:
+without the attribute, the prompt stands in the `body`, outside your form. A button of the toolbar takes no
+address from a field of your form.
 
 The `value` property returns the markup under one law. The blocks are `p`, `h1` to `h6`, `ul`, `ol`,
 `blockquote`, and `pre`; the marks are `strong`, `em`, `code`, and `a` with its `href`; and `br` parts a
@@ -7845,7 +7846,7 @@ them. The decisions stand in `tests/fixtures/matrices/editor.md`, and the model 
 `lists the second and the third of four paragraphs from a selection and from a caret in each, and one Undo of the keyboard returns the markup before`,
 `keeps the text, the selection, and the markup law of 964 generated documents, and takes one Undo and one Redo for each command`,
 `opens the prompt of its Link button with the address of the link, links the selection the field took away, and closes it`,
-`rests Undo and Redo while the last step of the page stands in another editor or field, as editor.md rules`,
+`turns Undo and Redo on and off with the history, and rests both while the last step of the page stands in another editor or field, as editor.md rules`,
 `locks the region with its control and with a disabled fieldset around it, and opens it again, as editor.md rules`,
 `writes the control at each letter and command with one input event, and takes a run of letters back with one Undo`,
 `gives the item after a split task item an open box, returns a task item without words to a paragraph at Enter, and takes the box off at Backspace before the first word, as editor.md rules`,

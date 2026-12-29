@@ -28,6 +28,7 @@ import {
 	createKeyboardEvent,
 	pressKeys,
 	readAccessibilityNode,
+	readStyle,
 	render,
 	walkFocus,
 } from '@orkestrel/test/browser'
@@ -85,9 +86,12 @@ describe('VeneerWizard', () => {
 		try {
 			hold.attributes.acquire(host, 'data-export-proof')
 			host.setAttribute('data-export-proof', 'held')
+			const written = 'fieldset[hidden], [aria-current]'
+			expect(host.querySelectorAll(written)).toHaveLength(3)
 			wizard.destroy()
 			expect(wizard.hold).toBe(hold)
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
+			expect(host.querySelectorAll(written)).toHaveLength(0)
 		} finally {
 			wizard.destroy()
 			root.remove()
@@ -120,8 +124,17 @@ describe('VeneerWizard', () => {
 		const wizard = createVeneerWizard(form, {
 			on: { show: moves.handler, change: moves.handler },
 		})
+		const seats: unknown[] = []
+		for (const name of Object.values(VENEER_WIZARD_EVENTS))
+			form.addEventListener(name, () =>
+				seats.push([name, wizard.step.name, document.activeElement?.localName]),
+			)
 		try {
 			await userEvent.click(requireValue(parcel.querySelector('button')))
+			expect(seats).toStrictEqual([
+				['show.vn.wizard', 'parcel', 'button'],
+				['change.vn.wizard', 'pickup', 'legend'],
+			])
 			expect(readWizard(form)).toStrictEqual({
 				shown: ['pickup'],
 				line: 'Step 2 of 3: Pickup',
@@ -857,13 +870,20 @@ describe('VeneerWizard', () => {
 		const outer = requireValue(root.querySelector<HTMLButtonElement>('#outer-reset'))
 		const inner = build('button', { attributes: { type: 'reset' }, text: 'Reset inside' })
 		pickup.append(inner)
-		const wizard = createVeneerWizard(form)
+		const seats: unknown[] = []
+		const wizard = createVeneerWizard(form, {
+			on: { change: ({ detail }) => seats.push([detail.to, document.activeElement]) },
+		})
 		try {
 			// Reset from a button outside the form leaves focus outside the form.
 			expect(wizard.show(pickup)).toBe(true)
 			await userEvent.click(outer)
 			await waitForDelay(5)
 			expect([wizard.step, document.activeElement]).toStrictEqual([parcel, outer])
+			expect(seats).toStrictEqual([
+				[pickup, pickup.querySelector('legend')],
+				[parcel, outer],
+			])
 
 			// Reset from a button inside the hidden step moves focus to the first step heading.
 			expect(wizard.show(pickup)).toBe(true)
@@ -1171,6 +1191,163 @@ describe('VeneerWizard', () => {
 			)
 		} finally {
 			release()
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		['a key that no option has', { depth: 2 }],
+		['a describe that is no function', { describe: 'Step' }],
+		['a refuse that is no function', { refuse: 'weight' }],
+		['hooks that are no record', { on: 'change' }],
+	])('refuses %s with WIZARD_OPTIONS, and changes nothing', (_name, options) => {
+		const root = render(FIXTURE)
+		const { form } = findBookingParts(root)
+		const authored = root.innerHTML
+		try {
+			expect(() => Reflect.apply(createVeneerWizard, undefined, [form, options])).toThrow(
+				expect.objectContaining({ code: 'WIZARD_OPTIONS' }),
+			)
+			expect(root.innerHTML).toBe(authored)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('shows the feedback of each input, select, and textarea that a step refuses, and writes no class on a returned part of another kind', () => {
+		const sheet = adoptSheet(bootstrap)
+		const feedback = '<p class="invalid-feedback">Enter an answer.</p>'
+		const root = render(`
+			<form data-vn-wizard>
+				<p role="status" data-vn-wizard-status></p>
+				<fieldset name="load" data-vn-wizard-step><legend>Load</legend>
+					<div><input name="weight" aria-label="Weight" required>${feedback}</div>
+					<div><select name="goods" aria-label="Goods" required><option value=""></option><option>Tiles</option></select>${feedback}</div>
+					<div><textarea name="care" aria-label="Care" required></textarea>${feedback}</div>
+					<div><input name="note" aria-label="Note">${feedback}</div>
+					<div data-part tabindex="0">Days</div>
+				</fieldset>
+				<fieldset name="route" data-vn-wizard-step><legend>Route</legend></fieldset>
+			</form>
+		`)
+		const form = requireValue(root.querySelector('form'))
+		const [load, route] = form.querySelectorAll('fieldset')
+		const part = requireValue(root.querySelector<HTMLElement>('[data-part]'))
+		const [weight, goods, care] = [
+			requireValue(root.querySelector('input')),
+			requireValue(root.querySelector('select')),
+			requireValue(root.querySelector('textarea')),
+		]
+		const returned = new Set<HTMLElement>()
+		const wizard = createVeneerWizard(form, { refuse: () => [...returned] })
+		try {
+			for (const [answer, refused, line, validated, marks, shown] of [
+				[
+					'',
+					[],
+					'Load: 3 fields need attention.',
+					true,
+					[false, false, false, false],
+					[true, true, true, false],
+				],
+				[
+					'Tiles',
+					[part, care, goods, weight],
+					'Load: 4 fields need attention.',
+					false,
+					[true, true, true, false],
+					[true, true, true, false],
+				],
+				[
+					'Tiles',
+					[part],
+					'Load: 1 field needs attention.',
+					false,
+					[false, false, false, false],
+					[false, false, false, false],
+				],
+			] as const) {
+				for (const field of [weight, goods, care]) field.value = answer
+				returned.clear()
+				for (const element of refused) returned.add(element)
+				expect(wizard.show(requireValue(route))).toBe(false)
+				expect([
+					readWizard(form).line,
+					load?.classList.contains('was-validated'),
+					[weight, goods, care, part].map((element) => element.classList.contains('is-invalid')),
+					[...root.querySelectorAll('.invalid-feedback')].map(
+						(element) => readStyle(element, 'display') === 'block',
+					),
+				]).toStrictEqual([line, validated, marks, shown])
+				expect([part.className, document.activeElement]).toStrictEqual([
+					'',
+					line.startsWith('Load: 1') ? part : weight,
+				])
+			}
+		} finally {
+			wizard.destroy()
+			root.remove()
+			sheet.release()
+		}
+	})
+
+	it('asks refuse for each step that a move forward or the last submit checks, and at each input and change of a field that wears its mark', async () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup, terms, weight, morning, accepted } = findBookingParts(root)
+		const goods = requireValue(form.querySelector<HTMLInputElement>('[name="goods"]'))
+		form.addEventListener('submit', (event) => event.preventDefault())
+		const asked: string[] = []
+		const refused = new Set<HTMLElement>()
+		const wizard = createVeneerWizard(form, {
+			refuse: (step) => {
+				asked.push(step.name)
+				return [...refused]
+			},
+		})
+		try {
+			expect(asked.splice(0)).toStrictEqual([])
+			expect([wizard.show(pickup), asked.splice(0)]).toStrictEqual([true, ['parcel']])
+			expect([wizard.show(parcel), asked.splice(0)]).toStrictEqual([true, []])
+			morning.checked = true
+			accepted.checked = true
+			expect([wizard.show(terms), asked.splice(0)]).toStrictEqual([true, ['parcel', 'pickup']])
+			await userEvent.click(requireValue(terms.querySelector('[type="submit"]')))
+			expect(asked.splice(0)).toStrictEqual(['parcel', 'pickup', 'terms'])
+			wizard.show(parcel)
+			refused.add(weight)
+			expect([wizard.show(pickup), asked.splice(0)]).toStrictEqual([false, ['parcel']])
+			for (const [field, name, left, marked, calls] of [
+				[weight, 'input', weight, true, ['parcel']],
+				[weight, 'change', weight, true, ['parcel']],
+				[goods, 'input', weight, true, []],
+				[weight, 'change', goods, false, ['parcel']],
+				[weight, 'input', goods, false, []],
+			] as const) {
+				refused.clear()
+				refused.add(left)
+				field.dispatchEvent(new Event(name, { bubbles: true }))
+				expect([weight.classList.contains('is-invalid'), asked.splice(0)]).toStrictEqual([
+					marked,
+					calls,
+				])
+			}
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('finds a step by its name in form.elements, and a list where a field has the same name', () => {
+		const root = render(FIXTURE)
+		const { form, parcel, weight } = findBookingParts(root)
+		const wizard = createVeneerWizard(form)
+		try {
+			expect(form.elements.namedItem('parcel')).toBe(parcel)
+			weight.name = 'parcel'
+			const both = form.elements.namedItem('parcel')
+			expect(both instanceof RadioNodeList ? [...both] : both).toStrictEqual([parcel, weight])
+		} finally {
 			wizard.destroy()
 			root.remove()
 		}

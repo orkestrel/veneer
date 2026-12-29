@@ -2665,6 +2665,8 @@ describe('editor helpers', () => {
 				'<p>Load</p><p>Seal</p>',
 			],
 			['<p><br></p><h2></h2>', ''],
+			['<p>&nbsp;</p>', ''],
+			['<pre> </pre>', ''],
 			[
 				'<p> <br></p><ul><li> <br><ul><li>Load</li></ul></li></ul>',
 				'<p></p><ul><li><ul><li>Load</li></ul></li></ul>',
