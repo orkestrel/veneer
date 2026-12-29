@@ -1,4 +1,5 @@
 import type { FormSubmission } from '@orkestrel/form'
+import type { GridInterface } from '@orkestrel/table'
 import type { MatrixCase } from '@orkestrel/test'
 import type {
 	BootstrapAlertOptions,
@@ -43,7 +44,8 @@ import type {
 	VeneerWizardInterface,
 } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
-import { createForm } from '@orkestrel/form'
+import { createForm, extractChanges } from '@orkestrel/form'
+import { createGrid } from '@orkestrel/table'
 import {
 	buildMatrixSubjects,
 	captureError,
@@ -206,9 +208,10 @@ import {
 	renderTreeOutline,
 	DepartureLedger,
 } from '../../setupBrowser.js'
-import { readDepartures } from '../../setup.js'
+import { readDepartures, readSkillFences } from '../../setup.js'
 import 'bootstrap/dist/css/bootstrap.css'
 import guide from '../../../guides/veneer.md?raw'
+import patterns from '../../../skills/enterprise-veneer/references/patterns.md?raw'
 import attachMatrix from '../../fixtures/matrices/attach.md?raw'
 import autocompleteMatrix from '../../fixtures/matrices/autocomplete.md?raw'
 import calendarMatrix from '../../fixtures/matrices/calendar.md?raw'
@@ -259,6 +262,37 @@ const DISMISSALS: Readonly<
 		toggle.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: outside }))
 	},
 }
+
+// Each act that takes an edited rate out of the view or returns it, and the cells that the act leaves.
+const RATE_VIEWS: ReadonlyArray<
+	readonly [(grid: GridInterface, scope: HTMLElement) => unknown, readonly string[]]
+> = [
+	[() => undefined, ['Delft 14 changed', 'Essen 2 saved']],
+	[
+		(grid) => grid.sort.set({ column: 'lane', direction: 'descending' }),
+		['Ghent 3 saved', 'Essen 2 saved'],
+	],
+	[(grid) => grid.sort.remove(), ['Delft 14 changed', 'Essen 2 saved']],
+	[
+		(_grid, scope) =>
+			userEvent.fill(requireValue(scope.querySelector('[data-table-filter]')), 'Ghent'),
+		['Ghent 3 saved'],
+	],
+	[
+		(_grid, scope) => userEvent.clear(requireValue(scope.querySelector('[data-table-filter]'))),
+		['Delft 14 changed', 'Essen 2 saved'],
+	],
+	[
+		(_grid, scope) =>
+			userEvent.click(requireValue(scope.querySelector('[data-table-move="next"]'))),
+		['Ghent 3 saved'],
+	],
+	[
+		(_grid, scope) =>
+			userEvent.click(requireValue(scope.querySelector('[data-table-move="previous"]'))),
+		['Delft 14 changed', 'Essen 2 saved'],
+	],
+]
 
 const KEY_GUARDS: Readonly<Record<string, KeyboardEventInit>> = {
 	nothing: {},
@@ -14004,6 +14038,130 @@ describe('browser composition', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(limitsRows, 'interval-5', 'event', 'passes'), limits),
 		).not.toStrictEqual([])
+	})
+
+	it('holds an edited cell through a sort, a search, and a page, and focuses a refused cell that a search hides after a reveal draws it', async () => {
+		const { code } = requireValue(
+			readSkillFences(patterns).find((fence) => fence.code.includes('aria-label="Rates"')),
+		)
+		// The search stands before the form and the pager in its footer, as the section orders.
+		const pager =
+			'</output><button type="button" data-table-move="previous">Previous</button><button type="button" data-table-move="next">Next</button>'
+		const root = render(
+			`<input type="search" aria-label="Search lanes" data-table-filter="lane">${code.replace('</output>', pager)}`,
+		)
+		document.body.append(root)
+		const search = requireValue(root.querySelector('input'))
+		const form = requireValue(root.querySelector('form'))
+		const cells = requireValue(form.querySelector('template'))
+		const save = requireValue(form.querySelector<HTMLButtonElement>('[type="submit"]'))
+		const lanes = ['Delft', 'Essen', 'Ghent']
+		const grid = createGrid(
+			{
+				key: 'lane',
+				columns: [
+					{ key: 'lane', cell: 'text', label: 'Lane' },
+					{ key: 'rate', cell: 'number', label: 'Rate' },
+				],
+			},
+			{ rows: lanes.map((lane, index) => ({ lane, rate: index + 1 })), limit: 2 },
+		)
+		const fields = lanes.map((name) => ({
+			control: 'number' as const,
+			name,
+			label: `Rate, ${name}`,
+			rule: { required: true },
+		}))
+		const model = createForm({ fields }, { values: { Delft: 1, Essen: 2, Ghent: 3 } })
+		const feedback = new Map(fields.map(({ name }) => [name, document.createElement('div')]))
+		const receipts: FormSubmission[] = []
+		const table = createVeneerTable(requireValue(form.querySelector('table')), grid, {
+			binding: {
+				scope: root,
+				row: (element, { lane }) => {
+					if (element.cells.length > 0) return
+					element.append(cells.content.cloneNode(true))
+					const name = String(lane)
+					const input = element.querySelector('input')
+					element.querySelector('th')?.append(name)
+					input?.setAttribute('name', name)
+					input?.setAttribute('aria-label', `Rate, ${name}`)
+					input?.after(feedback.get(name) ?? '')
+				},
+			},
+		})
+		const adapter = createVeneerForm(form, {
+			document: model,
+			binding: {
+				defer: true,
+				feedback,
+				reveal: (name) => {
+					grid.filter.remove()
+					grid.pagination.move(requireValue(grid.pagination.locate(name)))
+					table.binding.refresh()
+				},
+				on: { submit: (receipt) => receipts.push(receipt) },
+			},
+		})
+		try {
+			await userEvent.fill(requireValue(form.querySelector('input')), '14')
+			for (const [act, shown] of RATE_VIEWS) {
+				await act(grid, root)
+				await expect
+					.poll(() =>
+						Array.from(
+							form.querySelectorAll('input'),
+							(input) =>
+								`${input.name} ${input.value} ${input.hasAttribute('data-vn-changed') ? 'changed' : 'saved'}`,
+						),
+					)
+					.toStrictEqual(shown)
+				expect([model.values.Delft, grid.rows.row('Delft')?.rate]).toStrictEqual([14, 1])
+			}
+
+			// The search hides the refused cell, which stands on the second page without it.
+			await userEvent.fill(search, 'Delft')
+			model.fill('Ghent', undefined)
+			await userEvent.click(save)
+			expect([
+				document.activeElement?.getAttribute('name'),
+				search.value,
+				grid.pagination.page,
+				receipts.length,
+			]).toStrictEqual(['Ghent', '', 2, 0])
+			model.fill('Ghent', 9)
+			await userEvent.click(save)
+			const receipt = requireValue(receipts[0])
+			const rows = [...extractChanges(receipt.values, model.baseline)].map((lane) => ({
+				lane,
+				rate: Number(receipt.values[lane]),
+			}))
+			expect([grid.rows.update(rows), model.accept(receipt), model.dirty]).toStrictEqual([
+				true,
+				true,
+				false,
+			])
+			expect(grid.rows.rows().map(({ rate }) => rate)).toStrictEqual([14, 2, 9])
+			expect(
+				Array.from(
+					{ length: 2 },
+					(_field, index) =>
+						attempt(() =>
+							createForm({
+								fields: Array.from({ length: 512 + index }, (_entry, place) => ({
+									control: 'number',
+									name: `lane-${place}`,
+									label: `Rate ${place}`,
+								})),
+							}),
+						).success,
+				),
+			).toStrictEqual([true, false])
+		} finally {
+			adapter.destroy()
+			table.destroy()
+			root.remove()
+		}
 	})
 
 	it('consumes every selected departure', () => {
