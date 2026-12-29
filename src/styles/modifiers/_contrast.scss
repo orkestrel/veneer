@@ -183,6 +183,11 @@ $surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu
 		// solid rule leaves it to Bootstrap's dimmed fill and to the forced-colors fill that the
 		// placeholder paint writes, at no added specificity.
 		$disabled: ':where(:disabled, .disabled, [aria-disabled="true"], [aria-busy="true"])';
+		// Bootstrap's colored link helpers declare unlayered `!important` ink and underline color.
+		$colored-link: "[class~='link-body-emphasis']";
+		@each $key in map.keys(maps.$theme-colors) {
+			$colored-link: "#{$colored-link}, [class~='link-#{$key}']";
+		}
 
 		.btn#{$disabled}:where(:not(.placeholder)),
 		:where(fieldset:disabled) .btn:where(:not(.placeholder)) {
@@ -243,6 +248,13 @@ $surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu
 			.btn-check:disabled + .btn,
 			.form-check-input:disabled ~ .form-check-label {
 				opacity: 1;
+			}
+
+			// Layered `!important` beats Bootstrap's unlayered `!important` colored link helpers.
+			.btn-link:is(#{$colored-link})#{$disabled},
+			:where(fieldset:disabled) .btn-link:is(#{$colored-link}) {
+				color: var(--bs-secondary-color) !important;
+				text-decoration-color: currentcolor !important;
 			}
 		}
 
