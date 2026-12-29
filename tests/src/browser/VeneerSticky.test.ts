@@ -1,5 +1,7 @@
+import composable from '../../../src/styles/composables/_sticky.scss?inline'
+import modifiers from '../../../src/styles/modifiers/_sticky.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
-import { render, waitForFrame } from '@orkestrel/test/browser'
+import { adoptSheet, render, waitForFrame } from '@orkestrel/test/browser'
 import {
 	VeneerRegistry,
 	VeneerSticky,
@@ -9,6 +11,7 @@ import {
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
 
 const teardown = createTeardown()
 const NAME = TOKEN_NAMES.veneer.sticky.size
@@ -62,6 +65,54 @@ describe('sticky size', () => {
 		expect([root.style.getPropertyValue(NAME), sticky.size]).toEqual(['', 40])
 	})
 
+	it('starts the content at the foot of the host, sticks a part there, from lg up for the lg class, and lands a link target clear of it', async () => {
+		const original = { width: innerWidth, height: innerHeight, address: location.href }
+		const sheets = [composable, modifiers].map((text) => adoptSheet(text))
+		const fixture = render(
+			'<header data-vn-sticky style="position: fixed; top: 0; left: 0; right: 0; height: 43px"></header>' +
+				'<main class="sticky-offset"><a href="#sticky-docks">Docks</a>' +
+				'<p class="sticky-below">Gate</p><p class="sticky-lg-below">Yard</p>' +
+				'<div style="height: 1200px"></div><h2 class="sticky-target" id="sticky-docks">Docks</h2>' +
+				'<div style="height: 3000px"></div></main>',
+		)
+		document.body.prepend(fixture)
+		teardown.add(async () => {
+			fixture.remove()
+			for (const adopted of sheets) adopted.release()
+			history.replaceState(history.state, '', original.address)
+			scrollTo({ top: 0, behavior: 'instant' })
+			await page.viewport(original.width, original.height)
+		})
+		const sticky = createVeneerSticky(requireValue(fixture.querySelector('header')))
+		teardown.add(() => sticky.destroy())
+		const [content, link, below, wide, target] = [
+			'main',
+			'a',
+			'.sticky-below',
+			'.sticky-lg-below',
+			'#sticky-docks',
+		].map((selector) => requireValue(fixture.querySelector<HTMLElement>(selector)))
+		const readings: unknown[] = []
+		for (const width of [1280, 390]) {
+			await page.viewport(width, 800)
+			scrollTo({ top: 0, behavior: 'instant' })
+			const start = content?.getBoundingClientRect().top
+			await userEvent.click(requireValue(link))
+			await waitForCondition('the page scrolls to the target', () => scrollY > 0)
+			readings.push([
+				start,
+				below?.getBoundingClientRect().top,
+				wide?.getBoundingClientRect().top === 43,
+				requireValue(target).getBoundingClientRect().top > 43,
+			])
+			history.replaceState(history.state, '', original.address)
+		}
+		expect(readings).toStrictEqual([
+			[43, 43, true, true],
+			[43, 43, false, true],
+		])
+	})
+
 	it("restores the root's authored size on destroy and leaves the hold to its parent", () => {
 		const root = document.documentElement
 		root.style.setProperty(NAME, '7px')
@@ -99,6 +150,8 @@ describe('sticky size', () => {
 				requireValue(fixture.querySelector<HTMLElement>('[data-unmarked]')),
 			),
 		).toBe(undefined)
+		requireValue(marked).hold.release()
+		expect(document.documentElement.style.getPropertyValue(NAME)).toBe('')
 		scope.destroy()
 		expect(marked?.destroyed).toBe(true)
 	})

@@ -15,6 +15,17 @@ import { describe, expect, it } from 'vitest'
 import { createOracle } from '../../setupBrowser.js'
 
 describe('VeneerFullscreen', () => {
+	it('refuses an option it does not take with FULLSCREEN_OPTIONS and leaves the host free', () => {
+		const host = document.createElement('section')
+		for (const text of ['{"active":true}', '{"on":7}'])
+			expect(() => createVeneerFullscreen(host, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'FULLSCREEN_OPTIONS' }),
+			)
+		const engine = createVeneerFullscreen(host)
+		expect(engine.destroyed).toBe(false)
+		engine.destroy()
+	})
+
 	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
 		const root = render('<section></section>')
 		const host = requireValue(root.querySelector<HTMLElement>('section'))
@@ -139,6 +150,11 @@ describe('VeneerFullscreen', () => {
 					return Promise.resolve()
 				},
 			})
+			host.addEventListener(VENEER_FULLSCREEN_EVENTS.enter, (event) => event.preventDefault(), {
+				once: true,
+			})
+			await fullscreen.enter()
+			expect([fullscreen.active, changes.count]).toStrictEqual([false, 0])
 			await fullscreen.enter()
 			expect(changes.calls.map(([event]) => event.detail)).toEqual([{ active: true }])
 			await fullscreen.exit()
@@ -383,7 +399,7 @@ describe('VeneerFullscreen', () => {
 
 	it('projects a session that already runs onto its buttons when a replacement controller is built', async () => {
 		const root = render(
-			'<section id="fullscreen-running"><button type="button" commandfor="fullscreen-running" command="--fullscreen" aria-pressed="false">Fullscreen</button></section>',
+			'<section id="fullscreen-running"><button type="button" commandfor="fullscreen-running" command="--fullscreen">Fullscreen</button></section>',
 		)
 		document.body.append(root)
 		const host = requireValue(root.querySelector('section'))
@@ -408,6 +424,11 @@ describe('VeneerFullscreen', () => {
 				'false',
 				false,
 			])
+			await userEvent.click(button)
+			await waitForCondition('the second session shows', () => button.ariaPressed === 'true')
+			expect(button.classList.contains('active')).toBe(true)
+			replacement.hold.release()
+			expect([button.ariaPressed, button.classList.contains('active')]).toStrictEqual([null, false])
 		} finally {
 			scope.destroy()
 			new VeneerRegistry(document).component(plugin, host)?.destroy()
@@ -549,7 +570,7 @@ describe('VeneerFullscreen', () => {
 
 	it('returns an authored aria-pressed to each bound button when destroyed', async () => {
 		const root = render(
-			'<section id="fullscreen-authored"><button type="button" commandfor="fullscreen-authored" command="--fullscreen" aria-pressed="mixed">Authored</button><button type="button" commandfor="fullscreen-authored" command="--fullscreen">Bare</button></section>',
+			'<section id="fullscreen-authored"><button type="button" commandfor="fullscreen-authored" command="--fullscreen" class="btn active" aria-pressed="mixed">Authored</button><button type="button" commandfor="fullscreen-authored" command="--fullscreen">Bare</button></section>',
 		)
 		document.body.append(root)
 		const host = requireValue(root.querySelector('section'))
@@ -566,7 +587,12 @@ describe('VeneerFullscreen', () => {
 			// The control: the value written while the host is fullscreen differs from the authored one.
 			expect(authored.getAttribute('aria-pressed')).toBe('true')
 			expect(bare.getAttribute('aria-pressed')).toBe('true')
+			expect(bare.classList.contains('active')).toBe(true)
 			fullscreen.destroy()
+			await waitForFrame()
+			await waitForFrame()
+			expect(fullscreen.active).toBe(true)
+			expect([authored.className, bare.className]).toStrictEqual(['btn active', ''])
 			expect(authored.getAttribute('aria-pressed')).toBe('mixed')
 			expect(bare.hasAttribute('aria-pressed')).toBe(false)
 		} finally {
@@ -612,8 +638,15 @@ describe('VeneerFullscreen', () => {
 		for (const target of [host, detached])
 			for (const name of Object.values(VENEER_FULLSCREEN_EVENTS))
 				target.addEventListener(name, seen.handler)
-		const fullscreen = createVeneerFullscreen(host)
-		const orphan = createVeneerFullscreen(detached)
+		const heard = createRecorder<readonly [Event]>()
+		const on = {
+			enter: heard.handler,
+			exit: heard.handler,
+			change: heard.handler,
+			error: heard.handler,
+		}
+		const fullscreen = createVeneerFullscreen(host, { on })
+		const orphan = createVeneerFullscreen(detached, { on })
 		const element = Object.getOwnPropertyDescriptor(document, 'fullscreenElement')
 		const request = Object.getOwnPropertyDescriptor(host, 'requestFullscreen')
 		const exit = Object.getOwnPropertyDescriptor(document, 'exitFullscreen')
@@ -646,6 +679,7 @@ describe('VeneerFullscreen', () => {
 			await fullscreen.exit()
 			// A disconnected host refuses the request, which the error event reports.
 			await orphan.enter()
+			expect(heard.calls).toStrictEqual(seen.calls)
 			const declared = [
 				['enter', true],
 				['exit', true],

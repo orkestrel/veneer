@@ -13,12 +13,30 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readCDPField } from '../../setupBrowser.js'
 
 describe('VeneerWake', () => {
-	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
-		const root = render('<section></section>')
+	it('refuses an option it does not take with WAKE_OPTIONS and leaves the host free', () => {
+		const host = document.createElement('section')
+		for (const text of ['{"active":true}', '{"on":7}'])
+			expect(() => createVeneerWake(host, JSON.parse(text))).toThrow(
+				expect.objectContaining({ code: 'WAKE_OPTIONS' }),
+			)
+		const engine = createVeneerWake(host)
+		expect(engine.destroyed).toBe(false)
+		engine.destroy()
+	})
+
+	it('exposes the hold that teardown releases, and keeps it after destruction', async () => {
+		const root = render(
+			'<section id="wake-hold"></section><button command="--wake" commandfor="wake-hold">Wake</button>',
+		)
 		const host = requireValue(root.querySelector<HTMLElement>('section'))
 		const wake = createVeneerWake(host)
+		const button = requireValue(root.querySelector('button'))
 		const { hold } = wake
 		try {
+			await wake.acquire()
+			expect([button.ariaPressed, button.className]).toStrictEqual(['true', 'active'])
+			hold.release()
+			expect([button.ariaPressed, button.className]).toStrictEqual([null, ''])
 			hold.attributes.acquire(host, 'data-export-proof')
 			host.setAttribute('data-export-proof', 'held')
 			wake.destroy()
@@ -423,6 +441,7 @@ describe('VeneerWake', () => {
 			expect(wake.active).toBe(false)
 			expect(wake.requested).toBe(true)
 			expect(button.getAttribute('aria-pressed')).toBe('true')
+			expect(button.classList.contains('active')).toBe(true)
 			expect(changes.calls.map(([event]) => event.detail.active)).toEqual([true, false])
 			await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: false })
 			await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: true })
@@ -452,15 +471,19 @@ describe('VeneerWake', () => {
 			await wake.toggle()
 			expect(wake.requested).toBe(false)
 			expect(button.getAttribute('aria-pressed')).toBe('false')
+			expect(button.classList.contains('active')).toBe(false)
 			expect(requests.count).toBe(1)
 			expect(changes.count).toBe(2)
 
-			await wake.acquire()
+			await wake.toggle()
 			expect(wake.active).toBe(true)
+			expect(button.getAttribute('aria-pressed')).toBe('true')
 			const held = await sendProtocol('Runtime.queryObjects', { prototypeObjectId })
 			const heldId = readCDPField(held, ['objects', 'objectId'])
 			if (typeof heldId !== 'string') throw new Error('Missing held sentinels')
 			wake.destroy()
+			expect(button.getAttribute('aria-pressed')).toBe('false')
+			expect(button.classList.contains('active')).toBe(false)
 			await waitForFrame()
 			const teardown = await sendProtocol('Runtime.callFunctionOn', {
 				objectId: heldId,
@@ -613,13 +636,22 @@ describe('VeneerWake', () => {
 		document.body.append(host)
 		const seen = createRecorder<readonly [Event]>()
 		for (const name of Object.values(VENEER_WAKE_EVENTS)) host.addEventListener(name, seen.handler)
-		const wake = createVeneerWake(host)
+		const heard = createRecorder<readonly [Event]>()
+		const wake = createVeneerWake(host, {
+			on: {
+				acquire: heard.handler,
+				release: heard.handler,
+				change: heard.handler,
+				error: heard.handler,
+			},
+		})
 		try {
 			await wake.acquire()
 			await wake.release()
 			// A shadowing own property stands in for a secure context that has no wake lock API.
 			Object.defineProperty(navigator, 'wakeLock', { value: undefined, configurable: true })
 			await wake.acquire()
+			expect(heard.calls).toStrictEqual(seen.calls)
 			const declared = [
 				['acquire', true],
 				['release', true],

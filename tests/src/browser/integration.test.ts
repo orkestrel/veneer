@@ -56,6 +56,7 @@ import {
 	scanMatrixCases,
 	waitForCondition,
 	waitForDelay,
+	waitForEvent,
 } from '@orkestrel/test'
 import {
 	build,
@@ -11596,6 +11597,48 @@ describe('decision matrix parity', () => {
 				windows,
 			),
 		]).toStrictEqual([])
+	})
+
+	it('resolves the promise of each platform engine that the browser refuses and reports the refusal in its event', async () => {
+		const frame = document.createElement('iframe')
+		frame.allow = "clipboard-write 'none'; fullscreen 'none'; screen-wake-lock 'none'"
+		frame.srcdoc = '<section>Dispatch note</section>'
+		const loaded = waitForEvent<readonly [Event]>((listener) => {
+			frame.addEventListener('load', listener)
+			return () => frame.removeEventListener('load', listener)
+		}, 'the refused frame loads')
+		document.body.append(frame)
+		await loaded
+		const host = requireValue(frame.contentDocument?.querySelector('section'))
+		const refusals: unknown[] = []
+		const copier = createVeneerCopier(host, {
+			on: { result: ({ detail }) => refusals.push(['copier', detail.error?.name]) },
+		})
+		const fullscreen = createVeneerFullscreen(host, {
+			on: {
+				error: ({ detail }) =>
+					refusals.push(['fullscreen', Reflect.get(Object(detail.error), 'name')]),
+			},
+		})
+		const wake = createVeneerWake(host, {
+			on: {
+				error: ({ detail }) => refusals.push(['wake', Reflect.get(Object(detail.error), 'name')]),
+			},
+		})
+		try {
+			for (const settled of [copier.copy(), fullscreen.enter(), wake.acquire()])
+				await expect(settled).resolves.toBeUndefined()
+			expect(refusals.toSorted()).toStrictEqual([
+				['copier', 'NotAllowedError'],
+				['fullscreen', 'TypeError'],
+				['wake', 'NotAllowedError'],
+			])
+		} finally {
+			copier.destroy()
+			fullscreen.destroy()
+			wake.destroy()
+			frame.remove()
+		}
 	})
 
 	it('paints the command button of each engine that states itself as pressed.md rules', async () => {

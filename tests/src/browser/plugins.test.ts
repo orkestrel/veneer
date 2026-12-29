@@ -2403,6 +2403,11 @@ describe('plugin factories', () => {
 				Array.from(root.querySelectorAll('button'), (bound) => bound.getAttribute('aria-pressed')),
 			).toEqual(['false', 'false', 'false'])
 			expect(native.count).toBe(2)
+			// A press and the method make the same moves.
+			await userEvent.click(button)
+			await waitForCondition('the second session shows', () => changes.count === 3)
+			await fullscreen.toggle()
+			expect(events.slice(4)).toEqual(['enter', 'change', 'exit', 'change'])
 			console.log(
 				'fullscreen-toggle',
 				JSON.stringify({
@@ -3142,6 +3147,11 @@ describe('plugin factories', () => {
 				Array.from(root.querySelectorAll('button'), (bound) => bound.getAttribute('aria-pressed')),
 			).toEqual(['false', 'false', 'false'])
 			expect(native.count).toBe(2)
+			// A press and the method make the same moves.
+			await userEvent.click(button)
+			await waitForCondition('the second lock begins', () => changes.count === 3)
+			await wake.toggle()
+			expect(events.slice(4)).toEqual(['acquire', 'change', 'release', 'change'])
 			console.log(
 				'wake-toggle',
 				JSON.stringify({
