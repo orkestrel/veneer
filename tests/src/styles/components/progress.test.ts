@@ -405,7 +405,9 @@ describe('progress components', () => {
 		expect(readStyle(head, 'top')).toBe('0px')
 		expect(readStyle(rail, 'top')).toBe('60px')
 		expect(readStyle(rail, 'max-height')).toBe('740px')
-		expect(readToken(nav, '--vn-sticky-size')).toBe('0px')
+		// From its breakpoint the rail stands in the page, and its body does not scroll.
+		expect(readStyle(requireValue(nav.parentElement), 'overflow-y')).toBe('visible')
+		expect(readToken(nav, '--vn-sticky-size')).toBe('60px')
 		expect(readStyle(drawer, 'top')).toBe('0px')
 		expect(readToken(bar, '--vn-sticky-size')).toBe('0px')
 		expect(readStyle(bar, 'top')).toBe('0px')

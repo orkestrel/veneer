@@ -1437,10 +1437,10 @@ describe('Shipment', () => {
 			)
 			.click()
 		await page.getByRole('button', { name: 'Next', exact: true }).click()
-		expect([
-			backButton.disabled,
-			editButtons.map((button) => button.disabled),
-		]).toStrictEqual([false, [false, false, false]])
+		expect([backButton.disabled, editButtons.map((button) => button.disabled)]).toStrictEqual([
+			false,
+			[false, false, false],
+		])
 
 		await page.elementLocator(bookButton).click()
 		expect([
@@ -1534,10 +1534,10 @@ describe('Shipment', () => {
 			)
 			.click()
 		await page.getByRole('button', { name: 'Next', exact: true }).click()
-		expect([
-			backButton.disabled,
-			editButtons.map((button) => button.disabled),
-		]).toStrictEqual([false, [false, false, false]])
+		expect([backButton.disabled, editButtons.map((button) => button.disabled)]).toStrictEqual([
+			false,
+			[false, false, false],
+		])
 		await page.elementLocator(bookButton).click()
 		await waitForCondition(
 			'the order books cleanly after the earlier reset',
