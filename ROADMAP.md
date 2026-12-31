@@ -265,7 +265,7 @@ Report none of these as a defect. Repair one when its condition holds.
 ### Owed
 
 - **scaffold.** A 60 s limit for the case `holds the tracked TypeScript of this workspace clear of dist` in `tests/policy.test.ts`, which Veneer holds as drift, and a limit longer than 20 s for the case `enforces the workspace policy laws including surface ownership` there, which reads 19 s on a busy machine. Scaffold 0.0.183 ships neither. The user releases scaffold in another system.
-- **scaffold.** The `enterprise-veneer` skill as this repository holds it on 2026-12-31. Copy the directory from Veneer 0.0.3, which carries gaps 104 to 120, and again from Veneer 0.0.4, which carries gaps 121 to 128, after npm serves each version (R4).
+- **scaffold.** The `enterprise-veneer` skill as this repository holds it on 2026-12-31. Copy the directory from Veneer 0.0.4, which carries gaps 104 to 128, after npm serves that version (R4).
 
 ## Triggers
 
