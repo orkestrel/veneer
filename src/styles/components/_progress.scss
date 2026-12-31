@@ -5,6 +5,13 @@
 // stroke stays in units of the `viewBox`, so a width utility on the wrapper scales the whole ring.
 // A reading line names a view timeline on its parent, measured from the sticky banner's height, and
 // grows its bar from 0 to 100% as the parent passes through the window.
+// The default glide sits on the root element so a page or an ancestor overrides it without losing to the track.
+@layer theme {
+	:where(html) {
+		--vn-progress-transition: inline-size 0.6s ease;
+	}
+}
+
 @layer components {
 	@keyframes vn-progress-scroll {
 		from {
@@ -49,7 +56,7 @@
 	.progress-label[data-vn-share],
 	.progress-stacked > .progress[data-vn-share] {
 		inline-size: calc(attr(data-vn-share type(<number>), 0) * 1%);
-		@include transition(inline-size 0.6s ease);
+		@include transition(var(--vn-progress-transition, inline-size 0.6s ease));
 	}
 
 	:where(:has(> .progress-scroll)) {

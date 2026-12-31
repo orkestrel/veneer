@@ -17207,6 +17207,103 @@ export async function driveVueTableRows(
 }
 
 /**
+ * Drives a `v-for` mutation on the items of a `VeneerOverflow` row while trailing items are folded.
+ * @param action - Item mutation applied to the reactive list or item class binding.
+ * @returns Which writer's DOM state survives after the mutation and widen.
+ */
+export async function driveVueOverflowItem(
+	action: 'reorder' | 'insert' | 'remove' | 'class',
+): Promise<VueBindingOwner> {
+	const items = shallowRef<readonly string[]>(['Parcels', 'Lanes', 'Drivers', 'Claims'])
+	const stressed = shallowRef('')
+	const width = shallowRef(250)
+	const { root, composed, errors, unmount } = mountVue(
+		() => {
+			const row = useTemplateRef<HTMLElement>('host')
+			const toggle = useTemplateRef<HTMLElement>('toggle')
+			return {
+				overflow: useEngine(row, (element) => createVeneerOverflow(element)),
+				dropdown: useEngine(toggle, (element) => createBootstrapDropdown(element)),
+			}
+		},
+		() =>
+			h('div', { style: `width: ${width.value}px` }, [
+				h(
+					'style',
+					'.vue-ov-row{display:flex;flex-wrap:nowrap;list-style:none;margin:0;padding:0}.vue-ov-item{box-sizing:border-box;width:80px;flex-shrink:0;display:block}.vue-ov-more{box-sizing:border-box;width:70px;flex-shrink:0}.vue-ov-row .dropdown-menu{display:none}.vue-ov-row .dropdown-menu.show{display:block}',
+				),
+				h('ul', { ref: 'host', class: 'nav vue-ov-row', 'data-vn-overflow': '' }, [
+					items.value.map((label) =>
+						h('li', { key: label, class: 'nav-item' }, [
+							h(
+								'a',
+								{
+									href: `#${label.toLowerCase()}`,
+									class: ['nav-link', 'vue-ov-item', { 'fw-semibold': stressed.value === label }],
+								},
+								label,
+							),
+						]),
+					),
+					h('li', { class: 'nav-item dropdown', 'data-vn-overflow-more': '', hidden: true }, [
+						h(
+							'button',
+							{
+								ref: 'toggle',
+								type: 'button',
+								class: 'nav-link vue-ov-more dropdown-toggle',
+								'data-bs-toggle': 'dropdown',
+								'aria-expanded': 'false',
+							},
+							'More',
+						),
+						h('ul', { class: 'dropdown-menu' }),
+					]),
+				]),
+			]),
+	)
+	try {
+		await nextTick()
+		await waitForFrame()
+		const host = requireValue(composed.overflow.value).element
+		if (action === 'reorder') items.value = ['Lanes', 'Parcels', 'Claims', 'Drivers']
+		else if (action === 'insert') items.value = ['Parcels', 'Lanes', 'Drivers', 'Seal', 'Claims']
+		else if (action === 'remove') items.value = ['Parcels', 'Lanes', 'Drivers']
+		else stressed.value = 'Claims'
+		await nextTick()
+		await waitForFrame()
+		await waitForFrame()
+		if (errors.count > 0) return 'engine'
+		if (action === 'class') {
+			const claims = requireValue(root.querySelector<HTMLElement>('a[href="#claims"]'))
+			if (
+				!claims.classList.contains('dropdown-item') ||
+				claims.classList.contains('nav-link') ||
+				!claims.classList.contains('fw-semibold')
+			)
+				return 'vue'
+			width.value = 420
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			return claims.classList.contains('nav-link') &&
+				claims.classList.contains('fw-semibold') &&
+				!claims.classList.contains('dropdown-item')
+				? 'both'
+				: 'engine'
+		}
+		width.value = 420
+		await nextTick()
+		await waitForFrame()
+		await waitForFrame()
+		const shown = readOverflow(host)
+		return shown.menu.length === 0 && shown.row.join() === items.value.join() ? 'both' : 'engine'
+	} finally {
+		unmount()
+	}
+}
+
+/**
  * Drives a `Teleport` target change around a `VeneerDrag` host alone or around a wrapper element.
  * @param wrapped - If true, wraps the host in an element inside the `Teleport`; if false, teleports the host alone.
  * @returns `both` when host and sibling output move together; `vue` when the sibling output stays behind.
@@ -18180,6 +18277,14 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 		path: 'full',
 		event: 'default',
 		execute: () => driveVueTableRows(action, true),
+	})),
+	...(['reorder', 'insert', 'remove', 'class'] as const).map((action): VueBinding => ({
+		kind: 'mover',
+		binding: `overflow item ${action}`,
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueOverflowItem(action),
 	})),
 	{
 		kind: 'mover',

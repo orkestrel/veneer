@@ -76,6 +76,7 @@ describe('sizing utilities', () => {
 			...baseHeights.map(({ selector }) => selector),
 			'.max-svh-offset',
 			'.max-svh-offset',
+			'.max-svh-offset',
 			...responsiveHeights.map(({ selector }) => selector),
 			'.min-w-0',
 			'.min-h-0',
@@ -96,10 +97,11 @@ describe('sizing utilities', () => {
 			{
 				selector: '.max-svh-offset',
 				declarations: [
+					{ property: '--vn-svh-min', value: '0px', important: false },
 					{ property: '--vn-svh-offset', value: '0px', important: false },
 					{
 						property: 'max-height',
-						value: 'calc(100svh - var(--vn-svh-offset))',
+						value: 'max(var(--vn-svh-min), 100svh - var(--vn-svh-offset))',
 						important: false,
 					},
 				],
@@ -580,6 +582,62 @@ describe('sizing utilities', () => {
 			} finally {
 				fixture.remove()
 			}
+		}
+	})
+
+	it('floors max-svh-offset at --vn-svh-min when 100svh less --vn-svh-offset falls under it and keeps a zero floor by default, beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const offsetClass = CLASS_NAMES.veneer.utilities.max.svh.offset
+		const offsetToken = TOKEN_NAMES.veneer.svh.offset
+		const minToken = TOKEN_NAMES.veneer.svh.min
+		const author = adoptSheet(`.svh-min-rule { ${minToken}: 12rem; ${offsetToken}: 24rem; }`)
+		teardown.add(() => author.release())
+		const markup = ['light', 'dark']
+			.map(
+				(mode) =>
+					`<div data-bs-theme="${mode}">` +
+					`<div class="${offsetClass} overflow-auto" style="${minToken}: 12rem; ${offsetToken}: 24rem" data-case="floored"><div style="block-size: 800px"></div></div>` +
+					`<div class="${offsetClass} svh-min-rule overflow-auto" data-case="sheet"><div style="block-size: 800px"></div></div>` +
+					`<div class="${offsetClass} overflow-auto" style="${offsetToken}: 24rem" data-case="zero"><div style="block-size: 800px"></div></div>` +
+					`<div class="${offsetClass} overflow-auto" style="${offsetToken}: 10rem" data-case="offset"><div style="block-size: 800px"></div></div>` +
+					'<div class="overflow-auto" data-case="plain"><div style="block-size: 800px"></div></div>' +
+					'</div>',
+			)
+			.join('')
+		await page.viewport(1280, 320)
+		const shortFixture = render(markup)
+		teardown.add(() => shortFixture.remove())
+		for (const root of shortFixture.children) {
+			const mode = root.getAttribute('data-bs-theme')
+			const floored = requireValue(root.querySelector('[data-case="floored"]'))
+			const sheetFloored = requireValue(root.querySelector('[data-case="sheet"]'))
+			const zero = requireValue(root.querySelector('[data-case="zero"]'))
+			const plain = requireValue(root.querySelector('[data-case="plain"]'))
+			expect(Math.round(floored.getBoundingClientRect().height), `${mode} short floored`).toBe(192)
+			expect(Math.round(sheetFloored.getBoundingClientRect().height), `${mode} short sheet`).toBe(
+				192,
+			)
+			expect(Math.round(zero.getBoundingClientRect().height), `${mode} short zero`).toBe(0)
+			expect(readToken(zero, minToken), `${mode} default min`).toBe('0px')
+			expect(Math.round(plain.getBoundingClientRect().height), `${mode} short plain`).toBe(800)
+		}
+		shortFixture.remove()
+		await page.viewport(1280, 800)
+		const tallFixture = render(markup)
+		teardown.add(() => tallFixture.remove())
+		for (const root of tallFixture.children) {
+			const mode = root.getAttribute('data-bs-theme')
+			const floored = requireValue(root.querySelector('[data-case="floored"]'))
+			const offset = requireValue(root.querySelector('[data-case="offset"]'))
+			const plain = requireValue(root.querySelector('[data-case="plain"]'))
+			expect(Math.round(floored.getBoundingClientRect().height), `${mode} tall floored`).toBe(416)
+			expect(Math.round(offset.getBoundingClientRect().height), `${mode} tall offset`).toBe(640)
+			expect(Math.round(plain.getBoundingClientRect().height), `${mode} tall plain`).toBe(800)
 		}
 	})
 

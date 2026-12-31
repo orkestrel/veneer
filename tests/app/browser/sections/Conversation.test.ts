@@ -1,10 +1,12 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
+	matchesColor,
 	pressKeys,
 	readClasses,
 	readName,
 	readStyle,
+	readToken,
 	typeInput,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -378,6 +380,102 @@ describe('Conversation', () => {
 				expect(spoken.at(-1)).toBe(`Stopped. ${ends.length - cut} steps not finished.`)
 				for (const badge of badges) expect(readPaintedContrast(badge)).toBeGreaterThan(4.5)
 				expect([...requireValue(boxes.get('Work steps'))]).toHaveLength(1)
+			}, 30_000)
+
+			it('marks the working step with aria-current="step" and a spinner on the quiet accordion surface and clears both when the step settles', async () => {
+				const figure = resolveSpecimen('Work steps')
+				const run = requireValue(figure.querySelector<HTMLElement>('[data-conversation-run]'))
+				const rest = requireValue(figure.querySelector<HTMLElement>('[data-conversation-rest]'))
+				const steps = [...figure.querySelectorAll<HTMLElement>('[data-conversation-step]')]
+				const marks = [...figure.querySelectorAll<HTMLElement>('[data-conversation-mark]')]
+				const first = requireValue(steps[0])
+				const second = requireValue(steps[1])
+				const fourth = requireValue(steps[3])
+				const restMark = requireValue(rest.querySelector<HTMLElement>('[data-conversation-mark]'))
+
+				for (const width of [390, 1280]) {
+					await page.viewport(width, 844)
+					await waitForPaint()
+					const heights = marks.map((mark) => mark.getBoundingClientRect().height)
+
+					await clickAccessible('button', 'Run')
+					await waitForCondition(
+						`the first step works at ${width} px`,
+						() => first.querySelector('.badge')?.textContent === 'Working',
+						COMPONENT_WAIT,
+					)
+					expect(first.getAttribute('aria-current')).toBe('step')
+					expect([...figure.querySelectorAll('[aria-current]')]).toStrictEqual([first])
+					expect(first.querySelectorAll('.spinner-border.spinner-border-sm')).toHaveLength(1)
+					expect(first.querySelectorAll('.status-dot')).toHaveLength(0)
+					expect(
+						matchesColor(readStyle(first, 'background-color'), readToken(first, '--bs-body-bg')),
+					).toBe(true)
+					expect(
+						matchesColor(
+							readStyle(requireValue(marks[0]), 'background-color'),
+							readToken(first, '--bs-body-bg'),
+						),
+					).toBe(true)
+					expect(marks.map((mark) => mark.getBoundingClientRect().height)).toStrictEqual(heights)
+
+					await waitForCondition(
+						`the second step works at ${width} px`,
+						() => second.querySelector('.badge')?.textContent === 'Working',
+						COMPONENT_WAIT,
+					)
+					expect(first.hasAttribute('aria-current')).toBe(false)
+					expect(first.querySelectorAll('.spinner-border')).toHaveLength(0)
+					expect(first.querySelectorAll('.status-dot.status-dot-success')).toHaveLength(1)
+					expect(second.getAttribute('aria-current')).toBe('step')
+					expect(second.querySelectorAll('.spinner-border.spinner-border-sm')).toHaveLength(1)
+
+					await waitForCondition(
+						`the fourth step works behind the count at ${width} px`,
+						() => fourth.querySelector('.badge')?.textContent === 'Working',
+						COMPONENT_WAIT,
+					)
+					expect(fourth.getAttribute('aria-current')).toBe('step')
+					expect([...figure.querySelectorAll('[aria-current]')]).toStrictEqual([fourth])
+					expect(rest.hasAttribute('aria-current')).toBe(false)
+					expect(fourth.querySelectorAll('.spinner-border.spinner-border-sm')).toHaveLength(1)
+					expect(restMark.querySelectorAll('.spinner-border.spinner-border-sm')).toHaveLength(1)
+					expect(restMark.querySelectorAll('.status-dot')).toHaveLength(0)
+					expect(marks.map((mark) => mark.getBoundingClientRect().height)).toStrictEqual(heights)
+
+					await waitForCondition(
+						`the check finishes at ${width} px`,
+						() => run.innerText === 'Run',
+						COMPONENT_WAIT,
+					)
+					expect(figure.querySelectorAll('[aria-current]')).toHaveLength(0)
+					expect(figure.querySelectorAll('.spinner-border')).toHaveLength(0)
+					expect(figure.querySelectorAll('[data-conversation-mark] .status-dot')).toHaveLength(
+						marks.length,
+					)
+					expect(marks.map((mark) => mark.getBoundingClientRect().height)).toStrictEqual(heights)
+
+					await clickAccessible('button', 'Run')
+					await waitForCondition(
+						`the first step starts before stop at ${width} px`,
+						() => first.querySelector('.badge')?.textContent === 'Working',
+						COMPONENT_WAIT,
+					)
+					expect(first.getAttribute('aria-current')).toBe('step')
+					expect(first.querySelectorAll('.spinner-border.spinner-border-sm')).toHaveLength(1)
+					await clickAccessible('button', 'Stop')
+					await waitForCondition(
+						`the check stops at ${width} px`,
+						() => run.innerText === 'Run',
+						COMPONENT_WAIT,
+					)
+					expect(figure.querySelectorAll('[aria-current]')).toHaveLength(0)
+					expect(figure.querySelectorAll('.spinner-border')).toHaveLength(0)
+					expect(figure.querySelectorAll('[data-conversation-mark] .status-dot')).toHaveLength(
+						marks.length,
+					)
+					expect(marks.map((mark) => mark.getBoundingClientRect().height)).toStrictEqual(heights)
+				}
 			}, 30_000)
 
 			it('sends a message with its files, answers it, refuses a fourth file, and retries a message the connection lost, beside a log that holds its box', async () => {

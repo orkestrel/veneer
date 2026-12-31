@@ -119,8 +119,16 @@ describe('src core entry', () => {
 		expectTypeOf(
 			TOKEN_NAMES.veneer.form.contrast.focus.border,
 		).toEqualTypeOf<'--vn-form-contrast-focus-border'>()
-		expect(TOKEN_NAMES.veneer.svh).toStrictEqual({ offset: '--vn-svh-offset' })
+		expect(TOKEN_NAMES.veneer.svh).toStrictEqual({
+			min: '--vn-svh-min',
+			offset: '--vn-svh-offset',
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.svh.min).toEqualTypeOf<'--vn-svh-min'>()
 		expectTypeOf(TOKEN_NAMES.veneer.svh.offset).toEqualTypeOf<'--vn-svh-offset'>()
+		expect(TOKEN_NAMES.veneer.progress).toStrictEqual({
+			transition: '--vn-progress-transition',
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.progress.transition).toEqualTypeOf<'--vn-progress-transition'>()
 		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({
 			opacity: '--vn-navbar-opacity',
 			toggler: { focus: { ring: '--vn-navbar-toggler-focus-ring' } },
@@ -277,6 +285,7 @@ describe('src core entry', () => {
 			'--vn-navbar-toggler-focus-ring',
 			'--vn-page-bg',
 			'--vn-palette-height',
+			'--vn-progress-transition',
 			'--vn-purple-bg-subtle',
 			'--vn-purple-border-subtle',
 			'--vn-purple-text-emphasis',
@@ -290,6 +299,7 @@ describe('src core entry', () => {
 			'--vn-status-tooltip-bg',
 			'--vn-status-tooltip-color',
 			'--vn-sticky-size',
+			'--vn-svh-min',
 			'--vn-svh-offset',
 			'--vn-syntax-attribute',
 			'--vn-syntax-comment',

@@ -505,7 +505,9 @@ const QUERY_ENGINES = [
 		source: paletteMatrix,
 		section: 'Source',
 		outcomes: ['failure', 'loading'],
-		rule: (promise: string) => ({ work: promise === 'rejected' ? 'failed' : 'late' }),
+		rule: (promise: string) => ({
+			work: promise === 'rejected' ? 'failed' : promise === 'resolved' ? 'early' : 'late',
+		}),
 		render: () => renderPaletteFixture(),
 		create: (host: HTMLElement, query: () => Promise<void> | void) => {
 			const palette = createVeneerPalette(host, { delay: 0, on: { query } })
@@ -9683,7 +9685,7 @@ describe('decision matrix parity', () => {
 						})
 					// No event ends a drop that delivers nothing, so its silence is read after the longest
 					// reading here has had its time.
-					await (ends.includes(meanwhile)
+					await (['detached', 'destroyed'].includes(meanwhile)
 						? waitForDelay(100)
 						: waitForCondition(
 								`${JSON.stringify(subject)} settles`,

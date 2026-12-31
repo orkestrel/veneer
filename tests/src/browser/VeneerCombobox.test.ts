@@ -3689,4 +3689,290 @@ describe('Combobox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('clears aria-busy after a combobox query promise resolves with options, leaves a void hook to the page, avoids a second clear, and ignores a late older promise', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '0')
+		fixture.frame.insertAdjacentHTML(
+			'beforeend',
+			'<p data-vn-slow hidden>Searching</p><p data-vn-failed hidden>Failed</p>',
+		)
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const steps = [
+			'promise',
+			'reject',
+			'void',
+			'early',
+			'first',
+			'second',
+			'closed',
+			'debounced',
+			'next',
+		].values()
+		const gates = new Map<string, PromiseWithResolvers<void>>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: ({ detail }) => {
+					const step = requireValue(steps.next().value)
+					const gate = Promise.withResolvers<void>()
+					gates.set(step, gate)
+					return step === 'void'
+						? undefined
+						: step === 'early'
+							? gate.promise
+							: gate.promise.then(() => {
+									fixture.control.replaceChildren(
+										new Option(`Port ${detail.query}`, detail.query),
+										new Option(`Pier ${detail.query}`, `${detail.query}-2`),
+									)
+								})
+				},
+			},
+		})
+		const output = requireValue(fixture.host.querySelector('output'))
+		const atClear = createRecorder<readonly [readonly string[]]>()
+		const busyWrites = createRecorder<readonly [string | null]>()
+		const spoken = createRecorder<readonly [string]>()
+		const busyWatch = new MutationObserver(() => {
+			const value = fixture.host.getAttribute('aria-busy')
+			busyWrites.handler(value)
+			for (const cleared of value === 'false' ? [true] : []) {
+				expect(cleared).toBe(true)
+				atClear.handler(readListboxOptions(fixture.listbox))
+			}
+		})
+		const statusWatch = new MutationObserver(() => {
+			const text = output.textContent?.trim() ?? ''
+			for (const line of text ? [text] : []) spoken.handler(line)
+		})
+		busyWatch.observe(fixture.host, { attributes: true, attributeFilter: ['aria-busy'] })
+		statusWatch.observe(output, { childList: true, characterData: true, subtree: true })
+		try {
+			fixture.input.focus()
+			await userEvent.fill(fixture.input, 'os')
+			await waitForCondition('promise query leaves', () => gates.has('promise'))
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			requireValue(gates.get('promise')).resolve()
+			await waitForCondition(
+				'aria-busy clears on resolution',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+			expect(atClear.calls.map(([rows]) => rows)).toStrictEqual([['Port os', 'Pier os']])
+			expect(combobox.current?.textContent).toBe('Port os')
+
+			await userEvent.fill(fixture.input, 'zz')
+			await waitForCondition('reject query leaves', () => gates.has('reject'))
+			requireValue(gates.get('reject')).reject(new Error('Network error'))
+			await waitForCondition('failed row shows', () => !failed.hidden)
+			expect([combobox.choices?.failed, fixture.host.getAttribute('aria-busy')]).toStrictEqual([
+				true,
+				'false',
+			])
+
+			await userEvent.fill(fixture.input, 'ki')
+			await waitForCondition('void query leaves', () => gates.has('void'))
+			// Absence window: confirms a void hook leaves aria-busy true past promise settlement.
+			await waitForDelay(30)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			fixture.host.setAttribute('aria-busy', 'false')
+
+			await userEvent.fill(fixture.input, 'be')
+			await waitForCondition('early query leaves', () => gates.has('early'))
+			busyWrites.clear()
+			spoken.clear()
+			fixture.control.replaceChildren(new Option('Bergen', 'bergen'))
+			await waitForCondition(
+				'option renders before manual clear',
+				() => readListboxOptions(fixture.listbox).join() === 'Bergen',
+			)
+			fixture.host.removeAttribute('aria-busy')
+			await waitForCondition('status speaks once', () => spoken.count === 1)
+			requireValue(gates.get('early')).resolve()
+			// Absence window: confirms promise resolution after manual clear writes no attribute or status sentence.
+			await waitForDelay(VENEER_LISTBOX_STATUS_DELAY + 80)
+			expect([
+				busyWrites.calls.map(([value]) => value),
+				spoken.calls.map(([line]) => line),
+			]).toStrictEqual([[null], ['1 result']])
+
+			await userEvent.fill(fixture.input, 'ri')
+			await waitForCondition('first request leaves', () => gates.has('first'))
+			await userEvent.fill(fixture.input, 'rig')
+			await waitForCondition('second request leaves', () => gates.has('second'))
+			requireValue(gates.get('first')).resolve()
+			// Absence window: confirms the overtaken promise leaves aria-busy true for the newer request.
+			await waitForDelay(30)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			requireValue(gates.get('second')).resolve()
+			await waitForCondition(
+				'newer request clears aria-busy',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+
+			await userEvent.fill(fixture.input, 'gd')
+			await waitForCondition('closed request leaves', () => gates.has('closed'))
+			combobox.hide()
+			busyWatch.takeRecords()
+			busyWrites.clear()
+			requireValue(gates.get('closed')).resolve()
+			// Absence window: confirms a promise resolving after hide writes no aria-busy and stays closed.
+			await waitForDelay(30)
+			expect([combobox.shown, busyWrites.calls]).toStrictEqual([false, []])
+
+			fixture.host.setAttribute('data-vn-debounce', '80')
+			await userEvent.fill(fixture.input, 'ha')
+			await waitForCondition('debounced request leaves', () => gates.has('debounced'))
+			await userEvent.fill(fixture.input, 'ham')
+			expect(gates.has('next')).toBe(false)
+			requireValue(gates.get('debounced')).resolve()
+			// Absence window: confirms an older promise settling during the next debounce keeps aria-busy true.
+			await waitForDelay(30)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			await waitForCondition('next debounced request leaves', () => gates.has('next'))
+			requireValue(gates.get('next')).resolve()
+			await waitForCondition(
+				'next debounced request clears aria-busy',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+		} finally {
+			busyWatch.disconnect()
+			statusWatch.disconnect()
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps the active option moved by keys when a repeated aria-busy false write arrives on a remote combobox', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '0')
+		fixture.control.replaceChildren(new Option('', ''))
+		const gate = Promise.withResolvers<void>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: () =>
+					gate.promise.then(() => {
+						fixture.control.replaceChildren(
+							new Option('Oslo', 'oslo'),
+							new Option('Bergen', 'bergen'),
+						)
+					}),
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.fill(fixture.input, 'os')
+			await userEvent.fill(fixture.input, '')
+			await userEvent.keyboard('{ArrowDown}')
+			gate.resolve()
+			await waitForCondition(
+				'query settles aria-busy false',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+			expect(combobox.current).toBeUndefined()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(combobox.current?.textContent).toBe('Oslo')
+			fixture.host.setAttribute('aria-busy', 'false')
+			await Promise.resolve()
+			expect(combobox.current?.textContent).toBe('Oslo')
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('counts a hidden select option as no listed option under min so the short row shows instead of the empty row', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-min', '2')
+		fixture.host.setAttribute('data-vn-debounce', '0')
+		const emptyOption = new Option('', '')
+		emptyOption.hidden = true
+		const standIn = new Option('Oslo', '__chosen__', true, true)
+		standIn.hidden = true
+		fixture.control.replaceChildren(emptyOption, standIn)
+		const short = document.createElement('p')
+		short.setAttribute('data-vn-short', '')
+		short.textContent = 'Type at least 2 characters'
+		const slow = document.createElement('p')
+		slow.setAttribute('data-vn-slow', '')
+		slow.textContent = 'Searching'
+		fixture.frame.append(short, slow)
+		const asked = createRecorder<readonly [string]>()
+		const gates = new Map<string, PromiseWithResolvers<void>>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: ({ detail }) => {
+					asked.handler(detail.query)
+					const gate = Promise.withResolvers<void>()
+					gates.set(`${detail.query}:${asked.count}`, gate)
+					return gate.promise
+				},
+			},
+		})
+		try {
+			expect([fixture.input.value, combobox.value]).toStrictEqual(['Oslo', '__chosen__'])
+			fixture.input.focus()
+			for (const door of ['click', 'down', 'show'] as const) {
+				for (const act of door === 'click' ? [true] : []) {
+					expect(act).toBe(true)
+					await userEvent.click(fixture.input)
+				}
+				for (const act of door === 'down' ? [true] : []) {
+					expect(act).toBe(true)
+					await userEvent.keyboard('{ArrowDown}')
+				}
+				for (const act of door === 'show' ? [true] : []) {
+					expect(act).toBe(true)
+					expect(combobox.show()).toBe(true)
+				}
+				expect([
+					combobox.shown,
+					fixture.host.getAttribute('aria-busy'),
+					slow.hidden,
+					short.hidden,
+					fixture.empty.hidden,
+				]).toStrictEqual([true, 'true', false, true, true])
+				combobox.hide()
+			}
+			await userEvent.fill(fixture.input, '')
+			combobox.hide()
+			await userEvent.click(fixture.input)
+			expect([combobox.shown, short.hidden, slow.hidden, fixture.empty.hidden]).toStrictEqual([
+				true,
+				false,
+				true,
+				true,
+			])
+			combobox.hide()
+			await userEvent.keyboard('{ArrowDown}')
+			expect([combobox.shown, short.hidden, slow.hidden, fixture.empty.hidden]).toStrictEqual([
+				true,
+				false,
+				true,
+				true,
+			])
+			await userEvent.fill(fixture.input, 'b')
+			expect([combobox.shown, short.hidden, slow.hidden, fixture.empty.hidden]).toStrictEqual([
+				true,
+				false,
+				true,
+				true,
+			])
+			await userEvent.fill(fixture.input, '')
+			fixture.control.append(new Option('Bergen', 'bergen'))
+			await waitForCondition(
+				'visible option renders into the listbox',
+				() => fixture.listbox.querySelector('[data-vn-value="bergen"]') !== null,
+			)
+			combobox.hide()
+			expect(combobox.show()).toBe(true)
+			expect([short.hidden, readListboxOptions(fixture.listbox)]).toStrictEqual([true, ['Bergen']])
+		} finally {
+			for (const gate of gates.values()) gate.resolve()
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
 })

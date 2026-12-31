@@ -1,7 +1,7 @@
 import type { ComponentHooks, VeneerIntakeEventMap, VeneerIntakeInterface } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
 	createDragEvent,
 	createKeyboardEvent,
@@ -1242,10 +1242,16 @@ describe('Intake', () => {
 		const sibling = renderIntakeFixture()
 		outer.host.append(inner.host)
 		const outerAccepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const outerRefused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
 		const innerAccepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const innerRefused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
 		const siblingAccepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
-		const outerIntake = createVeneerIntake(outer.host, { on: { accept: outerAccepted.handler } })
-		const innerIntake = createVeneerIntake(inner.host, { on: { accept: innerAccepted.handler } })
+		const outerIntake = createVeneerIntake(outer.host, {
+			on: { accept: outerAccepted.handler, refuse: outerRefused.handler },
+		})
+		const innerIntake = createVeneerIntake(inner.host, {
+			on: { accept: innerAccepted.handler, refuse: innerRefused.handler },
+		})
 		const siblingIntake = createVeneerIntake(sibling.host, {
 			on: { accept: siblingAccepted.handler },
 		})
@@ -1274,7 +1280,6 @@ describe('Intake', () => {
 				innerAccepted.count,
 			]).toEqual([0, 1])
 
-			// A shut inner host retains ownership against an enabled outer host and leaves the default alone.
 			inner.host.setAttribute('aria-disabled', 'true')
 			const shutTransfer = new DataTransfer()
 			shutTransfer.items.add(file)
@@ -1284,11 +1289,18 @@ describe('Intake', () => {
 				clipboardData: shutTransfer,
 			})
 			inner.host.dispatchEvent(shutPaste)
-			expect(shutPaste.defaultPrevented).toBe(false)
+			expect(shutPaste.defaultPrevented).toBe(true)
 			expect([
 				outerAccepted.calls.filter(([event]) => event.target === outer.host).length,
+				outerRefused.calls.filter(([event]) => event.target === outer.host).length,
 				innerAccepted.count,
-			]).toEqual([0, 1])
+				innerRefused.calls.map(([event]) => [event.cancelable, event.detail]),
+			]).toEqual([
+				0,
+				0,
+				1,
+				[[false, { files: [file], by: 'paste', issues: [{ reason: 'disabled' }] }]],
+			])
 
 			// Once the inner host is destroyed, the outer host takes the paste.
 			innerIntake.destroy()
@@ -1464,6 +1476,462 @@ describe('Intake', () => {
 		} finally {
 			intake.destroy()
 			host.remove()
+		}
+	})
+
+	it('refuses drops and pastes of files or a folder on a disabled input, a disabled fieldset, or an aria-disabled host with disabled and prevents the default', () => {
+		const causes = ['input', 'fieldset', 'host'] as const
+		const doors = ['drop', 'paste'] as const
+		for (const cause of causes) {
+			for (const door of doors) {
+				const { host, input } = renderIntakeFixture()
+				input.multiple = true
+				input.webkitdirectory = true
+				const fieldset = document.createElement('fieldset')
+				host.before(fieldset)
+				fieldset.append(host)
+				const textField = document.createElement('input')
+				textField.type = 'text'
+				host.append(textField)
+				const proposed = createRecorder<readonly [VeneerIntakeEventMap['intake']]>()
+				const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+				const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+				const readers = createRecorder<readonly []>()
+				const intake = createVeneerIntake(host, {
+					on: {
+						intake: proposed.handler,
+						accept: accepted.handler,
+						refuse: refused.handler,
+					},
+				})
+				const loose = new File(['loose'], 'loose.txt', { type: 'text/plain' })
+				const folder = new File([''], 'lane')
+				const fileEntry = Object.freeze({
+					isFile: true,
+					isDirectory: false,
+					name: 'loose.txt',
+					fullPath: '/loose.txt',
+				})
+				try {
+					input.disabled = cause === 'input'
+					fieldset.disabled = cause === 'fieldset'
+					host.toggleAttribute('aria-disabled', cause === 'host')
+					for (const value of cause === 'host' ? ['true'] : [])
+						host.setAttribute('aria-disabled', value)
+
+					const looseTransfer = new DataTransfer()
+					looseTransfer.items.add(loose)
+					const looseEvent =
+						door === 'drop'
+							? createDragEvent('drop', { dataTransfer: looseTransfer })
+							: new ClipboardEvent('paste', {
+									bubbles: true,
+									cancelable: true,
+									clipboardData: looseTransfer,
+								})
+					host.dispatchEvent(looseEvent)
+					expect(looseEvent.defaultPrevented).toBe(true)
+
+					const mixedEvent =
+						door === 'drop'
+							? createDragEvent('drop')
+							: new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+					Object.defineProperty(mixedEvent, door === 'drop' ? 'dataTransfer' : 'clipboardData', {
+						value: Object.freeze({
+							types: ['Files'],
+							files: [folder, loose],
+							getData: () => '',
+							items: [
+								Object.freeze({
+									kind: 'file',
+									getAsFile: () => folder,
+									webkitGetAsEntry: () =>
+										Object.freeze({
+											isFile: false,
+											isDirectory: true,
+											name: 'lane',
+											fullPath: '/lane',
+											createReader: () => {
+												readers.handler()
+												return Object.freeze({
+													readEntries: (ok: (list: readonly unknown[]) => void) => ok([]),
+												})
+											},
+										}),
+								}),
+								Object.freeze({
+									kind: 'file',
+									getAsFile: () => loose,
+									webkitGetAsEntry: () => fileEntry,
+								}),
+							],
+						}),
+					})
+					host.dispatchEvent(mixedEvent)
+					expect(mixedEvent.defaultPrevented).toBe(true)
+
+					const folderEvent =
+						door === 'drop'
+							? createDragEvent('drop')
+							: new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+					Object.defineProperty(folderEvent, door === 'drop' ? 'dataTransfer' : 'clipboardData', {
+						value: Object.freeze({
+							types: ['Files'],
+							files: [folder],
+							getData: () => '',
+							items: [
+								Object.freeze({
+									kind: 'file',
+									getAsFile: () => folder,
+									webkitGetAsEntry: () =>
+										Object.freeze({
+											isFile: false,
+											isDirectory: true,
+											name: 'lane',
+											fullPath: '/lane',
+											createReader: () => {
+												readers.handler()
+												return Object.freeze({
+													readEntries: (ok: (list: readonly unknown[]) => void) => ok([]),
+												})
+											},
+										}),
+								}),
+							],
+						}),
+					})
+					host.dispatchEvent(folderEvent)
+					expect(folderEvent.defaultPrevented).toBe(true)
+
+					expect([proposed.count, accepted.count, readers.count]).toStrictEqual([0, 0, 0])
+					expect(refused.calls.map(([event]) => [event.cancelable, event.detail])).toStrictEqual([
+						[false, { files: [loose], by: door, issues: [{ reason: 'disabled' }] }],
+						[false, { files: [loose], by: door, issues: [{ reason: 'disabled' }] }],
+						[false, { files: [], by: door, issues: [{ reason: 'disabled' }] }],
+					])
+
+					const textTransfer = new DataTransfer()
+					textTransfer.setData('text/plain', 'Manifest note')
+					textTransfer.items.add(loose)
+					const textPaste = new ClipboardEvent('paste', {
+						bubbles: true,
+						cancelable: true,
+						clipboardData: textTransfer,
+					})
+					textField.dispatchEvent(textPaste)
+					expect([textPaste.defaultPrevented, refused.count]).toStrictEqual([false, 3])
+
+					fieldset.remove()
+					const detachedTransfer = new DataTransfer()
+					detachedTransfer.items.add(loose)
+					const detachedEvent =
+						door === 'drop'
+							? createDragEvent('drop', { dataTransfer: detachedTransfer })
+							: new ClipboardEvent('paste', {
+									bubbles: true,
+									cancelable: true,
+									clipboardData: detachedTransfer,
+								})
+					host.dispatchEvent(detachedEvent)
+					expect(refused.count).toBe(3)
+
+					document.body.append(fieldset)
+					intake.destroy()
+					const deadTransfer = new DataTransfer()
+					deadTransfer.items.add(loose)
+					const deadEvent =
+						door === 'drop'
+							? createDragEvent('drop', { dataTransfer: deadTransfer })
+							: new ClipboardEvent('paste', {
+									bubbles: true,
+									cancelable: true,
+									clipboardData: deadTransfer,
+								})
+					host.dispatchEvent(deadEvent)
+					expect(refused.count).toBe(3)
+				} finally {
+					intake.destroy()
+					fieldset.remove()
+				}
+			}
+		}
+	})
+
+	it('stops reading a folder and refuses with disabled when a field turns off mid-read, even if turned back on, and stays silent when detached or destroyed', async () => {
+		const doors = ['drop', 'paste'] as const
+		const scenarios = [
+			{ mode: 'input', reenable: false, outcome: 'refused' },
+			{ mode: 'fieldset', reenable: false, outcome: 'refused' },
+			{ mode: 'host', reenable: false, outcome: 'refused' },
+			{ mode: 'input', reenable: true, outcome: 'refused' },
+			{ mode: 'fieldset', reenable: true, outcome: 'refused' },
+			{ mode: 'host', reenable: true, outcome: 'refused' },
+			{ mode: 'detached', reenable: false, outcome: 'silent' },
+			{ mode: 'destroyed', reenable: false, outcome: 'silent' },
+		] as const
+		for (const door of doors) {
+			for (const { mode, reenable, outcome } of scenarios) {
+				const { host, input } = renderIntakeFixture()
+				input.webkitdirectory = true
+				const fieldset = document.createElement('fieldset')
+				host.before(fieldset)
+				fieldset.append(host)
+				const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+				const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+				const fileReads = createRecorder<readonly []>()
+				const pageReads = createRecorder<readonly []>()
+				const gate = Promise.withResolvers<void>()
+				const intake = createVeneerIntake(host, {
+					on: { accept: accepted.handler, refuse: refused.handler },
+				})
+				const innerFile = new File(['inside'], 'inside.txt', { type: 'text/plain' })
+				const folder = new File([''], 'lane')
+				const gesture =
+					door === 'drop'
+						? createDragEvent('drop')
+						: new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+				Object.defineProperty(gesture, door === 'drop' ? 'dataTransfer' : 'clipboardData', {
+					value: Object.freeze({
+						types: ['Files'],
+						files: [folder],
+						getData: () => '',
+						items: [
+							Object.freeze({
+								kind: 'file',
+								getAsFile: () => folder,
+								webkitGetAsEntry: () =>
+									Object.freeze({
+										isFile: false,
+										isDirectory: true,
+										name: 'lane',
+										fullPath: '/lane',
+										createReader: () =>
+											Object.freeze({
+												readEntries: (ok: (list: readonly unknown[]) => void) => {
+													const turn = pageReads.count
+													pageReads.handler()
+													void gate.promise.then(() =>
+														ok(
+															turn === 0
+																? [
+																		Object.freeze({
+																			isFile: true,
+																			isDirectory: false,
+																			name: 'inside.txt',
+																			fullPath: '/lane/inside.txt',
+																			file: (done: (file: File) => void) => {
+																				fileReads.handler()
+																				done(innerFile)
+																			},
+																		}),
+																	]
+																: [],
+														),
+													)
+												},
+											}),
+									}),
+							}),
+						],
+					}),
+				})
+				try {
+					host.dispatchEvent(gesture)
+					await waitForCondition('the folder reader starts', () => pageReads.count === 1)
+					input.disabled = mode === 'input'
+					fieldset.disabled = mode === 'fieldset'
+					for (const value of mode === 'host' ? ['true'] : [])
+						host.setAttribute('aria-disabled', value)
+					for (const gone of mode === 'detached' ? [fieldset] : []) gone.remove()
+					for (const dead of mode === 'destroyed' ? [intake] : []) dead.destroy()
+					for (const restore of reenable ? [true] : []) {
+						expect(restore).toBe(true)
+						input.disabled = false
+						fieldset.disabled = false
+						host.removeAttribute('aria-disabled')
+					}
+					gate.resolve()
+					for (const wait of outcome === 'refused' ? [true] : []) {
+						expect(wait).toBe(true)
+						await waitForCondition('refusal emits after gate resolves', () => refused.count === 1)
+					}
+					// Absence window: confirms detached or destroyed hosts emit neither accept nor refuse after the gate resolves.
+					for (const silent of outcome === 'silent' ? [true] : []) {
+						expect(silent).toBe(true)
+						await waitForDelay(20)
+					}
+					expect([accepted.count, fileReads.count, pageReads.count]).toStrictEqual([0, 0, 1])
+					expect(refused.calls.map(([event]) => [event.cancelable, event.detail])).toStrictEqual(
+						outcome === 'refused'
+							? [[false, { files: [], by: door, issues: [{ reason: 'disabled' }] }]]
+							: [],
+					)
+				} finally {
+					gate.resolve()
+					intake.destroy()
+					fieldset.remove()
+				}
+			}
+		}
+	})
+
+	it('refuses a fieldset intake host across a mid-read aria-disabled toggle and reports files opened so far', async () => {
+		const fieldsetHost = document.createElement('fieldset')
+		fieldsetHost.setAttribute('data-vn-intake', 'fieldset-upload')
+		const fieldsetInput = document.createElement('input')
+		fieldsetInput.id = 'fieldset-upload'
+		fieldsetInput.type = 'file'
+		fieldsetInput.webkitdirectory = true
+		fieldsetHost.append(fieldsetInput)
+		document.body.append(fieldsetHost)
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const pageReads = createRecorder<readonly []>()
+		const gate = Promise.withResolvers<void>()
+		const fieldsetIntake = createVeneerIntake(fieldsetHost, {
+			on: { accept: accepted.handler, refuse: refused.handler },
+		})
+		const loose = new File(['loose'], 'loose.txt', { type: 'text/plain' })
+		const inner = new File(['inner'], 'inner.txt', { type: 'text/plain' })
+		const folder = new File([''], 'lane')
+		const fieldsetDrop = createDragEvent('drop')
+		Object.defineProperty(fieldsetDrop, 'dataTransfer', {
+			value: Object.freeze({
+				types: ['Files'],
+				files: [loose, folder],
+				getData: () => '',
+				items: [
+					Object.freeze({
+						kind: 'file',
+						getAsFile: () => loose,
+						webkitGetAsEntry: () =>
+							Object.freeze({
+								isFile: true,
+								isDirectory: false,
+								name: 'loose.txt',
+								fullPath: '/loose.txt',
+							}),
+					}),
+					Object.freeze({
+						kind: 'file',
+						getAsFile: () => folder,
+						webkitGetAsEntry: () =>
+							Object.freeze({
+								isFile: false,
+								isDirectory: true,
+								name: 'lane',
+								fullPath: '/lane',
+								createReader: () =>
+									Object.freeze({
+										readEntries: (ok: (list: readonly unknown[]) => void) => {
+											const turn = pageReads.count
+											pageReads.handler()
+											void gate.promise.then(() =>
+												ok(
+													turn === 0
+														? [
+																Object.freeze({
+																	isFile: true,
+																	isDirectory: false,
+																	name: 'inner.txt',
+																	fullPath: '/lane/inner.txt',
+																	file: (done: (file: File) => void) => done(inner),
+																}),
+															]
+														: [],
+												),
+											)
+										},
+									}),
+							}),
+					}),
+				],
+			}),
+		})
+		try {
+			fieldsetHost.dispatchEvent(fieldsetDrop)
+			await waitForCondition('fieldset folder reader starts', () => pageReads.count === 1)
+			fieldsetHost.setAttribute('aria-disabled', 'true')
+			fieldsetHost.removeAttribute('aria-disabled')
+			gate.resolve()
+			await waitForCondition('fieldset host refuses after toggle', () => refused.count === 1)
+			expect(accepted.count).toBe(0)
+			expect(refused.calls.map(([event]) => [event.cancelable, event.detail])).toStrictEqual([
+				[false, { files: [loose], by: 'drop', issues: [{ reason: 'disabled' }] }],
+			])
+		} finally {
+			gate.resolve()
+			fieldsetIntake.destroy()
+			fieldsetHost.remove()
+		}
+	})
+
+	it('stops folder reading on a same-task disabled toggle after a directory page resolves', async () => {
+		const fixture = renderIntakeFixture()
+		fixture.input.webkitdirectory = true
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const pageReads = createRecorder<readonly []>()
+		const fileReads = createRecorder<readonly []>()
+		const callbacks = createRecorder<readonly [(list: readonly unknown[]) => void]>()
+		const intake = createVeneerIntake(fixture.host, {
+			on: { accept: accepted.handler, refuse: refused.handler },
+		})
+		const inner = new File(['inner'], 'inner.txt', { type: 'text/plain' })
+		const folder = new File([''], 'lane')
+		const drop = createDragEvent('drop')
+		Object.defineProperty(drop, 'dataTransfer', {
+			value: Object.freeze({
+				types: ['Files'],
+				files: [folder],
+				getData: () => '',
+				items: [
+					Object.freeze({
+						kind: 'file',
+						getAsFile: () => folder,
+						webkitGetAsEntry: () =>
+							Object.freeze({
+								isFile: false,
+								isDirectory: true,
+								name: 'lane',
+								fullPath: '/lane',
+								createReader: () =>
+									Object.freeze({
+										readEntries: (ok: (list: readonly unknown[]) => void) => {
+											pageReads.handler()
+											callbacks.handler(ok)
+										},
+									}),
+							}),
+					}),
+				],
+			}),
+		})
+		try {
+			fixture.host.dispatchEvent(drop)
+			await waitForCondition('folder reader starts', () => pageReads.count === 1)
+			requireValue(callbacks.calls[0]?.[0])([
+				Object.freeze({
+					isFile: true,
+					isDirectory: false,
+					name: 'inner.txt',
+					fullPath: '/lane/inner.txt',
+					file: (done: (file: File) => void) => {
+						fileReads.handler()
+						done(inner)
+					},
+				}),
+			])
+			fixture.input.disabled = true
+			fixture.input.disabled = false
+			await waitForCondition('host refuses after same-task toggle', () => refused.count === 1)
+			expect([accepted.count, pageReads.count, fileReads.count]).toStrictEqual([0, 1, 0])
+			expect(refused.calls.map(([event]) => [event.cancelable, event.detail])).toStrictEqual([
+				[false, { files: [], by: 'drop', issues: [{ reason: 'disabled' }] }],
+			])
+		} finally {
+			intake.destroy()
+			fixture.host.remove()
 		}
 	})
 })

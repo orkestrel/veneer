@@ -44,9 +44,9 @@ $surface: ":is([class~='card'], [class~='modal-content'], [class~='dropdown-menu
 	}
 }
 
-// Scopes filled-surface rules under a `contrast-NAME` class and `prefers-contrast: more`, stopping at body surfaces.
-@mixin lift-fill($name, $fills) {
-	$stop: ':scope :is(#{$surface}):not(#{$fills})';
+// Scopes filled-surface rules under a `contrast-NAME` class and `prefers-contrast: more`, stopping at inner surfaces.
+@mixin lift-fill($name, $fills, $stop-at: $surface) {
+	$stop: ':scope :is(#{$stop-at}):not(#{$fills})';
 
 	@scope (.contrast-#{$name}:not(.contrast-none)) to (.contrast-none) {
 		@scope (#{$fills}) to (#{$stop}) {

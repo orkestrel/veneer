@@ -3846,6 +3846,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(focus, 'overflow-12'), seats, 'focus')).toHaveLength(1)
 		expect(scanMatrixSilent(dropMatrixRow(current, 'overflow-14'), marks, 'mark')).toHaveLength(2)
 		expect(scanMatrixSilent(dropMatrixRow(tabs, 'overflow-17'), picks, 'menu')).toHaveLength(1)
+		const updates = filterMatrixRows(matrix, (row) => row.section === 'Seats and updates')
+		const updateKinds = ['insert', 'reorder', 'restyle', 'empty', 'destroy']
+		const drawers = ['closed', 'open']
+		const updateSubjects = buildMatrixSubjects({ update: updateKinds, drawer: drawers })
+		expect(scanMatrixUnlisted(updates, 'update', updateKinds)).toStrictEqual([])
+		expect(scanMatrixUnlisted(updates, 'drawer', drawers)).toStrictEqual([])
+		expect(scanMatrixSilent(updates, updateSubjects, 'result')).toStrictEqual([])
+		expect(scanMatrixIdle(updates, updateSubjects)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(updates, 'overflow-29'), updateSubjects, 'result'),
+		).toHaveLength(2)
 	})
 
 	it('proves editor.md lists, marks, addresses, modes, typing, pastes, locks, the control, the markup law, and planted faults', () => {
@@ -5160,15 +5171,22 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 
 	it('proves progress.md share sizing, inline-size transition, reduced motion, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'progress')
-		const hosts = ['bar', 'stacked', 'plain']
+		const hosts = ['bar', 'stacked', 'label', 'plain']
 		const shares = ['number', 'empty', 'invalid', 'absent']
 		const motions = ['full', 'reduced']
-		const subjects = buildMatrixSubjects({ host: hosts, share: shares, motion: motions })
-		expect(matrix.rows).toHaveLength(6)
+		const tokens = ['default', 'off', 'custom']
+		const subjects = buildMatrixSubjects({
+			host: hosts,
+			share: shares,
+			motion: motions,
+			token: tokens,
+		})
+		expect(matrix.rows).toHaveLength(10)
 		expect(scanMatrix(matrix)).toStrictEqual([])
 		expect(scanMatrixUnlisted(matrix, 'host', hosts)).toStrictEqual([])
 		expect(scanMatrixUnlisted(matrix, 'share', shares)).toStrictEqual([])
 		expect(scanMatrixUnlisted(matrix, 'motion', motions)).toStrictEqual([])
+		expect(scanMatrixUnlisted(matrix, 'token', tokens)).toStrictEqual([])
 		for (const key of ['size', 'glide'])
 			expect(scanMatrixSilent(matrix, subjects, key)).toStrictEqual([])
 		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
@@ -5179,7 +5197,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			[/\bstandalone progress track\b/iu, ['host']],
 		]
 		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
-		expect(scanMatrixSilent(dropMatrixRow(matrix, 'progress-1'), subjects, 'size')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'progress-1'), subjects, 'size')).toHaveLength(3)
 		expect(
 			scanMatrix(appendMatrixConflict(matrix, 'progress-1', 'glide', 'stopped')).map(
 				({ rule }) => rule,

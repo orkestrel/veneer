@@ -6554,7 +6554,7 @@ describe('listbox leaves', () => {
 		await expect(bound.query({ query: 'ha', signal: controller.signal })).rejects.toBe(failure)
 		expect(events.count).toBe(1)
 		bound.unbind()
-		await expect(bound.query({ query: 'ha', signal: controller.signal })).resolves.toBeUndefined()
+		expect(bound.query({ query: 'ha', signal: controller.signal })).toBeUndefined()
 		expect(events.count).toBe(2)
 	})
 
@@ -9006,5 +9006,48 @@ describe('writeStatus', () => {
 		)
 		expect(faults.count).toBe(3)
 		allowed.unbind()
+	})
+
+	it('returns a promise from bindListboxQuery only when the query hook returns a promise', async () => {
+		const controller = new AbortController()
+		const payload = Object.freeze({ query: 'os', signal: controller.signal })
+		const plain = browser.bindListboxQuery(
+			document.createElement('div'),
+			browser.VENEER_COMBOBOX_EVENTS,
+			{ query: () => undefined },
+		)
+		const silent = browser.bindListboxQuery(
+			document.createElement('div'),
+			browser.VENEER_COMBOBOX_EVENTS,
+			{},
+		)
+		const gate = Promise.withResolvers<string>()
+		const asyncBound = browser.bindListboxQuery(
+			document.createElement('div'),
+			browser.VENEER_COMBOBOX_EVENTS,
+			{ query: () => gate.promise },
+		)
+		const failure = new Error('Source failed')
+		const failedBound = browser.bindListboxQuery(
+			document.createElement('div'),
+			browser.VENEER_COMBOBOX_EVENTS,
+			{ query: () => Promise.reject(failure) },
+		)
+		try {
+			expect(plain.query(payload)).toBeUndefined()
+			expect(silent.query(payload)).toBeUndefined()
+			const settled = asyncBound.query(payload)
+			expect(settled).toBeInstanceOf(Promise)
+			gate.resolve('done')
+			await expect(settled).resolves.toBeUndefined()
+			const rejected = failedBound.query(payload)
+			expect(rejected).toBeInstanceOf(Promise)
+			await expect(rejected).rejects.toBe(failure)
+		} finally {
+			plain.unbind()
+			silent.unbind()
+			asyncBound.unbind()
+			failedBound.unbind()
+		}
 	})
 })

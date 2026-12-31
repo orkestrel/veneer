@@ -11,7 +11,18 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { waitForFrame } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	measureContrast,
+	parseColor,
+	readStyle,
+	waitForFrame,
+} from '@orkestrel/test/browser'
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
+import themes from '../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../dist/src/onehalf/index.css?raw'
+import highcontrast from '../../../dist/src/highcontrast/index.css?raw'
 import { createForm } from '@orkestrel/form'
 import * as browser from '@src/browser'
 import {
@@ -24,6 +35,7 @@ import {
 	createBootstrapAlertPlugin,
 	createBootstrapCollapse,
 	createBootstrapCollapsePlugin,
+	createBootstrapDropdown,
 	createBootstrapModal,
 	createBootstrapModalPlugin,
 	createBootstrapOffcanvas,
@@ -36,6 +48,7 @@ import {
 	createVeneerDragPlugin,
 	createVeneerEditor,
 	createVeneerForm,
+	createVeneerOverflow,
 	createVeneerSticky,
 	createVeneerStickyPlugin,
 	createVeneerTimer,
@@ -46,7 +59,10 @@ import {
 	KeepAlive,
 	Suspense,
 	Teleport,
+	TransitionGroup,
 	createApp,
+	createCommentVNode,
+	createElementBlock,
 	defineComponent,
 	effectScope,
 	h,
@@ -54,6 +70,7 @@ import {
 	isRef,
 	nextTick,
 	onErrorCaptured,
+	openBlock,
 	shallowRef,
 	useTemplateRef,
 	vModelSelect,
@@ -69,6 +86,7 @@ import {
 	buildVueOrders,
 	mountVue,
 	pressDrag,
+	readOverflow,
 	readResidue,
 	recordWindowErrors,
 	walkVueHost,
@@ -2140,6 +2158,367 @@ describe('useEngine', () => {
 			second.remove()
 		}
 	})
+
+	it('lists options written by a Vue async query hook before aria-busy clears and shows the short row beside a hidden stand-in option', async () => {
+		const chosen = shallowRef('Oslo')
+		const storeRows = shallowRef<ReadonlyArray<{ readonly value: string; readonly label: string }>>(
+			[],
+		)
+		const rows = shallowRef<ReadonlyArray<{ readonly value: string; readonly label: string }>>([])
+		const steps = ['direct', 'watched'].values()
+		const gates = new Map<string, PromiseWithResolvers<void>>()
+		const asked = createRecorder<readonly [string]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				watch(storeRows, (next) => {
+					rows.value = next
+				})
+				return useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+					createVeneerCombobox(element, {
+						on: {
+							query: async ({ detail }) => {
+								const step = requireValue(steps.next().value)
+								const gate = Promise.withResolvers<void>()
+								gates.set(step, gate)
+								asked.handler(detail.query)
+								await gate.promise
+								for (const direct of step === 'direct' ? [true] : []) {
+									expect(direct).toBe(true)
+									rows.value = [
+										{ value: 'bergen', label: 'Bergen' },
+										{ value: 'bremen', label: 'Bremen' },
+									]
+								}
+								for (const watched of step === 'watched' ? [true] : []) {
+									expect(watched).toBe(true)
+									storeRows.value = [
+										{ value: 'gdansk', label: 'Gdansk' },
+										{ value: 'gdynia', label: 'Gdynia' },
+									]
+								}
+							},
+						},
+					}),
+				)
+			},
+			() =>
+				h(
+					'div',
+					{
+						ref: 'host',
+						'data-vn-combobox': '',
+						'data-vn-filter': 'none',
+						'data-vn-debounce': '0',
+						'data-vn-min': '2',
+					},
+					[
+						h('select', { 'aria-label': 'Port' }, [
+							h('option', { value: '', hidden: true }),
+							...(chosen.value && !rows.value.some((row) => row.label === chosen.value)
+								? [
+										h('option', {
+											key: '__chosen__',
+											value: '__chosen__',
+											label: chosen.value,
+											selected: true,
+											hidden: true,
+										}),
+									]
+								: []),
+							...rows.value.map((row) =>
+								h('option', { key: row.value, value: row.value }, row.label),
+							),
+						]),
+						h('input', { type: 'text', autocomplete: 'off', 'aria-label': 'Port', hidden: true }),
+						h('div', { class: 'dropdown-menu', popover: 'manual' }, [
+							h('div', { role: 'listbox', 'aria-label': 'Ports' }),
+							h('p', { 'data-vn-short': '', hidden: true }, 'Type at least 2 characters'),
+							h('p', { 'data-vn-empty': '', hidden: true }, 'No matching ports'),
+							h('p', { 'data-vn-slow': '', hidden: true }, 'Searching ports'),
+						]),
+					],
+				),
+		)
+		const atClear = createRecorder<readonly [readonly string[]]>()
+		const watchBusy = new MutationObserver(() => {
+			const combobox = composed.value
+			for (const host of combobox && combobox.element.getAttribute('aria-busy') === 'false'
+				? [combobox]
+				: [])
+				atClear.handler(
+					Array.from(host.listbox.querySelectorAll('[role="option"]:not([hidden])'), (option) =>
+						(option.textContent ?? '').trim(),
+					),
+				)
+		})
+		try {
+			await nextTick()
+			const combobox = requireValue(composed.value)
+			const short = requireValue(combobox.element.querySelector<HTMLElement>('[data-vn-short]'))
+			const empty = requireValue(combobox.element.querySelector<HTMLElement>('[data-vn-empty]'))
+			watchBusy.observe(combobox.element, { attributes: true, attributeFilter: ['aria-busy'] })
+
+			combobox.input.focus()
+			combobox.input.value = ''
+			combobox.show()
+			expect([combobox.shown, short.hidden, empty.hidden]).toStrictEqual([true, false, true])
+
+			combobox.input.value = 'be'
+			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForCondition('the Vue query hook runs', () => asked.count === 1)
+			expect(combobox.element.getAttribute('aria-busy')).toBe('true')
+			requireValue(gates.get('direct')).resolve()
+			await waitForCondition(
+				'aria-busy clears after the Vue async hook resolves',
+				() => combobox.element.getAttribute('aria-busy') === 'false',
+			)
+			expect(atClear.calls.map(([listed]) => listed)).toStrictEqual([['Bergen', 'Bremen']])
+			expect([
+				combobox.current?.textContent,
+				combobox.listbox.querySelectorAll('[role="option"]').length,
+				short.hidden,
+				empty.hidden,
+			]).toStrictEqual(['Bergen', 2, true, true])
+
+			atClear.clear()
+			combobox.input.value = 'gd'
+			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForCondition('the watched Vue query runs', () => asked.count === 2)
+			expect(combobox.element.getAttribute('aria-busy')).toBe('true')
+			requireValue(gates.get('watched')).resolve()
+			await waitForCondition(
+				'aria-busy clears after the watched store ref resolves',
+				() => combobox.element.getAttribute('aria-busy') === 'false',
+			)
+			expect(atClear.calls.map(([listed]) => listed)).toStrictEqual([['Gdansk', 'Gdynia']])
+			expect([combobox.current?.textContent, errors.calls]).toStrictEqual(['Gdansk', []])
+		} finally {
+			watchBusy.disconnect()
+			unmount()
+		}
+	})
+
+	it('renders a Vue linked-record lookup with aside icons, struck closed titles, warning and danger date tones, and 4.5:1 contrast across packs at rest and active', async () => {
+		const adopted = [bootstrap, styles, themes, onehalf, highcontrast].map((text) =>
+			adoptSheet(text),
+		)
+		const chosen = shallowRef<string | undefined>('Oslo Quay 2')
+		const rows = shallowRef<
+			ReadonlyArray<{
+				readonly id: string
+				readonly title: string
+				readonly closed: boolean
+				readonly due: string
+				readonly tone: 'warning' | 'danger'
+			}>
+		>([])
+		const gate = Promise.withResolvers<void>()
+		const asked = createRecorder<readonly [string]>()
+		const { root, composed, errors, unmount } = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('lookup'), (element) =>
+					createVeneerCombobox(element, {
+						on: {
+							query: async ({ detail }) => {
+								asked.handler(detail.query)
+								await gate.promise
+								for (const live of detail.signal.aborted ? [] : [true]) {
+									expect(live).toBe(true)
+									rows.value = [
+										{
+											id: 'KL-402',
+											title: 'Kiel Dock 4',
+											closed: false,
+											due: '2026-11-04',
+											tone: 'warning',
+										},
+										{
+											id: 'GD-119',
+											title: 'Gdynia Berth 9',
+											closed: true,
+											due: '2026-10-18',
+											tone: 'danger',
+										},
+									]
+								}
+							},
+						},
+					}),
+				),
+			() =>
+				h('section', [
+					h(
+						'div',
+						{
+							ref: 'lookup',
+							'data-vn-combobox': '',
+							'data-vn-filter': 'none',
+							'data-vn-debounce': '0',
+							'data-vn-min': '2',
+						},
+						[
+							h('select', { class: 'visually-hidden', 'aria-label': 'Linked booking' }, [
+								h('option', { value: '', hidden: true }),
+								...(chosen.value !== undefined &&
+								!rows.value.some((row) => row.title === chosen.value)
+									? [
+											h('option', {
+												key: '__chosen__',
+												value: '__chosen__',
+												label: chosen.value,
+												selected: true,
+												hidden: true,
+											}),
+										]
+									: []),
+								...rows.value.map((row) =>
+									h('option', { key: row.id, value: row.id, label: row.title }, [
+										h('span', { class: 'd-flex align-items-center gap-2' }, [
+											h('svg', {
+												class: 'flex-shrink-0',
+												width: '16',
+												height: '16',
+												fill: 'currentColor',
+												'aria-hidden': 'true',
+												'data-vn-aside': '',
+											}),
+											h(
+												'span',
+												{
+													class: [
+														'flex-grow-1 text-truncate',
+														{ 'text-decoration-line-through': row.closed },
+													],
+												},
+												row.title,
+											),
+											h(
+												'span',
+												{
+													class: 'small font-monospace text-nowrap px-1 rounded-1',
+													'data-vn-tone': row.tone,
+													'data-vn-aside': '',
+												},
+												row.due,
+											),
+										]),
+									]),
+								),
+							]),
+							h('input', {
+								class: 'form-select',
+								type: 'text',
+								autocomplete: 'off',
+								'aria-label': 'Linked booking',
+								hidden: true,
+							}),
+							h('div', { class: 'dropdown-menu', popover: 'manual' }, [
+								h('div', { role: 'listbox', 'aria-label': 'Linked bookings' }),
+								h(
+									'p',
+									{ class: 'dropdown-item-text mb-0', 'data-vn-short': '', hidden: true },
+									'Type at least 2 characters',
+								),
+								h(
+									'p',
+									{ class: 'dropdown-item-text mb-0', 'data-vn-slow': '', hidden: true },
+									'Searching bookings',
+								),
+								h(
+									'p',
+									{ class: 'dropdown-item-text mb-0', 'data-vn-empty': '', hidden: true },
+									'No matching bookings',
+								),
+							]),
+						],
+					),
+				]),
+		)
+		try {
+			await nextTick()
+			const surface = requireValue(root.querySelector<HTMLElement>('section'))
+			const combobox = requireValue(composed.value)
+			const short = requireValue(combobox.element.querySelector<HTMLElement>('[data-vn-short]'))
+			expect([combobox.input.value, combobox.value]).toStrictEqual(['Oslo Quay 2', '__chosen__'])
+
+			combobox.input.focus()
+			combobox.input.value = ''
+			combobox.show()
+			expect([combobox.shown, short.hidden]).toStrictEqual([true, false])
+
+			combobox.input.value = 'ki'
+			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForCondition('freight lookup query runs', () => asked.count === 1)
+			gate.resolve()
+			await waitForCondition(
+				'freight lookup settles aria-busy',
+				() => combobox.element.getAttribute('aria-busy') === 'false',
+			)
+
+			const options = Array.from(combobox.listbox.querySelectorAll<HTMLElement>('[role="option"]'))
+			expect(options).toHaveLength(2)
+			const [openRow, closedRow] = options.map((option) => requireValue(option))
+			expect(requireValue(openRow).querySelector('svg[data-vn-aside]')).not.toBeNull()
+			expect(requireValue(closedRow).querySelector('svg[data-vn-aside]')).not.toBeNull()
+			const openTitle = requireValue(
+				requireValue(openRow).querySelector<HTMLElement>('.text-truncate'),
+			)
+			const closedTitle = requireValue(
+				requireValue(closedRow).querySelector<HTMLElement>('.text-truncate'),
+			)
+			expect(readStyle(openTitle, 'text-decoration-line')).toBe('none')
+			expect(readStyle(closedTitle, 'text-decoration-line')).toBe('line-through')
+
+			const warningTone = requireValue(
+				requireValue(openRow).querySelector<HTMLElement>('[data-vn-tone="warning"]'),
+			)
+			const dangerTone = requireValue(
+				requireValue(closedRow).querySelector<HTMLElement>('[data-vn-tone="danger"]'),
+			)
+			expect([warningTone.textContent, dangerTone.textContent]).toStrictEqual([
+				'2026-11-04',
+				'2026-10-18',
+			])
+
+			for (const pack of ['default', 'onehalf', 'highcontrast'] as const)
+				for (const mode of ['light', 'dark'] as const) {
+					surface.setAttribute('data-vn-theme', pack)
+					surface.setAttribute('data-bs-theme', mode)
+					for (const activeOption of [requireValue(openRow), requireValue(closedRow)]) {
+						combobox.choices?.activate(activeOption)
+						for (const tone of [warningTone, dangerTone]) {
+							const contrast = measureContrast(
+								requireValue(parseColor(readStyle(tone, 'color'))),
+								requireValue(parseColor(readStyle(tone, 'background-color'))),
+							)
+							expect(contrast).toBeGreaterThanOrEqual(4.5)
+						}
+						const activeTitle = requireValue(
+							activeOption.querySelector<HTMLElement>('.text-truncate'),
+						)
+						const activeFill = requireValue(parseColor(readStyle(activeOption, 'background-color')))
+						expect(
+							measureContrast(
+								requireValue(parseColor(readStyle(activeTitle, 'color'))),
+								activeFill,
+							),
+						).toBeGreaterThanOrEqual(4.5)
+						activeTitle.classList.add('text-body-secondary')
+						expect(
+							measureContrast(
+								requireValue(parseColor(readStyle(activeTitle, 'color'))),
+								activeFill,
+							),
+						).toBeLessThan(4.5)
+						activeTitle.classList.remove('text-body-secondary')
+					}
+				}
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+			for (const sheet of adopted) sheet.release()
+		}
+	})
 })
 
 describe('useEngineValue', () => {
@@ -2472,6 +2851,481 @@ describe('useEngineValue', () => {
 			replacement.dispose()
 		} finally {
 			unmount()
+		}
+	})
+
+	it('lets a Vue v-for inside a VeneerOverflow row reorder, insert, restyle, and remove items while folded with no watcher and no lost focus', async () => {
+		const items = shallowRef<readonly string[]>(['Parcels', 'Lanes', 'Drivers', 'Claims'])
+		const stressed = shallowRef('')
+		const width = shallowRef(250)
+		const blurs = createRecorder<readonly [string]>()
+		const style =
+			'.vue-row{display:flex;flex-wrap:nowrap;list-style:none;margin:0;padding:0}.vue-item{box-sizing:border-box;width:80px;flex-shrink:0;display:block}.vue-more{box-sizing:border-box;width:70px;flex-shrink:0}.vue-row .dropdown-menu{display:none}.vue-row .dropdown-menu.show{display:block}'
+		const { root, composed, errors, unmount } = mountVue(
+			() => ({
+				overflow: useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+					createVeneerOverflow(element),
+				),
+				dropdown: useEngine(useTemplateRef<HTMLElement>('toggle'), (element) =>
+					createBootstrapDropdown(element),
+				),
+			}),
+			() =>
+				h('div', { style: `width: ${width.value}px` }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-row', 'data-vn-overflow': '' }, [
+						items.value.map((label) =>
+							h('li', { key: label, class: 'nav-item' }, [
+								h(
+									'a',
+									{
+										href: `#${label.toLowerCase()}`,
+										class: ['nav-link', 'vue-item', { 'fw-semibold': stressed.value === label }],
+									},
+									label,
+								),
+							]),
+						),
+						h('li', { class: 'nav-item dropdown', 'data-vn-overflow-more': '', hidden: true }, [
+							h(
+								'button',
+								{
+									ref: 'toggle',
+									type: 'button',
+									class: 'nav-link vue-more dropdown-toggle',
+									'data-bs-toggle': 'dropdown',
+									'aria-expanded': 'false',
+								},
+								'More',
+							),
+							h('ul', { class: 'dropdown-menu' }),
+						]),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(composed.overflow.value).element
+			const dropdown = requireValue(composed.dropdown.value)
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			expect(
+				[...host.childNodes].filter(
+					(node) => node.nodeType === Node.TEXT_NODE && node.textContent === '',
+				).length,
+			).toBeGreaterThanOrEqual(2)
+			const lanes = requireValue(root.querySelector<HTMLElement>('a[href="#lanes"]'))
+			lanes.addEventListener('blur', () => blurs.handler('blur'))
+			lanes.focus()
+			items.value = ['Lanes', 'Parcels', 'Claims', 'Drivers']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(errors.calls).toStrictEqual([])
+			expect([document.activeElement, blurs.calls, readOverflow(host)]).toStrictEqual([
+				lanes,
+				[],
+				{ row: ['Lanes', 'Parcels'], menu: ['Claims', 'Drivers'], more: 'plain', open: false },
+			])
+			items.value = ['Lanes', 'Parcels', 'Claims', 'Seal', 'Drivers']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Claims', 'Seal', 'Drivers'])
+			stressed.value = 'Claims'
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			const claims = requireValue(root.querySelector<HTMLElement>('a[href="#claims"]'))
+			expect(claims.className).toBe('dropdown-item vue-item fw-semibold')
+			dropdown.show()
+			items.value = ['Lanes', 'Parcels', 'Drivers', 'Seal', 'Claims']
+			await nextTick()
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Seal', 'Claims'])
+			items.value = ['Lanes', 'Parcels', 'Drivers', 'Berth', 'Seal', 'Claims']
+			await nextTick()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Lanes', 'Parcels'],
+				menu: ['Drivers', 'Berth', 'Seal', 'Claims'],
+				more: 'plain',
+				open: true,
+			})
+			requireValue(root.querySelector<HTMLElement>('a[href="#claims"]')).focus()
+			items.value = ['Lanes', 'Parcels', 'Drivers', 'Berth', 'Seal']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(document.activeElement).toBe(
+				requireValue(root.querySelector<HTMLElement>('a[href="#seal"]')),
+			)
+			items.value = ['Lanes', 'Parcels', 'Drivers', 'Berth', 'Seal', 'Claims']
+			await nextTick()
+			dropdown.hide()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Berth', 'Seal', 'Claims'])
+			width.value = 600
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Lanes', 'Parcels', 'Drivers', 'Berth', 'Seal', 'Claims'],
+				menu: [],
+				more: 'gone',
+				open: false,
+			})
+			expect(claims.className).toBe('nav-link vue-item fw-semibold')
+			items.value = ['Parcels', 'Lanes', 'Drivers', 'Claims']
+			width.value = 310
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes', 'Drivers'],
+				menu: ['Claims'],
+				more: 'plain',
+				open: false,
+			})
+			dropdown.show()
+			requireValue(root.querySelector<HTMLElement>('a[href="#claims"]')).focus()
+			items.value = ['Parcels', 'Lanes', 'Drivers']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([document.activeElement, readOverflow(host), errors.calls]).toStrictEqual([
+				requireValue(root.querySelector<HTMLElement>('a[href="#drivers"]')),
+				{ row: ['Parcels', 'Lanes', 'Drivers'], menu: [], more: 'gone', open: false },
+				[],
+			])
+		} finally {
+			unmount()
+		}
+	})
+
+	it('keeps Vue v-if items, multi-root components, and a transitionless TransitionGroup in order inside a VeneerOverflow row', async () => {
+		const style =
+			'.vue-u-row{display:flex;flex-wrap:nowrap;list-style:none;margin:0;padding:0}.vue-u-item{box-sizing:border-box;width:80px;flex-shrink:0;display:block}.vue-u-more{box-sizing:border-box;width:70px;flex-shrink:0}.vue-u-row .dropdown-menu{display:none}.vue-u-row .dropdown-menu.show{display:block}'
+		const showLast = shallowRef(true)
+		const renderWidth = shallowRef(250)
+		const renderMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerOverflow(element)),
+			() =>
+				h('div', { style: `width: ${renderWidth.value}px` }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-u-row', 'data-vn-overflow': '' }, [
+						h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-u-item' }, 'Parcels')]),
+						h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-u-item' }, 'Lanes')]),
+						h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-u-item' }, 'Drivers')]),
+						showLast.value
+							? h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-u-item' }, 'Claims')])
+							: createCommentVNode('v-if'),
+						h('li', { class: 'nav-item dropdown', 'data-vn-overflow-more': '', hidden: true }, [
+							h(
+								'button',
+								{
+									type: 'button',
+									class: 'nav-link vue-u-more dropdown-toggle',
+									'data-bs-toggle': 'dropdown',
+									'aria-expanded': 'false',
+								},
+								'More',
+							),
+							h('ul', { class: 'dropdown-menu' }),
+						]),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(renderMount.composed.value).element
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			showLast.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			showLast.value = true
+			renderWidth.value = 400
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), renderMount.errors.calls]).toStrictEqual([
+				{
+					row: ['Parcels', 'Lanes', 'Drivers', 'Claims'],
+					menu: [],
+					more: 'gone',
+					open: false,
+				},
+				[],
+			])
+		} finally {
+			renderMount.unmount()
+		}
+
+		const showBlock = shallowRef(true)
+		const blockWidth = shallowRef(250)
+		const blockMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerOverflow(element)),
+			() => {
+				openBlock()
+				return createElementBlock(
+					'div',
+					{ style: `width: ${blockWidth.value}px` },
+					[
+						h('style', style),
+						(
+							openBlock(),
+							createElementBlock(
+								'ul',
+								{ ref: 'host', class: 'nav vue-u-row', 'data-vn-overflow': '' },
+								[
+									h('li', { class: 'nav-item' }, [
+										h('a', { class: 'nav-link vue-u-item' }, 'Parcels'),
+									]),
+									h('li', { class: 'nav-item' }, [
+										h('a', { class: 'nav-link vue-u-item' }, 'Lanes'),
+									]),
+									h('li', { class: 'nav-item' }, [
+										h('a', { class: 'nav-link vue-u-item' }, 'Drivers'),
+									]),
+									showBlock.value
+										? (
+												openBlock(),
+												createElementBlock('li', { key: 0, class: 'nav-item' }, [
+													h('a', { class: 'nav-link vue-u-item' }, 'Claims'),
+												])
+											)
+										: createCommentVNode('v-if', true),
+									h(
+										'li',
+										{ class: 'nav-item dropdown', 'data-vn-overflow-more': '', hidden: true },
+										[
+											h(
+												'button',
+												{
+													type: 'button',
+													class: 'nav-link vue-u-more dropdown-toggle',
+													'data-bs-toggle': 'dropdown',
+													'aria-expanded': 'false',
+												},
+												'More',
+											),
+											h('ul', { class: 'dropdown-menu' }),
+										],
+									),
+								],
+							)
+						),
+					],
+					4,
+				)
+			},
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(blockMount.composed.value).element
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			showBlock.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			blockWidth.value = 400
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			showBlock.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), blockMount.errors.calls]).toStrictEqual([
+				{
+					row: ['Parcels', 'Lanes', 'Drivers', 'Claims'],
+					menu: [],
+					more: 'gone',
+					open: false,
+				},
+				[],
+			])
+		} finally {
+			blockMount.unmount()
+		}
+
+		const Pair = defineComponent({
+			props: { labels: { type: Array, required: true } },
+			render() {
+				return this.labels.map((label) =>
+					h('li', { key: String(label), class: 'nav-item' }, [
+						h('a', { class: 'nav-link vue-u-item' }, String(label)),
+					]),
+				)
+			},
+		})
+		const showPair = shallowRef(true)
+		const pairFirst = shallowRef(false)
+		const pairMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerOverflow(element)),
+			() => {
+				const lead = [
+					h('li', { key: 'parcels', class: 'nav-item' }, [
+						h('a', { class: 'nav-link vue-u-item' }, 'Parcels'),
+					]),
+					h('li', { key: 'lanes', class: 'nav-item' }, [
+						h('a', { class: 'nav-link vue-u-item' }, 'Lanes'),
+					]),
+				]
+				const pair = showPair.value ? [h(Pair, { key: 'pair', labels: ['Drivers', 'Claims'] })] : []
+				return h('div', { style: 'width: 250px' }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-u-row', 'data-vn-overflow': '' }, [
+						...(pairFirst.value ? [...pair, ...lead] : [...lead, ...pair]),
+						h(
+							'li',
+							{
+								key: 'more',
+								class: 'nav-item dropdown',
+								'data-vn-overflow-more': '',
+								hidden: true,
+							},
+							[
+								h(
+									'button',
+									{
+										type: 'button',
+										class: 'nav-link vue-u-more dropdown-toggle',
+										'data-bs-toggle': 'dropdown',
+										'aria-expanded': 'false',
+									},
+									'More',
+								),
+								h('ul', { class: 'dropdown-menu' }),
+							],
+						),
+					]),
+				])
+			},
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(pairMount.composed.value).element
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			pairFirst.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Drivers', 'Claims'],
+				menu: ['Parcels', 'Lanes'],
+				more: 'plain',
+				open: false,
+			})
+			pairFirst.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			showPair.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), pairMount.errors.calls]).toStrictEqual([
+				{ row: ['Parcels', 'Lanes'], menu: [], more: 'gone', open: false },
+				[],
+			])
+		} finally {
+			pairMount.unmount()
+		}
+
+		const groupItems = shallowRef<readonly string[]>(['Parcels', 'Lanes', 'Drivers', 'Claims'])
+		const groupMount = mountVue(
+			() => {
+				const wrap = useTemplateRef<HTMLElement>('wrap')
+				return useEngine(
+					() => wrap.value?.querySelector<HTMLElement>('ul'),
+					(element) => createVeneerOverflow(element),
+				)
+			},
+			() =>
+				h('div', { ref: 'wrap', style: 'width: 250px' }, [
+					h('style', style),
+					h(
+						TransitionGroup,
+						{ tag: 'ul', name: 'ov', class: 'nav vue-u-row', 'data-vn-overflow': '' },
+						{
+							default: () => [
+								...groupItems.value.map((label) =>
+									h('li', { key: label, class: 'nav-item' }, [
+										h('a', { class: 'nav-link vue-u-item' }, label),
+									]),
+								),
+								h(
+									'li',
+									{
+										key: 'more',
+										class: 'nav-item dropdown',
+										'data-vn-overflow-more': '',
+										hidden: true,
+									},
+									[
+										h(
+											'button',
+											{
+												type: 'button',
+												class: 'nav-link vue-u-more dropdown-toggle',
+												'data-bs-toggle': 'dropdown',
+												'aria-expanded': 'false',
+											},
+											'More',
+										),
+										h('ul', { class: 'dropdown-menu' }),
+									],
+								),
+							],
+						},
+					),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(groupMount.composed.value).element
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			groupItems.value = ['Claims', 'Drivers', 'Parcels', 'Lanes']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), groupMount.errors.calls]).toStrictEqual([
+				{ row: ['Claims', 'Drivers'], menu: ['Parcels', 'Lanes'], more: 'plain', open: false },
+				[],
+			])
+			groupItems.value = ['Claims', 'Drivers']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), groupMount.errors.calls]).toStrictEqual([
+				{ row: ['Claims', 'Drivers'], menu: [], more: 'gone', open: false },
+				[],
+			])
+		} finally {
+			groupMount.unmount()
 		}
 	})
 })

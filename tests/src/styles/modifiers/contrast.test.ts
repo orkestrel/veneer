@@ -21,10 +21,12 @@ import {
 } from '@orkestrel/test'
 import {
 	adoptSheet,
+	blendColor,
 	driveHold,
 	matchesColor,
 	measureContrast,
 	paintImage,
+	parseCSSColor,
 	parseColor,
 	pressKeys,
 	readColorContrast,
@@ -432,12 +434,15 @@ describe('contrast modifiers', () => {
 			[requireValue(planted), 'bootstrap'],
 		] as const) {
 			const unasked = requireValue(reading.scopes[1])
-			const solid = requireValue(reading.scopes[5])
+			const primarySubtle = requireValue(reading.scopes[5])
+			const solid = requireValue(reading.scopes[12])
 			const filled = requireValue(reading.scopes.at(-2))
 			expect(unasked).toContain(':is(:root, [data-bs-theme], ')
 			expect(unasked).toContain(
 				`:not(.${NONE}, .${NONE} *) to .${NONE}, :scope [data-bs-theme], :is(`,
 			)
+			expect(primarySubtle).toContain('[class~="bg-primary-subtle"]')
+			expect(primarySubtle).toContain(' to :scope :is(')
 			expect(solid).toContain('.list-group-item:is(')
 			expect(solid).toContain(' to :scope :is(')
 			expect(filled).toContain('[class~="btn"]')
@@ -447,6 +452,13 @@ describe('contrast modifiers', () => {
 					`.${name}:not(.${NONE}) to .${NONE} in ${layer}`,
 					unasked,
 				]),
+				`.${CHECK}:not(.${NONE}) to .${NONE} in ${layer}`,
+				primarySubtle,
+				primarySubtle,
+				`.${CHECK}:not(.${NONE}) to .${NONE} in ${layer}`,
+				`:root:not(.${NONE}) to .${NONE} in ${layer}`,
+				primarySubtle,
+				`[data-bs-theme] to undefined in ${layer}`,
 				`.${FIELD}:not(.${NONE}) to .${NONE} in ${layer}`,
 				solid,
 				unasked,
@@ -468,10 +480,15 @@ describe('contrast modifiers', () => {
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
 		])
 		// The rules of a group return a held button to the system selection under forced colors. The
-		// disabled scope restores the opacity, and the progress scope paints, only where colors are not
-		// forced.
+		// check, disabled, and progress scopes paint their forced-colors exceptions only where colors
+		// are not forced.
 		expect(requireValue(owned).conditions).toEqual([
-			...[OUTLINE, CHECK, FIELD].map(() => 'modifiers (prefers-contrast: more)'),
+			'modifiers (prefers-contrast: more)',
+			'modifiers (forced-colors: none)',
+			'modifiers (prefers-contrast: more)',
+			'modifiers (prefers-contrast: more) and (forced-colors: none)',
+			'modifiers (prefers-contrast: more)',
+			'modifiers (prefers-contrast: more)',
 			...['none', 'active', 'active', 'active', 'none'].flatMap((forced) => [
 				`modifiers (forced-colors: ${forced})`,
 				'modifiers (prefers-contrast: more)',
@@ -1904,6 +1921,414 @@ describe('contrast modifiers', () => {
 			expect(readStyle(box, 'border-top-color'), `${look.name}`).toBe(resting)
 		}
 	})
+
+	it.each(PACK_LOOKS)(
+		'edges a checked or indeterminate form-check-input at 3:1 inside a subtle primary surface or tile under contrast-check, and keeps plain body surfaces and validated inputs intact, in $name',
+		async ({ name, mode, pack }) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const controls =
+				'<label class="card tile p-2" data-surface="tile-radio"><input class="form-check-input" type="radio" checked data-lifted="tile-radio"></label>' +
+				'<label class="card tile p-2" data-surface="tile-check"><input class="form-check-input" type="checkbox" checked data-lifted="tile-check"></label>' +
+				'<input class="btn-check" type="checkbox" checked><div class="card tile p-2" data-surface="tile-sibling"><input class="form-check-input" type="checkbox" checked data-lifted="tile-sibling"></div>' +
+				'<label class="card tile p-2" data-surface="tile-unchecked"><input class="form-check-input" type="checkbox" data-mixed data-kept="tile-unchecked-mixed"></label>' +
+				'<div class="bg-primary-subtle p-2" data-surface="bg-subtle">' +
+				'<input class="form-check-input" type="checkbox" checked data-lifted="bg-checked">' +
+				'<input class="form-check-input" type="checkbox" data-mixed data-lifted="bg-mixed">' +
+				'<div class="card p-2"><input class="form-check-input" type="checkbox" checked data-kept="nested-card"></div>' +
+				'<ul class="list-group">' +
+				'<li class="list-group-item list-group-item-primary active"><input class="form-check-input" type="checkbox" checked data-kept="nested-primary-active"></li>' +
+				'<li class="list-group-item active"><input class="form-check-input" type="checkbox" checked data-kept="nested-active"></li>' +
+				'<li class="list-group-item list-group-item-secondary"><input class="form-check-input" type="checkbox" checked data-kept="nested-secondary-row"></li>' +
+				'</ul>' +
+				'<div class="alert alert-secondary"><input class="form-check-input" type="checkbox" checked data-kept="nested-alert-secondary"></div>' +
+				'<div class="bg-page"><input class="form-check-input" type="checkbox" checked data-kept="nested-bg-page"></div>' +
+				'<div class="callout"><input class="form-check-input" type="checkbox" checked data-kept="nested-callout"></div>' +
+				'<div data-vn-tone="warning"><input class="form-check-input" type="checkbox" checked data-kept="nested-tone-warning"></div>' +
+				'<div class="bg-dark"><input class="form-check-input" type="checkbox" checked data-kept="nested-bg-dark"></div>' +
+				'<input class="form-check-input is-valid" type="checkbox" checked data-valid="class">' +
+				'<input class="form-check-input is-invalid" type="checkbox" checked data-invalid="class">' +
+				'<form class="was-validated"><input class="form-check-input" type="checkbox" checked data-valid="validated"><input class="form-check-input" type="checkbox" required data-invalid="validated"></form>' +
+				'</div>' +
+				'<div class="alert alert-primary" data-surface="alert"><input class="form-check-input" type="checkbox" checked data-lifted="alert"></div>' +
+				'<ul class="list-group">' +
+				'<li class="list-group-item list-group-item-primary" data-surface="row"><input class="form-check-input" type="checkbox" checked data-lifted="row"></li>' +
+				'<li class="list-group-item list-group-item-primary active"><input class="form-check-input" type="checkbox" checked data-kept="row-active"></li>' +
+				'<li class="list-group-item list-group-item-primary" aria-current="true"><input class="form-check-input" type="checkbox" checked data-kept="row-current"></li>' +
+				'<li class="list-group-item list-group-item-primary" role="option" aria-selected="true"><input class="form-check-input" type="checkbox" checked data-kept="row-option"></li>' +
+				'</ul>' +
+				'<div data-vn-tone="primary" data-surface="tone"><input class="form-check-input" type="checkbox" checked data-lifted="tone"></div>' +
+				'<div class="bg-body p-2"><input class="form-check-input" type="checkbox" checked data-kept="body-checked"><input class="form-check-input" type="checkbox" data-mixed data-kept="body-mixed"></div>'
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body">` +
+					`<div class="${CHECK}" data-branch="scoped">${controls}<div class="${NONE}" data-branch="bounded"><div class="bg-primary-subtle p-2"><input class="form-check-input" type="checkbox" checked data-bounded></div></div></div>` +
+					`<div class="bg-primary-subtle p-2" data-surface="inner-scope"><div class="${CHECK}"><input class="form-check-input" type="checkbox" checked data-inner-scope></div></div>` +
+					`<div data-branch="plain">${controls}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			for (const box of fixture.querySelectorAll<HTMLInputElement>('[data-mixed]'))
+				box.indeterminate = true
+			const host = requireValue(fixture.firstElementChild)
+			const scoped = requireValue(host.querySelector('[data-branch="scoped"]'))
+			const plain = requireValue(host.querySelector('[data-branch="plain"]'))
+			const emphasis = readToken(host, '--bs-primary-text-emphasis')
+			const primary = readToken(host, '--bs-primary')
+			const liftedInputs = Array.from(scoped.querySelectorAll('[data-lifted]'))
+			const samples = liftedInputs.map((input) => {
+				const surface = requireValue(input.closest('[data-surface]'))
+				const edge = requireValue(parseColor(readStyle(input, 'border-top-color')))
+				const background = requireValue(parseColor(readStyle(surface, 'background-color')))
+				return {
+					id: input.getAttribute('data-lifted'),
+					ratio: Number(measureContrast(edge, background).toFixed(2)),
+					emphasis: matchesColor(edge, emphasis),
+				}
+			})
+			const expectedRatios: Readonly<Record<string, number>> = {
+				'Default light': 10.28,
+				'Default dark': 7.45,
+				'One Half light': 4.91,
+				'One Half dark': 4.51,
+				'High contrast light': 8.79,
+				'High contrast dark': 8.89,
+			}
+			expect(samples).toHaveLength(8)
+			for (const sample of samples) {
+				expect(sample.ratio, `${name} ${sample.id} ratio`).toBe(requireValue(expectedRatios[name]))
+				expect(sample.emphasis, `${name} ${sample.id} emphasis`).toBe(true)
+			}
+			const innerScope = requireValue(host.querySelector('[data-inner-scope]'))
+			expect(
+				matchesColor(readStyle(innerScope, 'border-top-color'), emphasis),
+				`${name} inner-scope`,
+			).toBe(true)
+			for (const kept of scoped.querySelectorAll('[data-kept]'))
+				expect(
+					matchesColor(readStyle(kept, 'border-top-color'), primary),
+					`${name} kept ${kept.getAttribute('data-kept')}`,
+				).toBe(true)
+			const bounded = requireValue(host.querySelector('[data-bounded]'))
+			expect(matchesColor(readStyle(bounded, 'border-top-color'), primary), `${name} bounded`).toBe(
+				true,
+			)
+			for (const [attribute, token] of [
+				['data-valid', '--bs-form-valid-border-color'],
+				['data-invalid', '--bs-form-invalid-border-color'],
+			] as const) {
+				for (const box of scoped.querySelectorAll(`[${attribute}]`))
+					expect(
+						matchesColor(readStyle(box, 'border-top-color'), readToken(box, token)),
+						`${name} ${attribute} ${box.getAttribute(attribute)}`,
+					).toBe(true)
+			}
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			for (const input of plain.querySelectorAll('[data-lifted]'))
+				expect(
+					matchesColor(readStyle(input, 'border-top-color'), emphasis),
+					`${name} more ${input.getAttribute('data-lifted')}`,
+				).toBe(true)
+			expect(
+				matchesColor(readStyle(bounded, 'border-top-color'), primary),
+				`${name} more bounded`,
+			).toBe(true)
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			await stageMedia({ forced: true })
+			expect(
+				readStyle(
+					requireValue(scoped.querySelector('[data-lifted="bg-checked"]')),
+					'border-top-color',
+				),
+				`${name} forced edge`,
+			).toBe(
+				readStyle(
+					requireValue(plain.querySelector('[data-lifted="bg-checked"]')),
+					'border-top-color',
+				),
+			)
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'lifts the unchecked form-switch thumb to 3:1 at rest and in focus under contrast-check, keeps the checked white thumb and contrast-none stock thumb, and yields to forced colors, in $name',
+		async ({ name, mode, pack }) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const switches =
+				'<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" data-part="rest" aria-label="Rest"></div>' +
+				'<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" checked data-part="checked" aria-label="Checked"></div>' +
+				'<div class="form-check form-switch"><input class="form-check-input is-valid" type="checkbox" role="switch" data-part="valid" aria-label="Valid"></div>' +
+				'<div class="form-check form-switch"><input class="form-check-input is-invalid" type="checkbox" role="switch" data-part="invalid" aria-label="Invalid"></div>' +
+				'<div class="form-check form-switch"><input class="form-check-input is-invalid" type="checkbox" role="switch" checked data-part="invalid-checked" aria-label="Invalid checked"></div>' +
+				'<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" disabled data-part="disabled" aria-label="Disabled"></div>' +
+				'<div class="form-check form-switch" dir="rtl"><input class="form-check-input" type="checkbox" role="switch" data-part="rtl" aria-label="RTL"></div>' +
+				'<div class="form-check form-switch" dir="rtl"><input class="form-check-input" type="checkbox" role="switch" checked data-part="rtl-checked" aria-label="RTL checked"></div>'
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body p-3">` +
+					`<div class="${CHECK}" data-branch="scoped">${switches}<div class="${NONE}" data-branch="bounded"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" data-part="bounded" aria-label="Bounded"></div></div></div>` +
+					`<div data-branch="plain">${switches}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			const scopedRest = requireValue(
+				host.querySelector<HTMLInputElement>('[data-branch="scoped"] [data-part="rest"]'),
+			)
+			const plainRest = requireValue(
+				host.querySelector<HTMLInputElement>('[data-branch="plain"] [data-part="rest"]'),
+			)
+			const scopedChecked = requireValue(
+				host.querySelector<HTMLInputElement>('[data-branch="scoped"] [data-part="checked"]'),
+			)
+			const boundedSwitch = requireValue(
+				host.querySelector<HTMLInputElement>('[data-part="bounded"]'),
+			)
+			const restThumb = await readShotPixel(scopedRest, 0.25, 0.5)
+			const restTrack = await readShotPixel(scopedRest, 0.75, 0.5)
+			const restRatio = measureContrast(restThumb, restTrack)
+			const stockThumb = await readShotPixel(plainRest, 0.25, 0.5)
+			const stockTrack = await readShotPixel(plainRest, 0.75, 0.5)
+			const stockRatio = measureContrast(stockThumb, stockTrack)
+			scopedRest.focus()
+			const focusThumb = await readShotPixel(scopedRest, 0.25, 0.5)
+			const focusTrack = await readShotPixel(scopedRest, 0.75, 0.5)
+			const focusRatio = measureContrast(focusThumb, focusTrack)
+			scopedRest.blur()
+			const secondary = requireValue(
+				parseCSSColor(readToken(scopedRest, '--bs-secondary-color'), scopedRest),
+			)
+			const expectedThumb = blendColor(secondary, restTrack)
+			const expectedRatio = measureContrast(expectedThumb, restTrack)
+			expect(restRatio, `${name} rest thumb`).toBeGreaterThanOrEqual(3)
+			expect(focusRatio, `${name} focus thumb`).toBeGreaterThanOrEqual(3)
+			expect(stockRatio, `${name} stock thumb`).toBeLessThan(3)
+			// At devicePixelRatio 1 the painted thumb center matches the composited token color at rest and in focus.
+			expect(focusThumb, `${name} focus equals rest`).toStrictEqual(restThumb)
+			for (const channel of [0, 1, 2] as const)
+				expect(
+					Math.abs(restThumb[channel] - expectedThumb[channel]),
+					`${name} thumb channel ${channel}`,
+				).toBeLessThanOrEqual(1)
+			expect(Math.abs(restRatio - expectedRatio), `${name} ratio vs token`).toBeLessThanOrEqual(
+				0.15,
+			)
+			const [liftedSpan, stockSpan] = await Promise.all(
+				[scopedRest, plainRest].map(async (input) => {
+					const shot = requireValue(
+						await paintImage(await page.screenshot({ element: input, save: false })),
+					)
+					const { width, height } = shot.canvas
+					const centerY = Math.floor(height / 2)
+					const thumbX = Math.floor(width * 0.25)
+					const trackSample = shot.getImageData(Math.floor(width * 0.75), centerY, 1, 1).data
+					const columns = Array.from(
+						{ length: Math.floor(width * 0.5) - 2 },
+						(_, offset) => offset + 2,
+					).filter((column) => {
+						const pixel = shot.getImageData(column, centerY, 1, 1).data
+						return (
+							Math.abs((pixel[0] ?? 0) - (trackSample[0] ?? 0)) +
+								Math.abs((pixel[1] ?? 0) - (trackSample[1] ?? 0)) +
+								Math.abs((pixel[2] ?? 0) - (trackSample[2] ?? 0)) >
+							12
+						)
+					})
+					const rows = Array.from({ length: height - 4 }, (_, offset) => offset + 2).filter(
+						(row) => {
+							const pixel = shot.getImageData(thumbX, row, 1, 1).data
+							return (
+								Math.abs((pixel[0] ?? 0) - (trackSample[0] ?? 0)) +
+									Math.abs((pixel[1] ?? 0) - (trackSample[1] ?? 0)) +
+									Math.abs((pixel[2] ?? 0) - (trackSample[2] ?? 0)) >
+								12
+							)
+						},
+					)
+					return {
+						left: columns[0] ?? 0,
+						right: columns.at(-1) ?? 0,
+						top: rows[0] ?? 0,
+						bottom: rows.at(-1) ?? 0,
+					}
+				}),
+			)
+			const liftedBox = requireValue(liftedSpan)
+			const stockBox = requireValue(stockSpan)
+			expect(Math.abs(liftedBox.left - stockBox.left), `${name} thumb left`).toBeLessThanOrEqual(1)
+			expect(Math.abs(liftedBox.right - stockBox.right), `${name} thumb right`).toBeLessThanOrEqual(
+				1,
+			)
+			expect(Math.abs(liftedBox.top - stockBox.top), `${name} thumb top`).toBeLessThanOrEqual(1)
+			expect(
+				Math.abs(liftedBox.bottom - stockBox.bottom),
+				`${name} thumb bottom`,
+			).toBeLessThanOrEqual(1)
+			const checkedThumb = await readShotPixel(scopedChecked, 0.75, 0.5)
+			expect(matchesColor(checkedThumb, '#ffffff'), `${name} checked white thumb`).toBe(true)
+			expect(readStyle(boundedSwitch, 'background-image'), `${name} bounded image`).toBe(
+				readStyle(plainRest, 'background-image'),
+			)
+			expect(readStyle(boundedSwitch, 'background-size'), `${name} bounded size`).toBe(
+				readStyle(plainRest, 'background-size'),
+			)
+			const liftedImage = readStyle(scopedRest, 'background-image')
+			const liftedSize = readStyle(scopedRest, 'background-size')
+			for (const part of ['valid', 'invalid', 'invalid-checked'] as const) {
+				const scopedSwitch = requireValue(
+					host.querySelector<HTMLInputElement>(`[data-branch="scoped"] [data-part="${part}"]`),
+				)
+				const plainSwitch = requireValue(
+					host.querySelector<HTMLInputElement>(`[data-branch="plain"] [data-part="${part}"]`),
+				)
+				expect(
+					['border-top-color', 'background-color'].map((property) =>
+						readStyle(scopedSwitch, property),
+					),
+					`${name} ${part} look`,
+				).toStrictEqual(
+					['border-top-color', 'background-color'].map((property) =>
+						readStyle(plainSwitch, property),
+					),
+				)
+				expect(
+					[readStyle(scopedSwitch, 'background-image'), readStyle(scopedSwitch, 'background-size')],
+					`${name} ${part} thumb`,
+				).toStrictEqual(
+					part === 'invalid-checked'
+						? [
+								readStyle(plainSwitch, 'background-image'),
+								readStyle(plainSwitch, 'background-size'),
+							]
+						: [liftedImage, liftedSize],
+				)
+			}
+			for (const part of ['valid', 'invalid'] as const) {
+				const scopedSwitch = requireValue(
+					host.querySelector<HTMLInputElement>(`[data-branch="scoped"] [data-part="${part}"]`),
+				)
+				expect(
+					measureContrast(
+						await readShotPixel(scopedSwitch, 0.25, 0.5),
+						await readShotPixel(scopedSwitch, 0.75, 0.5),
+					),
+					`${name} ${part} thumb ratio`,
+				).toBeGreaterThanOrEqual(3)
+			}
+			const scopedDisabled = requireValue(
+				host.querySelector('[data-branch="scoped"] [data-part="disabled"]'),
+			)
+			const plainDisabled = requireValue(
+				host.querySelector('[data-branch="plain"] [data-part="disabled"]'),
+			)
+			expect(
+				['opacity', 'pointer-events'].map((property) => readStyle(scopedDisabled, property)),
+				`${name} disabled look`,
+			).toStrictEqual(
+				['opacity', 'pointer-events'].map((property) => readStyle(plainDisabled, property)),
+			)
+			expect(
+				[
+					readStyle(scopedDisabled, 'background-image'),
+					readStyle(scopedDisabled, 'background-size'),
+				],
+				`${name} disabled thumb`,
+			).toStrictEqual([liftedImage, liftedSize])
+			for (const part of ['rtl', 'rtl-checked'] as const) {
+				const scopedMirrored = requireValue(
+					host.querySelector<HTMLInputElement>(`[data-branch="scoped"] [data-part="${part}"]`),
+				)
+				const plainMirrored = requireValue(
+					host.querySelector<HTMLInputElement>(`[data-branch="plain"] [data-part="${part}"]`),
+				)
+				expect(readStyle(scopedMirrored, 'background-position'), `${name} ${part} position`).toBe(
+					readStyle(plainMirrored, 'background-position'),
+				)
+				expect(
+					[
+						readStyle(scopedMirrored, 'background-image'),
+						readStyle(scopedMirrored, 'background-size'),
+					],
+					`${name} ${part} thumb`,
+				).toStrictEqual(
+					part === 'rtl-checked'
+						? [
+								readStyle(plainMirrored, 'background-image'),
+								readStyle(plainMirrored, 'background-size'),
+							]
+						: [liftedImage, liftedSize],
+				)
+			}
+			const scopedRtl = requireValue(
+				host.querySelector<HTMLInputElement>('[data-branch="scoped"] [data-part="rtl"]'),
+			)
+			expect(
+				measureContrast(
+					await readShotPixel(scopedRtl, 0.75, 0.5),
+					await readShotPixel(scopedRtl, 0.25, 0.5),
+				),
+				`${name} rtl thumb ratio`,
+			).toBeGreaterThanOrEqual(3)
+			await stageMedia({ motion: true })
+			expect(readStyle(scopedRest, 'transition-property'), `${name} slide property`).toBe(
+				'background-position',
+			)
+			expect(readStyle(scopedRest, 'transition-duration'), `${name} slide duration`).toBe('0.15s')
+			expect(readStyle(scopedRest, 'background-position'), `${name} slide start`).toBe('0% 50%')
+			scopedRest.checked = true
+			expect(scopedRest.getAnimations().length, `${name} slide animates`).toBeGreaterThan(0)
+			for (const animation of scopedRest.getAnimations()) animation.finish()
+			expect(readStyle(scopedRest, 'background-position'), `${name} slide end`).toBe('100% 50%')
+			expect(readStyle(scopedRest, 'background-size'), `${name} checked size`).toBe('contain')
+			scopedRest.checked = false
+			for (const animation of scopedRest.getAnimations()) animation.finish()
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			expect(readStyle(plainRest, 'background-image'), `${name} more plain image`).toBe(
+				readStyle(scopedRest, 'background-image'),
+			)
+			expect(readStyle(plainRest, 'background-size'), `${name} more plain size`).toBe(
+				readStyle(scopedRest, 'background-size'),
+			)
+			expect(await readShotPixel(plainRest, 0.25, 0.5), `${name} more plain thumb`).toStrictEqual(
+				restThumb,
+			)
+			expect(readStyle(boundedSwitch, 'background-image'), `${name} more bounded image`).not.toBe(
+				readStyle(scopedRest, 'background-image'),
+			)
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			await stageMedia({ forced: true, motion: false })
+			expect(readStyle(scopedRest, 'background-image'), `${name} forced image`).toBe(
+				readStyle(plainRest, 'background-image'),
+			)
+			expect(readStyle(scopedRest, 'background-size'), `${name} forced size`).toBe(
+				readStyle(plainRest, 'background-size'),
+			)
+		},
+	)
 
 	it.each(CONTRAST_LOOKS)(
 		'stops each contrast scope at contrast-none, reads Bootstrap inside it, and enters a scope nested in it again, in $name',

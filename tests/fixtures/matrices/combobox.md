@@ -122,11 +122,12 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 
 ## Returned promises
 
-| id          | promise            | failure | busy  | why                                                                               | state | today |
-| ----------- | ------------------ | ------- | ----- | --------------------------------------------------------------------------------- | ----- | ----- |
-| combobox-59 | absent \| resolved | hides   | holds | The cleared `aria-busy` reports an answer, so a settled hook alone ends no query. | holds |       |
-| combobox-60 | rejected           | shows   | ends  | A source that failed answers with the failed row, as `fail` does.                 | holds |       |
-| combobox-61 | overtaken          | hides   | holds | The rejection of an aborted query says nothing of the query that replaced it.     | holds |       |
+| id          | promise   | failure | busy  | why                                                                                        | state | today |
+| ----------- | --------- | ------- | ----- | ------------------------------------------------------------------------------------------ | ----- | ----- |
+| combobox-59 | absent    | hides   | holds | A hook that returns nothing leaves `aria-busy` to the page.                                | holds |       |
+| combobox-73 | resolved  | hides   | ends  | A returned promise that resolves clears `aria-busy` after pending option mutations settle. | holds |       |
+| combobox-60 | rejected  | shows   | ends  | A source that failed answers with the failed row, as `fail` does.                          | holds |       |
+| combobox-61 | overtaken | hides   | holds | The rejection of an aborted query says nothing of the query that replaced it.              | holds |       |
 
 ## Press
 

@@ -409,6 +409,7 @@ Rules:
 - Write `data-vn-rove` beside it on a toolbar: the arrow keys reach More.
 - For a current item that stays in sight, write `data-vn-overflow-pinned` on the row: an item that becomes current in the menu moves into the row.
 - After your script inserts an item in the row or replaces one, call nothing: the engine fits the row again, and an inserted item keeps its place in the order while others stand behind More.
+- Under Vue, write a keyed `v-for` and a `v-if` on the items, with no `:key` on the row and no watcher for the focus.
 
 ## VeneerRove
 

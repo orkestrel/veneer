@@ -37,7 +37,7 @@ import {
 	readIntakeSnapshot,
 	restoreVeneerProperties,
 } from './helpers.js'
-import { isComponentHooks, isRealmDragEvent, isRealmNode } from './validators.js'
+import { isComponentHooks, isRealmDragEvent, isRealmElement, isRealmNode } from './validators.js'
 
 /**
  * Owns atomic file admission from a contained native input, external file and folder drops, and file pastes.
@@ -198,16 +198,71 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		this.#context.release(this)
 	}
 
-	#available(drop: boolean): boolean {
+	#connected(): boolean {
 		return (
 			!this.destroyed &&
 			VeneerIntake.#inputs.get(this.#input) === this &&
 			this.#element.isConnected &&
 			this.#input.isConnected &&
-			this.#element.contains(this.#input) &&
-			!this.#input.matches(':disabled') &&
-			(!drop || this.#element.getAttribute('aria-disabled') !== 'true')
+			this.#element.contains(this.#input)
 		)
+	}
+
+	#disabled(drop: boolean): boolean {
+		return (
+			this.#input.matches(':disabled') ||
+			(drop && this.#element.getAttribute('aria-disabled') === 'true')
+		)
+	}
+
+	#available(drop: boolean): boolean {
+		return this.#connected() && !this.#disabled(drop)
+	}
+
+	#refuse(files: readonly File[], by: VeneerIntakeBatch['by']): void {
+		this.#busy = true
+		try {
+			const issues: readonly VeneerIntakeIssue[] = Object.freeze([
+				Object.freeze({ reason: 'disabled' }),
+			])
+			emitVeneerEvent(
+				this.#element,
+				VENEER_INTAKE_EVENTS.refuse,
+				Object.freeze({ files, by, issues }),
+				false,
+			)
+		} finally {
+			this.#busy = false
+		}
+	}
+
+	#fieldsets(node: Element | null): readonly HTMLFieldSetElement[] {
+		const fieldset = node?.closest('fieldset') ?? null
+		return fieldset ? [fieldset, ...this.#fieldsets(fieldset.parentElement)] : []
+	}
+
+	#shut(records: readonly MutationRecord[]): boolean {
+		return (
+			this.#disabled(true) ||
+			records.some(
+				({ attributeName, oldValue, target }) =>
+					(target === this.#element && attributeName === 'aria-disabled' && oldValue === 'true') ||
+					(attributeName === 'disabled' &&
+						oldValue !== null &&
+						(target === this.#input ||
+							(isRealmElement(target) &&
+								!target.querySelector(':scope > legend')?.contains(this.#input)))),
+			)
+		)
+	}
+
+	#halted(off: AbortController, watch: MutationObserver): boolean {
+		if (!this.#connected()) {
+			if (!off.signal.aborted) off.abort('disconnected')
+			return true
+		}
+		if (!off.signal.aborted && this.#shut(watch.takeRecords())) off.abort('disabled')
+		return off.signal.aborted
 	}
 
 	#invoke(event: Event): void {
@@ -222,19 +277,13 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		const files = Object.freeze(Array.from(this.#input.files ?? []))
 		if (files.length === 0) return
 		this.#input.value = ''
-		const batch: VeneerIntakeBatch = Object.freeze({ files, by: 'picker' })
+		if (!this.#connected()) return
 		// A chooser opened before the input was disabled returns its files afterwards.
 		if (snapshot.disabled) {
-			this.#busy = true
-			try {
-				const issues = Object.freeze([Object.freeze({ reason: 'disabled' } as const)])
-				emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.refuse, { ...batch, issues }, false)
-			} finally {
-				this.#busy = false
-			}
+			this.#refuse(files, 'picker')
 			return
 		}
-		this.#admit(batch, snapshot, [])
+		this.#admit(Object.freeze({ files, by: 'picker' }), snapshot, [])
 	}
 
 	#owner(event: Event): VeneerIntake | undefined {
@@ -286,18 +335,27 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		// A picture copied from a page carries markup and no plain text, so plain text alone marks words.
 		if (matchesEditableTarget(event.target) && event.clipboardData.getData('text/plain') !== '')
 			return
-		if (!this.#available(true)) return
+		if (!this.#connected()) return
 		event.preventDefault()
 		this.#take(event.clipboardData, 'paste')
 	}
 
 	#take(transfer: DataTransfer, by: 'drop' | 'paste'): void {
-		if (this.#busy) return
+		if (this.#busy || !this.#connected()) return
 		const snapshot = this.#constrain()
 		const payload = readIntakePayload(transfer)
 		const entries = Array.from(transfer.items)
 			.filter((item) => item.kind === 'file')
 			.map((item) => item.webkitGetAsEntry())
+		if (snapshot.disabled || this.#disabled(true)) {
+			const files = Object.freeze(
+				payload.files.filter(
+					(_file, index) => !this.#isFolder(entries[payload.positions[index] ?? index] ?? null),
+				),
+			)
+			this.#refuse(files, by)
+			return
+		}
 		if (!entries.some((entry) => this.#isFolder(entry))) {
 			this.#admit(
 				Object.freeze({ files: payload.files, by }),
@@ -340,32 +398,79 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		snapshot: VeneerIntakeSnapshot,
 		by: 'drop' | 'paste',
 	): Promise<void> {
-		if (snapshot.disabled || !this.#available(true)) return
-		const parts: Array<ReadonlyArray<File | null>> = []
-		for (const entry of cargo) parts.push(this.#isFolder(entry) ? await this.#walk(entry) : [entry])
-		this.#deliver(parts.flat(), snapshot, by)
+		if (!this.#connected()) return
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const off = new AbortController()
+		const watch = new realm.MutationObserver((records) => {
+			if (!off.signal.aborted && this.#shut(records)) off.abort('disabled')
+		})
+		const targets = new Set<Element>([this.#input, ...this.#fieldsets(this.#input)])
+		watch.observe(this.#element, {
+			attributes: true,
+			attributeFilter: targets.has(this.#element)
+				? ['aria-disabled', 'disabled']
+				: ['aria-disabled'],
+			attributeOldValue: true,
+		})
+		for (const target of targets)
+			if (target !== this.#element)
+				watch.observe(target, {
+					attributes: true,
+					attributeFilter: ['disabled'],
+					attributeOldValue: true,
+				})
+		try {
+			const parts: Array<ReadonlyArray<File | null>> = []
+			for (const entry of cargo) {
+				if (this.#halted(off, watch)) break
+				parts.push(this.#isFolder(entry) ? await this.#walk(entry, off, watch) : [entry])
+			}
+			if (this.#halted(off, watch) || snapshot.disabled) {
+				if (this.#connected() && off.signal.reason !== 'disconnected')
+					this.#refuse(Object.freeze(parts.flat().filter((file) => file !== null)), by)
+				return
+			}
+			this.#deliver(parts.flat(), snapshot, by)
+		} finally {
+			watch.disconnect()
+		}
 	}
 
 	// Lists the files of a folder at every depth in name order, with null for each entry it cannot read.
-	async #walk(folder: FileSystemDirectoryEntry): Promise<ReadonlyArray<File | null>> {
-		const entries = await this.#list(folder.createReader())
+	async #walk(
+		folder: FileSystemDirectoryEntry,
+		off: AbortController,
+		watch: MutationObserver,
+	): Promise<ReadonlyArray<File | null>> {
+		if (this.#halted(off, watch)) return []
+		const entries = await this.#list(folder.createReader(), off, watch)
+		if (this.#halted(off, watch)) return []
 		if (entries === null) return [null]
 		const parts: Array<ReadonlyArray<File | null>> = []
 		for (const entry of entries.toSorted((left, right) => (left.name < right.name ? -1 : 1))) {
-			if (this.destroyed) break
-			if (this.#isFolder(entry)) parts.push(await this.#walk(entry))
-			else parts.push([this.#isDocument(entry) ? await this.#open(entry) : null])
+			if (this.#halted(off, watch)) break
+			if (this.#isFolder(entry)) parts.push(await this.#walk(entry, off, watch))
+			else {
+				const opened = this.#isDocument(entry) ? await this.#open(entry) : null
+				if (this.#halted(off, watch)) break
+				parts.push([opened])
+			}
 		}
 		return parts.flat()
 	}
 
 	// The browser lists a folder in parts and marks its end with an empty one.
-	async #list(reader: FileSystemDirectoryReader): Promise<readonly FileSystemEntry[] | null> {
+	async #list(
+		reader: FileSystemDirectoryReader,
+		off: AbortController,
+		watch: MutationObserver,
+	): Promise<readonly FileSystemEntry[] | null> {
+		if (this.#halted(off, watch)) return null
 		const part = await new Promise<readonly FileSystemEntry[] | null>((resolve) =>
 			reader.readEntries(resolve, () => resolve(null)),
 		)
-		if (part === null || part.length === 0) return part
-		const rest = await this.#list(reader)
+		if (this.#halted(off, watch) || part === null || part.length === 0) return part
+		const rest = await this.#list(reader, off, watch)
 		return rest === null ? null : [...part, ...rest]
 	}
 

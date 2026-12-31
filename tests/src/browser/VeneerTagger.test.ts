@@ -2813,4 +2813,79 @@ describe('Tagger sources', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('clears aria-busy when a tagger query promise resolves, avoids a second clear, and ignores a late older promise', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ debounce: 0 })
+		const steps = ['promise', 'void', 'early', 'first', 'second'].values()
+		const gates = new Map<string, PromiseWithResolvers<void>>()
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: ({ detail }) => {
+					const step = requireValue(steps.next().value)
+					const gate = Promise.withResolvers<void>()
+					gates.set(step, gate)
+					return step === 'void'
+						? undefined
+						: step === 'early'
+							? gate.promise
+							: gate.promise.then(() => {
+									fixture.listbox.replaceChildren(
+										lifecycle.buildRemoteOption(detail.query.toUpperCase(), `Port ${detail.query}`),
+									)
+								})
+				},
+			},
+		})
+		const busyWrites = createRecorder<readonly [string | null]>()
+		const watch = new MutationObserver(() => {
+			busyWrites.handler(fixture.host.getAttribute('aria-busy'))
+		})
+		watch.observe(fixture.host, { attributes: true, attributeFilter: ['aria-busy'] })
+		try {
+			fixture.input.focus()
+			await userEvent.fill(fixture.input, 'os')
+			await waitForCondition('promise query leaves', () => gates.has('promise'))
+			requireValue(gates.get('promise')).resolve()
+			await waitForCondition(
+				'aria-busy clears on resolution',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toStrictEqual(['Port os'])
+
+			await userEvent.fill(fixture.input, 'ki')
+			await waitForCondition('void query leaves', () => gates.has('void'))
+			// Absence window: confirms a void hook leaves aria-busy true past promise settlement.
+			await waitForDelay(30)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			fixture.host.setAttribute('aria-busy', 'false')
+
+			await userEvent.fill(fixture.input, 'be')
+			await waitForCondition('early query leaves', () => gates.has('early'))
+			busyWrites.clear()
+			fixture.host.removeAttribute('aria-busy')
+			await Promise.resolve()
+			requireValue(gates.get('early')).resolve()
+			// Absence window: confirms promise resolution after manual clear writes no aria-busy attribute.
+			await waitForDelay(30)
+			expect(busyWrites.calls.map(([value]) => value)).toStrictEqual([null])
+
+			await userEvent.fill(fixture.input, 'ri')
+			await waitForCondition('first request leaves', () => gates.has('first'))
+			await userEvent.fill(fixture.input, 'rig')
+			await waitForCondition('second request leaves', () => gates.has('second'))
+			requireValue(gates.get('first')).resolve()
+			// Absence window: confirms the overtaken promise leaves aria-busy true for the newer request.
+			await waitForDelay(30)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			requireValue(gates.get('second')).resolve()
+			await waitForCondition(
+				'newer request clears aria-busy',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+		} finally {
+			watch.disconnect()
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
 })

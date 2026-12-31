@@ -94,13 +94,19 @@ export class Conversation implements VeneerComponentInterface {
 	}
 
 	// Gives a badge a fill in every tone, because an open row tints the surface behind it.
-	#paint(surface: HTMLElement, glyph: Element, tone: SpecimenTone): void {
+	#paint(surface: HTMLElement, glyph: Element, tone: SpecimenTone, busy = false): void {
 		const held = surface.dataset.conversationState
 		surface.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
-		glyph.classList.remove(`status-dot-${held}`)
+		glyph.classList.remove(
+			'status-dot',
+			`status-dot-${held}`,
+			'spinner-border',
+			'spinner-border-sm',
+		)
 		surface.dataset.conversationState = tone
 		surface.classList.add(`bg-${tone}-subtle`, `text-${tone}-emphasis`)
-		glyph.classList.add(`status-dot-${tone}`)
+		if (busy) glyph.classList.add('spinner-border', 'spinner-border-sm')
+		else glyph.classList.add('status-dot', `status-dot-${tone}`)
 	}
 
 	// Names the current local time as the 24-hour clock reads it.
@@ -342,6 +348,8 @@ export class Conversation implements VeneerComponentInterface {
 
 	// Writes a step's state on its own line, and what it sent and received in the panel it opens to.
 	#step(step: HTMLElement, tone: SpecimenTone, word: string): void {
+		if (word === 'Working') step.setAttribute('aria-current', 'step')
+		else step.removeAttribute('aria-current')
 		this.#mark(step, tone, word)
 		const sent = this.#part(step, '[data-conversation-sent]')
 		const received = this.#part(step, '[data-conversation-received]')
@@ -355,7 +363,7 @@ export class Conversation implements VeneerComponentInterface {
 		const glyph = this.#part(step, '[data-conversation-mark] > span')
 		const badge = this.#part(step, '.badge')
 		if (badge.textContent === word) return
-		this.#paint(badge, glyph, tone)
+		this.#paint(badge, glyph, tone, word === 'Working')
 		badge.textContent = word
 	}
 

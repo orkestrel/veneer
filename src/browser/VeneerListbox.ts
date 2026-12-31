@@ -1259,9 +1259,25 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#sent = true
 		const answer: unknown = this.#options.query?.(Object.freeze({ query, signal: request.signal }))
 		if (isPromiseLike(answer))
-			void Promise.resolve(answer).catch(() => {
-				if (this.#request === request) this.fail()
-			})
+			void Promise.resolve(answer).then(
+				() => {
+					void Promise.resolve().then(() => {
+						if (
+							!this.destroyed &&
+							this.#request === request &&
+							!request.signal.aborted &&
+							this.#debounce === undefined &&
+							this.#busy()
+						) {
+							this.#set(this.#anatomy.host, 'aria-busy', 'false')
+							this.#refresh()
+						}
+					})
+				},
+				() => {
+					if (this.#request === request) this.fail()
+				},
+			)
 	}
 
 	#schedule(query: string): void {

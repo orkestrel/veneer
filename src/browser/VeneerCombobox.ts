@@ -239,13 +239,18 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				listenerOptions,
 			)
 			// Created after the listbox's own observers, so it runs after the answer's first row leads.
-			this.#answers = new realm.MutationObserver(() => {
+			this.#answers = new realm.MutationObserver((records) => {
+				if (!records.some(({ oldValue }) => oldValue === 'true')) return
 				// A pinned row stays active, because a person can move to it before the answer.
 				if (this.current?.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)) return
 				if (input.value.trim() === '') this.#blank()
 				else if (input.value === this.#text) this.#choose()
 			})
-			this.#answers.observe(element, { attributes: true, attributeFilter: ['aria-busy'] })
+			this.#answers.observe(element, {
+				attributes: true,
+				attributeFilter: ['aria-busy'],
+				attributeOldValue: true,
+			})
 			this.#set(input, 'hidden', null)
 			this.#set(input, 'required', null)
 			// Chromium puts a scrollable element without a tabindex in the Tab order, so an open frame
@@ -773,7 +778,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		// A failure stands for the field's own text, and a blank filter would show the rows it hides.
 		if (!listbox || listbox.failed) return
 		listbox.filter(
-			Array.from(this.#control.options).some(({ value }) => value !== '') ? undefined : '',
+			this.#options.some((option) => (this.#sources.get(option)?.value ?? '') !== '')
+				? undefined
+				: this.#anatomy.input.value,
 		)
 	}
 

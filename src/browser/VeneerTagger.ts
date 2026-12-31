@@ -258,9 +258,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				subtree: true,
 			})
 			this.#listbox = new VeneerListbox(anatomy, {
-				query: async (query) => {
+				query: (query) => {
 					this.#silence()
-					await remote.query(query)
+					return remote.query(query)
 				},
 				pressable: true,
 				min: resolved.min,

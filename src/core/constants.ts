@@ -1339,6 +1339,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		palette: /* @__PURE__ */ Object.freeze({
 			height: '--vn-palette-height' as const,
 		} as const),
+		progress: /* @__PURE__ */ Object.freeze({
+			transition: '--vn-progress-transition' as const,
+		} as const),
 		tree: /* @__PURE__ */ Object.freeze({
 			indent: '--vn-tree-indent' as const,
 		} as const),
@@ -1366,6 +1369,7 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			size: '--vn-sticky-size' as const,
 		} as const),
 		svh: /* @__PURE__ */ Object.freeze({
+			min: '--vn-svh-min' as const,
 			offset: '--vn-svh-offset' as const,
 		} as const),
 		toast: /* @__PURE__ */ Object.freeze({

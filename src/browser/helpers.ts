@@ -180,6 +180,7 @@ import {
 	isBoolean,
 	isFiniteNumber,
 	isNumber,
+	isPromiseLike,
 	isRecord,
 	isString,
 	isFunction,
@@ -1667,10 +1668,10 @@ export function bindEventMap<TMap>(
 }
 
 /**
- * Binds an engine's hooks and returns a listbox query callback that dispatches the `query` wire event and awaits the hook's return value so a rejected promise fails the query.
+ * Binds an engine's hooks and returns a listbox query callback that dispatches the `query` wire event and forwards a returned promise.
  * @param element - Event host.
  * @param map - Hook-to-wire-name map containing `query`.
- * @param hooks - Typed component hook object, whose hooks are each read one time; a rejecting `query` hook rejects the returned query callback.
+ * @param hooks - Typed component hook object, whose hooks are each read one time.
  * @param refuse - Builds the error of a non-record or hook value that {@link bindEventMap} refuses.
  * @returns An idempotent teardown function and the `query` callback for `VeneerListbox`.
  * @throws Thrown for each value that `refuse` builds an error for.
@@ -1710,9 +1711,10 @@ export function bindListboxQuery<TMap extends { readonly query: CustomEvent<Vene
 			unbind()
 			controller.abort()
 		},
-		query: async (query) => {
+		query: (query) => {
 			const event = emitVeneerEvent(element, map.query, query, false)
-			await answers.get(event)
+			const answer = answers.get(event)
+			return isPromiseLike(answer) ? Promise.resolve(answer).then(() => undefined) : undefined
 		},
 	})
 }

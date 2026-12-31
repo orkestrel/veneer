@@ -469,7 +469,11 @@ describe('Attach', () => {
 			expect(names.slice(2)).toStrictEqual(['intake.vn.intake', 'accept.vn.intake'])
 			host.setAttribute('aria-disabled', 'true')
 			dispatchFilesDrop(host, [seal])
-			expect([names.length, attach.files]).toStrictEqual([4, [seal]])
+			expect([names.slice(4), reasons.slice(2), attach.files]).toStrictEqual([
+				['refuse.vn.intake'],
+				['disabled'],
+				[seal],
+			])
 			await userEvent.click(browse)
 			expect(clicks.count).toBe(1)
 			attach.destroy()

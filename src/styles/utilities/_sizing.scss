@@ -34,10 +34,11 @@ $width-floors: (
 		}
 	}
 
-	// Caps a region at the small viewport height less a host-supplied offset.
+	// Holds a scrollport open when a large offset or a short viewport drops 100svh less the offset below the floor.
 	.max-svh-offset {
+		--vn-svh-min: 0px;
 		--vn-svh-offset: 0px;
-		max-height: calc(100svh - var(--vn-svh-offset));
+		max-height: max(var(--vn-svh-min), calc(100svh - var(--vn-svh-offset)));
 	}
 
 	@each $breakpoint, $width in maps.$grid-breakpoints {

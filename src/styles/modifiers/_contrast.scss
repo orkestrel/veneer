@@ -83,6 +83,51 @@
 		) {
 			border-color: var(--bs-secondary-color);
 		}
+
+		// Bootstrap bakes a 0.25-alpha thumb into an SVG data URL, and radial-gradient has no intrinsic ratio for contain; the attribute form names Bootstrap's switch without adding a sheet class.
+		@media (forced-colors: none) {
+			[class~='form-switch'] .form-check-input:not(:checked) {
+				$size: calc(1em - 2 * var(--bs-border-width));
+				background-image: radial-gradient(
+					circle closest-side,
+					var(--bs-secondary-color) calc(75% - 0.5px),
+					transparent calc(75% + 0.5px)
+				);
+				background-size: $size $size;
+			}
+		}
+	}
+
+	$bg-fills: "[class~='bg-black'], [class~='bg-white']";
+	@each $key in map.keys(maps.$theme-colors) {
+		$bg-fills: "#{$bg-fills}, [class~='bg-#{$key}'], [class~='text-bg-#{$key}']";
+	}
+	$primary-subtles: (
+		":checked + [class~='tile']",
+		"[class~='tile']:has(input:checked)",
+		"[class~='bg-primary-subtle']",
+		"[class~='alert-primary']",
+		"[class~='list-group-item-primary']:not([class~='active'], #{rows.$current}, #{rows.$option})",
+		"[data-vn-tone='primary']"
+	);
+	$primary-stops: (
+		rows.$surfaces,
+		"[class~='bg-page']",
+		"[class~='bg-purple-subtle']",
+		"[class~='callout']",
+		"[data-vn-tone]:not([data-vn-tone='secondary'])",
+		":is(#{$bg-fills}):not([class~='bg-opacity-10'], [class~='bg-opacity-25'], [class~='bg-transparent'])"
+	);
+
+	// --bs-primary falls under 3:1 against --bs-primary-bg-subtle in Default light, One Half, and High contrast dark.
+	@include lift-fill(check, $primary-subtles, $primary-stops) {
+		.form-check-input:is(:checked, [type='checkbox']:indeterminate):not(
+				.is-valid,
+				.is-invalid,
+				.was-validated :where(:valid, :invalid)
+			) {
+			border-color: var(--bs-primary-text-emphasis);
+		}
 	}
 
 	// A field that draws an edge of its own: a flush field its underline, a field with the focus the edge
@@ -338,10 +383,6 @@
 		}
 	}
 
-	$bg-fills: "[class~='bg-black'], [class~='bg-white']";
-	@each $key in map.keys(maps.$theme-colors) {
-		$bg-fills: "#{$bg-fills}, [class~='bg-#{$key}'], [class~='text-bg-#{$key}']";
-	}
 	$code-fills: (
 		"[class~='btn']",
 		"[class~='badge']",

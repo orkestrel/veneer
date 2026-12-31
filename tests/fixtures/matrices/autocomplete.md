@@ -79,11 +79,12 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 
 ## Returned promises
 
-| id              | promise            | failure | busy  | why                                                                               | state | today |
-| --------------- | ------------------ | ------- | ----- | --------------------------------------------------------------------------------- | ----- | ----- |
-| autocomplete-32 | absent \| resolved | hides   | holds | The cleared `aria-busy` reports an answer, so a settled hook alone ends no query. | holds |       |
-| autocomplete-33 | rejected           | shows   | ends  | A source that failed answers with the failed row, as `fail` does.                 | holds |       |
-| autocomplete-34 | overtaken          | hides   | holds | The rejection of an aborted query says nothing of the query that replaced it.     | holds |       |
+| id              | promise   | failure | busy  | why                                                                                        | state | today |
+| --------------- | --------- | ------- | ----- | ------------------------------------------------------------------------------------------ | ----- | ----- |
+| autocomplete-32 | absent    | hides   | holds | A hook that returns nothing leaves `aria-busy` to the page.                                | holds |       |
+| autocomplete-37 | resolved  | hides   | ends  | A returned promise that resolves clears `aria-busy` after pending option mutations settle. | holds |       |
+| autocomplete-33 | rejected  | shows   | ends  | A source that failed answers with the failed row, as `fail` does.                          | holds |       |
+| autocomplete-34 | overtaken | hides   | holds | The rejection of an aborted query says nothing of the query that replaced it.              | holds |       |
 
 ## Borrowed list
 

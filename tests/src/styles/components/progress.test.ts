@@ -24,7 +24,7 @@ import {
 	stageMedia,
 	waitForFrame,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
@@ -70,11 +70,13 @@ describe('progress components', () => {
 		expect(results).toEqual(
 			['components', 'bootstrap'].map((name) => ({
 				blocks: [
+					{ keyword: '@layer', name: 'theme', layer: undefined },
 					{ keyword: '@layer', name, layer: undefined },
 					{ keyword: '@keyframes', name: 'vn-progress-scroll', layer: name },
 				],
-				layers: [name],
+				layers: ['theme', name],
 				selectors: [
+					':where(html)',
 					'.progress-ring',
 					'.progress-ring-bar',
 					'.progress-label',
@@ -474,28 +476,51 @@ describe('progress components', () => {
 			invalid: ' data-vn-share="half"',
 			absent: '',
 		}
+		const tokenStyles: Readonly<Record<string, string>> = {
+			default: '',
+			off: `; ${TOKEN_NAMES.veneer.progress.transition}: none`,
+			custom: `; ${TOKEN_NAMES.veneer.progress.transition}: inline-size 0.2s linear`,
+		}
+		const hostClasses: Readonly<Record<string, string>> = {
+			bar: 'progress-bar',
+			stacked: 'progress',
+			label: 'progress-label',
+			plain: 'progress',
+		}
+		const wrapperClasses: Readonly<Record<string, string>> = {
+			bar: 'progress',
+			stacked: 'progress-stacked',
+			label: '',
+			plain: '',
+		}
 		const cases: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
-			host: ['bar', 'stacked', 'plain'],
+			host: ['bar', 'stacked', 'label', 'plain'],
 			share: Object.keys(shares),
 			motion: ['full', 'reduced'],
+			token: Object.keys(tokenStyles),
 		})) {
 			await stageMedia({ motion: subject.motion === 'full' })
 			// The share of Bootstrap alone is half of the row, so its size reads apart from each share.
 			const kept = subject.host === 'plain' || subject.share === 'absent'
+			const hostName = String(subject.host)
+			const tokenStyle = requireValue(tokenStyles[String(subject.token)])
 			const [host, twin] = [requireValue(shares[String(subject.share)]), ''].map((share) => {
-				const part = `class="${subject.host === 'bar' ? 'progress-bar' : 'progress'}${kept ? ' w-50' : ''}"${share} data-host`
+				const part = `class="${requireValue(hostClasses[hostName])}${kept ? ' w-50' : ''}"${share} data-host`
 				const fixture = render(
-					`<div class="${subject.host === 'stacked' ? 'progress-stacked' : subject.host === 'bar' ? 'progress' : ''}" style="width: 200px"><div ${part}></div></div>`,
+					`<div style="width: 200px${tokenStyle}"><div class="${requireValue(wrapperClasses[hostName])}"><div ${part}></div></div></div>`,
 				)
 				teardown.add(() => fixture.remove())
 				const element = requireValue(fixture.querySelector('[data-host]'))
 				return {
 					width: Math.round(element.getBoundingClientRect().width),
 					property: readStyle(element, 'transition-property'),
+					glide: ['transition-property', 'transition-duration', 'transition-timing-function']
+						.map((property) => readStyle(element, property))
+						.join(' '),
 				}
 			})
-			const { width, property } = requireValue(host)
+			const { width, property, glide } = requireValue(host)
 			const sizes: Readonly<Record<number, string>> = { 0: 'zero', 50: 'share', 100: 'bootstrap' }
 			cases.push({
 				subject,
@@ -504,16 +529,18 @@ describe('progress components', () => {
 					glide:
 						!kept && property === 'none'
 							? 'stopped'
-							: property === requireValue(twin).property
+							: kept && property === requireValue(twin).property
 								? 'bootstrap'
-								: property,
+								: glide === 'inline-size 0.2s linear'
+									? 'custom'
+									: property,
 				},
 			})
 		}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(matrix, 'progress-2', 'glide', 'inline-size'), cases),
-		).toHaveLength(2)
+		).toHaveLength(9)
 	})
 
 	it('ends a label where its bar ends at each share, and starts it with the bar where its words are longer than the share', async () => {
@@ -585,5 +612,77 @@ describe('progress components', () => {
 		expect([bar.getAnimations().length, seg.getAnimations().length]).toStrictEqual([0, 0])
 		expect(bar.getBoundingClientRect().width).toBeCloseTo(50, 0)
 		expect(seg.getBoundingClientRect().width).toBeCloseTo(50, 0)
+	})
+
+	it('reads the data-vn-share glide from --vn-progress-transition on a bar, a stacked host, and a label while keeping inline-size 0.6s ease by default', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ motion: true })
+		const transitionToken = TOKEN_NAMES.veneer.progress.transition
+		const markup = ['light', 'dark']
+			.map(
+				(mode) =>
+					`<div data-bs-theme="${mode}" style="width: 200px">` +
+					'<div class="progress"><div class="progress-bar" data-vn-share="25" data-default="bar"></div></div>' +
+					'<div class="progress-stacked"><div class="progress" data-vn-share="25" data-default="stacked"><div class="progress-bar"></div></div></div>' +
+					'<div class="progress-label" data-vn-share="25" data-default="label"><span>25%</span></div>' +
+					`<div class="progress" style="${transitionToken}: none"><div class="progress-bar" data-vn-share="25" data-none="bar"></div></div>` +
+					`<div class="progress-stacked" style="${transitionToken}: none"><div class="progress" data-vn-share="25" data-none="stacked"><div class="progress-bar"></div></div></div>` +
+					`<div class="progress-label" style="${transitionToken}: none" data-vn-share="25" data-none="label"><span>25%</span></div>` +
+					`<div class="progress" style="${transitionToken}: inline-size 0.2s linear"><div class="progress-bar" data-vn-share="25" data-custom="bar"></div></div>` +
+					`<div class="progress-stacked" style="${transitionToken}: inline-size 0.2s linear"><div class="progress" data-vn-share="25" data-custom="stacked"><div class="progress-bar"></div></div></div>` +
+					`<div class="progress-label" style="${transitionToken}: inline-size 0.2s linear" data-vn-share="25" data-custom="label"><span>25%</span></div>` +
+					`<section style="${transitionToken}: none">` +
+					'<div class="progress-label" data-vn-share="25" data-ancestor="label"><span>25%</span></div>' +
+					'<div class="progress"><div class="progress-bar" data-vn-share="25" data-ancestor="bar"></div></div>' +
+					'<div class="progress-stacked"><div class="progress" data-vn-share="25" data-ancestor="stacked"><div class="progress-bar"></div></div></div>' +
+					'</section>' +
+					'<div class="progress"><div class="progress-bar custom-bar" data-vn-share="25" data-sheet="bar"></div></div>' +
+					'</div>',
+			)
+			.join('')
+		const author = adoptSheet(`.custom-bar { ${transitionToken}: inline-size 0.2s linear; }`)
+		teardown.add(() => author.release())
+		const fixture = render(markup)
+		teardown.add(() => fixture.remove())
+		for (const root of fixture.children) {
+			const mode = root.getAttribute('data-bs-theme')
+			for (const part of root.querySelectorAll('[data-default]')) {
+				const kind = part.getAttribute('data-default')
+				expect(readToken(part, transitionToken), `${mode} default ${kind} token`).toBe(
+					'inline-size 0.6s ease',
+				)
+				expect(
+					['transition-property', 'transition-duration', 'transition-timing-function']
+						.map((property) => readStyle(part, property))
+						.join(' '),
+					`${mode} default ${kind}`,
+				).toBe('inline-size 0.6s ease')
+			}
+			for (const part of root.querySelectorAll('[data-none], [data-ancestor]')) {
+				const kind = part.getAttribute('data-none') ?? part.getAttribute('data-ancestor')
+				expect(readStyle(part, 'transition-property'), `${mode} none ${kind} property`).toBe('none')
+				expect(readStyle(part, 'transition-duration'), `${mode} none ${kind} duration`).toBe('0s')
+			}
+			for (const part of root.querySelectorAll('[data-custom], [data-sheet]')) {
+				const kind = part.getAttribute('data-custom') ?? part.getAttribute('data-sheet')
+				expect(
+					['transition-property', 'transition-duration', 'transition-timing-function']
+						.map((property) => readStyle(part, property))
+						.join(' '),
+					`${mode} custom ${kind}`,
+				).toBe('inline-size 0.2s linear')
+			}
+		}
+		await stageMedia({ motion: false })
+		for (const root of fixture.children) {
+			const mode = root.getAttribute('data-bs-theme')
+			for (const part of root.querySelectorAll('[data-default], [data-custom]')) {
+				expect(readStyle(part, 'transition-property'), `${mode} reduced property`).toBe('none')
+				expect(readStyle(part, 'transition-duration'), `${mode} reduced duration`).toBe('0s')
+			}
+		}
 	})
 })
