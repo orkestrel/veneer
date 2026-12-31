@@ -11,36 +11,36 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 
 ## Axes
 
-| column | part      | from                                                                                                                                               |
-| ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| width  | condition | the width of the row in pixels, where each of four items is 80 px wide and More is 70 px wide                                                      |
-| folded | outcome   | the count of items in the menu                                                                                                                     |
-| more   | outcome   | gone, or plain for a button that shows while no item is current                                                                                    |
-| change | condition | narrower, wider, added for an item the page puts first in the row, or removed for the first item, which the page takes out                         |
-| during | condition | rest, press for a pointer that is down in the row, or menu for the open menu of More                                                               |
-| moves  | outcome   | when the items move: at once, by the second frame, or after the press or the menu ends                                                             |
-| folds  | condition | the items a narrower row folds: the same ones, or further for one more                                                                             |
-| moved  | outcome   | the count of items that leave their place for that width                                                                                           |
-| seat   | condition | the element that holds the focus: stays for an item that no width folds, folds for the one a narrower row folds, or more                           |
-| focus  | outcome   | kept, more for the button, or last for the last item of the row                                                                                    |
-| item   | condition | row or folded, where the item of the page that is current stands, or the tab that is asked for                                                     |
-| says   | condition | how the page marks the item: active for the class, page for `aria-current="page"`, or denied for `aria-current="false"`                            |
-| wears  | condition | the display class of the item in the row: bare for none, `d-inline`, `d-inline-block`, or `d-inline-flex`                                          |
-| line   | outcome   | full where a folded item takes a line of the menu alone, or shared                                                                                 |
-| back   | outcome   | authored where the item carries its own classes again in the row, or changed                                                                       |
-| mark   | outcome   | the mark of the button: plain, or current where it carries `active` and `aria-current`                                                             |
-| by     | condition | key for an arrow key of the Tab plugin, or press                                                                                                   |
-| lands  | outcome   | where the focus is after the tab is selected: tab for the tab that was asked for, or more for the button                                           |
-| menu   | outcome   | open or closed, the menu of More after the tab is selected                                                                                         |
-| place  | condition | row or folded, where a `btn-icon` button stands                                                                                                    |
-| word   | outcome   | hidden for the icon alone, or shown beside the icon                                                                                                |
-| name   | outcome   | word where the accessible name of the button is its word, or other                                                                                 |
-| reveal | condition | how the page shows a hidden item in a full row that cannot wrap: attribute for removing `hidden`                                                   |
-| refit  | outcome   | whether the row folds excess items into More: folds or stale                                                                                       |
-| events | outcome   | the count of `change.vn.overflow` events the refit dispatches: one                                                                                 |
-| update | condition | how the page mutates a row with folded items: `insert`, `reorder`, `restyle`, `empty`, or `destroy`                                                |
-| drawer | condition | whether the More menu is `closed` or `open`                                                                                                        |
-| result | outcome   | `order` for seat document order, `look` for menu and restored classes, `closed` for closed menu and focus, `hidden` for hidden More, or `restored` |
+| column | part      | from                                                                                                                                                                          |
+| ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| width  | condition | the width of the row in pixels, where each of four items is 80 px wide and More is 70 px wide                                                                                 |
+| folded | outcome   | the count of items in the menu                                                                                                                                                |
+| more   | outcome   | gone, or plain for a button that shows while no item is current                                                                                                               |
+| change | condition | narrower, wider, added for an item the page puts first in the row, or removed for the first item, which the page takes out                                                    |
+| during | condition | rest, press for a pointer that is down in the row, or menu for the open menu of More                                                                                          |
+| moves  | outcome   | when the items move: at once, by the second frame, or after the press or the menu ends                                                                                        |
+| folds  | condition | the items a narrower row folds: the same ones, or further for one more                                                                                                        |
+| moved  | outcome   | the count of items that leave their place for that width                                                                                                                      |
+| seat   | condition | the element that holds the focus: stays for an item that no width folds, folds for the one a narrower row folds, or more                                                      |
+| focus  | outcome   | kept, more for the button, or last for the last item of the row                                                                                                               |
+| item   | condition | row or folded, where the item of the page that is current stands, or the tab that is asked for                                                                                |
+| says   | condition | how the page marks the item: active for the class, page for `aria-current="page"`, or denied for `aria-current="false"`                                                       |
+| wears  | condition | the display class of the item in the row: bare for none, `d-inline`, `d-inline-block`, or `d-inline-flex`                                                                     |
+| line   | outcome   | full where a folded item takes a line of the menu alone, or shared                                                                                                            |
+| back   | outcome   | authored where the item carries its own classes again in the row, or changed                                                                                                  |
+| mark   | outcome   | the mark of the button: plain, or current where it carries `active` and `aria-current`                                                                                        |
+| by     | condition | key for an arrow key of the Tab plugin, or press                                                                                                                              |
+| lands  | outcome   | where the focus is after the tab is selected: tab for the tab that was asked for, or more for the button                                                                      |
+| menu   | outcome   | open or closed, the menu of More after the tab is selected                                                                                                                    |
+| place  | condition | row or folded, where a `btn-icon` button stands                                                                                                                               |
+| word   | outcome   | hidden for the icon alone, or shown beside the icon                                                                                                                           |
+| name   | outcome   | word where the accessible name of the button is its word, or other                                                                                                            |
+| reveal | condition | how the page shows a hidden item in a full row that cannot wrap: attribute for removing `hidden`                                                                              |
+| refit  | outcome   | whether the row folds excess items into More: folds or stale                                                                                                                  |
+| events | outcome   | the count of `change.vn.overflow` events the refit dispatches: one                                                                                                            |
+| update | condition | how the page mutates or reads a row with folded items: `insert`, `reorder`, `restyle`, `empty`, `walk`, or `destroy`                                                          |
+| drawer | condition | whether the More menu is `closed` or `open`                                                                                                                                   |
+| result | outcome   | `order` for seat document order, `look` for menu and restored classes, `closed` for closed menu and focus, `hidden` for hidden More, `ends` for a bounded walk, or `restored` |
 
 ## Fit
 
@@ -117,11 +117,12 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 
 ## Seats and updates
 
-| id          | update  | drawer         | result   | why                                                                                                          | state | today |
-| ----------- | ------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------ | ----- | ----- |
-| overflow-29 | insert  | closed \| open | order    | Row `insertBefore` maps a folded anchor to its comment seat and joins an open menu after a seat in order.    | holds |       |
-| overflow-30 | reorder | closed \| open | order    | Row `insertBefore` moves a folded item's seat and keeps the menu in seat order.                              | holds |       |
-| overflow-31 | restyle | closed \| open | look     | Overwriting `class` on a folded item keeps `dropdown-item` and saves the patched classes.                    | holds |       |
-| overflow-32 | empty   | open           | closed   | Removing the last folded item closes the open menu and moves focus to the last row item.                     | holds |       |
-| overflow-34 | empty   | closed         | hidden   | Removing the last folded item while closed hides More and clears its seats.                                  | holds |       |
-| overflow-33 | destroy | closed \| open | restored | Teardown restores platform `insertBefore` and `removeChild`, removes every comment seat, and restores class. | holds |       |
+| id          | update  | drawer         | result   | why                                                                                                                                          | state | today |
+| ----------- | ------- | -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| overflow-29 | insert  | closed \| open | order    | Row `insertBefore` maps a folded anchor to its comment seat, translates a tail to the node after that seat, and joins an open menu in order. | holds |       |
+| overflow-30 | reorder | closed \| open | order    | Row `insertBefore` moves a folded item's seat and keeps the menu in seat order.                                                              | holds |       |
+| overflow-31 | restyle | closed \| open | look     | Overwriting `class` on a folded item keeps `dropdown-item` and saves the patched classes.                                                    | holds |       |
+| overflow-32 | empty   | open           | closed   | Removing the last folded item closes the open menu and moves focus to the last row item.                                                     | holds |       |
+| overflow-34 | empty   | closed         | hidden   | Removing the last folded item while closed hides More and clears its seats.                                                                  | holds |       |
+| overflow-35 | walk    | closed \| open | ends     | A walk by `firstChild` and `nextSibling`, or climbing `parentNode`, reads each node of the host once and ends.                               | holds |       |
+| overflow-33 | destroy | closed \| open | restored | Teardown restores platform `insertBefore` and `removeChild`, removes every comment seat and tail, and restores class.                        | holds |       |

@@ -4500,7 +4500,11 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * ```
  */
 export interface VeneerListboxOptions {
-	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; clear the host's `aria-busy` for a void call, or return a promise that resolves only after option writes are initiated to clear `aria-busy` after pending option mutations settle and rejects to fail the query as `fail()` does. */
+	/**
+	 * Receives debounced remote queries when the host declares `data-vn-filter="none"`.
+	 * @remarks
+	 * Clear the host's `aria-busy` for a void call, or return a promise that resolves only after option writes are initiated to clear `aria-busy` after pending option mutations settle and rejects to fail the query as `fail()` does.
+	 */
 	readonly query?: (query: VeneerListboxQuery) => Promise<void> | void
 	/** If `true`, a typed filter or explicit filter or show request activates the best enabled match, or an enabled pinned option when nothing matches, and Home and End keep the active option; if `false`, typing, Home, and End clear it. A mutation refresh preserves an active option that remains a candidate. Default: false. */
 	readonly automatic?: boolean
@@ -4687,7 +4691,11 @@ export interface VeneerAutocompleteInterface extends VeneerComponentInterface {
  * ```
  */
 export interface VeneerAutocompleteEventMap {
-	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal, and a returned promise that resolves after option writes clears `aria-busy` or fails the query on rejection. */
+	/**
+	 * Requests suggestions after the host's debounce.
+	 * @remarks
+	 * The next input or teardown aborts the signal, and a returned promise that resolves after option writes clears `aria-busy` or fails the query on rejection.
+	 */
 	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Cancelable. Proposes a commit before any write; prevention keeps the text and the popup. */
 	readonly select: CustomEvent<VeneerListboxSelection>
@@ -4852,7 +4860,11 @@ export interface VeneerPaletteSelection extends VeneerListboxSelection {
  * ```
  */
 export interface VeneerPaletteEventMap {
-	/** Requests options under `data-vn-filter="none"`, after the debounce for typed text and at once when a page opens; the next input, a page change, a close, or teardown aborts the signal, and a returned promise that resolves after option writes clears `aria-busy` or fails the query on rejection. */
+	/**
+	 * Requests options under `data-vn-filter="none"`, after the debounce for typed text and at once when a page opens.
+	 * @remarks
+	 * The next input, a page change, a close, or teardown aborts the signal, and a returned promise that resolves after option writes clears `aria-busy` or fails the query on rejection.
+	 */
 	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Cancelable. Proposes an activation before the modal hides, the option runs in place, or its page opens; prevention keeps the palette as it stands. The detail names the source option, never a recent copy. */
 	readonly select: CustomEvent<VeneerPaletteSelection>
@@ -4958,7 +4970,7 @@ export interface VeneerRoveOptions {
  * Describes a row whose items that have no room stand in the menu of a More button.
  *
  * @remarks
- * The items are the children of the host before the part that carries `data-vn-overflow-more`. Moving, inserting, removing, or restyling items keeps their listeners, ids, focus, document order, and latest authored classes while folded, and `destroy()` restores the row. A folded link or button wears `dropdown-item` in place of its `nav-link` and `btn` classes. Read `closest()` on a folded item to find the menu, because its own `parentNode` still reports the row. The More toggle wears `active` and `aria-current` while a folded item is current, hides while its menu is empty, and closes an emptied open menu while handing focus inside it to the last row item. Nothing folds or unfolds during a pointer press in the row or while the menu is open, and a newly selected folded tab opens the menu around itself.
+ * The items are the children of the host before the part that carries `data-vn-overflow-more`. Moving, inserting, removing, or restyling items keeps their listeners, ids, focus, document order, and authored classes while folded, and `destroy()` restores the row. A folded link or button wears `dropdown-item` in place of its `nav-link` and `btn` classes. Read `closest()` on a folded item to find the menu, because its own `parentNode` still reports the row. The More toggle wears `active` and `aria-current` while a folded item is current, hides while its menu is empty, and closes an emptied open menu while handing focus inside it to the last row item. Nothing folds or unfolds during a pointer press in the row or while the menu is open, and selecting a folded tab opens the menu around itself.
  *
  * @example
  * ```ts
@@ -5291,7 +5303,11 @@ export interface VeneerComboboxRefusal {
  * ```
  */
 export interface VeneerComboboxEventMap {
-	/** Requests options for the borrowed select through native `Option` nodes; clear `aria-busy` for a void response, or return a promise that resolves after option writes to clear `aria-busy` on resolution and fail on rejection. */
+	/**
+	 * Requests options for the borrowed select through native `Option` nodes.
+	 * @remarks
+	 * Clear `aria-busy` for a void response, or return a promise that resolves after option writes to clear `aria-busy` on resolution and fail on rejection.
+	 */
 	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Cancelable. Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
 	readonly select: CustomEvent<VeneerListboxSelection>
@@ -5347,7 +5363,11 @@ export type VeneerTaggerRenderHandler = (token: VeneerListboxOption) => Node
 
 /** Maps token changes to the committed values the native select holds. */
 export interface VeneerTaggerEventMap {
-	/** Requests suggestions after the host's debounce; the next input, a commit, or teardown aborts the signal, and a returned promise that resolves after option writes clears `aria-busy` or fails the query on rejection. */
+	/**
+	 * Requests suggestions after the host's debounce.
+	 * @remarks
+	 * The next input, a commit, or teardown aborts the signal, and a returned promise that resolves after option writes clears `aria-busy` or fails the query on rejection.
+	 */
 	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Not cancelable. Carries the committed tokens in form order, after the select's own events. */
 	readonly change: CustomEvent<{ readonly tokens: readonly VeneerListboxOption[] }>

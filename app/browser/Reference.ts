@@ -121,6 +121,10 @@ import {
 
 /** Composes the reference specimens through their production controllers, each screen from its first visit. */
 export class Reference {
+	static readonly #tokens = [
+		'[data-resize-offset] { --vn-svh-offset: 80svh; --vn-svh-min: 8rem; }',
+		'[data-tokens-progress-instant] { --vn-progress-transition: none; }',
+	].join('\n')
 	static readonly #types = Object.freeze({
 		Alerts,
 		Apps,
@@ -246,6 +250,18 @@ export class Reference {
 	constructor(root: HTMLElement) {
 		this.#root = root
 		const { signal } = this.#lifetime
+		const document = root.ownerDocument
+		const Sheet = document.defaultView?.CSSStyleSheet ?? CSSStyleSheet
+		const sheet = new Sheet()
+		sheet.replaceSync(Reference.#tokens)
+		document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+		signal.addEventListener(
+			'abort',
+			() => {
+				document.adoptedStyleSheets = document.adoptedStyleSheets.filter((entry) => entry !== sheet)
+			},
+			{ once: true },
+		)
 		this.#screens = new Map(
 			Array.from(
 				root.querySelectorAll<HTMLElement>('[data-workbench-screen]:empty'),
@@ -384,6 +400,22 @@ export class Reference {
 		// The boundary reading follows a check.
 		for (const section of root.querySelectorAll<HTMLElement>('#contrast'))
 			section.addEventListener('change', () => this.#read(section), { signal })
+		for (const button of root.querySelectorAll<HTMLElement>('[data-tokens-progress-move]')) {
+			const figure = button.closest('figure')
+			if (figure === null) continue
+			button.addEventListener(
+				'click',
+				() => {
+					const bars = [...figure.querySelectorAll<HTMLElement>('.progress-bar[data-vn-share]')]
+					const next = bars[0]?.dataset.vnShare === '75' ? '25' : '75'
+					for (const bar of bars) {
+						bar.dataset.vnShare = next
+						bar.parentElement?.setAttribute('aria-valuenow', next)
+					}
+				},
+				{ signal },
+			)
+		}
 		const scope = createVeneer(root, { plugins: this.#plugins })
 		try {
 			for (const [name, selector] of SPECIMEN_HOSTS)

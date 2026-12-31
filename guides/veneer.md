@@ -3370,12 +3370,15 @@ refuses the batch with an indexed `unreadable` issue. A folder dropped on an inp
 time, and the batch keeps the constraints that stood at the gesture. Turning off the input, an
 ancestor `fieldset`, or `aria-disabled="true"` on the host (including a `fieldset` host) while a
 folder is read stops further directory and file reads, latches disablement across re-enablement,
-and emits `refuse.vn.intake` with the files opened so far, `by` set to `drop` or `paste`, and one
-`disabled` issue; a host that is detached or destroyed before the read ends sends nothing, as the
+and emits `refuse.vn.intake` with every loose file of the gesture (before and after the folder)
+and any folder files opened before disablement, `by` set to `drop` or `paste`, and one
+`disabled` issue; a host that stays detached or is destroyed when the read ends sends nothing
+(a host that leaves the document and returns during the read keeps its batch), as the
 `stops reading a folder and refuses with disabled when a field turns off mid-read, even if turned back on, and stays silent when detached or destroyed`,
 `refuses a fieldset intake host across a mid-read aria-disabled toggle and reports files opened so far`,
+`stops folder reading on a same-task disabled toggle after a directory page resolves`,
 and
-`stops folder reading on a same-task disabled toggle after a directory page resolves`
+`reports every loose file before and after a folder when disabled mid-read`
 cases pin. A second drop during the read is delivered on its own. The engine sends no event while
 it reads. A file read from a dropped folder carries its name alone, because the browser leaves its
 `webkitRelativePath` empty; the folder picker fills that property.
@@ -7656,7 +7659,12 @@ An item is moved, never copied, so it keeps its listeners, its id, and its order
 menu, its link or button takes `dropdown-item` in the place of its `nav-link` and `btn` classes. While a
 folded item carries `active` or a nonempty, non-false `aria-current`, the More button takes `active` and
 `aria-current="true"`. The engine reads the row when its width, an item's width, or its items change, and
-where an item leaves for another of the same width too. It moves nothing during a pointer press in the row
+where an item leaves for another of the same width too. A class, text, child, or `hidden` change
+inside a folded item asks for no fit of its own, moving nothing, keeping More focused, and emitting
+no `change.vn.overflow`: the engine marks that item's width unknown and measures the row at the next
+fit that a size change, a row change, a closed menu, or a current item asks for, as the
+`skips fitting on class, text, child, or hidden changes inside a folded item until the next fit, and keeps More focused with no moves or change events`
+case pins. It moves nothing during a pointer press in the row
 or while the menu is open, and fits the row after either ends. An item that your script places in the row
 keeps that place in the order, while others stand in the menu. The
 `runs a whole fit for equal-size row changes, including after a press or an open menu, and skips a fit for an unchanged item label` and
@@ -7685,15 +7693,23 @@ the tab, the focus stays on it, and the menu closes after the selection leaves i
 `moves the selection and the focus with ArrowRight across a row with one folded tab` case reads that walk.
 
 Under Vue, `VeneerOverflow` takes a keyed `v-for` and a `v-if` on its items, with no `:key` on the
-row and no watcher for the focus. The
-`lets a Vue v-for inside a VeneerOverflow row reorder, insert, restyle, and remove items while folded with no watcher and no lost focus`
+row and no watcher for the focus. Each folded item leaves one comment seat in the row and takes one
+tail comment directly after it in the menu, keeping platform `nextSibling` on a real node of the menu
+while row `insertBefore` maps a folded item to its seat and a tail to the node after that seat, so a
+walk by `firstChild`, `nextSibling`, and `parentNode` reads each node of the host one time and ends.
+The
+`walks a host with two or more folded items once by sibling and parent links, places one tail comment after each folded item in More, and leaves no engine comment on destroy`
+case pins the seat, tail, walk, and teardown contract; the
+`lets a Vue v-for inside a VeneerOverflow row reorder, insert, restyle, and remove items while folded with no watcher and no lost focus`,
+`keeps Vue v-if items, multi-root components, and a transitionless TransitionGroup in order inside a VeneerOverflow row`,
 and
-`keeps Vue v-if items, multi-root components, and a transitionless TransitionGroup in order inside a VeneerOverflow row`
+`keeps folded order and bounded walks across keyed v-for, middle and last v-if, pinned v-if, and multi-root components in VeneerOverflow`
 cases pin the Vue integration; see the [Vue proofs](../tests/src/vue/helpers.test.ts).
 
 The `change.vn.overflow` event reports each change with the count of folded items, and nothing cancels
 it. The first fit can report one while the plugin boots, so read the menu for the count at the start.
-`destroy` closes the menu, returns every item to its place with its classes in the authored order, and keeps
+`destroy` closes the menu, returns every item to its place with its classes in the authored order,
+removes every seat and tail comment that the engine wrote, and keeps
 the focus on the item that holds it. The decisions stand in
 `tests/fixtures/matrices/overflow.md`, which the
 `gives each folded item a line of the menu, and its classes back, as overflow.md rules`,
@@ -10419,16 +10435,20 @@ each other state keeps the paint it has without the scope; see the
 Inside `contrast-check`, a checked or indeterminate `form-check-input` on a subtle primary surface
 (`bg-primary-subtle`, `alert-primary`, a resting `list-group-item-primary`, or `data-vn-tone="primary"`)
 or in a chosen `tile` draws its border in `--bs-primary-text-emphasis`, which holds 3:1 or better across
-all six looks where `--bs-primary` falls under 3:1 in One Half dark and High contrast dark. Validated
+all six looks where `--bs-primary` falls under 3:1 in One Half dark and High contrast dark, and a
+checked or indeterminate `form-check-input` inside a `table-primary` row or cell draws its border in
+`--bs-table-color` at 3:1 or better against the row across all six looks (including `table-striped`,
+`table-hover`, and `table-active`). Validated
 inputs (`is-valid`, `is-invalid`, and `was-validated`), plain body surfaces, and nested body surfaces
 such as a `card` keep their own edge. Inside `contrast-check`, an unchecked `form-switch` also paints its
 thumb circle in `--bs-secondary-color` at rest and in focus, holding 3:1 or better across all six looks
 where Bootstrap's thumb falls under 3:1; a checked switch keeps its white thumb, `contrast-none` keeps
 Bootstrap's stock thumb, and forced colors yield to Bootstrap's thumb. The
-`edges a checked or indeterminate form-check-input at 3:1 inside a subtle primary surface or tile under contrast-check, and keeps plain body surfaces and validated inputs intact, in $name`
+`edges a checked or indeterminate form-check-input at 3:1 inside a subtle primary surface or tile under contrast-check, and keeps plain body surfaces and validated inputs intact, in $name`,
+`edges a checked or indeterminate form-check-input inside a table-primary row or cell in --bs-table-color at 3:1 under contrast-check and prefers-contrast: more, in $name`,
 and
 `lifts the unchecked form-switch thumb to 3:1 at rest and in focus under contrast-check, keeps the checked white thumb and contrast-none stock thumb, and yields to forced colors, in $name`
-cases read both lifts; see the [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
+cases read these lifts; see the [contrast proofs](../tests/src/styles/modifiers/contrast.test.ts).
 
 Add `contrast-field` to a page root or to any container to lift the rest boundary of a text control,
 a select, and an input group's addon. Bootstrap draws that boundary with `--bs-border-color`, under

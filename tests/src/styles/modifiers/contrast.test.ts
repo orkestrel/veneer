@@ -435,7 +435,8 @@ describe('contrast modifiers', () => {
 		] as const) {
 			const unasked = requireValue(reading.scopes[1])
 			const primarySubtle = requireValue(reading.scopes[5])
-			const solid = requireValue(reading.scopes[12])
+			const tablePrimary = requireValue(reading.scopes[12])
+			const solid = requireValue(reading.scopes[19])
 			const filled = requireValue(reading.scopes.at(-2))
 			expect(unasked).toContain(':is(:root, [data-bs-theme], ')
 			expect(unasked).toContain(
@@ -443,6 +444,8 @@ describe('contrast modifiers', () => {
 			)
 			expect(primarySubtle).toContain('[class~="bg-primary-subtle"]')
 			expect(primarySubtle).toContain(' to :scope :is(')
+			expect(tablePrimary).toContain('[class~="table-primary"]')
+			expect(tablePrimary).toContain(' to :scope :is(')
 			expect(solid).toContain('.list-group-item:is(')
 			expect(solid).toContain(' to :scope :is(')
 			expect(filled).toContain('[class~="btn"]')
@@ -458,6 +461,13 @@ describe('contrast modifiers', () => {
 				`.${CHECK}:not(.${NONE}) to .${NONE} in ${layer}`,
 				`:root:not(.${NONE}) to .${NONE} in ${layer}`,
 				primarySubtle,
+				`[data-bs-theme] to undefined in ${layer}`,
+				`.${CHECK}:not(.${NONE}) to .${NONE} in ${layer}`,
+				tablePrimary,
+				tablePrimary,
+				`.${CHECK}:not(.${NONE}) to .${NONE} in ${layer}`,
+				`:root:not(.${NONE}) to .${NONE} in ${layer}`,
+				tablePrimary,
 				`[data-bs-theme] to undefined in ${layer}`,
 				`.${FIELD}:not(.${NONE}) to .${NONE} in ${layer}`,
 				solid,
@@ -487,6 +497,7 @@ describe('contrast modifiers', () => {
 			'modifiers (forced-colors: none)',
 			'modifiers (prefers-contrast: more)',
 			'modifiers (prefers-contrast: more) and (forced-colors: none)',
+			'modifiers (prefers-contrast: more)',
 			'modifiers (prefers-contrast: more)',
 			'modifiers (prefers-contrast: more)',
 			...['none', 'active', 'active', 'active', 'none'].flatMap((forced) => [
@@ -2055,6 +2066,167 @@ describe('contrast modifiers', () => {
 			).toBe(
 				readStyle(
 					requireValue(plain.querySelector('[data-lifted="bg-checked"]')),
+					'border-top-color',
+				),
+			)
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'edges a checked or indeterminate form-check-input inside a table-primary row or cell in --bs-table-color at 3:1 under contrast-check and prefers-contrast: more, in $name',
+		async ({ name, mode, pack }) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const tables =
+				'<table class="table"><tbody>' +
+				'<tr class="table-primary" data-row="plain"><td><input class="form-check-input" type="checkbox" checked data-box="row-checked"><input class="form-check-input" type="checkbox" data-mixed data-box="row-mixed"><div class="card p-1"><input class="form-check-input" type="checkbox" checked data-kept="nested-card"></div><input class="form-check-input is-valid" type="checkbox" checked data-valid="class"><input class="form-check-input is-invalid" type="checkbox" checked data-invalid="class"></td></tr>' +
+				'<tr><td class="table-primary" data-row="cell"><input class="form-check-input" type="checkbox" checked data-box="cell-checked"></td></tr>' +
+				'<tr class="table-primary table-active" data-row="active"><td><input class="form-check-input" type="checkbox" checked data-box="active-checked"></td></tr>' +
+				'</tbody></table>' +
+				'<table class="table table-striped"><tbody>' +
+				'<tr class="table-primary" data-row="striped"><td><input class="form-check-input" type="checkbox" checked data-box="striped-checked"></td></tr>' +
+				'</tbody></table>' +
+				'<table class="table table-hover"><tbody>' +
+				'<tr class="table-primary" data-row="hover"><td><input class="form-check-input" type="checkbox" checked data-box="hover-checked"></td></tr>' +
+				'</tbody></table>'
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body">` +
+					`<div class="${CHECK}" data-branch="scoped">${tables}<div class="${NONE}" data-branch="bounded"><table class="table"><tbody><tr class="table-primary"><td><input class="form-check-input" type="checkbox" checked data-bounded></td></tr></tbody></table></div></div>` +
+					`<div data-branch="plain">${tables}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			for (const box of fixture.querySelectorAll<HTMLInputElement>('[data-mixed]'))
+				box.indeterminate = true
+			const host = requireValue(fixture.firstElementChild)
+			const scoped = requireValue(host.querySelector('[data-branch="scoped"]'))
+			const plain = requireValue(host.querySelector('[data-branch="plain"]'))
+			const primary = readToken(host, '--bs-primary')
+			const hoverBox = requireValue(scoped.querySelector<HTMLElement>('[data-box="hover-checked"]'))
+			await userEvent.hover(hoverBox)
+			const readings = Array.from(scoped.querySelectorAll<HTMLElement>('[data-box]'), (box) => {
+				const cell = requireValue(box.closest('td'))
+				const tableInk = readToken(cell, '--bs-table-color')
+				const edge = requireValue(parseColor(readStyle(box, 'border-top-color')))
+				const fill = requireValue(parseColor(readStyle(box, 'background-color')))
+				const cellBg = requireValue(
+					parseCSSColor(readToken(cell, '--bs-table-bg'), cell) ??
+						parseColor(readStyle(cell, 'background-color')),
+				)
+				const stateBg = parseCSSColor(readToken(cell, '--bs-table-bg-state'), cell)
+				const typeBg = parseCSSColor(readToken(cell, '--bs-table-bg-type'), cell)
+				const overlay = stateBg ?? typeBg
+				const surface = overlay ? blendColor(overlay, cellBg) : cellBg
+				return {
+					id: box.getAttribute('data-box'),
+					matchesInk: matchesColor(edge, tableInk),
+					rowRatio: Number(measureContrast(edge, surface).toFixed(2)),
+					fillRatio: Number(measureContrast(edge, fill).toFixed(2)),
+				}
+			})
+			await userEvent.unhover(hoverBox)
+			const expectedRatios: Readonly<
+				Record<
+					string,
+					{
+						readonly plain: number
+						readonly active: number
+						readonly striped: number
+						readonly hover: number
+						readonly fill: number
+					}
+				>
+			> = {
+				'Default light': { plain: 15.98, active: 12.77, striped: 14.38, hover: 13.55, fill: 4.67 },
+				'Default dark': { plain: 15.98, active: 12.77, striped: 14.38, hover: 13.55, fill: 4.67 },
+				'One Half light': { plain: 8.41, active: 7.16, striped: 7.79, hover: 7.43, fill: 2.27 },
+				'One Half dark': { plain: 7.27, active: 5.73, striped: 6.43, hover: 6.1, fill: 3.43 },
+				'High contrast light': {
+					plain: 13.49,
+					active: 11.12,
+					striped: 12.26,
+					hover: 11.7,
+					fill: 2.01,
+				},
+				'High contrast dark': {
+					plain: 14.59,
+					active: 10.74,
+					striped: 12.52,
+					hover: 11.59,
+					fill: 5.37,
+				},
+			}
+			const pinned = requireValue(expectedRatios[name])
+			expect(readings, `${name} table-primary readings`).toStrictEqual([
+				{ id: 'row-checked', matchesInk: true, rowRatio: pinned.plain, fillRatio: pinned.fill },
+				{ id: 'row-mixed', matchesInk: true, rowRatio: pinned.plain, fillRatio: pinned.fill },
+				{ id: 'cell-checked', matchesInk: true, rowRatio: pinned.plain, fillRatio: pinned.fill },
+				{ id: 'active-checked', matchesInk: true, rowRatio: pinned.active, fillRatio: pinned.fill },
+				{
+					id: 'striped-checked',
+					matchesInk: true,
+					rowRatio: pinned.striped,
+					fillRatio: pinned.fill,
+				},
+				{ id: 'hover-checked', matchesInk: true, rowRatio: pinned.hover, fillRatio: pinned.fill },
+			])
+			for (const reading of readings) {
+				expect(reading.matchesInk, `${name} ${reading.id} ink`).toBe(true)
+				expect(reading.rowRatio, `${name} ${reading.id} vs row`).toBeGreaterThanOrEqual(3)
+			}
+			const keptCard = requireValue(scoped.querySelector('[data-kept="nested-card"]'))
+			expect(matchesColor(readStyle(keptCard, 'border-top-color'), primary), `${name} card`).toBe(
+				true,
+			)
+			const bounded = requireValue(host.querySelector('[data-bounded]'))
+			expect(matchesColor(readStyle(bounded, 'border-top-color'), primary), `${name} bounded`).toBe(
+				true,
+			)
+			for (const [attribute, token] of [
+				['data-valid', '--bs-form-valid-border-color'],
+				['data-invalid', '--bs-form-invalid-border-color'],
+			] as const) {
+				const box = requireValue(scoped.querySelector(`[${attribute}]`))
+				expect(
+					matchesColor(readStyle(box, 'border-top-color'), readToken(box, token)),
+					`${name} ${attribute}`,
+				).toBe(true)
+			}
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			for (const box of plain.querySelectorAll<HTMLElement>('[data-box]')) {
+				const cell = requireValue(box.closest('td'))
+				expect(
+					matchesColor(readStyle(box, 'border-top-color'), readToken(cell, '--bs-table-color')),
+					`${name} more ${box.getAttribute('data-box')}`,
+				).toBe(true)
+			}
+			expect(
+				matchesColor(readStyle(bounded, 'border-top-color'), primary),
+				`${name} more bounded`,
+			).toBe(true)
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			await stageMedia({ forced: true })
+			expect(
+				readStyle(
+					requireValue(scoped.querySelector('[data-box="row-checked"]')),
+					'border-top-color',
+				),
+				`${name} forced edge`,
+			).toBe(
+				readStyle(
+					requireValue(plain.querySelector('[data-box="row-checked"]')),
 					'border-top-color',
 				),
 			)

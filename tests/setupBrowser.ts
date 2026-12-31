@@ -21800,3 +21800,78 @@ export const SHOWCASE_FIELD_DEPARTURES: readonly ShowcaseFieldDeparture[] = Obje
 		reason: '@orkestrel/table reads the page size from a select alone.',
 	}),
 ])
+
+/** Holds the outcome of a bounded DOM walk over a subtree. */
+export interface NodeWalkResult {
+	/** Nodes visited in traversal order. */
+	readonly visited: readonly Node[]
+	/** True when no node was visited more than once. */
+	readonly unique: boolean
+	/** True when the walk stopped at the step bound instead of ending naturally. */
+	readonly capped: boolean
+}
+
+function stepSiblingWalk(node: Node | null, visited: Node[], limit: number): boolean {
+	if (node === null) return false
+	if (visited.length >= limit) return true
+	visited.push(node)
+	if (stepSiblingWalk(node.firstChild, visited, limit)) return true
+	return stepSiblingWalk(node.nextSibling, visited, limit)
+}
+
+function climbParentWalk(node: Node | null, root: Node, steps: number, limit: number): Node | null {
+	if (node === null || node === root || steps >= limit) return null
+	if (node.nextSibling !== null) return node.nextSibling
+	return climbParentWalk(node.parentNode, root, steps + 1, limit)
+}
+
+function stepParentWalk(node: Node | null, root: Node, visited: Node[], limit: number): boolean {
+	if (node === null) return false
+	if (visited.length >= limit) return true
+	visited.push(node)
+	const next =
+		node.firstChild ??
+		(node === root ? null : (node.nextSibling ?? climbParentWalk(node.parentNode, root, 0, limit)))
+	return stepParentWalk(next, root, visited, limit)
+}
+
+/**
+ * Walks a subtree by `firstChild` and `nextSibling` within a step cap.
+ * @param root - Subtree root to walk.
+ * @param limit - Maximum nodes to visit before stopping. Default: 500.
+ * @returns The visited nodes, whether each appeared once, and whether the cap was reached.
+ */
+export function walkBySibling(root: Node, limit = 500): NodeWalkResult {
+	const visited: Node[] = [root]
+	const capped = stepSiblingWalk(root.firstChild, visited, limit)
+	return Object.freeze({
+		visited: Object.freeze(visited),
+		unique: new Set(visited).size === visited.length,
+		capped,
+	})
+}
+
+/**
+ * Walks a subtree by `firstChild`, `nextSibling`, and climbing `parentNode` within a step cap.
+ * @param root - Subtree root to walk.
+ * @param limit - Maximum nodes to visit before stopping. Default: 500.
+ * @returns The visited nodes, whether each appeared once, and whether the cap was reached.
+ */
+export function walkByParent(root: Node, limit = 500): NodeWalkResult {
+	const visited: Node[] = []
+	const capped = stepParentWalk(root, root, visited, limit)
+	return Object.freeze({
+		visited: Object.freeze(visited),
+		unique: new Set(visited).size === visited.length,
+		capped,
+	})
+}
+
+/**
+ * Collects every comment node reachable inside a subtree by a bounded sibling walk.
+ * @param root - Subtree root to scan.
+ * @returns All comment nodes visited inside `root`.
+ */
+export function collectComments(root: Node): readonly Comment[] {
+	return walkBySibling(root).visited.filter((node): node is Comment => node instanceof Comment)
+}

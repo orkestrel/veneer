@@ -398,7 +398,6 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		snapshot: VeneerIntakeSnapshot,
 		by: 'drop' | 'paste',
 	): Promise<void> {
-		if (!this.#connected()) return
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		const off = new AbortController()
 		const watch = new realm.MutationObserver((records) => {
@@ -422,10 +421,10 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		try {
 			const parts: Array<ReadonlyArray<File | null>> = []
 			for (const entry of cargo) {
-				if (this.#halted(off, watch)) break
-				parts.push(this.#isFolder(entry) ? await this.#walk(entry, off, watch) : [entry])
+				if (!this.#isFolder(entry)) parts.push([entry])
+				else if (!this.#halted(off, watch)) parts.push(await this.#walk(entry, off, watch))
 			}
-			if (this.#halted(off, watch) || snapshot.disabled) {
+			if (this.#halted(off, watch)) {
 				if (this.#connected() && off.signal.reason !== 'disconnected')
 					this.#refuse(Object.freeze(parts.flat().filter((file) => file !== null)), by)
 				return

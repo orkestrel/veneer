@@ -485,12 +485,12 @@ describe('Combobox', () => {
 			)
 			expect(fixture.input.value).toBe('gd')
 			expect(combobox.shown).toBe(true)
-			expect(combobox.current).toBeUndefined()
-			expect((await readAccessibilityNode(fixture.input)).properties).not.toHaveProperty(
+			expect(combobox.current?.getAttribute('data-vn-value')).toBe('')
+			expect((await readAccessibilityNode(fixture.input)).properties).toHaveProperty(
 				'activedescendant',
 			)
 			expect(fixture.control.checkValidity()).toBe(false)
-			await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+			await userEvent.keyboard('{ArrowDown}{Enter}')
 			expect(combobox.value).toBe('remote')
 			expect(fixture.control.checkValidity()).toBe(true)
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
@@ -3971,6 +3971,115 @@ describe('Combobox', () => {
 			expect([short.hidden, readListboxOptions(fixture.listbox)]).toStrictEqual([true, ['Bergen']])
 		} finally {
 			for (const gate of gates.values()) gate.resolve()
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('activates the matching or chosen option when a void query hook or host listener writes select options and clears aria-busy in one turn', async () => {
+		for (const route of ['hook', 'listener'] as const) {
+			const fixture = renderComboboxFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.host.setAttribute('data-vn-debounce', '0')
+			fixture.control.replaceChildren(new Option('', ''))
+			const listener = new AbortController()
+			for (const listen of route === 'listener' ? [true] : []) {
+				expect(listen).toBe(true)
+				fixture.host.addEventListener(
+					VENEER_COMBOBOX_EVENTS.query,
+					() => {
+						fixture.control.replaceChildren(
+							new Option('Bergen', 'bergen'),
+							new Option('Oslo', 'oslo', false, fixture.input.value === 'Oslo'),
+							new Option('Ostend', 'ostend'),
+						)
+						fixture.host.setAttribute('aria-busy', 'false')
+					},
+					{ signal: listener.signal },
+				)
+			}
+			const combobox =
+				route === 'hook'
+					? createVeneerCombobox(fixture.host, {
+							on: {
+								query: ({ detail }) => {
+									fixture.control.replaceChildren(
+										new Option('Bergen', 'bergen'),
+										new Option('Oslo', 'oslo', false, detail.query === 'Oslo'),
+										new Option('Ostend', 'ostend'),
+									)
+									fixture.host.setAttribute('aria-busy', 'false')
+								},
+							},
+						})
+					: createVeneerCombobox(fixture.host)
+			try {
+				fixture.input.focus()
+				await userEvent.fill(fixture.input, 'be')
+				await waitForCondition(
+					`${route} clears aria-busy for typed text`,
+					() => fixture.host.getAttribute('aria-busy') === 'false',
+				)
+				expect(combobox.current?.textContent, `${route} typed text`).toBe('Bergen')
+
+				combobox.hide()
+				const standIn = new Option('Oslo', 'oslo', true, true)
+				standIn.hidden = true
+				fixture.control.replaceChildren(new Option('', ''), standIn)
+				combobox.refresh()
+				await userEvent.click(fixture.input)
+				await waitForCondition(
+					`${route} clears aria-busy for chosen text`,
+					() => fixture.host.getAttribute('aria-busy') === 'false',
+				)
+				expect(combobox.current?.textContent, `${route} chosen text`).toBe('Oslo')
+			} finally {
+				listener.abort()
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		}
+	})
+
+	it('leaves the active option intact when aria-busy stays true across a stale clear during debounce or a same-turn reset', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.host.setAttribute('data-vn-debounce', '80')
+		const pinned = new Option('Oslo', 'oslo', true, true)
+		pinned.setAttribute('data-vn-pinned', '')
+		fixture.control.replaceChildren(new Option('Bergen', 'bergen'), pinned)
+		const gates: Array<PromiseWithResolvers<void>> = []
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: {
+				query: () => {
+					const gate = Promise.withResolvers<void>()
+					gates.push(gate)
+					return gate.promise
+				},
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.fill(fixture.input, 'Oslo')
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			combobox.choices?.activate(undefined)
+			expect(combobox.current).toBeUndefined()
+			// Simulates an earlier query clearing aria-busy while the next query waits in debounce.
+			fixture.host.setAttribute('aria-busy', 'false')
+			await Promise.resolve()
+			expect(
+				[fixture.host.getAttribute('aria-busy'), combobox.current?.textContent],
+				'stale clear during debounce',
+			).toStrictEqual(['true', undefined])
+			await waitForCondition('debounced query leaves', () => gates.length === 1)
+			requireValue(gates[0]).resolve()
+			await waitForCondition(
+				'debounced query clears aria-busy',
+				() => fixture.host.getAttribute('aria-busy') === 'false',
+			)
+			expect(combobox.current?.textContent, 'chosen option activates once settled').toBe('Oslo')
+		} finally {
+			for (const gate of gates) gate.resolve()
 			combobox.destroy()
 			fixture.root.remove()
 		}

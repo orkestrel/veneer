@@ -87,7 +87,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
 	#messages: VeneerTaggerNotice[] = []
 	#busy = false
-	#composing = false
+	#composition = false
 	// Holds the text the composition in flight last announced; a commit of that text announces nothing.
 	#composed: string | undefined
 	#backward = false
@@ -196,7 +196,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			input.addEventListener(
 				'compositionstart',
 				() => {
-					this.#composing = true
+					this.#composition = true
 					this.#composed = undefined
 				},
 				listenerOptions,
@@ -204,7 +204,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			input.addEventListener(
 				'compositionend',
 				() => {
-					this.#composing = false
+					this.#composition = false
 				},
 				listenerOptions,
 			)
@@ -280,7 +280,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				},
 				select: (option) => {
 					// The commit writes the field, which ends a composition with no `compositionend`.
-					this.#composing = false
+					this.#composition = false
 					if (this.add(readListboxOption(option)) && !this.#remote() && this.#offered())
 						this.#listbox?.show()
 				},
@@ -289,7 +289,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'input',
 				(event) => {
 					if (event.target !== input) return
-					if (this.#composing) {
+					if (this.#composition) {
 						if (this.#composed === input.value) return
 						this.#composed = input.value
 					}
@@ -543,7 +543,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#available(): boolean {
 		return (
 			!this.destroyed &&
-			!this.#composing &&
+			!this.#composition &&
 			!this.#control.matches(':disabled') &&
 			!this.input.matches(':disabled') &&
 			!this.input.readOnly

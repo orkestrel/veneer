@@ -274,6 +274,72 @@
 		</figure>
 	</div>
 	<div class="col-lg-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tokens-progress-title">
+			<div class="card-body vstack gap-3">
+				<p class="small text-body-secondary mb-0">
+					The <a class="link-body-emphasis" href="#progress">Progress</a> section glides a
+					<code>data-vn-share</code> bar by this transition.
+				</p>
+				<div class="vstack gap-2" role="group" aria-label="Progress transition probes">
+					<div>
+						<p id="tokens-progress-glide" class="small text-body-secondary mb-1">
+							Load LF-4106, default glide
+						</p>
+						<div
+							class="progress"
+							role="progressbar"
+							aria-labelledby="tokens-progress-glide"
+							aria-valuenow="25"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<div class="progress-bar" data-vn-share="25"></div>
+						</div>
+					</div>
+					<div data-tokens-progress-instant>
+						<p id="tokens-progress-none" class="small text-body-secondary mb-1">
+							Load LF-4107, transition set to <code>none</code>
+						</p>
+						<div
+							class="progress"
+							role="progressbar"
+							aria-labelledby="tokens-progress-none"
+							aria-valuenow="25"
+							aria-valuemin="0"
+							aria-valuemax="100"
+						>
+							<div class="progress-bar" data-vn-share="25"></div>
+						</div>
+					</div>
+					<div>
+						<button type="button" class="btn btn-body btn-sm" data-tokens-progress-move>
+							Step
+						</button>
+					</div>
+				</div>
+				<table class="table table-sm small mb-0">
+					<thead>
+						<tr>
+							<th scope="col" class="w-50">Token</th>
+							<th scope="col">Default</th>
+							<th scope="col">Resolved</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tokens-progress-title" class="d-block fw-semibold">Progress</span>
+				<code class="text-body-secondary">progress progress-bar data-vn-share</code>
+				<span class="d-block text-body-secondary"
+					>The width transition of a <code class="text-body-secondary">data-vn-share</code> bar,
+					stacked host, or label. Step moves both bars together so the default glide stands beside
+					<code class="text-body-secondary">none</code>.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-lg-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tokens-status-title">
 			<div class="card-body vstack gap-3">
 				<div class="d-flex flex-wrap gap-3">

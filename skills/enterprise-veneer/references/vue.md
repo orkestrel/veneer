@@ -258,7 +258,7 @@ useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =>
 - Return a promise from an `async` `on.query` hook after writing the reactive option ref: the engine clears `aria-busy` after Vue patches the select and the Combobox renders its options.
 - Await any `async` watcher inside the `query` hook before resolving. A synchronous `watch` settles before `aria-busy` clears.
 - Hold one `option` with `selected` and `hidden` for the chosen record when the hits lack it: its label stays in the field and counts as no listed option under `data-vn-min`.
-- Hold the chosen record's `id` and `title` in one ref, bind `:value="chosen.id"` on the stand-in `option` and `:selected="row.id === chosen?.id"` on each listed row, and write `{ id: to.value, title: to.label }` or `undefined` in `on.change`: the select and combobox keep the chosen id when an answer returns the chosen record or omits it, and keep each later pick.
+- Hold the chosen record's `id` and `title` in one ref. Bind `:value="chosen.id"` on the stand-in `option`. Bind `:selected="row.id === chosen?.id"` on each listed row. Write `{ id: to.value, title: to.label }` or `undefined` in `on.change`: the select and combobox keep the chosen id when an answer returns the chosen record or omits it, and keep each later pick.
 - Paint a near or past date inside an option with `data-vn-tone="warning"` or `data-vn-tone="danger"`, and keep `text-body-secondary` off option parts: both tones hold 4.5:1 contrast at rest and on the active fill across all three packs, while `text-body-secondary` falls under 4.5:1 on the active fill.
 
 ## Keep what the engine writes

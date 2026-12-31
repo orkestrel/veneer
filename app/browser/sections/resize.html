@@ -129,7 +129,7 @@
 					</p>
 					<div
 						class="max-svh-offset overflow-auto border rounded"
-						style="--vn-svh-offset: 80svh"
+						data-resize-offset
 						tabindex="0"
 						role="region"
 						aria-labelledby="resize-cap-offset"
@@ -149,12 +149,13 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="resize-cap-title" class="d-block fw-semibold">Capped region</span>
-				<code class="text-body-secondary">max-svh-25 overflow-auto</code>
+				<code class="text-body-secondary">max-svh-25 max-svh-offset overflow-auto</code>
 				<span class="d-block text-body-secondary"
 					>The short list keeps its own height, and the long list stops at a quarter of the small
 					viewport height and scrolls. On the dock list,
-					<code class="text-body-secondary">max-svh-offset</code> takes the length in
-					<code class="text-body-secondary">--vn-svh-offset</code> off the viewport height.</span
+					<code class="text-body-secondary">max-svh-offset</code> takes
+					<code class="text-body-secondary">--vn-svh-offset</code> off the viewport height and keeps
+					at least <code class="text-body-secondary">--vn-svh-min</code> on a short screen.</span
 				>
 			</figcaption>
 		</figure>

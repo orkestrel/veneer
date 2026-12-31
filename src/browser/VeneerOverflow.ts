@@ -1,4 +1,5 @@
 import type {
+	BootstrapDropdownInterface,
 	ComponentContext,
 	VeneerOverflowInterface,
 	VeneerOverflowOptions,
@@ -50,11 +51,22 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#sizes: ResizeObserver | undefined
 	#mutations: MutationObserver | undefined
-	// Holds each folded item in seat document order, with its width in the row and its authored classes.
-	#folded: ReadonlyMap<HTMLElement, { readonly classes: string; readonly width: number }> =
-		new Map()
-	// Maps each folded item to its comment seat in the row.
-	#seats: Map<HTMLElement, Comment> = new Map()
+	// Holds each folded item in seat document order, with its target, authored classes, and row width.
+	#folded: ReadonlyMap<
+		HTMLElement,
+		{
+			readonly target: HTMLElement | undefined
+			readonly classes: string
+			readonly width: number | undefined
+		}
+	> = new Map()
+	// Maps each folded item to its comment seat in the row and its tail comment in the menu.
+	#seats: Map<HTMLElement, { readonly seat: Comment; readonly tail: Comment }> = new Map()
+	// Maps each comment seat and menu tail back to the folded item it belongs to.
+	#bySeat: WeakMap<Node, HTMLElement> = new WeakMap()
+	#byTail: WeakMap<Node, HTMLElement> = new WeakMap()
+	// Records the node that stood after a removed or unfolded seat so a same-turn insert by tail lands in place.
+	#after: WeakMap<Node, Node | null> = new WeakMap()
 	// Passes the engine's own DOM moves straight to the platform methods on the row.
 	#direct = false
 	// Holds the current items at the last fit so a current item stuck in More causes no loop.
@@ -67,6 +79,8 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	#measured: readonly [width: number, sizes: string] = [0, '']
 	// Reports nodes that came or went by another hand since the last fit.
 	#changed = false
+	// Notes that the More menu closed since the last fit so items with unknown widths re-measure.
+	#closed = false
 	#pressed = false
 	// The item of the row that held the focus when a tab change began.
 	#seat: HTMLElement | undefined
@@ -168,7 +182,10 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 				this.#realm.addEventListener(name, () => this.#lift(), capture)
 			element.addEventListener(
 				BOOTSTRAP_DROPDOWN_EVENTS.hidden,
-				() => this.#resume(),
+				() => {
+					this.#closed = true
+					this.#resume()
+				},
 				listenerOptions,
 			)
 			element.addEventListener(
@@ -263,9 +280,13 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		return end < 0 ? [] : children.slice(0, end)
 	}
 
-	#link(item: HTMLElement): HTMLElement {
+	#control(item: HTMLElement): HTMLElement | undefined {
 		const selector = 'a, button'
-		return item.matches(selector) ? item : (item.querySelector<HTMLElement>(selector) ?? item)
+		return item.matches(selector) ? item : (item.querySelector<HTMLElement>(selector) ?? undefined)
+	}
+
+	#link(item: HTMLElement): HTMLElement {
+		return this.#control(item) ?? item
 	}
 
 	#current(item: HTMLElement): boolean {
@@ -276,15 +297,71 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		)
 	}
 
+	#dropdown(): BootstrapDropdownInterface | null {
+		return BootstrapDropdown.getInstance(this.#toggle)
+	}
+
 	#close(): void {
 		if (!this.#open()) return
-		BootstrapDropdown.getInstance(this.#toggle)?.hide()
-		// A scope that ends its Dropdown engine first leaves nothing to answer the hide.
-		if (this.#open()) {
-			for (const part of [this.#toggle, this.#menu])
-				part.classList.remove(CLASS_NAMES.bootstrap.composables.show)
-			this.#toggle.setAttribute('aria-expanded', 'false')
+		const dropdown = this.#dropdown()
+		if (dropdown !== null) {
+			dropdown.hide()
+			return
 		}
+		// A scope that ends its Dropdown engine first leaves nothing to answer the hide.
+		for (const part of [this.#toggle, this.#menu])
+			part.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		this.#toggle.setAttribute('aria-expanded', 'false')
+	}
+
+	#report(): void {
+		const count = this.#folded.size
+		if (count === this.#count) return
+		this.#count = count
+		emitVeneerEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
+	}
+
+	#recover(): void {
+		if (
+			this.#lost !== undefined &&
+			this.#element.ownerDocument.activeElement === this.#element.ownerDocument.body
+		) {
+			const left = [...this.#folded.keys()]
+			const order = [...left.slice(this.#lost), ...left.slice(0, this.#lost).toReversed()]
+			for (const item of order) {
+				this.#link(item).focus({ preventScroll: true })
+				if (this.#element.ownerDocument.activeElement !== this.#element.ownerDocument.body) break
+			}
+			if (this.#element.ownerDocument.activeElement === this.#element.ownerDocument.body)
+				this.#toggle.focus({ preventScroll: true })
+		}
+		this.#lost = undefined
+	}
+
+	#drain(records: readonly MutationRecord[] = []): void {
+		const queued = [...records, ...(this.#mutations?.takeRecords() ?? [])]
+		if (queued.some(({ type, target }) => type === 'childList' && target === this.#element))
+			this.#changed = true
+		const touched = new Set<HTMLElement>()
+		for (const { type, target, attributeName } of queued) {
+			if (
+				type !== 'characterData' &&
+				type !== 'childList' &&
+				!(type === 'attributes' && (attributeName === 'class' || attributeName === 'hidden'))
+			)
+				continue
+			for (const item of this.#folded.keys())
+				if (item === target || item.contains(target)) touched.add(item)
+		}
+		if (touched.size > 0)
+			this.#folded = new Map(
+				[...this.#folded].map(([item, entry]) => [
+					item,
+					touched.has(item) ? { ...entry, width: undefined } : entry,
+				]),
+			)
+		this.#reconcile(queued)
+		this.#prune()
 	}
 
 	#past(node: HTMLElement): boolean {
@@ -292,8 +369,23 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const index = nodes.indexOf(node)
 		const more = nodes.indexOf(this.#more)
 		if (index < 0 || more < 0 || index > more) return false
-		const seats = new Set<Node>(this.#seats.values())
+		const seats = new Set<Node>([...this.#seats.values()].map(({ seat }) => seat))
 		return nodes.slice(0, index).some((child) => seats.has(child))
+	}
+
+	#anchor(child: Node | null, visited: ReadonlySet<Node> = new Set()): Node | null {
+		if (child === null || visited.has(child)) return null
+		const entry = isHTMLElement(child) ? this.#seats.get(child) : undefined
+		if (entry !== undefined) return entry.seat
+		const owner = this.#byTail.get(child)
+		if (owner !== undefined) {
+			const live = this.#seats.get(owner)
+			if (live !== undefined && live.seat.parentNode === this.#element) return live.seat.nextSibling
+			return this.#anchor(this.#after.get(child) ?? null, new Set([...visited, child]))
+		}
+		if (child.parentNode !== this.#element && this.#after.has(child))
+			return this.#anchor(this.#after.get(child) ?? null, new Set([...visited, child]))
+		return child
 	}
 
 	#insert<T extends Node>(node: T, child: Node | null): T {
@@ -302,9 +394,10 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			prototype.insertBefore.call(this.#element, node, child)
 			return node
 		}
+		this.#drain()
 		const folded = isHTMLElement(node) ? this.#seats.get(node) : undefined
-		const target: Node = folded ?? node
-		const anchor = isHTMLElement(child) ? (this.#seats.get(child) ?? child) : child
+		const target: Node = folded?.seat ?? node
+		const anchor = this.#anchor(child)
 		const focused = this.#focused()
 		this.#direct = true
 		try {
@@ -312,47 +405,71 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		} finally {
 			this.#direct = false
 		}
+		const opened = this.#open()
 		if (folded !== undefined) {
 			this.#arrange()
 			this.#changed = true
-		} else if (this.#open() && isHTMLElement(node) && node !== this.#more && this.#past(node)) {
+			if (opened) {
+				this.#mark([...this.#folded.keys()])
+				this.#mutations?.takeRecords()
+			}
+		} else if (opened && isHTMLElement(node) && node !== this.#more && this.#past(node)) {
 			this.#fold(node)
+			this.#mark([...this.#folded.keys()])
 			this.#changed = true
+			this.#mutations?.takeRecords()
 		}
 		if (focused !== undefined && this.#element.ownerDocument.activeElement !== focused)
 			focused.focus({ preventScroll: true })
+		if (opened) {
+			this.#recover()
+			this.#report()
+		}
 		return node
 	}
 
 	#remove<T extends Node>(child: T): T {
 		const prototype = this.#realm.Node.prototype
-		if (this.#direct || !isHTMLElement(child) || !this.#seats.has(child)) {
+		if (this.#direct) {
 			prototype.removeChild.call(this.#element, child)
 			return child
 		}
-		this.#reconcile(this.#mutations?.takeRecords() ?? [])
+		this.#drain()
+		const owned = isHTMLElement(child) ? child : this.#bySeat.get(child)
+		if (owned === undefined || !this.#seats.has(owned)) {
+			prototype.removeChild.call(this.#element, child)
+			return child
+		}
 		const order = [...this.#folded.keys()]
-		const index = order.indexOf(child)
-		const seat = this.#seats.get(child)
-		const entry = this.#folded.get(child)
-		if (this.#within !== undefined && child.contains(this.#within)) {
+		const index = order.indexOf(owned)
+		const entry = this.#folded.get(owned)
+		if (this.#within !== undefined && owned.contains(this.#within)) {
 			this.#lost = index >= 0 ? index : 0
 			this.#within = undefined
 		} else if (this.#lost !== undefined && index >= 0 && index < this.#lost) {
 			this.#lost -= 1
 		}
-		this.#unseat(child)
-		this.#seats.delete(child)
-		this.#folded = new Map([...this.#folded].filter(([item]) => item !== child))
-		seat?.remove()
-		if (entry !== undefined) this.#dress(child, entry.classes)
-		if (child.parentElement === this.#menu) prototype.removeChild.call(this.#menu, child)
+		this.#unseat(owned)
+		this.#folded = new Map([...this.#folded].filter(([item]) => item !== owned))
+		if (entry !== undefined) this.#dress(entry.target, entry.classes)
+		if (owned.parentElement === this.#menu) prototype.removeChild.call(this.#menu, owned)
 		this.#changed = true
+		if (this.#open()) {
+			this.#mark([...this.#folded.keys()])
+			if (this.#menu.childElementCount === 0) this.#close()
+			this.#mutations?.takeRecords()
+			if (this.#open()) {
+				this.#recover()
+				this.#report()
+			} else {
+				this.#check()
+			}
+		}
 		return child
 	}
 
-	// Reports the row and seat sibling while folded so template engines place v-if anchors in the row.
-	#attach(item: HTMLElement, seat: Comment): void {
+	// Reports the row while folded so template engines remove folded items and place replacements in the row.
+	#attach(item: HTMLElement): void {
 		const prototype = this.#realm.Node.prototype
 		Object.defineProperty(item, 'parentNode', {
 			configurable: true,
@@ -361,25 +478,25 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 					? this.#element
 					: Reflect.get(prototype, 'parentNode', item),
 		})
-		Object.defineProperty(item, 'nextSibling', {
-			configurable: true,
-			get: () =>
-				!this.#direct && item.parentElement === this.#menu && seat.parentNode === this.#element
-					? seat.nextSibling
-					: Reflect.get(prototype, 'nextSibling', item),
-		})
 	}
 
+	// Takes both comments of an item away, and records the node after its seat for an insert in the same turn.
 	#unseat(item: HTMLElement): void {
 		Reflect.deleteProperty(item, 'parentNode')
-		Reflect.deleteProperty(item, 'nextSibling')
+		const held = this.#seats.get(item)
+		if (held === undefined) return
+		this.#seats.delete(item)
+		const { seat, tail } = held
+		if (seat.parentNode === this.#element)
+			for (const comment of [seat, tail]) this.#after.set(comment, seat.nextSibling)
+		tail.remove()
+		seat.remove()
 	}
 
 	#ordered(): readonly HTMLElement[] {
-		const bySeat = new Map<Node, HTMLElement>([...this.#seats].map(([item, seat]) => [seat, item]))
 		return [...this.#element.childNodes]
-			.map((child) => bySeat.get(child))
-			.filter((item): item is HTMLElement => item !== undefined)
+			.map((child) => this.#bySeat.get(child))
+			.filter((item): item is HTMLElement => item !== undefined && this.#seats.has(item))
 	}
 
 	#arrange(): void {
@@ -392,8 +509,14 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		)
 		for (const [index, item] of [...ordered.entries()].toReversed()) {
 			const next = ordered[index + 1] ?? null
-			if (item.nextElementSibling === next) continue
+			const tail = this.#seats.get(item)?.tail
+			if (item.nextElementSibling === next) {
+				if (tail !== undefined && item.nextSibling !== tail)
+					placeNode(this.#menu, tail, item.nextSibling)
+				continue
+			}
 			placeNode(this.#menu, item, next)
+			if (tail !== undefined) placeNode(this.#menu, tail, item.nextSibling)
 		}
 	}
 
@@ -418,37 +541,15 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 
 	#check(records: readonly MutationRecord[] = []): void {
 		if (this.destroyed) return
-		const queued = [...records, ...(this.#mutations?.takeRecords() ?? [])]
+		this.#drain(records)
 		const folded = [...this.#folded.keys()]
-		if (
-			queued.some(
-				({ type, target, attributeName }) =>
-					(type === 'childList' && target === this.#element) ||
-					((type === 'characterData' ||
-						type === 'childList' ||
-						(type === 'attributes' && attributeName === 'class')) &&
-						folded.some((item) => item === target || item.contains(target))),
-			)
-		)
-			this.#changed = true
-		this.#reconcile(queued)
-		this.#prune()
-		this.#mark()
+		this.#mark(folded)
 		if (this.#open() && this.#menu.childElementCount === 0) this.#close()
 		this.#mutations?.takeRecords()
 		if (this.#pressed || this.#open() || this.#element.clientWidth === 0) {
 			if (this.#open()) {
-				if (
-					this.#lost !== undefined &&
-					this.#element.ownerDocument.activeElement === this.#element.ownerDocument.body
-				) {
-					const left = [...this.#folded.keys()]
-					const next = left[this.#lost] ?? left.at(-1)
-					if (next !== undefined) this.#link(next).focus({ preventScroll: true })
-					if (this.#element.ownerDocument.activeElement === this.#element.ownerDocument.body)
-						this.#toggle.focus({ preventScroll: true })
-				}
-				this.#lost = undefined
+				this.#recover()
+				this.#report()
 			}
 			return
 		}
@@ -458,23 +559,25 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 				? this.#toggle
 				: undefined
 		this.#lost = undefined
+		const closed = this.#closed
+		this.#closed = false
 		const [width, sizes] = this.#read()
 		const [last, before] = this.#measured
 		const wider = width > last
-		const foldedCurrent =
-			this.#pinned && [...this.#folded.keys()].some((item) => this.#current(item))
+		const unknown = folded.some((item) => this.#folded.get(item)?.width === undefined)
 		const currentItems =
-			this.#pinned && this.#folded.size > 0
-				? [...this.#items(), ...this.#folded.keys()].filter((item) => this.#current(item))
+			this.#pinned && folded.length > 0
+				? [...this.#items(), ...folded].filter((item) => this.#current(item))
 				: []
+		const foldedCurrent = currentItems.some((item) => this.#folded.has(item))
 		const refit =
 			this.#pinned &&
-			this.#folded.size > 0 &&
+			folded.length > 0 &&
 			(currentItems.length !== this.#currents.size ||
 				currentItems.some((item) => !this.#currents.has(item)))
-		if (this.#changed || refit || width !== last || sizes !== before)
+		if (this.#changed || refit || width !== last || sizes !== before || (closed && unknown))
 			this.#fit(
-				this.#changed || refit || sizes !== before || (wider && foldedCurrent),
+				this.#changed || refit || sizes !== before || unknown || (wider && foldedCurrent),
 				wider,
 				fallback,
 			)
@@ -491,15 +594,14 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		return [this.#element.clientWidth, [this.#folded.size, ...space, ...sizes].join(' ')]
 	}
 
-	// Gives an item that left the menu or lost its seat its classes back and clears its seat.
+	// Gives an item that left the menu or lost its seat its classes back and clears its seat and tail.
 	#prune(): void {
 		const order = [...this.#folded.keys()]
-		const gone = [...this.#folded].filter(([item]) => {
-			const seat = this.#seats.get(item)
-			return (
-				item.parentElement !== this.#menu || seat === undefined || seat.parentNode !== this.#element
-			)
-		})
+		const gone = [...this.#folded].filter(
+			([item]) =>
+				item.parentElement !== this.#menu ||
+				this.#seats.get(item)?.seat.parentNode !== this.#element,
+		)
 		if (gone.length === 0) return
 		const goneSet = new Set(gone.map(([item]) => item))
 		if (this.#within !== undefined) {
@@ -516,19 +618,16 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			this.#lost -= before
 		}
 		const prototype = this.#realm.Node.prototype
-		for (const [item, { classes }] of gone) {
-			const seat = this.#seats.get(item)
+		for (const [item, { target, classes }] of gone) {
 			this.#unseat(item)
-			this.#seats.delete(item)
-			this.#dress(item, classes)
+			this.#dress(target, classes)
 			if (item.parentElement === this.#menu) prototype.removeChild.call(this.#menu, item)
-			seat?.remove()
 		}
 		this.#folded = new Map([...this.#folded].filter(([item]) => this.#seats.has(item)))
 		this.#changed = true
 	}
 
-	// Restores dropdown-item and saves the new authored classes when a folded item's class or link changes.
+	// Restores dropdown-item and records the authored classes when a folded item's class or link changes.
 	#reconcile(records: readonly MutationRecord[]): void {
 		const classTargets = new Set(
 			records
@@ -541,23 +640,33 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		if (classTargets.size === 0 && childTargets.length === 0) return
 		const updated = new Map(this.#folded)
 		for (const [item, entry] of this.#folded) {
-			const link = this.#link(item)
+			const target = this.#control(item)
 			const touched =
 				classTargets.has(item) ||
-				classTargets.has(link) ||
-				childTargets.some((target) => target === item || item.contains(target))
+				(target !== undefined && classTargets.has(target)) ||
+				(entry.target !== undefined && classTargets.has(entry.target)) ||
+				childTargets.some((node) => node === item || item.contains(node))
 			if (!touched) continue
-			const absent = !link.classList.contains(CLASS_NAMES.bootstrap.components.dropdown.item.base)
-			const painted = this.#painted(link.classList)
+			if (target !== entry.target) {
+				this.#dress(entry.target, entry.classes)
+				const next = this.#undress(item)
+				updated.set(item, { ...next, width: entry.width })
+				continue
+			}
+			if (target === undefined) continue
+			const absent = !target.classList.contains(CLASS_NAMES.bootstrap.components.dropdown.item.base)
+			const painted = this.#painted(target.classList)
 			if (!absent && painted.length === 0) continue
-			const classes = absent ? this.#undress(item) : this.#strip(item, entry.classes, painted)
-			updated.set(item, { classes, width: entry.width })
+			const classes = absent
+				? this.#undress(item).classes
+				: this.#strip(target, entry.classes, painted)
+			updated.set(item, { target, classes, width: entry.width })
 		}
 		this.#folded = updated
 	}
 
-	#strip(item: HTMLElement, classes: string, painted: readonly string[]): string {
-		const { classList } = this.#link(item)
+	#strip(target: HTMLElement, classes: string, painted: readonly string[]): string {
+		const { classList } = target
 		const { d } = CLASS_NAMES.bootstrap.utilities
 		classList.remove(...painted)
 		if (painted.includes(d.inline.flex)) classList.add(d.flex)
@@ -577,9 +686,10 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		}
 		if (!this.#fits()) this.#narrow()
 		else if (wider) this.#widen()
-		this.#mark()
+		const folded = [...this.#folded.keys()]
+		this.#mark(folded)
 		this.#currents = this.#pinned
-			? new Set([...this.#items(), ...this.#folded.keys()].filter((item) => this.#current(item)))
+			? new Set([...this.#items(), ...folded].filter((item) => this.#current(item)))
 			: new Set()
 		this.#measured = this.#read()
 		this.#changed = false
@@ -587,10 +697,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#mutations?.takeRecords()
 		this.#watch()
 		if (focused !== undefined) this.#keep(focused)
-		const count = this.#folded.size
-		if (count === this.#count) return
-		this.#count = count
-		emitVeneerEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
+		this.#report()
 	}
 
 	#narrow(): void {
@@ -612,7 +719,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const { width } = this.#more.getBoundingClientRect()
 		const folded = [...this.#folded]
 		for (const [index, [item]] of folded.entries()) {
-			const rest = folded.slice(index + 1).reduce((sum, [, entry]) => sum + entry.width, 0)
+			const rest = folded.slice(index + 1).reduce((sum, [, entry]) => sum + (entry.width ?? 0), 0)
 			// More gives its own room back when nothing folds, so items narrower than it return together.
 			if (rest < width) {
 				this.#unfold()
@@ -629,24 +736,37 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 
 	#fold(item: HTMLElement): void {
 		const { width } = item.getBoundingClientRect()
-		const entry = { classes: this.#undress(item), width }
-		const seat = this.#element.ownerDocument.createComment('')
+		const entry = { ...this.#undress(item), width }
+		const document = this.#element.ownerDocument
+		const seat = document.createComment('')
+		const tail = document.createComment('')
 		this.#direct = true
 		try {
 			item.replaceWith(seat)
-			this.#seats.set(item, seat)
-			this.#attach(item, seat)
+			this.#seats.set(item, { seat, tail })
+			this.#bySeat.set(seat, item)
+			this.#byTail.set(tail, item)
+			this.#attach(item)
 			const ordered = this.#ordered()
 			const index = ordered.indexOf(item)
 			const before = index < 0 ? null : (ordered[index + 1] ?? null)
-			this.#menu.insertBefore(item, before)
+			const fragment = document.createDocumentFragment()
+			fragment.append(item, tail)
+			this.#menu.insertBefore(fragment, before)
 			if (this.#lost !== undefined && index >= 0 && index < this.#lost) this.#lost += 1
 			this.#folded = new Map(
 				ordered.flatMap(
 					(
 						other,
 					): ReadonlyArray<
-						readonly [HTMLElement, { readonly classes: string; readonly width: number }]
+						readonly [
+							HTMLElement,
+							{
+								readonly target: HTMLElement | undefined
+								readonly classes: string
+								readonly width: number | undefined
+							},
+						]
 					> => {
 						if (other === item) return [[item, entry]]
 						const held = this.#folded.get(other)
@@ -691,15 +811,12 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const folded = [...this.#folded]
 		this.#direct = true
 		try {
-			for (const [item, { classes }] of folded.slice(0, count)) {
-				const seat = this.#seats.get(item)
-				this.#unseat(item)
-				this.#seats.delete(item)
-				this.#dress(item, classes)
+			for (const [item, { target, classes }] of folded.slice(0, count)) {
+				this.#dress(target, classes)
 				// Each item returns in front of its seat, keeping text nodes and order intact.
-				const anchor = seat !== undefined && seat.parentNode === this.#element ? seat : this.#more
-				placeNode(this.#element, item, anchor)
-				seat?.remove()
+				const seat = this.#seats.get(item)?.seat
+				placeNode(this.#element, item, seat?.parentNode === this.#element ? seat : this.#more)
+				this.#unseat(item)
 			}
 		} finally {
 			this.#direct = false
@@ -709,8 +826,13 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 
 	// A menu item takes the paint and the line of the menu, so the classes that paint a row link or a
 	// button, or set it inline, give way. An inline flex item stays a flex one: its icon keeps its place.
-	#undress(item: HTMLElement): string {
-		const { classList } = this.#link(item)
+	#undress(item: HTMLElement): {
+		readonly target: HTMLElement | undefined
+		readonly classes: string
+	} {
+		const target = this.#control(item)
+		if (target === undefined) return { target: undefined, classes: '' }
+		const { classList } = target
 		const classes = classList.value
 		const { d } = CLASS_NAMES.bootstrap.utilities
 		const [first, ...rest] = this.#painted(classList)
@@ -719,12 +841,13 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		else classList.replace(first, entry)
 		classList.remove(...rest)
 		if (classes.split(/\s+/u).includes(d.inline.flex)) classList.add(d.flex)
-		return classes
+		return { target, classes }
 	}
 
 	// Writes the authored classes back in their order, less what left the item and with what it gained in the menu.
-	#dress(item: HTMLElement, classes: string): void {
-		const { classList } = this.#link(item)
+	#dress(target: HTMLElement | undefined, classes: string): void {
+		if (target === undefined) return
+		const { classList } = target
 		const authored = classes.split(/\s+/u).filter((name) => name !== '')
 		const entry = CLASS_NAMES.bootstrap.components.dropdown.item.base
 		for (const name of [entry, CLASS_NAMES.bootstrap.utilities.d.flex])
@@ -752,9 +875,9 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		)
 	}
 
-	#mark(): void {
+	#mark(folded: readonly HTMLElement[]): void {
 		const { active } = CLASS_NAMES.bootstrap.composables
-		const current = [...this.#folded.keys()].some((item) => this.#current(item))
+		const current = folded.some((item) => this.#current(item))
 		this.#toggle.classList.toggle(active, current)
 		if (!current) this.#toggle.removeAttribute('aria-current')
 		else if (this.#toggle.getAttribute('aria-current') !== 'true')
@@ -770,7 +893,15 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const moved = this.#pinned && this.#menu.contains(tab)
 		if (moved) this.#check()
 		const folded = this.#menu.contains(tab)
-		if (folded !== this.#open()) this.#toggle.click()
+		if (folded !== this.#open()) {
+			const dropdown = this.#dropdown()
+			if (dropdown !== null) {
+				if (folded) dropdown.show()
+				else dropdown.hide()
+			} else {
+				this.#toggle.click()
+			}
+		}
 		if (!folded) {
 			if (moved) tab.focus({ preventScroll: true })
 			return

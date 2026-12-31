@@ -212,8 +212,31 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				},
 				listenerOptions,
 			)
-			// Rendered first, so the options count as the state the listbox starts from.
+			// Rendered and observed first, so same-turn select writes reach the listbox before aria-busy clears.
 			this.#render()
+			this.#observer = new realm.MutationObserver((records) => this.#observe(records))
+			this.#observer.observe(control, {
+				subtree: true,
+				childList: true,
+				characterData: true,
+				attributes: true,
+				attributeOldValue: true,
+				attributeFilter: [
+					'aria-invalid',
+					'aria-describedby',
+					'required',
+					'disabled',
+					'aria-readonly',
+					'class',
+					'label',
+					'selected',
+					'value',
+					'hidden',
+					ATTRIBUTE_NAMES.veneer.listbox.pinned,
+					ATTRIBUTE_NAMES.veneer.listbox.aside,
+					ATTRIBUTE_NAMES.veneer.listbox.keywords,
+				],
+			})
 			this.#listbox = new VeneerListbox(anatomy, {
 				query: remote.query,
 				automatic: true,
@@ -240,6 +263,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			)
 			// Created after the listbox's own observers, so it runs after the answer's first row leads.
 			this.#answers = new realm.MutationObserver((records) => {
+				if (element.getAttribute('aria-busy') === 'true') return
 				if (!records.some(({ oldValue }) => oldValue === 'true')) return
 				// A pinned row stays active, because a person can move to it before the answer.
 				if (this.current?.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)) return
@@ -262,29 +286,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#label()
 			this.#mirror()
 			this.#reflect(true)
-			this.#observer = new realm.MutationObserver((records) => this.#observe(records))
-			this.#observer.observe(control, {
-				subtree: true,
-				childList: true,
-				characterData: true,
-				attributes: true,
-				attributeOldValue: true,
-				attributeFilter: [
-					'aria-invalid',
-					'aria-describedby',
-					'required',
-					'disabled',
-					'aria-readonly',
-					'class',
-					'label',
-					'selected',
-					'value',
-					'hidden',
-					ATTRIBUTE_NAMES.veneer.listbox.pinned,
-					ATTRIBUTE_NAMES.veneer.listbox.aside,
-					ATTRIBUTE_NAMES.veneer.listbox.keywords,
-				],
-			})
+			this.#observer.takeRecords()
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error

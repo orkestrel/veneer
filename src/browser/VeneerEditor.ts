@@ -115,7 +115,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#refreshDue = false
 	// A reset of the form, a paint of its document, or a restore of the browser owns the text of the control, and the engine writes none until it has loaded that text.
 	#reset = false
-	#composing = false
+	#composition = false
 	#busy = false
 	// The first line of a task that a person parts, whose other parts take a box after the change.
 	#parted: number | undefined
@@ -287,8 +287,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const control = this.#control
 		// A form that hears the editor's own write asks for a refresh, and nothing differs then.
 		const own = control?.value === this.#value && this.#region.innerHTML === this.#markup
-		this.#refreshDue = this.#composing && control !== undefined && !own
-		if (this.#composing || own) return
+		this.#refreshDue = this.#composition && control !== undefined && !own
+		if (this.#composition || own) return
 		if (control !== undefined) {
 			this.#text = control.value
 			const markup = this.#clean(control.value)
@@ -353,14 +353,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 		region.addEventListener(
 			'compositionstart',
 			() => {
-				this.#composing = true
+				this.#composition = true
 			},
 			listenerOptions,
 		)
 		region.addEventListener(
 			'compositionend',
 			() => {
-				this.#composing = false
+				this.#composition = false
 				if (this.#refreshDue) this.#load(this.#reset)
 				else if (this.#mend()) this.#settle()
 			},
@@ -710,7 +710,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const start = readEditorSeat(this.#region, range)?.start
 		if (enters) this.#parted = start?.line
 		const front = range.collapsed && start?.offset === 0
-		if (!front || this.#composing || !event.cancelable) return
+		if (!front || this.#composition || !event.cancelable) return
 		if (enters && readEditorWords(item).trim() !== '') {
 			// A caret in front of the box leaves the box, and its check, with the words.
 			this.#page.getSelection()?.collapse(item, 0)
@@ -766,7 +766,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		event.preventDefault()
 		this.#recover()
 		const range = this.#held()
-		if (this.#composing || !this.#editable() || range === undefined) return
+		if (this.#composition || !this.#editable() || range === undefined) return
 		const { coded, fenced, lines } = this.#read(range)
 		const whole = range.toString().trim() === this.#region.textContent?.trim()
 		// A selection of every word of several lines leaves none of them, whatever block they stand in.
@@ -918,7 +918,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const types = removes || /^insert(?:Text|Paragraph|LineBreak|CompositionText)$/u.test(name)
 		if (types && burst !== undefined && last !== undefined && (burst.removes || !removes)) {
 			// The browser holds a composition as one step, whatever the page writes during it.
-			const grows = burst.written && !(this.#composing && name === 'insertCompositionText')
+			const grows = burst.written && !(this.#composition && name === 'insertCompositionText')
 			const joined = { ...last, end, size: last.size + (grows ? 1 : 0), limit: last.limit + 1 }
 			this.#steps = [...this.#steps.slice(0, this.#at - 1), joined]
 		} else this.#keep({ start: this.#markup, end, size: 1, limit: 1 })
@@ -937,7 +937,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#mend(): boolean {
 		const range = this.#held()
 		const last = this.#steps[this.#at - 1]
-		if (this.#composing || range === undefined || last === undefined) return false
+		if (this.#composition || range === undefined || last === undefined) return false
 		const seat = readEditorSeat(this.#region, range)
 		const lines = collectEditorLines(this.#region)
 		const place = seat?.start.line ?? 0
@@ -1080,7 +1080,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	}
 
 	#admits(command: VeneerEditorCommand, range: Range): boolean {
-		if (!this.#editable() || this.#composing || this.#crosses()) return false
+		if (!this.#editable() || this.#composition || this.#crosses()) return false
 		return this.#takes(command, this.#read(range))
 	}
 

@@ -162,6 +162,42 @@ describe('Customize', () => {
 		)
 	})
 
+	it('contrasts the default progress glide against none in Tokens and sets resize offset and floor tokens without a style attribute', async () => {
+		const sheetsBefore = document.adoptedStyleSheets.length
+		await buildShowcase()
+		await enterShowcaseRegion('Tokens')
+		const figure = requireValue(document.getElementById('tokens-progress'))
+		const bars = [...figure.querySelectorAll<HTMLElement>('.progress-bar[data-vn-share]')]
+		const button = requireValue(
+			figure.querySelector<HTMLButtonElement>('[data-tokens-progress-move]'),
+		)
+		expect(bars).toHaveLength(2)
+		expect(
+			figure.querySelector('[data-workbench-read="--vn-progress-transition"]')?.textContent,
+		).toBe('inline-size 0.6s ease')
+		expect(bars.map((bar) => getComputedStyle(bar).transitionProperty)).toStrictEqual([
+			'inline-size',
+			'none',
+		])
+		expect(bars.map((bar) => bar.dataset.vnShare)).toStrictEqual(['25', '25'])
+		await page.elementLocator(button).click()
+		expect(bars.map((bar) => bar.dataset.vnShare)).toStrictEqual(['75', '75'])
+		await page.elementLocator(button).click()
+		expect(bars.map((bar) => bar.dataset.vnShare)).toStrictEqual(['25', '25'])
+
+		await enterShowcaseRegion('Resize')
+		const cap = requireValue(document.getElementById('resize-cap'))
+		const dock = requireValue(cap.querySelector<HTMLElement>('[data-resize-offset]'))
+		expect(cap.querySelectorAll('[style]')).toHaveLength(0)
+		expect([
+			getComputedStyle(dock).getPropertyValue('--vn-svh-offset').trim(),
+			getComputedStyle(dock).getPropertyValue('--vn-svh-min').trim(),
+			dock.scrollHeight > dock.clientHeight,
+		]).toStrictEqual(['80svh', '8rem', true])
+		destroyShowcase()
+		expect(document.adoptedStyleSheets.length).toBe(sheetsBefore)
+	})
+
 	it.each([undefined, 'onehalf', 'highcontrast'] as const)(
 		'frames each Themes specimen in both packs and both modes on a page with the pack %s',
 		async (packed) => {

@@ -1934,4 +1934,109 @@ describe('Intake', () => {
 			fixture.host.remove()
 		}
 	})
+
+	it('reports every loose file before and after a folder when disabled mid-read', async () => {
+		for (const shape of ['surrounded', 'trailing'] as const) {
+			const fixture = renderIntakeFixture()
+			fixture.input.webkitdirectory = true
+			const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+			const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+			const pageReads = createRecorder<readonly []>()
+			const gate = Promise.withResolvers<void>()
+			const intake = createVeneerIntake(fixture.host, {
+				on: { accept: accepted.handler, refuse: refused.handler },
+			})
+			const looseBefore = new File(['before'], 'before.txt', { type: 'text/plain' })
+			const looseAfter = new File(['after'], 'after.txt', { type: 'text/plain' })
+			const inner = new File(['inner'], 'inner.txt', { type: 'text/plain' })
+			const folder = new File([''], 'lane')
+			const folderItem = Object.freeze({
+				kind: 'file',
+				getAsFile: () => folder,
+				webkitGetAsEntry: () =>
+					Object.freeze({
+						isFile: false,
+						isDirectory: true,
+						name: 'lane',
+						fullPath: '/lane',
+						createReader: () =>
+							Object.freeze({
+								readEntries: (ok: (list: readonly unknown[]) => void) => {
+									const turn = pageReads.count
+									pageReads.handler()
+									void gate.promise.then(() =>
+										ok(
+											turn === 0
+												? [
+														Object.freeze({
+															isFile: true,
+															isDirectory: false,
+															name: 'inner.txt',
+															fullPath: '/lane/inner.txt',
+															file: (done: (file: File) => void) => done(inner),
+														}),
+													]
+												: [],
+										),
+									)
+								},
+							}),
+					}),
+			})
+			const beforeItem = Object.freeze({
+				kind: 'file',
+				getAsFile: () => looseBefore,
+				webkitGetAsEntry: () =>
+					Object.freeze({
+						isFile: true,
+						isDirectory: false,
+						name: 'before.txt',
+						fullPath: '/before.txt',
+					}),
+			})
+			const afterItem = Object.freeze({
+				kind: 'file',
+				getAsFile: () => looseAfter,
+				webkitGetAsEntry: () =>
+					Object.freeze({
+						isFile: true,
+						isDirectory: false,
+						name: 'after.txt',
+						fullPath: '/after.txt',
+					}),
+			})
+			const drop = createDragEvent('drop')
+			Object.defineProperty(drop, 'dataTransfer', {
+				value: Object.freeze({
+					types: ['Files'],
+					files: shape === 'surrounded' ? [looseBefore, folder, looseAfter] : [folder, looseAfter],
+					getData: () => '',
+					items:
+						shape === 'surrounded' ? [beforeItem, folderItem, afterItem] : [folderItem, afterItem],
+				}),
+			})
+			try {
+				fixture.host.dispatchEvent(drop)
+				await waitForCondition(`${shape} folder reader starts`, () => pageReads.count === 1)
+				fixture.input.disabled = true
+				gate.resolve()
+				await waitForCondition(`${shape} refuses mid-read`, () => refused.count === 1)
+				expect(accepted.count).toBe(0)
+				expect(refused.calls.map(([event]) => [event.cancelable, event.detail])).toStrictEqual([
+					[
+						false,
+						{
+							files: shape === 'surrounded' ? [looseBefore, looseAfter] : [looseAfter],
+							by: 'drop',
+							issues: [{ reason: 'disabled' }],
+						},
+					],
+				])
+			} finally {
+				gate.resolve()
+				intake.destroy()
+				fixture.host.remove()
+			}
+		}
+	})
 })

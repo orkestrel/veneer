@@ -16137,7 +16137,9 @@ describe('browser composition', () => {
 				observer.observe(host, { childList: true, subtree: true })
 				await resizeOverflow(frame, width)
 				const { length } = moves.calls.flatMap(([records]) =>
-					records.flatMap(({ addedNodes }) => [...addedNodes]),
+					records.flatMap(({ addedNodes }) =>
+						[...addedNodes].filter((node) => node instanceof Element),
+					),
 				)
 				cases.push({ subject: { folds }, observed: { moved: length } })
 			} finally {

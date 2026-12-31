@@ -89,6 +89,8 @@ import {
 	readOverflow,
 	readResidue,
 	recordWindowErrors,
+	walkByParent,
+	walkBySibling,
 	walkVueHost,
 } from '../../setupBrowser.js'
 
@@ -3422,6 +3424,365 @@ describe('useEngineValue', () => {
 			])
 		} finally {
 			groupMount.unmount()
+		}
+	})
+
+	it('keeps folded order and bounded walks across keyed v-for, middle and last v-if, pinned v-if, and multi-root components in VeneerOverflow', async () => {
+		const style =
+			'.vue-w-row{display:flex;flex-wrap:nowrap;list-style:none;margin:0;padding:0}.vue-w-item{box-sizing:border-box;width:80px;flex-shrink:0;display:block}.vue-w-more{box-sizing:border-box;width:70px;flex-shrink:0}.vue-w-row .dropdown-menu{display:none}.vue-w-row .dropdown-menu.show{display:block}'
+		const keyed = shallowRef<readonly string[]>(['Parcels', 'Lanes', 'Drivers', 'Claims'])
+		const keyedWidth = shallowRef(250)
+		const keyedMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerOverflow(element)),
+			() =>
+				h('div', { style: `width: ${keyedWidth.value}px` }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-w-row', 'data-vn-overflow': '' }, [
+						...keyed.value.map((label) =>
+							h('li', { key: label, class: 'nav-item' }, [
+								h('a', { class: 'nav-link vue-w-item' }, label),
+							]),
+						),
+						h(
+							'li',
+							{
+								key: 'more',
+								class: 'nav-item dropdown',
+								'data-vn-overflow-more': '',
+								hidden: true,
+							},
+							[
+								h(
+									'button',
+									{
+										type: 'button',
+										class: 'nav-link vue-w-more dropdown-toggle',
+										'data-bs-toggle': 'dropdown',
+										'aria-expanded': 'false',
+									},
+									'More',
+								),
+								h('ul', { class: 'dropdown-menu' }),
+							],
+						),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(keyedMount.composed.value).element
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			expect([
+				walkBySibling(host).capped,
+				walkBySibling(host).unique,
+				walkByParent(host).capped,
+			]).toStrictEqual([false, true, false])
+			keyed.value = ['Parcels', 'Lanes', 'Claims', 'Seal', 'Drivers']
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Claims', 'Seal', 'Drivers'])
+			expect([walkBySibling(host).capped, walkByParent(host).capped]).toStrictEqual([false, false])
+			keyedWidth.value = 500
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host).row, keyedMount.errors.calls]).toStrictEqual([
+				['Parcels', 'Lanes', 'Claims', 'Seal', 'Drivers'],
+				[],
+			])
+		} finally {
+			keyedMount.unmount()
+		}
+
+		const showMiddle = shallowRef(true)
+		const showLast = shallowRef(true)
+		const branchWidth = shallowRef(160)
+		const branchMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerOverflow(element)),
+			() =>
+				h('div', { style: `width: ${branchWidth.value}px` }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-w-row', 'data-vn-overflow': '' }, [
+						h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-w-item' }, 'Parcels')]),
+						h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-w-item' }, 'Lanes')]),
+						showMiddle.value
+							? h('li', { class: 'nav-item' }, [
+									h('a', { class: 'nav-link vue-w-item' }, 'Drivers'),
+								])
+							: createCommentVNode('v-if'),
+						showLast.value
+							? h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-w-item' }, 'Claims')])
+							: createCommentVNode('v-if'),
+						h('li', { class: 'nav-item dropdown', 'data-vn-overflow-more': '', hidden: true }, [
+							h(
+								'button',
+								{
+									type: 'button',
+									class: 'nav-link vue-w-more dropdown-toggle',
+									'data-bs-toggle': 'dropdown',
+									'aria-expanded': 'false',
+								},
+								'More',
+							),
+							h('ul', { class: 'dropdown-menu' }),
+						]),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(branchMount.composed.value).element
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels'],
+				menu: ['Lanes', 'Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			showMiddle.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Lanes', 'Claims'])
+			showMiddle.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Lanes', 'Drivers', 'Claims'])
+			showLast.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Lanes', 'Drivers'])
+			showLast.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host).menu).toStrictEqual(['Lanes', 'Drivers', 'Claims'])
+			expect([
+				walkBySibling(host).capped,
+				walkBySibling(host).unique,
+				walkByParent(host).capped,
+			]).toStrictEqual([false, true, false])
+			branchWidth.value = 400
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), branchMount.errors.calls]).toStrictEqual([
+				{ row: ['Parcels', 'Lanes', 'Drivers', 'Claims'], menu: [], more: 'gone', open: false },
+				[],
+			])
+		} finally {
+			branchMount.unmount()
+		}
+
+		const showBeforePinned = shallowRef(true)
+		const showAfterPinned = shallowRef(true)
+		const pinnedWidth = shallowRef(235)
+		const pinnedMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+					createVeneerOverflow(element, { pinned: true }),
+				),
+			() =>
+				h('div', { style: `width: ${pinnedWidth.value}px` }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-w-row', 'data-vn-overflow': '' }, [
+						h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-w-item' }, 'Parcels')]),
+						showBeforePinned.value
+							? h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-w-item' }, 'Lanes')])
+							: createCommentVNode('v-if'),
+						h('li', { class: 'nav-item' }, [
+							h('a', { class: 'nav-link vue-w-item active', 'aria-current': 'page' }, 'Drivers'),
+						]),
+						showAfterPinned.value
+							? h('li', { class: 'nav-item' }, [h('a', { class: 'nav-link vue-w-item' }, 'Claims')])
+							: createCommentVNode('v-if'),
+						h('li', { class: 'nav-item dropdown', 'data-vn-overflow-more': '', hidden: true }, [
+							h(
+								'button',
+								{
+									type: 'button',
+									class: 'nav-link vue-w-more dropdown-toggle',
+									'data-bs-toggle': 'dropdown',
+									'aria-expanded': 'false',
+								},
+								'More',
+							),
+							h('ul', { class: 'dropdown-menu' }),
+						]),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(pinnedMount.composed.value).element
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Lanes', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			showBeforePinned.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Claims'],
+				more: 'plain',
+				open: false,
+			})
+			showBeforePinned.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Lanes', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			showAfterPinned.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Lanes'],
+				more: 'plain',
+				open: false,
+			})
+			showAfterPinned.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Lanes', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			expect([
+				walkBySibling(host).capped,
+				walkBySibling(host).unique,
+				walkByParent(host).capped,
+			]).toStrictEqual([false, true, false])
+			pinnedWidth.value = 400
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), pinnedMount.errors.calls]).toStrictEqual([
+				{ row: ['Parcels', 'Lanes', 'Drivers', 'Claims'], menu: [], more: 'gone', open: false },
+				[],
+			])
+		} finally {
+			pinnedMount.unmount()
+		}
+
+		const Roots = defineComponent({
+			props: { labels: { type: Array, required: true } },
+			render() {
+				return this.labels.map((label) =>
+					h('li', { key: String(label), class: 'nav-item' }, [
+						h('a', { class: 'nav-link vue-w-item' }, String(label)),
+					]),
+				)
+			},
+		})
+		const showRoots = shallowRef(true)
+		const rootsWidth = shallowRef(155)
+		const rootsMount = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerOverflow(element)),
+			() =>
+				h('div', { style: `width: ${rootsWidth.value}px` }, [
+					h('style', style),
+					h('ul', { ref: 'host', class: 'nav vue-w-row', 'data-vn-overflow': '' }, [
+						h('li', { key: 'parcels', class: 'nav-item' }, [
+							h('a', { class: 'nav-link vue-w-item' }, 'Parcels'),
+						]),
+						showRoots.value
+							? h(Roots, { key: 'roots', labels: ['Lanes', 'Drivers'] })
+							: createCommentVNode('v-if'),
+						h('li', { key: 'claims', class: 'nav-item' }, [
+							h('a', { class: 'nav-link vue-w-item' }, 'Claims'),
+						]),
+						h(
+							'li',
+							{
+								key: 'more',
+								class: 'nav-item dropdown',
+								'data-vn-overflow-more': '',
+								hidden: true,
+							},
+							[
+								h(
+									'button',
+									{
+										type: 'button',
+										class: 'nav-link vue-w-more dropdown-toggle',
+										'data-bs-toggle': 'dropdown',
+										'aria-expanded': 'false',
+									},
+									'More',
+								),
+								h('ul', { class: 'dropdown-menu' }),
+							],
+						),
+					]),
+				]),
+		)
+		try {
+			await nextTick()
+			await waitForFrame()
+			const host = requireValue(rootsMount.composed.value).element
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels'],
+				menu: ['Lanes', 'Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			expect([
+				walkBySibling(host).capped,
+				walkBySibling(host).unique,
+				walkByParent(host).capped,
+			]).toStrictEqual([false, true, false])
+			showRoots.value = false
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels'],
+				menu: ['Claims'],
+				more: 'plain',
+				open: false,
+			})
+			showRoots.value = true
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels'],
+				menu: ['Lanes', 'Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			rootsWidth.value = 400
+			await nextTick()
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), rootsMount.errors.calls]).toStrictEqual([
+				{ row: ['Parcels', 'Lanes', 'Drivers', 'Claims'], menu: [], more: 'gone', open: false },
+				[],
+			])
+		} finally {
+			rootsMount.unmount()
 		}
 	})
 })

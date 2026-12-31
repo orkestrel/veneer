@@ -3847,7 +3847,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(current, 'overflow-14'), marks, 'mark')).toHaveLength(2)
 		expect(scanMatrixSilent(dropMatrixRow(tabs, 'overflow-17'), picks, 'menu')).toHaveLength(1)
 		const updates = filterMatrixRows(matrix, (row) => row.section === 'Seats and updates')
-		const updateKinds = ['insert', 'reorder', 'restyle', 'empty', 'destroy']
+		const updateKinds = ['insert', 'reorder', 'restyle', 'empty', 'walk', 'destroy']
 		const drawers = ['closed', 'open']
 		const updateSubjects = buildMatrixSubjects({ update: updateKinds, drawer: drawers })
 		expect(scanMatrixUnlisted(updates, 'update', updateKinds)).toStrictEqual([])
