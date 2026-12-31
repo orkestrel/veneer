@@ -422,21 +422,19 @@ export class Options implements VeneerComponentInterface {
 			const document = host.ownerDocument
 			const tags = createVeneerTagger(host, {
 				on: {
-					query: ({ detail: { query, signal } }) => {
-						delayAnswer(signal, () => {
-							const matches = TAGGER_CARRIERS.filter(
-								({ label }) => computeMatch(label, query) !== undefined,
-							).map(({ value, label }) => {
-								const option = document.createElement('div')
-								option.setAttribute('role', 'option')
-								option.className = 'dropdown-item'
-								option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.value, value)
-								option.textContent = label
-								return option
-							})
-							tags.listbox.replaceChildren(...matches)
-							host.setAttribute('aria-busy', 'false')
+					query: async ({ detail: { query, signal } }) => {
+						await new Promise<void>((resolve) => delayAnswer(signal, resolve))
+						const matches = TAGGER_CARRIERS.filter(
+							({ label }) => computeMatch(label, query) !== undefined,
+						).map(({ value, label }) => {
+							const option = document.createElement('div')
+							option.setAttribute('role', 'option')
+							option.className = 'dropdown-item'
+							option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.value, value)
+							option.textContent = label
+							return option
 						})
+						tags.listbox.replaceChildren(...matches)
 					},
 				},
 			})

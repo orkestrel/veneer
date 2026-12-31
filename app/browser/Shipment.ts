@@ -357,25 +357,25 @@ export class Shipment implements PageInterface {
 		return []
 	}
 
-	#queryPlace(autocomplete: VeneerAutocompleteInterface, request: VeneerListboxQuery): void {
-		delayAnswer(request.signal, () => {
-			if (this.#lifetime.signal.aborted || autocomplete.destroyed) return
-			const text = request.query.trim()
-			if (!this.#narvikFailed && text.toLowerCase().startsWith('nar')) {
-				this.#narvikFailed = true
-				autocomplete.choices?.fail()
-				return
-			}
-			const options = SHIPMENT_PLACES.filter(
-				(place) => computeMatch(place, request.query) !== undefined,
-			).map((place) => {
-				const option = buildElement(this.#owner, 'div', 'dropdown-item', place)
-				option.setAttribute('role', 'option')
-				return option
-			})
-			autocomplete.listbox.replaceChildren(...options)
-			autocomplete.element.setAttribute('aria-busy', 'false')
+	async #queryPlace(
+		autocomplete: VeneerAutocompleteInterface,
+		request: VeneerListboxQuery,
+	): Promise<void> {
+		await new Promise<void>((resolve) => delayAnswer(request.signal, resolve))
+		if (this.#lifetime.signal.aborted || autocomplete.destroyed) return
+		const text = request.query.trim()
+		if (!this.#narvikFailed && text.toLowerCase().startsWith('nar')) {
+			this.#narvikFailed = true
+			throw new Error('The search failed.')
+		}
+		const options = SHIPMENT_PLACES.filter(
+			(place) => computeMatch(place, request.query) !== undefined,
+		).map((place) => {
+			const option = buildElement(this.#owner, 'div', 'dropdown-item', place)
+			option.setAttribute('role', 'option')
+			return option
 		})
+		autocomplete.listbox.replaceChildren(...options)
 	}
 
 	#onIntakeRefuse(issues: readonly VeneerIntakeIssue[]): void {

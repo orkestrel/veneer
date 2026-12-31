@@ -180,9 +180,12 @@ interface Booking {
 	readonly tone: 'warning' | 'danger'
 }
 
-const chosen = shallowRef<string | undefined>('Oslo Quay 2')
+const chosen = shallowRef<Pick<Booking, 'id' | 'title'> | undefined>({
+	id: 'OS-2',
+	title: 'Oslo Quay 2',
+})
 const rows = shallowRef<readonly Booking[]>([])
-const listed = computed(() => rows.value.some((row) => row.title === chosen.value))
+const listed = computed(() => rows.value.some((row) => row.id === chosen.value?.id))
 useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =>
 	createVeneerCombobox(element, {
 		on: {
@@ -192,7 +195,7 @@ useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =>
 				rows.value = await reply.json()
 			},
 			change: ({ detail: { to } }) => {
-				chosen.value = to?.label
+				chosen.value = to ? { id: to.value, title: to.label } : undefined
 			},
 		},
 	}),
@@ -203,8 +206,21 @@ useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =>
 <div ref="lookup" data-vn-combobox data-vn-filter="none" data-vn-min="2">
 	<select class="visually-hidden" aria-label="Linked booking">
 		<option value="" hidden></option>
-		<option v-if="chosen && !listed" value="__chosen__" :label="chosen" selected hidden></option>
-		<component :is="'option'" v-for="row of rows" :key="row.id" :value="row.id" :label="row.title">
+		<option
+			v-if="chosen && !listed"
+			:value="chosen.id"
+			:label="chosen.title"
+			selected
+			hidden
+		></option>
+		<component
+			:is="'option'"
+			v-for="row of rows"
+			:key="row.id"
+			:value="row.id"
+			:label="row.title"
+			:selected="row.id === chosen?.id"
+		>
 			<span class="d-flex align-items-center gap-2">
 				<svg
 					class="flex-shrink-0"
@@ -242,6 +258,7 @@ useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =>
 - Return a promise from an `async` `on.query` hook after writing the reactive option ref: the engine clears `aria-busy` after Vue patches the select and the Combobox renders its options.
 - Await any `async` watcher inside the `query` hook before resolving. A synchronous `watch` settles before `aria-busy` clears.
 - Hold one `option` with `selected` and `hidden` for the chosen record when the hits lack it: its label stays in the field and counts as no listed option under `data-vn-min`.
+- Hold the chosen record's `id` and `title` in one ref, bind `:value="chosen.id"` on the stand-in `option` and `:selected="row.id === chosen?.id"` on each listed row, and write `{ id: to.value, title: to.label }` or `undefined` in `on.change`: the select and combobox keep the chosen id when an answer returns the chosen record or omits it, and keep each later pick.
 - Paint a near or past date inside an option with `data-vn-tone="warning"` or `data-vn-tone="danger"`, and keep `text-body-secondary` off option parts: both tones hold 4.5:1 contrast at rest and on the active fill across all three packs, while `text-body-secondary` falls under 4.5:1 on the active fill.
 
 ## Keep what the engine writes

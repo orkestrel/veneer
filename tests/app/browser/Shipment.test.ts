@@ -11,8 +11,9 @@ import {
 	scanMatrixIdle,
 	waitForCondition,
 } from '@orkestrel/test'
-import { pressKeys, readName, readText } from '@orkestrel/test/browser'
+import { pressKeys, readName, readText, render } from '@orkestrel/test/browser'
 import { VENEER_COPIER_EVENTS, VENEER_FORM_EVENTS } from '@src/browser'
+import { Shipment } from '@app/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -1634,5 +1635,30 @@ describe('Shipment', () => {
 			COMPONENT_WAIT,
 		)
 		expect(form.hidden).toBe(true)
+	})
+
+	it('restores aria-busy on a place field when destroyed after a settled place query', async () => {
+		const root = render(shipmentMarkup)
+		const originHost = requireValue(
+			root.querySelector<HTMLElement>('[data-shipment-place="origin"]'),
+		)
+		const originInput = requireValue(originHost.querySelector<HTMLInputElement>('input'))
+		const shipment = new Shipment(document, root)
+		try {
+			originInput.focus()
+			await pressKeys('oslo')
+			await waitForCondition(
+				'the place query settles',
+				() =>
+					originHost.getAttribute('aria-busy') === 'false' &&
+					originHost.querySelectorAll('[role="option"]').length > 0,
+				COMPONENT_WAIT,
+			)
+			shipment.destroy()
+			expect(originHost.hasAttribute('aria-busy')).toBe(false)
+		} finally {
+			shipment.destroy()
+			root.remove()
+		}
 	})
 })

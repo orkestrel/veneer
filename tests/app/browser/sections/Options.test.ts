@@ -16,7 +16,7 @@ import {
 	VeneerRegistry,
 	createVeneerTaggerPlugin,
 } from '@src/browser'
-import { Options, collectNames } from '@app/browser'
+import { Options, collectNames, collectScript, renderScript } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { FRAGMENTS, PACK_STORAGE, PAGE_FRAGMENTS } from '../../../../app/browser/constants.js'
@@ -1381,6 +1381,32 @@ describe('Options', () => {
 			requireValue(input).click()
 			expect(row.querySelectorAll('.chip')).toHaveLength(3)
 		} finally {
+			root.remove()
+		}
+	})
+
+	it('restores aria-busy on destroy after a settled carrier query and omits hand-written aria-busy from playground code', async () => {
+		const root = render(requireValue(FRAGMENTS['tags-input']))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-options]'))
+		const carriers = requireValue(host.querySelector<HTMLElement>('[data-options-carriers]'))
+		const input = requireValue(carriers.querySelector<HTMLInputElement>('input'))
+		const script = renderScript(collectScript(carriers, [], ['Options']))
+		const options = new Options(host)
+		try {
+			input.focus()
+			await pressKeys('ha')
+			await waitForCondition(
+				'the carrier query settles',
+				() =>
+					carriers.getAttribute('aria-busy') === 'false' &&
+					carriers.querySelectorAll('[role="option"]').length > 0,
+				COMPONENT_WAIT,
+			)
+			options.destroy()
+			expect(carriers.hasAttribute('aria-busy')).toBe(false)
+			expect(script).not.toContain('aria-busy')
+		} finally {
+			options.destroy()
 			root.remove()
 		}
 	})

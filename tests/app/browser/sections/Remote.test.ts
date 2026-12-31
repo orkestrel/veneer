@@ -1,7 +1,7 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { pressKeys, render } from '@orkestrel/test/browser'
 import { createVeneer, VeneerRegistry } from '@src/browser'
-import { createRemotePlugin } from '@app/browser'
+import { collectScript, createRemotePlugin, renderScript } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { FRAGMENTS } from '../../../../app/browser/constants.js'
@@ -177,6 +177,31 @@ describe('Remote', () => {
 			expect(host.innerHTML).toBe(authored)
 			expect(input.value).toBe('')
 			expect(new VeneerRegistry(document).component(createRemotePlugin(), host)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('restores aria-busy on destroy after a settled query and omits hand-written aria-busy and fail calls from playground code', async () => {
+		const root = render(requireValue(FRAGMENTS['suggestion-lists']))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-remote-suggestions]'))
+		const input = requireValue(host.querySelector('input'))
+		const listbox = requireValue(host.querySelector('[role="listbox"]'))
+		const script = renderScript(collectScript(host, [createRemotePlugin()], []))
+		const scope = createVeneer(root, { plugins: [createRemotePlugin()] })
+		try {
+			input.focus()
+			await pressKeys('gd')
+			await waitForCondition(
+				'the sample source settles',
+				() => listbox.children.length === 1 && host.getAttribute('aria-busy') === 'false',
+				COMPONENT_WAIT,
+			)
+			scope.destroy()
+			expect(host.hasAttribute('aria-busy')).toBe(false)
+			expect(script).not.toContain('aria-busy')
+			expect(script).not.toContain('.fail(')
 		} finally {
 			scope.destroy()
 			root.remove()

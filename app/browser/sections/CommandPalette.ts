@@ -245,7 +245,6 @@ export class CommandPalette implements VeneerComponentInterface {
 		if (retry) this.#listen(retry, 'click', () => this.#palettes.get(host)?.choices?.retry())
 		this.#resets.push(() => {
 			group.replaceChildren(...authored)
-			host.removeAttribute('aria-busy')
 			for (const option of host.querySelectorAll('[data-palette-local] [role="option"]'))
 				this.#exclude(option, false)
 		})
@@ -258,20 +257,14 @@ export class CommandPalette implements VeneerComponentInterface {
 
 	// Answers a text the way an application's service does: later, and one time with a failure. An
 	// empty field needs no service, because its rows stand on the page.
-	#ask(host: HTMLElement, { query, signal }: VeneerListboxQuery): void {
+	async #ask(host: HTMLElement, { query, signal }: VeneerListboxQuery): Promise<void> {
 		if (query.trim() === '') {
-			this.#answer(host, '')
+			this.#draw(host, '')
 			return
 		}
-		delayAnswer(signal, () => {
-			if (this.#faulty.delete(host)) this.#palettes.get(host)?.choices?.fail()
-			else this.#answer(host, query)
-		})
-	}
-
-	#answer(host: HTMLElement, query: string): void {
+		await new Promise<void>((resolve) => delayAnswer(signal, resolve))
+		if (this.#faulty.delete(host)) throw new Error('The search failed.')
 		this.#draw(host, query)
-		host.setAttribute('aria-busy', 'false')
 	}
 
 	// Writes the records that match the text, and leaves out each list and command that does not.

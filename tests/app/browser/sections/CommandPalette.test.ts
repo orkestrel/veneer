@@ -8,7 +8,13 @@ import {
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { VENEER_PALETTE_EVENTS, createVeneerPalette } from '@src/browser'
-import { CommandPalette, collectNames, inferModifier } from '@app/browser'
+import {
+	CommandPalette,
+	collectNames,
+	collectScript,
+	inferModifier,
+	renderScript,
+} from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
@@ -738,6 +744,39 @@ describe('CommandPalette', () => {
 					modal.removeAttribute(mark)
 				}
 			expect(host.innerHTML).toBe(authored)
+		} finally {
+			palettes.destroy()
+			root.remove()
+		}
+	})
+
+	it('omits hand-written aria-busy and fail calls from playground code and restores aria-busy on destroy after a settled source query', async () => {
+		const root = render(markup)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-command-palette]'))
+		const figure = requireValue(host.querySelector<HTMLElement>('#command-palette-source'))
+		const script = renderScript(collectScript(figure, [], ['CommandPalette']))
+		const palettes = new CommandPalette(host)
+		try {
+			const dialog = requireValue(document.getElementById('command-palette-bar-dialog'))
+			const palette = createVeneerPalette(dialog)
+			palette.modal.show()
+			await waitForCondition(
+				'command-palette-bar-dialog opens',
+				() => document.activeElement === palette.input,
+				COMPONENT_WAIT,
+			)
+			await pressKeys('northline')
+			await waitForCondition(
+				'Northline Freight settles',
+				() =>
+					dialog.getAttribute('aria-busy') === 'false' &&
+					readPalette(dialog).active === 'Northline Freight',
+				COMPONENT_WAIT,
+			)
+			palettes.destroy()
+			expect(dialog.hasAttribute('aria-busy')).toBe(false)
+			expect(script).not.toContain('aria-busy')
+			expect(script).not.toContain('.fail(')
 		} finally {
 			palettes.destroy()
 			root.remove()

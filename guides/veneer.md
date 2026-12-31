@@ -8775,7 +8775,11 @@ directions.
 
 For a remote lookup of a linked record, return a promise from an `async` `on.query` hook that
 writes the reactive option array before resolving, set `data-vn-min="2"`, and hold one stand-in
-`option` with `selected` and `hidden` while the hits lack the chosen record. Leave
+`option` with `selected` and `hidden` while the hits lack the chosen record. Hold the chosen
+record's `id` and `title` in one ref, bind `:value="chosen.id"` on the stand-in `option` and
+`:selected="row.id === chosen?.id"` on each listed row, and write
+`{ id: to.value, title: to.label }` or `undefined` in `on.change`: the select and combobox keep the
+chosen id when an answer returns the chosen record or omits it, and keep each later pick. Leave
 `text-body-secondary` off option parts so the icon and title inherit the active row's ink, strike a
 closed record with `text-decoration-line-through`, and paint a near or past date with
 `data-vn-tone="warning"` or `data-vn-tone="danger"`, which hold 4.5:1 contrast at rest and on the
@@ -8794,9 +8798,12 @@ interface Booking {
 	readonly tone: 'warning' | 'danger'
 }
 
-const chosen = shallowRef<string | undefined>('Oslo Quay 2')
+const chosen = shallowRef<Pick<Booking, 'id' | 'title'> | undefined>({
+	id: 'OS-2',
+	title: 'Oslo Quay 2',
+})
 const rows = shallowRef<readonly Booking[]>([])
-const listed = computed(() => rows.value.some((row) => row.title === chosen.value))
+const listed = computed(() => rows.value.some((row) => row.id === chosen.value?.id))
 const combobox = useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =>
 	createVeneerCombobox(element, {
 		on: {
@@ -8806,7 +8813,7 @@ const combobox = useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =
 				rows.value = await reply.json()
 			},
 			change: ({ detail: { to } }) => {
-				chosen.value = to?.label
+				chosen.value = to ? { id: to.value, title: to.label } : undefined
 			},
 		},
 	}),
@@ -8817,8 +8824,8 @@ const combobox = useEngine(useTemplateRef<HTMLDivElement>('lookup'), (element) =
 <div ref="lookup" data-vn-combobox data-vn-filter="none" data-vn-min="2">
 	<select class="visually-hidden" aria-label="Linked booking">
 		<option value="" hidden></option>
-		<option v-if="chosen && !listed" value="__chosen__" :label="chosen" selected hidden></option>
-		<component :is="'option'" v-for="row of rows" :key="row.id" :value="row.id" :label="row.title">
+		<option v-if="chosen && !listed" :value="chosen.id" :label="chosen.title" selected hidden></option>
+		<component :is="'option'" v-for="row of rows" :key="row.id" :value="row.id" :label="row.title" :selected="row.id === chosen?.id">
 			<span class="d-flex align-items-center gap-2">
 				<svg class="flex-shrink-0" width="16" height="16" fill="currentColor" aria-hidden="true" data-vn-aside><use href="#box-seam" /></svg>
 				<span class="flex-grow-1 text-truncate" :class="{ 'text-decoration-line-through': row.closed }">{{ row.title }}</span>

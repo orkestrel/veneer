@@ -2302,7 +2302,10 @@ describe('useEngine', () => {
 		const adopted = [bootstrap, styles, themes, onehalf, highcontrast].map((text) =>
 			adoptSheet(text),
 		)
-		const chosen = shallowRef<string | undefined>('Oslo Quay 2')
+		const chosen = shallowRef<{ readonly id: string; readonly title: string } | undefined>({
+			id: 'OS-2',
+			title: 'Oslo Quay 2',
+		})
 		const rows = shallowRef<
 			ReadonlyArray<{
 				readonly id: string
@@ -2312,7 +2315,7 @@ describe('useEngine', () => {
 				readonly tone: 'warning' | 'danger'
 			}>
 		>([])
-		const gate = Promise.withResolvers<void>()
+		const gates: Array<PromiseWithResolvers<void>> = []
 		const asked = createRecorder<readonly [string]>()
 		const { root, composed, errors, unmount } = mountVue(
 			() =>
@@ -2320,27 +2323,48 @@ describe('useEngine', () => {
 					createVeneerCombobox(element, {
 						on: {
 							query: async ({ detail }) => {
+								const gate = Promise.withResolvers<void>()
+								gates.push(gate)
 								asked.handler(detail.query)
 								await gate.promise
-								for (const live of detail.signal.aborted ? [] : [true]) {
-									expect(live).toBe(true)
-									rows.value = [
-										{
-											id: 'KL-402',
-											title: 'Kiel Dock 4',
-											closed: false,
-											due: '2026-11-04',
-											tone: 'warning',
-										},
-										{
-											id: 'GD-119',
-											title: 'Gdynia Berth 9',
-											closed: true,
-											due: '2026-10-18',
-											tone: 'danger',
-										},
-									]
-								}
+								if (detail.signal.aborted) return
+								rows.value =
+									detail.query === 'oslo'
+										? [
+												{
+													id: 'OS-3',
+													title: 'Oslo Quay 3',
+													closed: true,
+													due: '2026-10-09',
+													tone: 'danger',
+												},
+												{
+													id: 'OS-2',
+													title: 'Oslo Quay 2',
+													closed: false,
+													due: '2026-11-12',
+													tone: 'warning',
+												},
+											]
+										: [
+												{
+													id: 'KL-402',
+													title: 'Kiel Dock 4',
+													closed: false,
+													due: '2026-11-04',
+													tone: 'warning',
+												},
+												{
+													id: 'GD-119',
+													title: 'Gdynia Berth 9',
+													closed: true,
+													due: '2026-10-18',
+													tone: 'danger',
+												},
+											]
+							},
+							change: ({ detail: { to } }) => {
+								chosen.value = to ? { id: to.value, title: to.label } : undefined
 							},
 						},
 					}),
@@ -2360,49 +2384,58 @@ describe('useEngine', () => {
 							h('select', { class: 'visually-hidden', 'aria-label': 'Linked booking' }, [
 								h('option', { value: '', hidden: true }),
 								...(chosen.value !== undefined &&
-								!rows.value.some((row) => row.title === chosen.value)
+								!rows.value.some((row) => row.id === chosen.value?.id)
 									? [
 											h('option', {
-												key: '__chosen__',
-												value: '__chosen__',
-												label: chosen.value,
+												key: chosen.value.id,
+												value: chosen.value.id,
+												label: chosen.value.title,
 												selected: true,
 												hidden: true,
 											}),
 										]
 									: []),
 								...rows.value.map((row) =>
-									h('option', { key: row.id, value: row.id, label: row.title }, [
-										h('span', { class: 'd-flex align-items-center gap-2' }, [
-											h('svg', {
-												class: 'flex-shrink-0',
-												width: '16',
-												height: '16',
-												fill: 'currentColor',
-												'aria-hidden': 'true',
-												'data-vn-aside': '',
-											}),
-											h(
-												'span',
-												{
-													class: [
-														'flex-grow-1 text-truncate',
-														{ 'text-decoration-line-through': row.closed },
-													],
-												},
-												row.title,
-											),
-											h(
-												'span',
-												{
-													class: 'small font-monospace text-nowrap px-1 rounded-1',
-													'data-vn-tone': row.tone,
+									h(
+										'option',
+										{
+											key: row.id,
+											value: row.id,
+											label: row.title,
+											selected: row.id === chosen.value?.id,
+										},
+										[
+											h('span', { class: 'd-flex align-items-center gap-2' }, [
+												h('svg', {
+													class: 'flex-shrink-0',
+													width: '16',
+													height: '16',
+													fill: 'currentColor',
+													'aria-hidden': 'true',
 													'data-vn-aside': '',
-												},
-												row.due,
-											),
-										]),
-									]),
+												}),
+												h(
+													'span',
+													{
+														class: [
+															'flex-grow-1 text-truncate',
+															{ 'text-decoration-line-through': row.closed },
+														],
+													},
+													row.title,
+												),
+												h(
+													'span',
+													{
+														class: 'small font-monospace text-nowrap px-1 rounded-1',
+														'data-vn-tone': row.tone,
+														'data-vn-aside': '',
+													},
+													row.due,
+												),
+											]),
+										],
+									),
 								),
 							]),
 							h('input', {
@@ -2438,22 +2471,66 @@ describe('useEngine', () => {
 			await nextTick()
 			const surface = requireValue(root.querySelector<HTMLElement>('section'))
 			const combobox = requireValue(composed.value)
+			const select = requireValue(combobox.element.querySelector<HTMLSelectElement>('select'))
 			const short = requireValue(combobox.element.querySelector<HTMLElement>('[data-vn-short]'))
-			expect([combobox.input.value, combobox.value]).toStrictEqual(['Oslo Quay 2', '__chosen__'])
+			expect([combobox.input.value, combobox.value, select.value]).toStrictEqual([
+				'Oslo Quay 2',
+				'OS-2',
+				'OS-2',
+			])
 
 			combobox.input.focus()
 			combobox.input.value = ''
 			combobox.show()
 			expect([combobox.shown, short.hidden]).toStrictEqual([true, false])
 
-			combobox.input.value = 'ki'
+			// An answer holding the chosen record keeps the selection when the stand-in leaves.
+			combobox.input.value = 'oslo'
 			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
 			await waitForCondition('freight lookup query runs', () => asked.count === 1)
-			gate.resolve()
+			requireValue(gates[0]).resolve()
 			await waitForCondition(
 				'freight lookup settles aria-busy',
 				() => combobox.element.getAttribute('aria-busy') === 'false',
 			)
+			expect([combobox.value, select.value]).toStrictEqual(['OS-2', 'OS-2'])
+
+			// Picking another listed row keeps the pick as the earlier row's :selected turns false, in both DOM orders.
+			requireValue(combobox.listbox.querySelectorAll<HTMLElement>('[role="option"]')[0]).click()
+			await nextTick()
+			expect([combobox.value, select.value, combobox.input.value]).toStrictEqual([
+				'OS-3',
+				'OS-3',
+				'Oslo Quay 3',
+			])
+
+			combobox.input.value = 'oslo'
+			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForCondition('re-query with OS-3 chosen runs', () => asked.count === 2)
+			requireValue(gates[1]).resolve()
+			await waitForCondition(
+				're-query with OS-3 chosen settles aria-busy',
+				() => combobox.element.getAttribute('aria-busy') === 'false',
+			)
+			expect([combobox.value, select.value]).toStrictEqual(['OS-3', 'OS-3'])
+			requireValue(combobox.listbox.querySelectorAll<HTMLElement>('[role="option"]')[1]).click()
+			await nextTick()
+			expect([combobox.value, select.value, combobox.input.value]).toStrictEqual([
+				'OS-2',
+				'OS-2',
+				'Oslo Quay 2',
+			])
+
+			// An answer lacking the chosen record restores the stand-in and keeps the selection.
+			combobox.input.value = 'ki'
+			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForCondition('second freight lookup query runs', () => asked.count === 3)
+			requireValue(gates[2]).resolve()
+			await waitForCondition(
+				'second freight lookup settles aria-busy',
+				() => combobox.element.getAttribute('aria-busy') === 'false',
+			)
+			expect([combobox.value, select.value]).toStrictEqual(['OS-2', 'OS-2'])
 
 			const options = Array.from(combobox.listbox.querySelectorAll<HTMLElement>('[role="option"]'))
 			expect(options).toHaveLength(2)
@@ -2513,6 +2590,25 @@ describe('useEngine', () => {
 						activeTitle.classList.remove('text-body-secondary')
 					}
 				}
+
+			// A pick changes both values, and a later answer without the pick keeps it.
+			requireValue(openRow).click()
+			await nextTick()
+			expect([combobox.value, select.value, combobox.input.value]).toStrictEqual([
+				'KL-402',
+				'KL-402',
+				'Kiel Dock 4',
+			])
+
+			combobox.input.value = 'oslo'
+			combobox.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			await waitForCondition('third freight lookup query runs', () => asked.count === 4)
+			requireValue(gates[3]).resolve()
+			await waitForCondition(
+				'third freight lookup settles aria-busy',
+				() => combobox.element.getAttribute('aria-busy') === 'false',
+			)
+			expect([combobox.value, select.value]).toStrictEqual(['KL-402', 'KL-402'])
 			expect(errors.calls).toStrictEqual([])
 		} finally {
 			unmount()

@@ -62,15 +62,13 @@ export class Remote implements VeneerComponentInterface {
 		this.#context.release(this)
 	}
 
-	#query(request: VeneerListboxQuery): void {
-		delayAnswer(request.signal, () => {
-			if (!this.#element.hasAttribute('data-remote-fails') || this.#failed.has(request.query))
-				this.#answer(request.query)
-			else {
-				this.#failed.add(request.query)
-				this.#autocomplete?.choices?.fail()
-			}
-		})
+	async #query(request: VeneerListboxQuery): Promise<void> {
+		await new Promise<void>((resolve) => delayAnswer(request.signal, resolve))
+		if (this.#element.hasAttribute('data-remote-fails') && !this.#failed.has(request.query)) {
+			this.#failed.add(request.query)
+			throw new Error('The search failed.')
+		}
+		this.#answer(request.query)
 	}
 
 	// Draws the options of the template that hold the text, in the template's order.
@@ -80,6 +78,5 @@ export class Remote implements VeneerComponentInterface {
 			(option) => computeMatch(option.textContent, query) !== undefined,
 		)
 		this.#autocomplete?.listbox.replaceChildren(...options.map((option) => option.cloneNode(true)))
-		this.#element.setAttribute('aria-busy', 'false')
 	}
 }
