@@ -408,11 +408,11 @@
 | `over`               | `boolean`          | Files are dragged over the host                                            |
 | `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
 
-| Event              | Cancelable | Detail                  | Fires                                                                                                                                                                                                      |
-| ------------------ | ---------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker`, `drop`, or `paste`                                                                                                        |
-| `accept.vn.intake` | No         | `{ files, by }`         | After an `intake.vn.intake` that no listener prevented, where the host still takes files                                                                                                                   |
-| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds its `reason`; a `format` or a `size` issue of one file adds its `index` and its `file`; an `unreadable` issue of one entry adds its `index` alone |
+| Event              | Cancelable | Detail                  | Fires                                                                                                                                                                                                                                       |
+| ------------------ | ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker`, `drop`, or `paste`                                                                                                                                         |
+| `accept.vn.intake` | No         | `{ files, by }`         | After an `intake.vn.intake` that no listener prevented, where the host still takes files                                                                                                                                                    |
+| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds its `reason`; a `format` or a `size` issue of one file adds its `index` and its `file`; an `unreadable` issue of one entry adds its `index` alone; a `disabled` issue adds neither |
 
 | Code             | Thrown when                                                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -422,7 +422,7 @@
 
 - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
 - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
-- For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`. Expect `unreadable` for an entry that the browser cannot read, a batch of folders that hold no file, or a folder on an input without `webkitdirectory`.
+- For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, `unreadable`, or `disabled`. Expect `disabled` where the input took `disabled` while the file chooser stood open. Expect `unreadable` for an entry that the browser cannot read, a batch of folders that hold no file, or a folder on an input without `webkitdirectory`.
 - Name the `file` of a `format` or a `size` issue in its sentence, where the issue holds one. Refuse `files[index]`: `index` counts every entry, and `files` holds the readable ones alone.
 - For a button of your own that opens the file chooser, write `type="button"`, `command="--browse"`, and the `id` of the host in `commandfor`. Refuse a script that calls `click()` on the file input.
 - Where that button stands in the place of the input, write `d-none` and `tabindex="-1"` on the input, and keep its `label`.

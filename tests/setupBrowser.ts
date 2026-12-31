@@ -66,6 +66,7 @@ import {
 	createVeneerAutocomplete,
 	createVeneerPalette,
 	createVeneerCombobox,
+	createVeneerOverflow,
 	createVeneerToaster,
 	createVeneerTagger,
 } from '@src/browser'
@@ -16673,6 +16674,16 @@ export const VUE_ENGINES: readonly VueEngine[] = Object.freeze([
 		create: (element: HTMLElement) => createVeneerAutocomplete(element),
 		act: (autocomplete) => autocomplete.show(),
 		settled: (autocomplete) => autocomplete.shown,
+	}),
+	buildVueEngine({
+		name: 'createVeneerOverflow',
+		markup: () =>
+			'<div id="records" style="width: 100px"><p>Berth 7 opens at 14:30.</p><nav class="nav nav-pills" style="display: flex" aria-label="Records" data-vn-overflow><a class="nav-link text-nowrap" href="#parcels">Parcels</a><a class="nav-link text-nowrap" href="#claims">Claims</a><a class="nav-link text-nowrap" href="#carriers">Carriers</a><div class="dropdown" data-vn-overflow-more hidden><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">More</button><div class="dropdown-menu"></div></div></nav></div>',
+		host: '[data-vn-overflow]',
+		text: '#records p',
+		create: (element: HTMLElement) => createVeneerOverflow(element),
+		settled: (overflow) =>
+			overflow.element.querySelector('[data-vn-overflow-more]:not([hidden])') !== null,
 	}),
 	buildVueEngine({
 		name: 'createVeneerPalette',

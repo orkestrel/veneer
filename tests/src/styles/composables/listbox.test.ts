@@ -96,7 +96,11 @@ describe('listbox composables', () => {
 					measureContrast(ink, fill) >= 4.5,
 					measureContrast(mark, fill) >= 4.5,
 					readStyle(requireValue(selected), 'background-color'),
-					readStyle(requireValue(outside), 'background-color'),
+					// An option outside an engine takes the same paint and no match highlight.
+					['color', 'background-color'].every(
+						(property) =>
+							readStyle(requireValue(outside), property) === readStyle(option, property),
+					),
 					readStyle(requireValue(outside), 'background-color', '::highlight(vn-match)'),
 					['color', 'background-color'].every(
 						(property) => readStyle(requireValue(chosen), property) === readStyle(option, property),
@@ -119,7 +123,7 @@ describe('listbox composables', () => {
 					true,
 					true,
 					'rgba(0, 0, 0, 0)',
-					'rgba(0, 0, 0, 0)',
+					true,
 					'rgba(0, 0, 0, 0)',
 					true,
 					true,
@@ -184,8 +188,8 @@ describe('listbox composables', () => {
 					...[true, true, true, true],
 					true,
 					true,
-					true,
 					false,
+					true,
 				]),
 			),
 		)
@@ -259,6 +263,47 @@ describe('listbox composables', () => {
 				)
 			}
 		expect(Math.min(...muted)).toBeLessThan(4.5)
+	})
+
+	it('reads the plain second line of a combobox option in the ink of its row at 4.5:1 at rest and active, where a muted line stays gray on the active fill', () => {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const rows = [true, false].map(
+			(active) =>
+				`<div role="option" class="dropdown-item" aria-selected="${active}"><span class="d-block">Harbor survey</span><span class="d-block small" data-vn-aside>Oslo</span></div>`,
+		)
+		const fixture = render(
+			`<section><div data-vn-combobox><div class="dropdown-menu d-block position-static">${rows.join('')}</div></div></section>`,
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const menu = requireValue(fixture.querySelector('.dropdown-menu'))
+		const active = requireValue(fixture.querySelector('[aria-selected="true"]'))
+		for (const pack of ['default', 'onehalf'])
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-vn-theme', pack)
+				surface.setAttribute('data-bs-theme', mode)
+				for (const [option, ground] of [
+					[active, active],
+					[requireValue(active.nextElementSibling), menu],
+				] as const) {
+					const line = requireValue(option.querySelector('[data-vn-aside]'))
+					const fill = requireValue(parseColor(readStyle(ground, 'background-color')))
+					expect(readStyle(line, 'color')).toBe(readStyle(option, 'color'))
+					expect(
+						measureContrast(requireValue(parseColor(readStyle(line, 'color'))), fill),
+					).toBeGreaterThanOrEqual(4.5)
+				}
+				const line = requireValue(active.querySelector('[data-vn-aside]'))
+				const fill = requireValue(parseColor(readStyle(active, 'background-color')))
+				line.classList.add('text-body-secondary')
+				expect(
+					measureContrast(requireValue(parseColor(readStyle(line, 'color'))), fill),
+				).toBeLessThan(4.5)
+				line.classList.remove('text-body-secondary')
+			}
 	})
 
 	it("paints a disabled option in Bootstrap's disabled link color, at rest and under the pointer, and in GrayText under forced colors", async () => {
@@ -355,11 +400,11 @@ describe('listbox composables', () => {
 		const changed = adoptSheet(control)
 		teardown.add(() => changed.release())
 		const fixture = render(
-			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div></div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Files</div></div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Kiel</div></div></div></div>',
+			'<div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div></div><div role="option" aria-selected="true">Oslo</div></div><div data-vn-palette><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Files</div></div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Kiel</div></div></div></div>',
 		)
 		teardown.add(() => fixture.remove())
 		const options = Array.from(fixture.querySelectorAll<HTMLElement>('[aria-selected="true"]'))
-		expect(options).toHaveLength(3)
+		expect(options).toHaveLength(4)
 		await stageMedia({ forced: true })
 		for (const option of options)
 			expect(parseColor(readStyle(option, 'background-color'))).not.toEqual(
@@ -541,6 +586,55 @@ describe('listbox composables', () => {
 				'none',
 				parseCSSColor(ink),
 			])
+		}
+	})
+
+	it('keeps the active fill and Highlight paint on an engine option that carries both aria-checked and aria-selected, in light and dark', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles, themes, onehalf]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const hosts = ['data-vn-autocomplete', 'data-vn-combobox', 'data-vn-palette', 'data-vn-tagger']
+		const fixture = render(
+			`<section>${hosts
+				.map(
+					(host) =>
+						`<div ${host}><div class="list-group" role="listbox"><div role="option" class="list-group-item" aria-checked="true" aria-selected="true" data-engine="${host}">Grid</div></div></div>`,
+				)
+				.join('')}</section>`,
+		)
+		teardown.add(() => fixture.remove())
+		const surface = requireValue(fixture.firstElementChild)
+		const options = Array.from(fixture.querySelectorAll<HTMLElement>('[data-engine]'))
+		for (const pack of ['default', 'onehalf']) {
+			surface.setAttribute('data-vn-theme', pack)
+			for (const mode of ['light', 'dark']) {
+				surface.setAttribute('data-bs-theme', mode)
+				for (const option of options) {
+					expect(
+						matchesColor(
+							readStyle(option, 'background-color'),
+							readToken(option, '--bs-list-group-active-bg'),
+						),
+						`${pack} ${mode} ${option.dataset.engine}`,
+					).toBe(true)
+					expect(
+						matchesColor(
+							readStyle(option, 'color'),
+							readToken(option, '--bs-list-group-active-color'),
+						),
+						`${pack} ${mode} ${option.dataset.engine} ink`,
+					).toBe(true)
+				}
+			}
+		}
+		await stageMedia({ forced: true })
+		const highlight = parseCSSColor('Highlight')
+		const highlightText = parseCSSColor('HighlightText')
+		for (const option of options) {
+			expect(parseColor(readStyle(option, 'background-color'))).toStrictEqual(highlight)
+			expect(parseColor(readStyle(option, 'color'))).toStrictEqual(highlightText)
 		}
 	})
 })

@@ -250,18 +250,18 @@ describe('Rove', () => {
 			const scope = page.elementLocator(figure)
 			await userEvent.click(scope.getByRole('button', { name: '50%' }))
 			await waitForPaint()
-			expect(readOverflow(row).menu.at(-1)).toBe('Claims 1')
+			expect(readOverflow(row).menu.at(-1)).toBe('Notes 6')
 			await userEvent.click(scope.getByRole('button', { name: 'More' }))
-			await userEvent.click(scope.getByRole('link', { name: 'Claims 1' }))
+			await userEvent.click(scope.getByRole('link', { name: 'Notes 6' }))
 			await waitForPaint()
 			expect(readOverflow(row)).toMatchObject({ more: 'current', open: false })
 			expect(readRove(row).focus).toBe('More')
 			expect(
 				[...row.querySelectorAll('[aria-current="page"]')].map((link) => link.textContent.trim()),
-			).toStrictEqual([expect.stringMatching(/^Claims/u)])
+			).toStrictEqual([expect.stringMatching(/^Notes/u)])
 			expect(row.querySelectorAll('[data-rove-link].active')).toHaveLength(0)
 			expect(figure.querySelector<HTMLElement>('.level > .active')?.innerText).toBe(
-				'One claim is open for a broken seal.',
+				'Six notes record calls with the driver.',
 			)
 			await userEvent.click(scope.getByRole('button', { name: '100%' }))
 			await page.viewport(1280, 844)

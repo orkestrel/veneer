@@ -2,6 +2,8 @@ import upstream from 'bootstrap/dist/css/bootstrap.css?raw'
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/onehalf/index.css?raw'
+import defaultPack from '../../../../dist/src/styles/themes/index.css?raw'
+import highcontrast from '../../../../dist/src/highcontrast/index.css?raw'
 import liveOneHalf from '../../../../src/onehalf/index.scss?inline'
 import liveHighContrast from '../../../../src/highcontrast/index.scss?inline'
 import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
@@ -37,7 +39,7 @@ import {
 	stageMedia,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -72,7 +74,64 @@ const OUTLINE = CLASS_NAMES.veneer.modifiers.contrast.outline
 const FIELD = CLASS_NAMES.veneer.modifiers.contrast.field
 const DISABLED = CLASS_NAMES.veneer.modifiers.contrast.disabled
 const PROGRESS = CLASS_NAMES.veneer.modifiers.contrast.progress
+const CODE = CLASS_NAMES.veneer.modifiers.contrast.code
 const NONE = CLASS_NAMES.veneer.modifiers.contrast.none
+const PACK_LOOKS = Object.freeze([
+	{
+		name: 'Default light',
+		mode: 'light',
+		pack: 'default',
+		focus: '#0d6efd',
+		stock: '#86b7fe',
+		leastCode: 5.49,
+		leastFill: 4.5,
+	},
+	{
+		name: 'Default dark',
+		mode: 'dark',
+		pack: 'default',
+		focus: '#6ea8fe',
+		stock: '#86b7fe',
+		leastCode: 6.01,
+		leastFill: 3.43,
+	},
+	{
+		name: 'One Half light',
+		mode: 'light',
+		pack: 'onehalf',
+		focus: '#0177a9',
+		stock: '#0177a9',
+		leastCode: 4.85,
+		leastFill: 4.59,
+	},
+	{
+		name: 'One Half dark',
+		mode: 'dark',
+		pack: 'onehalf',
+		focus: '#61afef',
+		stock: '#61afef',
+		leastCode: 5.64,
+		leastFill: 4.51,
+	},
+	{
+		name: 'High contrast light',
+		mode: 'light',
+		pack: 'highcontrast',
+		focus: '#2266dd',
+		stock: '#2266dd',
+		leastCode: 11.37,
+		leastFill: 7.51,
+	},
+	{
+		name: 'High contrast dark',
+		mode: 'dark',
+		pack: 'highcontrast',
+		focus: '#88aaff',
+		stock: '#88aaff',
+		leastCode: 8.85,
+		leastFill: 5.14,
+	},
+] as const)
 // A labelled bar, a stacked bar with one labelled segment, and a native progress element, each at
 // half, so a fill and its track each hold half of the element.
 const PROGRESS_FORMS = [
@@ -373,16 +432,37 @@ describe('contrast modifiers', () => {
 			[requireValue(planted), 'bootstrap'],
 		] as const) {
 			const unasked = requireValue(reading.scopes[1])
+			const solid = requireValue(reading.scopes[5])
+			const filled = requireValue(reading.scopes.at(-2))
 			expect(unasked).toContain(':is(:root, [data-bs-theme], ')
 			expect(unasked).toContain(
 				`:not(.${NONE}, .${NONE} *) to .${NONE}, :scope [data-bs-theme], :is(`,
 			)
-			expect(reading.scopes).toEqual(
-				[OUTLINE, CHECK, FIELD, DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS].flatMap((name) => [
+			expect(solid).toContain('.list-group-item:is(')
+			expect(solid).toContain(' to :scope :is(')
+			expect(filled).toContain('[class~="btn"]')
+			expect(filled).toContain(' to :scope :is(')
+			expect(reading.scopes).toEqual([
+				...[OUTLINE, CHECK].flatMap((name) => [
 					`.${name}:not(.${NONE}) to .${NONE} in ${layer}`,
 					unasked,
 				]),
-			)
+				`.${FIELD}:not(.${NONE}) to .${NONE} in ${layer}`,
+				solid,
+				unasked,
+				solid,
+				...[DISABLED, OUTLINE, FIELD, DISABLED, PROGRESS, CODE].flatMap((name) => [
+					`.${name}:not(.${NONE}) to .${NONE} in ${layer}`,
+					unasked,
+				]),
+				`.${CODE}:not(.${NONE}) to .${NONE} in ${layer}`,
+				filled,
+				filled,
+				`.${CODE}:not(.${NONE}) to .${NONE} in ${layer}`,
+				`:root:not(.${NONE}) to .${NONE} in ${layer}`,
+				filled,
+				`[data-bs-theme] to undefined in ${layer}`,
+			])
 		}
 		expect(requireValue(owned).blocks).toEqual([
 			{ keyword: '@layer', name: 'modifiers', layer: undefined },
@@ -397,6 +477,8 @@ describe('contrast modifiers', () => {
 				'modifiers (prefers-contrast: more)',
 				`modifiers (prefers-contrast: more) and (forced-colors: ${forced})`,
 			]),
+			'modifiers (prefers-contrast: more)',
+			'modifiers (prefers-contrast: more)',
 		])
 	})
 
@@ -492,6 +574,7 @@ describe('contrast modifiers', () => {
 				'the page reads prefers-contrast: more',
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
+			await waitForAnimations(document.body)
 			const controls = `${ISOLATIONS.slice(0, 4)
 				.map((isolation) => isolation.markup.replaceAll('%own%', ''))
 				.join('')}${PROGRESS_FORMS}<button type="button" class="btn btn-body">Aa</button>`
@@ -541,6 +624,7 @@ describe('contrast modifiers', () => {
 				'the page reads prefers-contrast: more',
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
+			await waitForAnimations(document.body)
 			const controls = `${ISOLATIONS.slice(0, 4)
 				.map((isolation) => isolation.markup.replaceAll('%own%', ''))
 				.join('')}${PROGRESS_FORMS}<button type="button" class="btn btn-body">Aa</button>`
@@ -682,6 +766,7 @@ describe('contrast modifiers', () => {
 				'the page reads prefers-contrast: more',
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
+			await waitForAnimations(document.body)
 			const controls = `${KEYS.map((key) => `<button type="button" class="btn btn-outline-${key}">Aa</button>`).join('')}<input class="form-control"><input type="checkbox" class="form-check-input">`
 			const tints = ['', '10', '25', '50', '75', '100'].flatMap((step) =>
 				[...THEME_KEYS, 'black', 'white'].map((key) =>
@@ -1736,6 +1821,7 @@ describe('contrast modifiers', () => {
 				'the page reads prefers-contrast: more',
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
+			await waitForAnimations(document.body)
 			for (const state of ['class', 'inner']) {
 				const tile = requireValue(
 					collectPlanted(requireValue(bare.querySelector('[data-surface="body"]')), state)[0],
@@ -2427,6 +2513,7 @@ describe('contrast modifiers', () => {
 				'the page reads prefers-contrast: more',
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
+			await waitForAnimations(document.body)
 			const [morePlain, moreBounded] = ['plain', 'bounded'].map((branch) =>
 				Array.from(
 					fixture.querySelectorAll<HTMLElement>(
@@ -2546,6 +2633,7 @@ describe('contrast modifiers', () => {
 				'the page reads prefers-contrast: more',
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
+			await waitForAnimations(document.body)
 			await waitForAnimations(document.body)
 			for (const state of states) {
 				expect(
@@ -2689,6 +2777,7 @@ describe('contrast modifiers', () => {
 				() => matchMedia('(prefers-contrast: more)').matches,
 			)
 			await waitForAnimations(document.body)
+			await waitForAnimations(document.body)
 			for (const helper of helpers) {
 				expect(
 					collectPlanted(stock, `${helper}-off`).map((subject) =>
@@ -2702,6 +2791,1105 @@ describe('contrast modifiers', () => {
 					),
 					`${look.name} more ${helper}-on`,
 				).toEqual(plainOn)
+			}
+		},
+	)
+
+	it.each(
+		['light', 'dark'].flatMap((mode) =>
+			['default', 'onehalf', 'highcontrast'].map((theme) => ({ mode, theme })),
+		),
+	)(
+		'edges each enabled button of a solid row at 3:1 under contrast-field, at rest, under the pointer, and pressed, and leaves a link button, a refused button, an open menu, a contextual row, and contrast-none alone, in $theme $mode',
+		async ({ mode, theme }) => {
+			for (const text of [bootstrap, styles, liveOneHalf, liveHighContrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const kinds = ['btn-body', 'btn-primary', 'btn-danger', 'btn-outline-secondary']
+			const others = [
+				'<button class="btn btn-link" type="button">Undo</button>',
+				'<button class="btn btn-body" type="button" disabled>Move</button>',
+				'<div class="dropdown-menu show position-static"><button class="btn btn-danger" type="button">Delete</button></div>',
+			]
+			const fixture = render(
+				`<div data-bs-theme="${mode}" data-vn-theme="${theme}" class="bg-body text-body">${[
+					[FIELD, ' active'],
+					[FIELD, '" aria-current="true'],
+					['', ' active'],
+					[`${FIELD} ${CLASS_NAMES.veneer.modifiers.contrast.none}`, ' active'],
+					[FIELD, ' list-group-item-danger active'],
+					['', ' list-group-item-danger active'],
+				]
+					.map(
+						([scope, state]) =>
+							`<ul class="list-group ${scope}"><li class="list-group-item${state}">${kinds.map((kind) => `<button class="btn ${kind}" type="button" data-edge>Edit</button>`).join('')}${others.join('')}</li></ul>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const edges = Array.from(fixture.querySelectorAll('li'), (row) =>
+				Array.from(row.querySelectorAll('.btn'), (button) => readStyle(button, 'border-color')),
+			)
+			const [active, current, released, none, contextual, plain] = edges
+			expect(current).toStrictEqual(active)
+			expect(none).toStrictEqual(released)
+			expect(requireValue(contextual).slice(1)).toStrictEqual(requireValue(plain).slice(1))
+			expect(requireValue(active).slice(4)).toStrictEqual([
+				requireValue(released)[4],
+				requireValue(released)[5],
+				requireValue(released)[6],
+			])
+			const row = requireValue(fixture.querySelector('li'))
+			for (const button of row.querySelectorAll<HTMLElement>('[data-edge]')) {
+				const fill = requireValue(parseColor(readStyle(row, 'background-color')))
+				const readings = [
+					measureContrast(requireValue(parseColor(readStyle(button, 'border-color'))), fill),
+				]
+				await userEvent.hover(button)
+				readings.push(
+					measureContrast(requireValue(parseColor(readStyle(button, 'border-color'))), fill),
+				)
+				button.classList.add('active')
+				readings.push(
+					measureContrast(requireValue(parseColor(readStyle(button, 'border-color'))), fill),
+				)
+				expect({
+					button: button.className,
+					held: readings.map((ratio) => ratio >= 3),
+				}).toStrictEqual({ button: button.className, held: [true, true, true] })
+			}
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'paints the focused border of fields under contrast-field from the contrast focus border token, keeps validated state borders and unscoped controls intact, and yields to forced colors, in $name',
+		async ({ name, mode, pack, focus, stock }) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fields =
+				'<input class="form-control" data-kind="input" value="Berth" aria-label="Berth">' +
+				'<select class="form-select" data-kind="select" aria-label="Pier"><option>Pier</option></select>' +
+				'<input class="form-control is-valid" data-kind="valid" value="Berth" aria-label="Valid">' +
+				'<input class="form-control is-invalid" data-kind="invalid" value="Berth" aria-label="Invalid">'
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body p-2">` +
+					`<div class="${FIELD}" data-branch="scoped">${fields}<div class="${NONE}" data-branch="bounded">${fields}</div></div>` +
+					`<div data-branch="plain">${fields}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			expect(
+				matchesColor(readToken(host, TOKEN_NAMES.veneer.form.contrast.focus.border), focus),
+				`${name} token`,
+			).toBe(true)
+			for (const [branch, expected] of [
+				['scoped', focus],
+				['bounded', stock],
+				['plain', stock],
+			] as const) {
+				for (const kind of ['input', 'select']) {
+					const control = requireValue(
+						host.querySelector<HTMLElement>(`[data-branch="${branch}"] > [data-kind="${kind}"]`),
+					)
+					control.focus()
+					const border = readStyle(control, 'border-top-color')
+					expect(matchesColor(border, expected), `${name} ${branch} ${kind}: ${border}`).toBe(true)
+					control.blur()
+				}
+			}
+			for (const [kind, token] of [
+				['valid', '--bs-form-valid-border-color'],
+				['invalid', '--bs-form-invalid-border-color'],
+			] as const) {
+				const control = requireValue(
+					host.querySelector<HTMLElement>(`[data-branch="scoped"] > [data-kind="${kind}"]`),
+				)
+				control.focus()
+				expect(
+					matchesColor(readStyle(control, 'border-top-color'), readToken(control, token)),
+					`${name} ${kind}`,
+				).toBe(true)
+				control.blur()
+			}
+			// Override the token on the scope so the proof distinguishes it from --bs-link-color in Default.
+			const scopedBranch = requireValue(host.querySelector<HTMLElement>('[data-branch="scoped"]'))
+			const override = 'rgb(12, 34, 56)'
+			scopedBranch.style.setProperty(TOKEN_NAMES.veneer.form.contrast.focus.border, override)
+			for (const kind of ['input', 'select']) {
+				const control = requireValue(
+					scopedBranch.querySelector<HTMLElement>(`:scope > [data-kind="${kind}"]`),
+				)
+				control.focus()
+				expect(
+					matchesColor(readStyle(control, 'border-top-color'), override),
+					`${name} override ${kind}`,
+				).toBe(true)
+				control.blur()
+			}
+			scopedBranch.style.removeProperty(TOKEN_NAMES.veneer.form.contrast.focus.border)
+			await stageMedia({ forced: true, motion: false })
+			const scopedInput = requireValue(
+				host.querySelector<HTMLElement>('[data-branch="scoped"] > [data-kind="input"]'),
+			)
+			const plainInput = requireValue(
+				host.querySelector<HTMLElement>('[data-branch="plain"] > [data-kind="input"]'),
+			)
+			scopedInput.focus()
+			const forcedScoped = readStyle(scopedInput, 'border-top-color')
+			scopedInput.blur()
+			plainInput.focus()
+			const forcedPlain = readStyle(plainInput, 'border-top-color')
+			plainInput.blur()
+			expect(forcedScoped, `${name} forced`).toBe(forcedPlain)
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'lifts inline code to the syntax keyword ink at 4.5:1 across body, tertiary, and secondary surfaces under contrast-code and prefers-contrast: more, leaves pre code, link code, syntax code, contrast-none, and unscoped code intact, and yields to forced colors, in $name',
+		async ({ name, mode, pack, leastCode }) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const sample =
+				'<code data-part="inline">alpha</code>' +
+				'<pre><code data-part="block">beta</code></pre>' +
+				'<a href="#dock"><code data-part="link">gamma</code></a>' +
+				'<code class="syntax" data-part="syntax">delta</code>'
+			const surfaces = ['bg-body', 'bg-body-tertiary', 'bg-body-secondary']
+			const rows = surfaces
+				.map((surface) => `<div class="${surface} p-2" data-surface="${surface}">${sample}</div>`)
+				.join('')
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}">` +
+					`<div class="${CODE}" data-branch="scoped">${rows}<div class="${NONE}" data-branch="bounded">${rows}</div></div>` +
+					`<div data-branch="plain">${rows}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			const keyword = readToken(host, TOKEN_NAMES.veneer.syntax.keyword)
+			const ratios = surfaces.map((surface) => {
+				const inline = requireValue(
+					host.querySelector(
+						`[data-branch="scoped"] > [data-surface="${surface}"] [data-part="inline"]`,
+					),
+				)
+				expect(matchesColor(readStyle(inline, 'color'), keyword), `${name} ${surface} inline`).toBe(
+					true,
+				)
+				return readContrast(inline)
+			})
+			expect(Number(Math.min(...ratios).toFixed(2)), `${name} least ratio`).toBe(leastCode)
+			for (const ratio of ratios) expect(ratio, `${name} ratio`).toBeGreaterThanOrEqual(4.5)
+			const plainInline = requireValue(
+				host.querySelector('[data-branch="plain"] > [data-surface="bg-body"] [data-part="inline"]'),
+			)
+			const boundedInline = requireValue(
+				host.querySelector(
+					'[data-branch="bounded"] > [data-surface="bg-body"] [data-part="inline"]',
+				),
+			)
+			expect(
+				matchesColor(readStyle(plainInline, 'color'), readToken(plainInline, '--bs-code-color')),
+				`${name} plain`,
+			).toBe(true)
+			expect(readStyle(boundedInline, 'color'), `${name} bounded`).toBe(
+				readStyle(plainInline, 'color'),
+			)
+			for (const part of ['block', 'link', 'syntax']) {
+				const scopedPart = requireValue(
+					host.querySelector(
+						`[data-branch="scoped"] > [data-surface="bg-body"] [data-part="${part}"]`,
+					),
+				)
+				const plainPart = requireValue(
+					host.querySelector(
+						`[data-branch="plain"] > [data-surface="bg-body"] [data-part="${part}"]`,
+					),
+				)
+				expect(readStyle(scopedPart, 'color'), `${name} ${part}`).toBe(
+					readStyle(plainPart, 'color'),
+				)
+			}
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			await waitForAnimations(document.body)
+			expect(matchesColor(readStyle(plainInline, 'color'), keyword), `${name} more plain`).toBe(
+				true,
+			)
+			expect(
+				matchesColor(
+					readStyle(boundedInline, 'color'),
+					readToken(boundedInline, '--bs-code-color'),
+				),
+				`${name} more bounded`,
+			).toBe(true)
+			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			await stageMedia({ forced: true })
+			const forcedScoped = readStyle(
+				requireValue(
+					host.querySelector(
+						'[data-branch="scoped"] > [data-surface="bg-body"] [data-part="inline"]',
+					),
+				),
+				'color',
+			)
+			expect(forcedScoped, `${name} forced`).toBe(readStyle(plainInline, 'color'))
+		},
+	)
+
+	it.each(
+		['light', 'dark'].flatMap((mode) =>
+			['default', 'onehalf', 'highcontrast'].map((theme) => ({ mode, theme })),
+		),
+	)(
+		'edges enabled buttons of a solid row inside a card, offcanvas, modal-content, popover, page-class row, or selected option under contrast-field, and leaves nested surfaces, contextual action rows, disabled current rows, checked options, and disabled toggles alone, in $theme $mode',
+		({ mode, theme }) => {
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const outerSurfaces = [
+				['card', 'card'],
+				['offcanvas', 'offcanvas show position-static'],
+				['modal-content', 'modal-content'],
+				['popover', 'popover show position-static'],
+			] as const
+			const innerSurfaces = [
+				['list-group', '<ul class="list-group"><li class="list-group-item">%b%</li></ul>'],
+				['alert', '<div class="alert alert-info">%b%</div>'],
+				['table', '<table class="table"><tbody><tr><td>%b%</td></tr></tbody></table>'],
+				['bg-body', '<div class="bg-body">%b%</div>'],
+				['bg-body-secondary', '<div class="bg-body-secondary">%b%</div>'],
+				['bg-body-tertiary', '<div class="bg-body-tertiary">%b%</div>'],
+				['bg-white', '<div class="bg-white">%b%</div>'],
+				['bg-light', '<div class="bg-light">%b%</div>'],
+			] as const
+			const button = '<button class="btn btn-danger" type="button" data-subject>Edit</button>'
+			const solidCases: ReadonlyArray<readonly [string, string, boolean]> = [
+				...outerSurfaces.map(
+					([name, classes]) =>
+						[
+							`in-${name}`,
+							`<div class="${classes}"><ul class="list-group"><li class="list-group-item" aria-current="true">${button}</li></ul></div>`,
+							true,
+						] as const,
+				),
+				...innerSurfaces.map(
+					([name, box]) =>
+						[
+							`nested-${name}`,
+							`<ul class="list-group"><li class="list-group-item active">${box.replace('%b%', button)}</li></ul>`,
+							false,
+						] as const,
+				),
+				...THEME_KEYS.map(
+					(key) =>
+						[
+							`contextual-action-${key}`,
+							`<ul class="list-group"><li class="list-group-item list-group-item-action list-group-item-${key} active">${button}</li></ul>`,
+							false,
+						] as const,
+				),
+				[
+					'page-class-row',
+					`<ul class="list-group"><li class="list-group-item list-group-item-row active">${button}</li></ul>`,
+					true,
+				],
+				[
+					'disabled-current-class',
+					`<ul class="list-group"><li class="list-group-item disabled" aria-current="true">${button}</li></ul>`,
+					false,
+				],
+				[
+					'disabled-current-fieldset',
+					`<div class="list-group"><fieldset class="list-group-item" disabled aria-current="true"><legend>${button}</legend></fieldset></div>`,
+					false,
+				],
+				[
+					'disabled-active',
+					`<ul class="list-group"><li class="list-group-item active disabled">${button}</li></ul>`,
+					true,
+				],
+				[
+					'selected-option',
+					`<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true">${button}</div></div>`,
+					true,
+				],
+				[
+					'selected-disabled-option',
+					`<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true" aria-disabled="true">${button}</div></div>`,
+					false,
+				],
+				[
+					'checked-selected-option',
+					`<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true" aria-checked="true">${button}</div></div>`,
+					false,
+				],
+				[
+					'solid-disabled-check',
+					'<ul class="list-group"><li class="list-group-item active"><input type="checkbox" class="btn-check" disabled><label class="btn btn-danger" data-subject>Hold</label></li></ul>',
+					false,
+				],
+				[
+					'solid-attr-disabled-check',
+					'<ul class="list-group"><li class="list-group-item active"><div class="btn-check" disabled></div><label class="btn btn-danger" data-subject>Hold</label></li></ul>',
+					false,
+				],
+				[
+					'inner-solid-in-card',
+					`<ul class="list-group"><li class="list-group-item active"><div class="card"><ul class="list-group"><li class="list-group-item active">${button}</li></ul></div></li></ul>`,
+					true,
+				],
+				[
+					'inner-solid-in-bg-body',
+					`<ul class="list-group"><li class="list-group-item active"><div class="bg-body"><ul class="list-group"><li class="list-group-item" aria-current="true">${button}</li></ul></div></li></ul>`,
+					true,
+				],
+				[
+					'inner-solid-in-nested-list',
+					`<ul class="list-group"><li class="list-group-item active"><ul class="list-group"><li class="list-group-item active">${button}</li></ul></li></ul>`,
+					true,
+				],
+				[
+					'surface-in-inner-solid',
+					`<ul class="list-group"><li class="list-group-item active"><div class="card"><ul class="list-group"><li class="list-group-item active"><div class="bg-body">${button}</div></li></ul></div></li></ul>`,
+					false,
+				],
+				[
+					'transparent-card',
+					`<ul class="list-group"><li class="list-group-item active"><div class="card bg-transparent">${button}</div></li></ul>`,
+					true,
+				],
+				[
+					'translucent-bg-body',
+					`<ul class="list-group"><li class="list-group-item active"><div class="bg-body bg-opacity-25">${button}</div></li></ul>`,
+					true,
+				],
+				[
+					'row-in-transparent-list',
+					`<ul class="list-group"><li class="list-group-item active"><div class="list-group bg-transparent"><div class="list-group-item">${button}</div></div></li></ul>`,
+					false,
+				],
+				[
+					'transparent-row-in-list',
+					`<ul class="list-group"><li class="list-group-item active"><ul class="list-group"><li class="list-group-item bg-transparent">${button}</li></ul></li></ul>`,
+					true,
+				],
+				[
+					'light-fill',
+					`<ul class="list-group"><li class="list-group-item active"><div class="text-bg-light">${button}</div></li></ul>`,
+					false,
+				],
+				[
+					'subtle-fill',
+					`<ul class="list-group"><li class="list-group-item active"><div class="bg-warning-subtle">${button}</div></li></ul>`,
+					false,
+				],
+				[
+					'strong-bg-body',
+					`<ul class="list-group"><li class="list-group-item active"><div class="bg-body bg-opacity-75">${button}</div></li></ul>`,
+					false,
+				],
+				[
+					'strong-subtle-fill',
+					`<ul class="list-group"><li class="list-group-item active"><div class="bg-warning-subtle bg-opacity-10">${button}</div></li></ul>`,
+					false,
+				],
+				[
+					'translucent-card',
+					`<ul class="list-group"><li class="list-group-item active"><div class="card bg-body bg-opacity-10">${button}</div></li></ul>`,
+					true,
+				],
+			]
+			const toggleCases = [
+				[
+					'body-check-disabled',
+					'<input type="checkbox" class="btn-check" disabled><label class="btn btn-body" data-toggle>Hold</label>',
+					false,
+				],
+				[
+					'body-check-attr-disabled',
+					'<div class="btn-check" disabled></div><label class="btn btn-body" data-toggle>Hold</label>',
+					false,
+				],
+				[
+					'body-check-fieldset',
+					'<fieldset disabled><input type="checkbox" class="btn-check"><label class="btn btn-body" data-toggle>Hold</label></fieldset>',
+					false,
+				],
+				[
+					'body-check-enabled',
+					'<input type="checkbox" class="btn-check"><label class="btn btn-body" data-toggle>Hold</label>',
+					true,
+				],
+			] as const
+			const fixture = render(
+				`<div data-bs-theme="${mode}" data-vn-theme="${theme}" class="bg-body text-body">` +
+					`<div class="${FIELD}" data-branch="scoped">${solidCases.map(([, html]) => html).join('')}${toggleCases.map(([, html]) => html).join('')}</div>` +
+					`<div data-branch="plain">${solidCases.map(([, html]) => html).join('')}${toggleCases.map(([, html]) => html).join('')}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const [scopedSolid, plainSolid] = ['scoped', 'plain'].map((branch) =>
+				Array.from(fixture.querySelectorAll(`[data-branch="${branch}"] [data-subject]`), (part) =>
+					readStyle(part, 'border-top-color'),
+				),
+			)
+			const [scopedToggles, plainToggles] = ['scoped', 'plain'].map((branch) =>
+				Array.from(fixture.querySelectorAll(`[data-branch="${branch}"] [data-toggle]`), (part) =>
+					readStyle(part, 'border-top-color'),
+				),
+			)
+			const whiteInk = readStyle(
+				requireValue(fixture.querySelector('[data-branch="scoped"] .list-group-item.active')),
+				'color',
+			)
+			const solidResults = solidCases.map(([name], index) => {
+				const border = requireValue(requireValue(scopedSolid)[index])
+				const baseline = requireValue(requireValue(plainSolid)[index])
+				return `${name}: ${matchesColor(border, whiteInk) ? 'white' : border === baseline ? 'plain' : border}`
+			})
+			expect(solidResults).toStrictEqual(
+				solidCases.map(([name, , edged]) => `${name}: ${edged ? 'white' : 'plain'}`),
+			)
+			const toggleResults = toggleCases.map(([name], index) => {
+				const border = requireValue(requireValue(scopedToggles)[index])
+				const baseline = requireValue(requireValue(plainToggles)[index])
+				return `${name}: ${border === baseline ? 'plain' : 'lifted'}`
+			})
+			expect(toggleResults).toStrictEqual(
+				toggleCases.map(([name, , lifted]) => `${name}: ${lifted ? 'lifted' : 'plain'}`),
+			)
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'inks inline code in the text color of every fill under contrast-code and prefers-contrast: more, restarts keyword ink on a body surface inside a fill, and holds fill text contrast in $name',
+		async ({ name, mode, pack, leastFill }) => {
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pair = '<span data-text>Text</span><code data-code>code</code>'
+			const fillRows: ReadonlyArray<readonly [string, string]> = [
+				...THEME_KEYS.map(
+					(key) =>
+						[
+							`btn-${key}`,
+							`<button type="button" class="btn btn-${key}">${pair}</button>`,
+						] as const,
+				),
+				['btn-body', `<button type="button" class="btn btn-body">${pair}</button>`],
+				[
+					'btn-outline-primary',
+					`<button type="button" class="btn btn-outline-primary">${pair}</button>`,
+				],
+				...THEME_KEYS.map(
+					(key) => [`badge-${key}`, `<span class="badge text-bg-${key}">${pair}</span>`] as const,
+				),
+				...THEME_KEYS.map(
+					(key) => [`alert-${key}`, `<div class="alert alert-${key}">${pair}</div>`] as const,
+				),
+				['tooltip-inner', `<div class="tooltip-inner">${pair}</div>`],
+				['valid-tooltip', `<div class="valid-tooltip d-block position-static">${pair}</div>`],
+				['invalid-tooltip', `<div class="invalid-tooltip d-block position-static">${pair}</div>`],
+				...THEME_KEYS.map(
+					(key) => [`text-bg-${key}`, `<div class="text-bg-${key}">${pair}</div>`] as const,
+				),
+				...THEME_KEYS.map(
+					(key) =>
+						[
+							`bg-${key}`,
+							`<div class="bg-${key} ${key === 'info' || key === 'warning' || key === 'light' ? 'text-black' : 'text-white'}">${pair}</div>`,
+						] as const,
+				),
+				['bg-black', `<div class="bg-black text-white">${pair}</div>`],
+				['bg-white', `<div class="bg-white text-black">${pair}</div>`],
+				[
+					'dropdown-menu-dark',
+					`<div class="dropdown-menu dropdown-menu-dark show position-static">${pair}</div>`,
+				],
+				...THEME_KEYS.map(
+					(key) =>
+						[
+							`bg-${key}-subtle`,
+							`<div class="bg-${key}-subtle text-${key}-emphasis">${pair}</div>`,
+						] as const,
+				),
+				['bg-purple-subtle', `<div class="bg-purple-subtle text-purple-emphasis">${pair}</div>`],
+				...['primary', 'success', 'info', 'warning', 'danger', 'light', 'dark', 'purple'].map(
+					(tone) => [`tone-${tone}`, `<div data-vn-tone="${tone}">${pair}</div>`] as const,
+				),
+				...[
+					'data-vn-autocomplete',
+					'data-vn-combobox',
+					'data-vn-palette',
+					'data-vn-tagger',
+				].flatMap((host) => [
+					[
+						`${host}-dropdown`,
+						`<div ${host}><div class="dropdown-menu show position-static" role="listbox"><div role="option" class="dropdown-item" aria-selected="true" aria-checked="true">${pair}</div></div></div>`,
+					] as const,
+					[
+						`${host}-list`,
+						`<div ${host}><div class="list-group" role="listbox"><div role="option" class="list-group-item" aria-selected="true" aria-checked="true">${pair}</div></div></div>`,
+					] as const,
+					[
+						`${host}-bare`,
+						`<div ${host}><div class="dropdown-menu show position-static" role="listbox"><div role="option" aria-selected="true">${pair}</div></div></div>`,
+					] as const,
+				]),
+				...THEME_KEYS.map(
+					(key) =>
+						[
+							`list-group-item-${key}`,
+							`<div class="list-group"><div class="list-group-item list-group-item-${key}">${pair}</div></div>`,
+						] as const,
+				),
+				...THEME_KEYS.map(
+					(key) =>
+						[
+							`table-${key}`,
+							`<table class="table table-${key}"><tbody><tr><td>${pair}</td></tr></tbody></table>`,
+						] as const,
+				),
+				['mark-el', `<mark>${pair}</mark>`],
+				['mark-class', `<span class="mark">${pair}</span>`],
+				[
+					'row-active',
+					`<div class="list-group"><div class="list-group-item active">${pair}</div></div>`,
+				],
+				[
+					'row-current',
+					`<div class="list-group"><div class="list-group-item" aria-current="true">${pair}</div></div>`,
+				],
+				[
+					'row-option',
+					`<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true">${pair}</div></div>`,
+				],
+				[
+					'dropdown-active',
+					`<div class="dropdown-menu show position-static"><button type="button" class="dropdown-item active">${pair}</button></div>`,
+				],
+				[
+					'dropdown-current',
+					`<div class="dropdown-menu show position-static"><button type="button" class="dropdown-item" aria-current="true">${pair}</button></div>`,
+				],
+				[
+					'dropdown-option',
+					`<div class="dropdown-menu show position-static" role="listbox"><div class="dropdown-item" role="option" aria-selected="true">${pair}</div></div>`,
+				],
+				[
+					'nav-pills-active',
+					`<ul class="nav nav-pills"><li class="nav-item"><button type="button" class="nav-link active">${pair}</button></li></ul>`,
+				],
+				[
+					'nav-pills-current',
+					`<ul class="nav nav-pills"><li class="nav-item"><button type="button" class="nav-link" aria-current="page">${pair}</button></li></ul>`,
+				],
+				[
+					'page-item-active',
+					`<ul class="pagination"><li class="page-item active"><span class="page-link">${pair}</span></li></ul>`,
+				],
+				[
+					'page-link-active',
+					`<ul class="pagination"><li class="page-item"><button type="button" class="page-link active">${pair}</button></li></ul>`,
+				],
+				[
+					'page-link-current',
+					`<ul class="pagination"><li class="page-item"><button type="button" class="page-link" aria-current="page">${pair}</button></li></ul>`,
+				],
+			]
+			const surfaceResets = [
+				[
+					'card',
+					'<div class="text-bg-primary"><div class="card"><code data-reset>x</code></div></div>',
+				],
+				[
+					'modal-content',
+					'<div class="text-bg-primary"><div class="modal-content"><code data-reset>x</code></div></div>',
+				],
+				[
+					'dropdown-menu',
+					'<div class="text-bg-primary"><div class="dropdown-menu show position-static"><code data-reset>x</code></div></div>',
+				],
+				[
+					'offcanvas',
+					'<div class="text-bg-primary"><div class="offcanvas show"><code data-reset>x</code></div></div>',
+				],
+				[
+					'popover',
+					'<div class="text-bg-primary"><div class="popover show"><code data-reset>x</code></div></div>',
+				],
+				[
+					'toast',
+					'<div class="text-bg-primary"><div class="toast show"><code data-reset>x</code></div></div>',
+				],
+				[
+					'bg-body',
+					'<div class="text-bg-primary"><div class="bg-body"><code data-reset>x</code></div></div>',
+				],
+				[
+					'bg-body-tertiary',
+					'<div class="alert alert-warning"><div class="bg-body-tertiary"><code data-reset>x</code></div></div>',
+				],
+				[
+					'list-group-item',
+					'<div class="text-bg-primary"><ul class="list-group"><li class="list-group-item"><code data-reset>x</code></li></ul></div>',
+				],
+				[
+					'list-group-item-action',
+					'<div class="text-bg-primary"><div class="list-group"><div class="list-group-item list-group-item-action"><code data-reset>x</code></div></div></div>',
+				],
+				['tone-secondary', '<div data-vn-tone="secondary"><code data-reset>x</code></div>'],
+				[
+					'engine-disabled-option',
+					'<div data-vn-palette><div class="list-group" role="listbox"><div role="option" class="list-group-item" aria-selected="true" aria-disabled="true"><code data-reset>x</code></div></div></div>',
+				],
+			] as const
+			const innerFill =
+				'<div class="text-bg-primary"><div class="card"><button type="button" class="btn btn-info" data-inner><span data-text>Text</span><code data-code>code</code></button></div></div>'
+			const markup =
+				fillRows.map(([id, html]) => `<div data-fill="${id}">${html}</div>`).join('') +
+				surfaceResets
+					.map(([id, html]) => `<div data-surface-reset="${id}">${html}</div>`)
+					.join('') +
+				innerFill +
+				`<div class="${NONE}"><div class="text-bg-primary"><code data-bounded>x</code></div></div>`
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body">` +
+					`<div class="${CODE}" data-branch="scoped">${markup}</div>` +
+					`<div data-branch="plain">${markup}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			const keyword = readToken(host, TOKEN_NAMES.veneer.syntax.keyword)
+			for (const [branch, preference] of [
+				['scoped', 'no-preference'],
+				['plain', 'more'],
+			] as const) {
+				await sendProtocol('Emulation.setEmulatedMedia', {
+					features: [{ name: 'prefers-contrast', value: preference }],
+				})
+				await waitForCondition(
+					`the page reads prefers-contrast: ${preference}`,
+					() => matchMedia(`(prefers-contrast: ${preference})`).matches,
+				)
+				const label = `${name} ${branch}`
+				const root = requireValue(host.querySelector(`[data-branch="${branch}"]`))
+				const ratios = fillRows.map(([id]) => {
+					const cell = requireValue(root.querySelector(`[data-fill="${id}"]`))
+					const code = requireValue(cell.querySelector('[data-code]'))
+					const text = requireValue(cell.querySelector('[data-text]'))
+					expect(readStyle(code, 'color'), `${label} ${id} ink`).toBe(readStyle(text, 'color'))
+					const codeRatio = readContrast(code)
+					const textRatio = readContrast(text)
+					expect(codeRatio, `${label} ${id} contrast`).toBeCloseTo(textRatio, 2)
+					return { id, ratio: Number(codeRatio.toFixed(2)) }
+				})
+				for (const [id] of surfaceResets) {
+					const code = requireValue(root.querySelector(`[data-surface-reset="${id}"] [data-reset]`))
+					expect(matchesColor(readStyle(code, 'color'), keyword), `${label} reset ${id}`).toBe(true)
+				}
+				const inner = requireValue(root.querySelector('[data-inner]'))
+				expect(
+					readStyle(requireValue(inner.querySelector('[data-code]')), 'color'),
+					`${label} inner fill`,
+				).toBe(readStyle(requireValue(inner.querySelector('[data-text]')), 'color'))
+				const bounded = requireValue(root.querySelector('[data-bounded]'))
+				expect(
+					matchesColor(readStyle(bounded, 'color'), readToken(bounded, '--bs-code-color')),
+					`${label} bounded`,
+				).toBe(true)
+				const least = Math.min(...ratios.map(({ ratio }) => ratio))
+				expect(least, `${label} least`).toBe(leastFill)
+			}
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'inks inline code in the fill text color when contrast-code or data-bs-theme sits inside a fill, keeps contrast-none on Bootstrap color, and restarts keyword ink on a body surface inside it, in $name',
+		async ({ name, mode, pack }) => {
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pair = '<span data-text>Text</span><code data-code>code</code>'
+			const other = mode === 'light' ? 'dark' : 'light'
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body">` +
+					`<div data-case="scope-in-fill"><div class="text-bg-info"><div class="${CODE}">${pair}</div></div></div>` +
+					`<div data-case="scope-after-none-in-fill"><div class="text-bg-info"><div class="${NONE}"><div class="${CODE}">${pair}</div></div></div></div>` +
+					`<div data-case="theme-in-fill"><div class="text-bg-primary"><div data-bs-theme="dark">${pair}</div></div></div>` +
+					`<div data-case="other-theme-in-fill"><div class="text-bg-primary"><div data-bs-theme="${other}">${pair}</div></div></div>` +
+					`<div data-case="none-in-scoped-fill"><div class="${CODE}"><div class="text-bg-primary"><div class="${NONE}"><code data-stock>code</code></div></div></div></div>` +
+					`<div data-case="none-after-scope-in-fill"><div class="text-bg-info"><div class="${CODE}"><div class="${NONE}"><code data-stock>code</code></div></div></div></div>` +
+					`<div data-case="none-in-theme-fill"><div class="text-bg-primary"><div data-bs-theme="dark"><div class="${NONE}"><code data-stock>code</code></div></div></div></div>` +
+					`<div data-case="card-in-scope-fill"><div class="text-bg-info"><div class="${CODE}"><div class="card"><code data-keyword>code</code></div></div></div></div>` +
+					`<div data-case="body-after-none-scope-fill"><div class="text-bg-info"><div class="${NONE}"><div class="${CODE}"><div class="bg-body"><code data-keyword>code</code></div></div></div></div></div>` +
+					`<div data-case="card-in-theme-fill"><div class="text-bg-primary"><div data-bs-theme="dark"><div class="card"><code data-keyword>code</code></div></div></div></div>` +
+					`<div data-case="themed-card-in-fill"><div class="text-bg-primary"><div class="card" data-bs-theme="dark"><code data-keyword>code</code></div></div></div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'no-preference' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: no-preference',
+				() => matchMedia('(prefers-contrast: no-preference)').matches,
+			)
+			for (const id of ['scope-in-fill', 'scope-after-none-in-fill']) {
+				const cell = requireValue(host.querySelector(`[data-case="${id}"]`))
+				expect(
+					readStyle(requireValue(cell.querySelector('[data-code]')), 'color'),
+					`${name} ${id}`,
+				).toBe(readStyle(requireValue(cell.querySelector('[data-text]')), 'color'))
+			}
+			for (const id of ['none-in-scoped-fill', 'none-after-scope-in-fill']) {
+				const code = requireValue(host.querySelector(`[data-case="${id}"] [data-stock]`))
+				expect(
+					matchesColor(readStyle(code, 'color'), readToken(code, '--bs-code-color')),
+					`${name} ${id}`,
+				).toBe(true)
+			}
+			for (const id of ['card-in-scope-fill', 'body-after-none-scope-fill']) {
+				const code = requireValue(host.querySelector(`[data-case="${id}"] [data-keyword]`))
+				expect(
+					matchesColor(
+						readStyle(code, 'color'),
+						readToken(code, TOKEN_NAMES.veneer.syntax.keyword),
+					),
+					`${name} ${id}`,
+				).toBe(true)
+			}
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			await waitForAnimations(document.body)
+			for (const id of [
+				'scope-in-fill',
+				'scope-after-none-in-fill',
+				'theme-in-fill',
+				'other-theme-in-fill',
+			]) {
+				const cell = requireValue(host.querySelector(`[data-case="${id}"]`))
+				expect(
+					readStyle(requireValue(cell.querySelector('[data-code]')), 'color'),
+					`${name} more ${id}`,
+				).toBe(readStyle(requireValue(cell.querySelector('[data-text]')), 'color'))
+			}
+			for (const id of ['none-in-scoped-fill', 'none-after-scope-in-fill', 'none-in-theme-fill']) {
+				const code = requireValue(host.querySelector(`[data-case="${id}"] [data-stock]`))
+				expect(
+					matchesColor(readStyle(code, 'color'), readToken(code, '--bs-code-color')),
+					`${name} more ${id}`,
+				).toBe(true)
+			}
+			for (const id of [
+				'card-in-scope-fill',
+				'body-after-none-scope-fill',
+				'card-in-theme-fill',
+				'themed-card-in-fill',
+			]) {
+				const code = requireValue(host.querySelector(`[data-case="${id}"] [data-keyword]`))
+				expect(
+					matchesColor(
+						readStyle(code, 'color'),
+						readToken(code, TOKEN_NAMES.veneer.syntax.keyword),
+					),
+					`${name} more ${id}`,
+				).toBe(true)
+			}
+		},
+	)
+
+	it.each(PACK_LOOKS)(
+		'keeps keyword ink on translucent and transparent bg utilities under contrast-code and prefers-contrast: more, and inherits text ink on stronger fills, in $name',
+		async ({ name, mode, pack }) => {
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			for (const text of [bootstrap, styles, defaultPack, themes, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pair = '<span data-text>Text</span><code data-code>code</code>'
+			const faint = [
+				['warning-10', 'bg-warning bg-opacity-10 text-warning'],
+				['text-warning-10', 'text-bg-warning bg-opacity-10 text-warning'],
+				['primary-10', 'bg-primary bg-opacity-10 text-primary'],
+				['primary-25', 'bg-primary bg-opacity-25 text-primary'],
+				['primary-transparent', 'bg-primary bg-transparent text-primary'],
+				['dark-10', 'bg-dark bg-opacity-10 text-body-secondary'],
+				['dark-25', 'bg-dark bg-opacity-25 text-body-secondary'],
+				['dark-transparent', 'bg-dark bg-transparent text-body-secondary'],
+				['black-10', 'bg-black bg-opacity-10 text-body-secondary'],
+				['black-25', 'bg-black bg-opacity-25 text-body-secondary'],
+				['black-transparent', 'bg-black bg-transparent text-body-secondary'],
+				['white-10', 'bg-white bg-opacity-10 text-body-secondary'],
+				['white-25', 'bg-white bg-opacity-25 text-body-secondary'],
+				['white-transparent', 'bg-white bg-transparent text-body-secondary'],
+			] as const
+			const solid = [
+				['warning-50', 'bg-warning bg-opacity-50 text-black'],
+				['primary-75', 'bg-primary bg-opacity-75 text-white'],
+				['dark-75', 'bg-dark bg-opacity-75 text-white'],
+				['black-75', 'bg-black bg-opacity-75 text-white'],
+				['white-75', 'bg-white bg-opacity-75 text-black'],
+			] as const
+			const content =
+				faint
+					.map(([id, classes]) => `<div class="${classes}" data-faint="${id}">${pair}</div>`)
+					.join('') +
+				solid
+					.map(([id, classes]) => `<div class="${classes}" data-solid="${id}">${pair}</div>`)
+					.join('')
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body">` +
+					`<div class="${CODE}" data-branch="scoped">${content}</div>` +
+					`<div data-branch="plain">${content}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			const keyword = readToken(host, TOKEN_NAMES.veneer.syntax.keyword)
+			for (const [branch, preference] of [
+				['scoped', 'no-preference'],
+				['plain', 'more'],
+			] as const) {
+				await sendProtocol('Emulation.setEmulatedMedia', {
+					features: [{ name: 'prefers-contrast', value: preference }],
+				})
+				await waitForCondition(
+					`the page reads prefers-contrast: ${preference}`,
+					() => matchMedia(`(prefers-contrast: ${preference})`).matches,
+				)
+				const root = requireValue(host.querySelector(`[data-branch="${branch}"]`))
+				for (const [id] of faint) {
+					const code = requireValue(root.querySelector(`[data-faint="${id}"] [data-code]`))
+					expect(matchesColor(readStyle(code, 'color'), keyword), `${name} ${branch} ${id}`).toBe(
+						true,
+					)
+				}
+				const warnCode = requireValue(root.querySelector('[data-faint="warning-10"] [data-code]'))
+				expect(
+					readContrast(warnCode),
+					`${name} ${branch} warning-10 contrast`,
+				).toBeGreaterThanOrEqual(4.5)
+				for (const [id] of solid) {
+					const cell = requireValue(root.querySelector(`[data-solid="${id}"]`))
+					expect(
+						readStyle(requireValue(cell.querySelector('[data-code]')), 'color'),
+						`${name} ${branch} ${id}`,
+					).toBe(readStyle(requireValue(cell.querySelector('[data-text]')), 'color'))
+				}
+			}
+		},
+	)
+
+	it('keeps a held button of a solid row in the system selection under contrast-field and forced colors', async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ forced: true })
+		const fixture = render(
+			`<div class="${FIELD}"><ul class="list-group"><li class="list-group-item active"><button type="button" class="btn btn-body active">Hold</button></li></ul></div><p style="forced-color-adjust: none; color: Highlight">Mark</p>`,
+		)
+		teardown.add(() => fixture.remove())
+		expect(readStyle(requireValue(fixture.querySelector('.btn')), 'border-top-color')).toBe(
+			readStyle(requireValue(fixture.querySelector('p')), 'color'),
+		)
+	})
+
+	it('edges a held neutral button of a solid row in the ink of the row where contrast-field and contrast-disabled stand together', () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div class="${FIELD} ${DISABLED}"><ul class="list-group"><li class="list-group-item active"><button type="button" class="btn btn-body active">Hold</button></li></ul></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const button = requireValue(fixture.querySelector('.btn'))
+		expect(
+			matchesColor(
+				readStyle(button, 'border-top-color'),
+				readToken(button, '--bs-list-group-active-color'),
+			),
+		).toBe(true)
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'opens no contrast scope on contextual, solid, or transparent list-group rows inside a fill and keeps all five scopes unchanged on rows outside a fill, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			const controls =
+				'<input type="checkbox" class="form-check-input" aria-label="Ready">' +
+				'<input class="form-control" value="Berth" aria-label="Berth">' +
+				'<button type="button" class="btn btn-outline-secondary">Aa</button>' +
+				'<button type="button" class="btn btn-primary" disabled>Save</button>' +
+				'<div class="progress"><div class="progress-bar w-50">50%</div></div>'
+			const scopes = [CHECK, FIELD, OUTLINE, DISABLED, PROGRESS].join(' ')
+			const rows = [
+				['plain', '<li class="list-group-item" data-row="plain">%c%</li>', true],
+				[
+					'contextual',
+					'<li class="list-group-item list-group-item-danger" data-row="contextual">%c%</li>',
+					false,
+				],
+				[
+					'solid-active',
+					'<li class="list-group-item active" data-row="solid-active">%c%</li>',
+					false,
+				],
+				[
+					'solid-current',
+					'<li class="list-group-item" aria-current="true" data-row="solid-current">%c%</li>',
+					false,
+				],
+				[
+					'solid-option',
+					'<li class="list-group-item" role="option" aria-selected="true" data-row="solid-option">%c%</li>',
+					false,
+				],
+				[
+					'checked-option',
+					'<li class="list-group-item" role="option" aria-selected="true" aria-checked="true" data-row="checked-option">%c%</li>',
+					false,
+				],
+				[
+					'disabled-option',
+					'<li class="list-group-item" role="option" aria-selected="true" aria-disabled="true" data-row="disabled-option">%c%</li>',
+					true,
+				],
+				[
+					'transparent',
+					'<li class="list-group-item bg-transparent" data-row="transparent">%c%</li>',
+					false,
+				],
+				[
+					'translucent',
+					'<li class="list-group-item bg-body bg-opacity-10" data-row="translucent">%c%</li>',
+					false,
+				],
+			] as const
+			const list = `<ul class="list-group">${rows.map(([, html]) => html).join('')}</ul>`
+			const inFill = renderContrastLook(
+				look,
+				'',
+				`<div class="bg-primary" data-branch="plain">${list.replaceAll('%c%', controls)}</div>` +
+					`<div class="bg-primary" data-branch="stock"><div class="${NONE}">${list.replaceAll('%c%', controls)}</div></div>` +
+					`<div class="bg-primary" data-branch="asked"><div class="${scopes}">${list.replaceAll('%c%', controls)}</div></div>`,
+			)
+			const outside = renderContrastLook(
+				look,
+				'',
+				`<div data-branch="plain">${list.replaceAll('%c%', controls)}</div>` +
+					`<div class="${NONE}" data-branch="stock">${list.replaceAll('%c%', controls)}</div>` +
+					`<div class="${scopes}" data-branch="asked">${list.replaceAll('%c%', controls)}</div>`,
+			)
+			teardown.add(() => inFill.remove())
+			teardown.add(() => outside.remove())
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'no-preference' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: no-preference',
+				() => matchMedia('(prefers-contrast: no-preference)').matches,
+			)
+			const outsideBase = Object.fromEntries(
+				rows.map(([id]) => [
+					id,
+					Object.fromEntries(
+						(['plain', 'stock', 'asked'] as const).map((branch) => [
+							branch,
+							Array.from(
+								requireValue(
+									outside.querySelector(`[data-branch="${branch}"] [data-row="${id}"]`),
+								).querySelectorAll('.form-check-input, .form-control, .btn, .progress-bar'),
+								(part) => PROPERTIES.map((property) => readStyle(part, property)).join(' '),
+							),
+						]),
+					),
+				]),
+			)
+			for (const [id] of rows) {
+				expect(outsideBase[id]?.plain, `${look.name} rest outside ${id}`).toStrictEqual(
+					outsideBase[id]?.stock,
+				)
+				expect(outsideBase[id]?.asked, `${look.name} asked outside ${id}`).not.toStrictEqual(
+					outsideBase[id]?.stock,
+				)
+			}
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			await waitForAnimations(document.body)
+			for (const [id, , opens] of rows) {
+				const [plainFill, stockFill, askedFill, morePlain, moreStock] = (
+					[
+						[inFill, 'plain'],
+						[inFill, 'stock'],
+						[inFill, 'asked'],
+						[outside, 'plain'],
+						[outside, 'stock'],
+					] as const
+				).map(([root, branch]) =>
+					Array.from(
+						requireValue(
+							root.querySelector(`[data-branch="${branch}"] [data-row="${id}"]`),
+						).querySelectorAll('.form-check-input, .form-control, .btn, .progress-bar'),
+						(part) => PROPERTIES.map((property) => readStyle(part, property)).join(' '),
+					),
+				)
+				expect(plainFill, `${look.name} more in-fill ${id}`).toStrictEqual(
+					opens ? askedFill : stockFill,
+				)
+				expect(morePlain, `${look.name} more outside ${id}`).toStrictEqual(outsideBase[id]?.asked)
+				expect(moreStock, `${look.name} more outside none ${id}`).toStrictEqual(
+					outsideBase[id]?.stock,
+				)
 			}
 		},
 	)

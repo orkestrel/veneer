@@ -369,7 +369,15 @@ export function createShape(document: Document, template: Template, name: string
 			// `text-break` lets it shrink to the frame. A card's own `word-wrap` would break the token
 			// under every class in a block frame.
 			const frame = buildElement(document, 'div', 'd-flex border rounded p-2 small w-50')
-			frame.append(buildElement(document, 'div', name, 'Hold LF2041ROTTERDAMGDANSKLISBON0001'))
+			frame.append(
+				buildElement(
+					document,
+					'div',
+					name,
+					// A line break in the text shows under this class alone.
+					name === 'text-pre-wrap' ? 'Dock 4\nHold LF2041' : 'Hold LF2041ROTTERDAMGDANSKLISBON0001',
+				),
+			)
 			return frame
 		}
 		case 'text':

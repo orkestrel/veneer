@@ -3,8 +3,15 @@ import styles from '../../../../dist/src/styles/index.css?raw'
 import guide from '../../../../guides/veneer.md?raw'
 import partial from '../../../../src/styles/utilities/_sizing.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
-import { CLASS_NAMES } from '@src/core'
+import {
+	adoptSheet,
+	readStyle,
+	readToken,
+	releaseMedia,
+	render,
+	stageMedia,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
@@ -43,7 +50,17 @@ describe('sizing utilities', () => {
 				adopted.release()
 			}
 		})
-		const heights = ['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
+		const baseHeights = [
+			['svh-', 'height'],
+			['max-svh-', 'max-height'],
+		].flatMap(([prefix, property]) =>
+			HEIGHTS.map(({ selector, value }) => ({
+				selector: selector.replace('svh-', `${prefix}`),
+				property,
+				value,
+			})),
+		)
+		const responsiveHeights = ['sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((infix) =>
 			[
 				['svh-', 'height'],
 				['max-svh-', 'max-height'],
@@ -56,7 +73,10 @@ describe('sizing utilities', () => {
 			),
 		)
 		const selectors = [
-			...heights.map(({ selector }) => selector),
+			...baseHeights.map(({ selector }) => selector),
+			'.max-svh-offset',
+			'.max-svh-offset',
+			...responsiveHeights.map(({ selector }) => selector),
 			'.min-w-0',
 			'.min-h-0',
 			'.min-w-max',
@@ -65,9 +85,26 @@ describe('sizing utilities', () => {
 			'.mw-measure',
 			'.hit-area',
 			...Array.from({ length: 7 }, () => '.hit-area::after'),
+			'.touch-target',
+			'.touch-target',
 		]
 		const declarations = [
-			...heights.map(({ selector, property, value }) => ({
+			...baseHeights.map(({ selector, property, value }) => ({
+				selector,
+				declarations: [{ property, value, important: false }],
+			})),
+			{
+				selector: '.max-svh-offset',
+				declarations: [
+					{ property: '--vn-svh-offset', value: '0px', important: false },
+					{
+						property: 'max-height',
+						value: 'calc(100svh - var(--vn-svh-offset))',
+						important: false,
+					},
+				],
+			},
+			...responsiveHeights.map(({ selector, property, value }) => ({
 				selector,
 				declarations: [{ property, value, important: false }],
 			})),
@@ -109,6 +146,13 @@ describe('sizing utilities', () => {
 					['translate', '-50% -50%'],
 					['content', '""'],
 				].map(([property, value]) => ({ property, value, important: false })),
+			},
+			{
+				selector: '.touch-target',
+				declarations: [
+					{ property: 'min-width', value: '2.75rem', important: true },
+					{ property: 'min-height', value: '2.75rem', important: true },
+				],
 			},
 		]
 		expect(readings).toEqual([
@@ -171,7 +215,7 @@ describe('sizing utilities', () => {
 			teardown.add(() => adopted.release())
 		}
 		const entries = Object.entries(CLASS_NAMES.veneer.utilities.max.svh).flatMap(([key, name]) =>
-			typeof name === 'string' ? [[key, name] as const] : [],
+			typeof name === 'string' && key !== 'offset' ? [[key, name] as const] : [],
 		)
 		expect(entries.map(([key]) => key)).toEqual(['25', '50', '75', '100'])
 		const names = [...entries.map(([, name]) => name), '']
@@ -491,5 +535,88 @@ describe('sizing utilities', () => {
 		} finally {
 			await page.viewport(original.width, original.height)
 		}
+	})
+
+	it('caps a tall child at 100svh less --vn-svh-offset with max-svh-offset, sets no position, keeps short children natural, and yields to mh-100, beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const offsetClass = CLASS_NAMES.veneer.utilities.max.svh.offset
+		const offsetToken = TOKEN_NAMES.veneer.svh.offset
+		for (const viewport of [
+			{ width: 390, height: 844 },
+			{ width: 1280, height: 800 },
+		]) {
+			await page.viewport(viewport.width, viewport.height)
+			const fixture = render(
+				`<div class="${offsetClass} overflow-auto" data-case="default"><div style="block-size: 2000px"></div></div>` +
+					`<div class="${offsetClass} overflow-auto" style="${offsetToken}: 200px" data-case="offset"><div style="block-size: 2000px"></div></div>` +
+					`<div class="${offsetClass} overflow-auto" style="${offsetToken}: 200px" data-case="short"><div style="block-size: 40px"></div></div>` +
+					`<div style="block-size: 300px"><div class="${offsetClass} mh-100 overflow-auto" style="${offsetToken}: 200px" data-case="bootstrap"><div style="block-size: 2000px"></div></div></div>` +
+					`<div class="overflow-auto" data-case="plain"><div style="block-size: 2000px"></div></div>`,
+			)
+			try {
+				const defaultBox = requireValue(fixture.querySelector('[data-case="default"]'))
+				const offsetBox = requireValue(fixture.querySelector('[data-case="offset"]'))
+				const shortBox = requireValue(fixture.querySelector('[data-case="short"]'))
+				const bootstrapBox = requireValue(fixture.querySelector('[data-case="bootstrap"]'))
+				const plainBox = requireValue(fixture.querySelector('[data-case="plain"]'))
+				expect(readToken(defaultBox, offsetToken)).toBe('0px')
+				expect(readStyle(defaultBox, 'position')).toBe('static')
+				expect(
+					Math.abs(defaultBox.getBoundingClientRect().height - viewport.height),
+					`default at ${viewport.width}`,
+				).toBeLessThan(ROUNDING)
+				expect(
+					Math.abs(offsetBox.getBoundingClientRect().height - (viewport.height - 200)),
+					`offset at ${viewport.width}`,
+				).toBeLessThan(ROUNDING)
+				expect(shortBox.getBoundingClientRect().height, `short at ${viewport.width}`).toBe(40)
+				expect(bootstrapBox.getBoundingClientRect().height, `mh-100 at ${viewport.width}`).toBe(300)
+				expect(plainBox.getBoundingClientRect().height, `plain at ${viewport.width}`).toBe(2000)
+			} finally {
+				fixture.remove()
+			}
+		}
+	})
+
+	it('expands touch-target to 2.75rem both ways at 390 px and under a coarse pointer at 1280 px, and keeps desktop fine-pointer sizing compact beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const targetClass = CLASS_NAMES.veneer.utilities.touch.target
+		const fixture = render(
+			`<button type="button" class="btn btn-sm p-0 border-0 ${targetClass}" data-part="target">+</button>` +
+				'<button type="button" class="btn btn-sm p-0 border-0" data-part="plain">+</button>',
+		)
+		teardown.add(() => fixture.remove())
+		const target = requireValue(fixture.querySelector('[data-part="target"]'))
+		const plain = requireValue(fixture.querySelector('[data-part="plain"]'))
+		await page.viewport(1280, 800)
+		await stageMedia({ pointer: 'fine' })
+		const desktopFine = target.getBoundingClientRect()
+		const plainBox = plain.getBoundingClientRect()
+		expect([desktopFine.width, desktopFine.height]).toEqual([plainBox.width, plainBox.height])
+		expect(Math.max(desktopFine.width, desktopFine.height)).toBeLessThan(44)
+		await stageMedia({ pointer: 'coarse' })
+		const desktopCoarse = target.getBoundingClientRect()
+		expect(desktopCoarse.width).toBeGreaterThanOrEqual(44)
+		expect(desktopCoarse.height).toBeGreaterThanOrEqual(44)
+		expect(readStyle(target, 'min-inline-size')).toBe('44px')
+		expect(readStyle(target, 'min-block-size')).toBe('44px')
+		expect(plain.getBoundingClientRect().width).toBeLessThan(44)
+		await stageMedia({ pointer: 'fine' })
+		await page.viewport(390, 844)
+		const narrowFine = target.getBoundingClientRect()
+		expect(narrowFine.width).toBeGreaterThanOrEqual(44)
+		expect(narrowFine.height).toBeGreaterThanOrEqual(44)
+		expect(plain.getBoundingClientRect().width).toBeLessThan(44)
 	})
 })

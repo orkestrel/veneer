@@ -508,7 +508,6 @@ describe('plugin factories', () => {
 				{ toString: reads.handler },
 				...names.flatMap((name) => [{ [name]: 5 }, { [name]: null }]),
 			]
-			// VeneerOverflow alone has no factory of its own.
 			const doors = [`create${engine}Plugin`, `create${engine}`].filter((name) =>
 				isFunction(Reflect.get(engines, name)),
 			)

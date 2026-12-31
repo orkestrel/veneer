@@ -14,11 +14,15 @@ import type {
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
+	andOf,
 	attempt,
+	boundsOf,
 	optionalOption,
 	resolveOptions,
 	defaultOption,
+	isSafeInteger,
 	isString,
+	pickDefined,
 } from '@orkestrel/contract'
 import {
 	VENEER_COMBOBOX_DEFAULTS,
@@ -33,6 +37,7 @@ import {
 	generateId,
 	matchesListboxLabel,
 	projectVeneerProperty,
+	readComboboxMarkup,
 	readListboxAnatomy,
 	readListboxOption,
 	restoreVeneerProperties,
@@ -83,6 +88,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#reopenDue = false
 	#closeDue = false
 	#refused = false
+	#min = VENEER_COMBOBOX_DEFAULTS.min
 	#constraint: string | undefined
 	#busy = false
 
@@ -90,9 +96,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	 * Validates the field's anatomy, borrows its select, renders the select's options, and composes the listbox.
 	 * @param element - Marked `data-vn-combobox` host that wraps one native select, the text-like input, and a `popover="manual"` frame with an empty row.
 	 * @param context - Component registry ownership.
-	 * @param options - Refusal message, status wording, and hooks.
+	 * @param options - Refusal message, least text count (`min`), status wording, and hooks.
 	 * @throws Thrown for a host without exactly one single native select, a select inside the frame, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
-	 * @throws Thrown for an unmarked host with code COMBOBOX_MARKER, a frame without `popover`, a missing empty row, or authored options with code COMBOBOX_PRESENTATION, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
+	 * @throws Thrown for an unmarked host with code COMBOBOX_MARKER, a frame without `popover`, a missing empty row, or authored options with code COMBOBOX_PRESENTATION, an invalid option with code COMBOBOX_OPTIONS, or invalid shared anatomy with code LISTBOX_ANATOMY; partial work is rolled back.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -141,9 +147,12 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#context = context
 		this.#anatomy = anatomy
 		const resolved = resolveOptions(
-			options,
+			{ ...readComboboxMarkup(element), ...pickDefined(options) },
 			{
 				message: defaultOption(isString, VENEER_COMBOBOX_DEFAULTS.message),
+				min: defaultOption(andOf(isSafeInteger, boundsOf(0)), VENEER_COMBOBOX_DEFAULTS.min, {
+					limit: 'a nonnegative safe integer',
+				}),
 				describe: defaultOption(
 					isComponentHandler<VeneerListboxDescribeHandler>,
 					describeListboxCount,
@@ -152,7 +161,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			},
 			{ refuse: (fault) => buildVeneerError(fault, 'VeneerCombobox', 'COMBOBOX_OPTIONS') },
 		)
-		const { message } = resolved
+		const { message, min } = resolved
+		this.#min = min
 		this.#message = message.trim() === '' ? VENEER_COMBOBOX_DEFAULTS.message : message
 		try {
 			context.own(this)
@@ -208,6 +218,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				query: remote.query,
 				automatic: true,
 				pressable: true,
+				min,
 				describe: resolved.describe,
 				state: (state) => {
 					emitVeneerEvent(element, VENEER_COMBOBOX_EVENTS.state, state, false)
@@ -258,6 +269,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					'aria-describedby',
 					'required',
 					'disabled',
+					'aria-readonly',
 					'class',
 					'label',
 					'selected',
@@ -351,7 +363,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#reflect(true)
 	}
 
-	/** Empties the field, chooses the select's empty-value option or none, and clears a refusal. */
+	/** Empties the field, chooses the select's empty-value option or none, and clears a refusal; leaves the value unchanged and closes an open list when the field is disabled or read-only. */
 	clear(): void {
 		this.#clear('api')
 	}
@@ -414,11 +426,18 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#label(): void {
+		const { input } = this.#anatomy
+		if (
+			(input.getAttribute('aria-label')?.trim() ?? '') !== '' ||
+			(input.getAttribute('aria-labelledby')?.trim() ?? '') !== '' ||
+			(input.labels?.length ?? 0) > 0
+		)
+			return
 		const labels = Array.from(this.#control.labels)
 		if (labels.length === 0) return
 		for (const label of labels)
 			if (!label.id) this.#set(label, 'id', generateId(label.ownerDocument, 'vn-combobox-label-'))
-		this.#set(this.#anatomy.input, 'aria-labelledby', labels.map(({ id }) => id).join(' '))
+		this.#set(input, 'aria-labelledby', labels.map(({ id }) => id).join(' '))
 	}
 
 	#render(): void {
@@ -519,18 +538,39 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const { input } = this.#anatomy
 		const control = this.#control
 		const invalid = CLASS_NAMES.bootstrap.components.is.invalid
+		const readOnly = control.getAttribute('aria-readonly') === 'true'
+		const disabled = control.matches(':disabled')
 		this.#set(input, 'aria-invalid', this.#refused ? 'true' : control.getAttribute('aria-invalid'))
 		this.#set(input, 'aria-describedby', control.getAttribute('aria-describedby'))
 		this.#set(input, 'aria-required', control.required ? 'true' : null)
-		this.#set(input, 'disabled', control.disabled ? '' : null)
-		if (control.disabled) this.#listbox?.hide()
+		this.#set(input, 'disabled', disabled ? '' : null)
+		if (readOnly) {
+			if (!input.hasAttribute('readonly')) this.#set(input, 'readonly', '')
+		} else if (
+			this.#projections.some(
+				(entry) =>
+					entry.element === input &&
+					entry.name === 'readonly' &&
+					entry.category === 'attribute' &&
+					entry.projected.value !== null,
+			)
+		)
+			this.#set(input, 'readonly', null)
+		if (disabled || readOnly) this.#listbox?.hide()
 		this.#mark(input, invalid, this.#refused || control.classList.contains(invalid))
 		this.#constrain()
 	}
 
 	#observe(records: readonly MutationRecord[]): void {
 		if (this.destroyed) return
-		const mirrored = ['aria-invalid', 'aria-describedby', 'required', 'disabled', 'class']
+		const mirrored = [
+			'aria-invalid',
+			'aria-describedby',
+			'required',
+			'disabled',
+			'aria-readonly',
+			'class',
+		]
 		const mirror = records.filter(
 			(record) =>
 				record.target === this.#control &&
@@ -546,9 +586,19 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					record.attributeName === null ||
 					record.target.getAttribute(record.attributeName) !== record.oldValue,
 			)
-			if (changed) this.#render()
-			else this.#check()
+			if (changed) {
+				// The first options of an open list take the place of the row that asked for text.
+				const first =
+					this.#min > 0 &&
+					!this.#locked() &&
+					this.#listbox?.count === 0 &&
+					!this.#listbox.failed &&
+					this.input.value === this.#text
+				this.#render()
+				if (first) this.#present()
+			} else this.#check()
 			if (!(
+				!this.#locked() &&
 				this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none' &&
 				this.input.ownerDocument.activeElement === this.input
 			))
@@ -701,7 +751,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#open(): boolean {
 		const listbox = this.#listbox
-		if (!listbox || (!listbox.shown && !listbox.show())) return false
+		if (!listbox || this.#locked()) return false
+		if (!listbox.shown) this.#pass()
+		if (!listbox.shown && !listbox.show()) return false
 		this.#present()
 		return true
 	}
@@ -709,10 +761,25 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#present(): void {
 		const listbox = this.#listbox
 		if (!listbox?.shown) return
-		// A failure stands for the field's own text, and a blank filter would show the rows it hides.
-		if (!listbox.failed) listbox.filter('')
+		this.#list()
 		this.#check()
 		this.#choose()
+	}
+
+	// Lists every option for an opening. A select with no option of a value has none to list, so its
+	// field waits for the least text.
+	#list(): void {
+		const listbox = this.#listbox
+		// A failure stands for the field's own text, and a blank filter would show the rows it hides.
+		if (!listbox || listbox.failed) return
+		listbox.filter(
+			Array.from(this.#control.options).some(({ value }) => value !== '') ? undefined : '',
+		)
+	}
+
+	// Lists every option ahead of an opening, which the least count would keep from it.
+	#pass(): void {
+		if (this.#min > 0 && !this.#locked()) this.#list()
 	}
 
 	#choose(): void {
@@ -733,7 +800,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#closeDue = kept && listbox.shown
 		if (kept) {
 			if (!this.#closeDue && this.#open()) input.select()
-		} else if (input.value.trim() === '' && listbox.show()) listbox.activate(undefined)
+		} else if (input.value.trim() === '') {
+			this.#pass()
+			if (listbox.show()) listbox.activate(undefined)
+		}
 	}
 
 	#close(): void {
@@ -767,8 +837,13 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			event.preventDefault()
 			event.stopPropagation()
 			if (!event.repeat) this.#reflect(true)
-		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey)
-			this.#reopenDue = !listbox.shown && this.#anatomy.input.value === this.#text
+		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey) {
+			const { value } = this.#anatomy.input
+			this.#reopenDue = !listbox.shown && !this.#locked() && value === this.#text
+			const blank = !listbox.shown && value.trim() === ''
+			// Alt+ArrowUp opens no list.
+			if ((this.#reopenDue || blank) && !(event.altKey && event.key === 'ArrowUp')) this.#pass()
+		}
 	}
 
 	#blank(): void {
@@ -797,6 +872,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#release()
 			return
 		}
+		// Typed text that a lock overtakes is no choice to refuse, because nobody can correct it.
+		if (this.#locked()) {
+			this.#reflect(true)
+			return
+		}
 		const query = computeFold(text.replace(/\s+/gu, ' ').trim()).text
 		const candidates = this.#options.filter(
 			(option) => option.getAttribute('aria-disabled') !== 'true',
@@ -816,9 +896,23 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (!this.destroyed) this.#refuse(by)
 	}
 
+	#locked(): boolean {
+		// The select is read too, because the input mirrors it one step later.
+		return (
+			this.#control.matches(':disabled') ||
+			this.#control.getAttribute('aria-readonly') === 'true' ||
+			this.input.matches(':disabled') ||
+			this.input.readOnly
+		)
+	}
+
 	#clear(by: VeneerListboxSelection['by']): void {
 		const listbox = this.#listbox
 		if (this.destroyed || this.#busy || !listbox) return
+		if (this.#locked()) {
+			listbox.hide()
+			return
+		}
 		this.#busy = true
 		try {
 			const control = this.#control
@@ -849,9 +943,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#busy ||
 			this.destroyed ||
 			!listbox ||
-			control.matches(':disabled') ||
-			this.input.matches(':disabled') ||
-			this.input.readOnly ||
+			this.#locked() ||
 			source === undefined ||
 			!this.#options.includes(option) ||
 			!control.contains(source) ||

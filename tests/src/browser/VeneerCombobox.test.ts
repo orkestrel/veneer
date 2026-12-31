@@ -18,6 +18,7 @@ import {
 } from '@orkestrel/test'
 import {
 	VENEER_COMBOBOX_EVENTS,
+	VENEER_LISTBOX_STATUS_DELAY,
 	VeneerCombobox,
 	VeneerRegistry,
 	createVeneerCombobox,
@@ -52,6 +53,7 @@ const DOORS = [
 	{ door: 'a press', open: ({ input }: VeneerComboboxInterface) => userEvent.click(input) },
 	{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
 	{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
+	{ door: 'Alt+ArrowDown', open: () => userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}') },
 	{ door: 'show', open: (combobox: VeneerComboboxInterface) => combobox.show() },
 ]
 
@@ -180,7 +182,13 @@ describe('Combobox', () => {
 	it('refuses an option it does not take and a value of another form with COMBOBOX_OPTIONS', () => {
 		const fixture = renderComboboxFixture()
 		try {
-			for (const text of ['{"min":2}', '{"message":1}', '{"describe":"count"}', '{"on":true}'])
+			for (const text of [
+				'{"max":2}',
+				'{"min":"2"}',
+				'{"message":1}',
+				'{"describe":"count"}',
+				'{"on":true}',
+			])
 				expect(() => createVeneerCombobox(fixture.host, JSON.parse(text))).toThrow(
 					expect.objectContaining({ code: 'COMBOBOX_OPTIONS' }),
 				)
@@ -2930,6 +2938,708 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('refuses clear and --clear on a disabled or read-only combobox without emitting events', async () => {
+		const locks = [
+			{ controlDisabled: true, inputDisabled: false, fieldsetDisabled: false, readOnly: false },
+			{ controlDisabled: false, inputDisabled: true, fieldsetDisabled: false, readOnly: false },
+			{ controlDisabled: false, inputDisabled: false, fieldsetDisabled: true, readOnly: false },
+			{ controlDisabled: false, inputDisabled: false, fieldsetDisabled: false, readOnly: true },
+		] as const
+		for (const lock of locks) {
+			const fixture = renderComboboxFixture({ value: 'gdansk' })
+			const fieldset = document.createElement('fieldset')
+			fixture.host.before(fieldset)
+			fieldset.append(fixture.host)
+			fixture.input.id = 'locked-combobox-input'
+			const button = document.createElement('button')
+			button.type = 'button'
+			button.textContent = 'Clear port'
+			button.setAttribute('command', '--clear')
+			button.setAttribute('commandfor', fixture.input.id)
+			fixture.root.append(button)
+			const scope = createVeneer(fixture.root, { plugins: [createVeneerComboboxPlugin()] })
+			const combobox = requireValue(
+				new VeneerRegistry(document).component(createVeneerComboboxPlugin(), fixture.host),
+			)
+			const events = createRecorder<readonly [string]>()
+			for (const name of ['input', 'change'])
+				fixture.control.addEventListener(name, () => events.handler(name))
+			for (const name of [
+				VENEER_COMBOBOX_EVENTS.select,
+				VENEER_COMBOBOX_EVENTS.change,
+				VENEER_COMBOBOX_EVENTS.refuse,
+			])
+				fixture.host.addEventListener(name, () => events.handler(name))
+			try {
+				expect(combobox.show()).toBe(true)
+				fixture.control.disabled = lock.controlDisabled
+				fixture.input.disabled = lock.inputDisabled
+				fieldset.disabled = lock.fieldsetDisabled
+				fixture.input.readOnly = lock.readOnly
+				await waitForCondition(
+					'the combobox reflects the locked state',
+					() =>
+						fixture.control.matches(':disabled') ===
+							(lock.controlDisabled || lock.fieldsetDisabled) &&
+						fixture.input.matches(':disabled') ===
+							(lock.controlDisabled || lock.inputDisabled || lock.fieldsetDisabled) &&
+						fixture.input.readOnly === lock.readOnly,
+				)
+				combobox.clear()
+				expect([fixture.control.value, fixture.input.value, combobox.shown, events.count]).toEqual([
+					'gdansk',
+					'Gdańsk',
+					false,
+					0,
+				])
+				await userEvent.click(button)
+				expect([fixture.control.value, fixture.input.value, combobox.shown, events.count]).toEqual([
+					'gdansk',
+					'Gdańsk',
+					false,
+					0,
+				])
+			} finally {
+				scope.destroy()
+				fixture.root.remove()
+			}
+		}
+	})
+
+	it('mirrors aria-readonly on the select to readonly on the input without overwriting an authored readonly', async () => {
+		const preset = renderComboboxFixture({ value: 'gdansk' })
+		preset.control.setAttribute('aria-readonly', 'true')
+		const first = createVeneerCombobox(preset.host)
+		const live = renderComboboxFixture({ value: 'gdansk' })
+		const second = createVeneerCombobox(live.host)
+		const authored = renderComboboxFixture({ value: 'gdansk' })
+		authored.input.setAttribute('readonly', 'readonly')
+		const third = createVeneerCombobox(authored.host)
+		try {
+			expect([
+				preset.input.readOnly,
+				preset.input.getAttribute('readonly'),
+				preset.input.hasAttribute('aria-readonly'),
+				preset.control.disabled,
+			]).toEqual([true, '', false, false])
+			first.destroy()
+			expect([
+				preset.input.readOnly,
+				preset.input.hasAttribute('readonly'),
+				preset.input.hasAttribute('aria-readonly'),
+			]).toEqual([false, false, false])
+			expect(live.input.readOnly).toBe(false)
+			expect(second.show()).toBe(true)
+			live.control.setAttribute('aria-readonly', 'true')
+			await waitForCondition('the input mirrors aria-readonly', () => live.input.readOnly)
+			expect([
+				second.shown,
+				live.input.getAttribute('readonly'),
+				live.input.hasAttribute('aria-readonly'),
+				live.control.disabled,
+			]).toEqual([false, '', false, false])
+			live.control.removeAttribute('aria-readonly')
+			await waitForCondition('the input drops mirrored readonly', () => !live.input.readOnly)
+			expect([live.input.hasAttribute('readonly'), second.show()]).toEqual([false, true])
+			live.control.setAttribute('aria-readonly', 'true')
+			await waitForCondition('the input mirrors aria-readonly again', () => live.input.readOnly)
+			expect(second.shown).toBe(false)
+			live.control.setAttribute('aria-readonly', 'false')
+			await waitForCondition('aria-readonly false clears readonly', () => !live.input.readOnly)
+			expect(live.input.hasAttribute('readonly')).toBe(false)
+			live.control.setAttribute('aria-readonly', 'true')
+			await waitForCondition('the input mirrors aria-readonly before destroy', () =>
+				live.input.hasAttribute('readonly'),
+			)
+			second.destroy()
+			expect([live.input.readOnly, live.input.hasAttribute('readonly')]).toEqual([false, false])
+			expect([
+				authored.input.readOnly,
+				authored.input.getAttribute('readonly'),
+				authored.input.hasAttribute('aria-readonly'),
+			]).toEqual([true, 'readonly', false])
+			authored.control.setAttribute('aria-readonly', 'true')
+			await waitForDelay()
+			authored.control.removeAttribute('aria-readonly')
+			await waitForDelay()
+			expect([authored.input.readOnly, authored.input.getAttribute('readonly')]).toEqual([
+				true,
+				'readonly',
+			])
+			third.destroy()
+			expect([
+				authored.input.readOnly,
+				authored.input.getAttribute('readonly'),
+				authored.input.hasAttribute('aria-readonly'),
+			]).toEqual([true, 'readonly', false])
+		} finally {
+			first.destroy()
+			second.destroy()
+			third.destroy()
+			preset.root.remove()
+			live.root.remove()
+			authored.root.remove()
+		}
+	})
+
+	it('keeps the value of a read-only combobox across interactions and submits it in FormData', async () => {
+		const selectLocked = renderComboboxFixture({ form: true, value: 'gdansk' })
+		selectLocked.control.setAttribute('aria-readonly', 'true')
+		const inputLocked = renderComboboxFixture({ form: true, value: 'gdansk' })
+		inputLocked.input.setAttribute('readonly', '')
+		try {
+			for (const fixture of [selectLocked, inputLocked]) {
+				const form = requireValue(
+					fixture.root instanceof HTMLFormElement ? fixture.root : undefined,
+				)
+				fixture.input.id = 'readonly-combobox-input'
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = 'Clear port'
+				button.setAttribute('command', '--clear')
+				button.setAttribute('commandfor', fixture.input.id)
+				form.append(button)
+				const scope = createVeneer(form, { plugins: [createVeneerComboboxPlugin()] })
+				const combobox = requireValue(
+					new VeneerRegistry(document).component(createVeneerComboboxPlugin(), fixture.host),
+				)
+				const events = createRecorder<readonly [string]>()
+				for (const name of ['input', 'change'])
+					fixture.control.addEventListener(name, () => events.handler(name))
+				for (const name of [
+					VENEER_COMBOBOX_EVENTS.select,
+					VENEER_COMBOBOX_EVENTS.change,
+					VENEER_COMBOBOX_EVENTS.refuse,
+				])
+					fixture.host.addEventListener(name, () => events.handler(name))
+				try {
+					expect(combobox.show()).toBe(false)
+					expect(
+						combobox.select(
+							requireValue(fixture.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]')),
+						),
+					).toBe(false)
+					await userEvent.click(fixture.input)
+					await userEvent.keyboard('{ArrowDown}{Enter}{Escape}')
+					combobox.clear()
+					await userEvent.click(button)
+					expect([
+						fixture.control.value,
+						fixture.input.value,
+						combobox.shown,
+						events.count,
+						new FormData(form).get('port'),
+					]).toEqual(['gdansk', 'Gdańsk', false, 0, 'gdansk'])
+				} finally {
+					scope.destroy()
+				}
+			}
+		} finally {
+			selectLocked.root.remove()
+			inputLocked.root.remove()
+		}
+	})
+
+	it('writes the chosen label back over typed text, with no refusal, as focus leaves a field that turned read-only', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const refusals = createRecorder<readonly [string]>()
+		const combobox = createVeneerCombobox(fixture.host, {
+			on: { refuse: ({ detail }) => refusals.handler(detail.text) },
+		})
+		try {
+			for (const text of ['nowhere', 'Kiel']) {
+				await userEvent.fill(fixture.input, text)
+				fixture.control.setAttribute('aria-readonly', 'true')
+				await waitForCondition('the input mirrors the state', () => fixture.input.readOnly)
+				await userEvent.tab()
+				expect([
+					fixture.input.value,
+					fixture.control.value,
+					fixture.input.getAttribute('aria-invalid'),
+					refusals.count,
+				]).toEqual(['Gdańsk', 'gdansk', null, 0])
+				fixture.control.removeAttribute('aria-readonly')
+				await waitForCondition('the input takes text again', () => !fixture.input.readOnly)
+			}
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses to open, commit, or clear in the step that marks the select read-only, before the input mirrors it', () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const combobox = createVeneerCombobox(fixture.host)
+		const events = createRecorder<readonly [string]>()
+		for (const name of ['input', 'change'])
+			fixture.control.addEventListener(name, () => events.handler(name))
+		try {
+			fixture.control.setAttribute('aria-readonly', 'true')
+			const other = requireValue(
+				fixture.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]'),
+			)
+			expect([combobox.show(), combobox.select(other)]).toEqual([false, false])
+			combobox.clear()
+			expect([fixture.control.value, fixture.input.value, events.count]).toEqual([
+				'gdansk',
+				'Gdańsk',
+				0,
+			])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('disables the input of a select that a fieldset around the select alone disables', () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const fieldset = document.createElement('fieldset')
+		fieldset.disabled = true
+		fixture.control.before(fieldset)
+		fieldset.append(fixture.control)
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			expect([fixture.input.disabled, combobox.show()]).toEqual([true, false])
+			fieldset.disabled = false
+			combobox.refresh()
+			expect([fixture.input.disabled, combobox.show()]).toEqual([false, true])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the value that the page writes into a focused read-only field of a remote list', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.control.setAttribute('aria-readonly', 'true')
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			fixture.input.focus()
+			fixture.control.replaceChildren(new Option('Bergen', 'bergen', true, true))
+			await waitForCondition(
+				'the field shows the written value',
+				() => fixture.input.value === 'Bergen',
+			)
+			expect(document.activeElement).toBe(fixture.input)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps a label element of the input as its name over the label of the select', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		fixture.input.id = 'ship-port-input'
+		const label = document.createElement('label')
+		label.htmlFor = fixture.input.id
+		label.textContent = 'Ship port'
+		fixture.root.prepend(label)
+		const combobox = createVeneerCombobox(fixture.host)
+		try {
+			expect([
+				fixture.input.hasAttribute('aria-labelledby'),
+				(await readAccessibilityNode(fixture.input)).name,
+			]).toEqual([false, 'Ship port'])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps an authored aria-label or aria-labelledby on the input and falls back to the select label otherwise', async () => {
+		const named = renderComboboxFixture({ value: 'gdansk' })
+		named.input.setAttribute('aria-label', 'Ship port')
+		const referenced = renderComboboxFixture({ value: 'gdansk' })
+		const caption = document.createElement('span')
+		caption.id = 'custom-port-name'
+		caption.textContent = 'Assigned port'
+		referenced.root.prepend(caption)
+		referenced.input.setAttribute('aria-labelledby', caption.id)
+		const blankLabel = renderComboboxFixture({ value: 'gdansk' })
+		blankLabel.input.setAttribute('aria-label', '   ')
+		const blankReference = renderComboboxFixture({ value: 'gdansk' })
+		blankReference.input.setAttribute('aria-labelledby', '   ')
+		const unlabelled = renderComboboxFixture({ value: 'gdansk' })
+		const entries = [
+			{ fixture: named, name: 'Ship port', labelledBy: null, labeled: false, restored: null },
+			{
+				fixture: referenced,
+				name: 'Assigned port',
+				labelledBy: 'custom-port-name',
+				labeled: false,
+				restored: 'custom-port-name',
+			},
+			{
+				fixture: blankLabel,
+				name: 'Destination port',
+				labelledBy: 'generated',
+				labeled: true,
+				restored: null,
+			},
+			{
+				fixture: blankReference,
+				name: 'Destination port',
+				labelledBy: 'generated',
+				labeled: true,
+				restored: '   ',
+			},
+			{
+				fixture: unlabelled,
+				name: 'Destination port',
+				labelledBy: 'generated',
+				labeled: true,
+				restored: null,
+			},
+		] as const
+		try {
+			for (const entry of entries) {
+				entry.fixture.label.removeAttribute('id')
+				const combobox = createVeneerCombobox(entry.fixture.host)
+				try {
+					const expectedLabelledBy =
+						entry.labelledBy === 'generated' ? entry.fixture.label.id : entry.labelledBy
+					expect([
+						entry.fixture.label.hasAttribute('id'),
+						entry.fixture.input.getAttribute('aria-labelledby'),
+						(await readAccessibilityNode(entry.fixture.input)).name,
+					]).toEqual([entry.labeled, expectedLabelledBy, entry.name])
+					combobox.destroy()
+					expect([
+						entry.fixture.label.hasAttribute('id'),
+						entry.fixture.input.getAttribute('aria-labelledby'),
+					]).toEqual([false, entry.restored])
+				} finally {
+					combobox.destroy()
+				}
+			}
+		} finally {
+			for (const { fixture } of entries) fixture.root.remove()
+		}
+	})
+
+	it.each([
+		{
+			name: 'the default',
+			plugin: undefined,
+			markup: 'two',
+			factory: undefined,
+			asked: ['a', 'ab'],
+		},
+		{
+			name: 'the plugin option',
+			plugin: { min: 2 },
+			markup: '',
+			factory: undefined,
+			asked: ['ab'],
+		},
+		{
+			name: 'the markup over the plugin option',
+			plugin: { min: 9 },
+			markup: '2',
+			factory: undefined,
+			asked: ['ab'],
+		},
+		{
+			name: 'the instance option over the markup',
+			plugin: undefined,
+			markup: '2',
+			factory: { min: 0 },
+			asked: ['a', 'ab'],
+		},
+	])(
+		'holds a source back under the least text of $name',
+		async ({ plugin, markup, factory, asked }) => {
+			const fixture = renderComboboxFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.host.setAttribute('data-vn-debounce', '0')
+			fixture.host.setAttribute('data-vn-min', markup)
+			const queried = createRecorder<readonly [string]>()
+			fixture.host.addEventListener(VENEER_COMBOBOX_EVENTS.query, () => {
+				queried.handler(fixture.input.value)
+				fixture.host.setAttribute('aria-busy', 'false')
+			})
+			const kind = createVeneerComboboxPlugin(plugin ?? {})
+			const booted = createVeneer(fixture.root, { plugins: [kind] })
+			const combobox = factory
+				? createVeneerCombobox(fixture.host, factory)
+				: requireValue(new VeneerRegistry(document).component(kind, fixture.host))
+			try {
+				await userEvent.fill(fixture.input, 'a')
+				await waitForDelay(50)
+				expect(queried.calls.flat()).toStrictEqual(asked.slice(0, -1))
+				await userEvent.fill(fixture.input, 'ab')
+				await waitForDelay(50)
+				expect(queried.calls.flat()).toStrictEqual(asked)
+			} finally {
+				combobox.destroy()
+				booted.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('shows the short row in place of the options until the least text stands, and refuses a least count that is no number', async () => {
+		const fixture = renderComboboxFixture()
+		const short = document.createElement('p')
+		short.className = 'dropdown-item-text mb-0'
+		short.setAttribute('data-vn-short', '')
+		short.textContent = 'Type at least 2 characters'
+		fixture.frame.append(short)
+		expect(() => createVeneerCombobox(fixture.host, JSON.parse('{"min":"2"}'))).toThrow(
+			expect.objectContaining({ code: 'COMBOBOX_OPTIONS' }),
+		)
+		const combobox = createVeneerCombobox(fixture.host, { min: 2 })
+		const readings: unknown[] = []
+		try {
+			const label = requireValue(fixture.control.options[1]).text
+			for (const text of [` ${label.slice(0, 1)} `, '', label.slice(0, 2)]) {
+				await userEvent.click(fixture.input)
+				await userEvent.fill(fixture.input, text)
+				readings.push([
+					combobox.shown,
+					short.checkVisibility(),
+					fixture.listbox.querySelectorAll('[role="option"]:not([hidden])').length > 0,
+				])
+			}
+			expect(readings).toStrictEqual([
+				[true, true, false],
+				[true, true, false],
+				[true, false, true],
+			])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each(
+		DOORS.flatMap(({ door, open }) => [
+			{ door, open, chosen: false, row: door !== 'ArrowDown' },
+			{ door, open, chosen: true, row: door === 'ArrowDown' },
+		]),
+	)(
+		'opens every option by $door under a least count, with an option chosen: $chosen, and with a short row: $row',
+		async ({ open, chosen, row }) => {
+			const fixture = renderComboboxFixture()
+			const short = document.createElement('p')
+			short.setAttribute('data-vn-short', '')
+			short.textContent = 'Type at least 9 characters'
+			fixture.frame.append(...(row ? [short] : []))
+			fixture.control.selectedIndex = chosen ? 2 : 0
+			const combobox = createVeneerCombobox(fixture.host, { min: 9 })
+			try {
+				fixture.input.focus()
+				await open(combobox)
+				const options = [...fixture.listbox.querySelectorAll('[role="option"]')]
+				expect(combobox.shown).toBe(true)
+				expect(options.length).toBeGreaterThan(1)
+				expect(options.filter((option) => option.matches('[hidden]'))).toStrictEqual([])
+				expect(short.checkVisibility()).toBe(false)
+				expect(combobox.current).toBe(options[chosen ? 2 : 0])
+				await userEvent.fill(fixture.input, 'H')
+				expect(options.filter((option) => !option.matches('[hidden]'))).toStrictEqual([])
+				// Typed text stays under the count on a close, and the restored label opens every option again.
+				combobox.refresh()
+				combobox.hide()
+				expect(combobox.show()).toBe(true)
+				const reopened = [...fixture.listbox.querySelectorAll('[role="option"]')]
+				expect(reopened.filter((option) => option.matches('[hidden]'))).toStrictEqual([])
+			} finally {
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(DOORS.flatMap((entry) => [false, true].map((chosen) => ({ ...entry, chosen }))))(
+		'opens every option by $door over an emptied field and after a failed query under a least count, with an option chosen: $chosen',
+		async ({ door, open, chosen }) => {
+			const fixture = renderComboboxFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.control.selectedIndex = chosen ? 2 : 0
+			const combobox = createVeneerCombobox(fixture.host, { min: 2 })
+			try {
+				fixture.input.focus()
+				await userEvent.fill(fixture.input, 'zz')
+				await waitForCondition('the query leaves', () => combobox.choices?.fail() === true)
+				await userEvent.fill(fixture.input, 'z')
+				await userEvent.fill(fixture.input, '')
+				combobox.hide()
+				await open(combobox)
+				const emptied = [...fixture.listbox.querySelectorAll('[role="option"]')]
+				expect(combobox.shown).toBe(true)
+				expect(emptied.filter((option) => option.matches('[hidden]'))).toStrictEqual([])
+				expect(combobox.current?.hasAttribute('data-vn-chosen') === true).toBe(
+					!chosen || door === 'show',
+				)
+				await userEvent.fill(fixture.input, 'zz')
+				await waitForCondition('the query leaves again', () => combobox.choices?.fail() === true)
+				await userEvent.fill(fixture.input, 'z')
+				combobox.refresh()
+				combobox.hide()
+				await open(combobox)
+				// A restored label asks the source, whose answer opens the list.
+				await waitForDelay(20)
+				fixture.host.setAttribute('aria-busy', 'false')
+				await waitForDelay(20)
+				const restored = [...fixture.listbox.querySelectorAll('[role="option"]')]
+				expect(combobox.shown).toBe(true)
+				expect(restored.filter((option) => option.matches('[hidden]'))).toStrictEqual([])
+			} finally {
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(['oslo', 'bergen'] as const)(
+		'keeps the active option %s of an open list under a least count when the select receives another option',
+		async (active) => {
+			const fixture = renderComboboxFixture()
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.control.replaceChildren(
+				new Option('Choose a port', ''),
+				new Option('Oslo', 'oslo', true, true),
+				new Option('Bergen', 'bergen'),
+			)
+			const combobox = createVeneerCombobox(fixture.host, { min: 2 })
+			try {
+				fixture.input.focus()
+				expect(combobox.show()).toBe(true)
+				combobox.choices?.activate(
+					Array.from(fixture.listbox.querySelectorAll<HTMLElement>('[role="option"]')).find(
+						(option) => option.textContent?.toLowerCase() === active,
+					),
+				)
+				fixture.control.append(new Option('Riga', 'riga'))
+				await waitForDelay(50)
+				expect([
+					combobox.current?.textContent?.toLowerCase(),
+					fixture.listbox.querySelectorAll('[role="option"]:not([hidden])').length,
+				]).toStrictEqual([active, 4])
+			} finally {
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it.each(DOORS.flatMap((entry) => [0, 2].map((min) => ({ ...entry, min }))))(
+		'shows the failed row for the label whose query fails after an opening by $door, under a least count of $min',
+		async ({ open, min }) => {
+			const fixture = renderComboboxFixture({ value: 'gdansk' })
+			fixture.host.setAttribute('data-vn-filter', 'none')
+			fixture.frame.insertAdjacentHTML(
+				'beforeend',
+				'<p data-vn-slow hidden>The search runs.</p><p data-vn-failed hidden>The search failed.</p>',
+			)
+			const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+			const queries = createRecorder<readonly [string]>()
+			const combobox = createVeneerCombobox(fixture.host, {
+				min,
+				on: { query: ({ detail }) => queries.handler(detail.query) },
+			})
+			try {
+				fixture.input.focus()
+				await userEvent.fill(fixture.input, 'os')
+				await waitForCondition('the first query leaves', () => queries.count === 1)
+				fixture.host.setAttribute('aria-busy', 'false')
+				await waitForDelay(20)
+				combobox.refresh()
+				combobox.hide()
+				await open(combobox)
+				await waitForCondition('the label is asked', () => queries.count === 2)
+				expect(combobox.choices?.fail()).toBe(true)
+				expect([failed.hidden, combobox.choices?.failed, combobox.choices?.count]).toStrictEqual([
+					false,
+					true,
+					0,
+				])
+			} finally {
+				combobox.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('lists the first options that an open list receives while its host is busy under a least count, and keeps them after', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.control.replaceChildren(new Option('Choose a port', ''))
+		fixture.frame.insertAdjacentHTML('beforeend', '<p data-vn-short>Type at least 2 characters</p>')
+		const combobox = createVeneerCombobox(fixture.host, { min: 2 })
+		try {
+			fixture.input.focus()
+			expect(combobox.show()).toBe(true)
+			fixture.host.setAttribute('aria-busy', 'true')
+			await waitForDelay(20)
+			fixture.control.append(new Option('Oslo', 'oslo'))
+			await waitForDelay(20)
+			const rows = '[role="option"]:not([hidden])'
+			expect(fixture.listbox.querySelectorAll(rows)).toHaveLength(2)
+			fixture.host.setAttribute('aria-busy', 'false')
+			await waitForDelay(20)
+			expect(combobox.shown).toBe(true)
+			expect(fixture.listbox.querySelectorAll(rows)).toHaveLength(2)
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves a closed field alone on Alt+ArrowUp under a least count, with no active option and no status sentence', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.control.selectedIndex = 2
+		const combobox = createVeneerCombobox(fixture.host, { min: 9 })
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+			await waitForDelay(VENEER_LISTBOX_STATUS_DELAY + 100)
+			expect([
+				combobox.shown,
+				combobox.current,
+				fixture.input.getAttribute('aria-activedescendant'),
+				fixture.host.querySelector('output')?.textContent,
+			]).toStrictEqual([false, undefined, null, ''])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the short row over a source field whose select holds no option yet, and sends no query for it', async () => {
+		const fixture = renderComboboxFixture()
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		fixture.control.replaceChildren(new Option('Choose a port', ''))
+		const short = document.createElement('p')
+		short.setAttribute('data-vn-short', '')
+		short.textContent = 'Type at least 2 characters'
+		fixture.frame.append(short)
+		const queried = createRecorder<readonly [Event]>()
+		fixture.host.addEventListener(VENEER_COMBOBOX_EVENTS.query, queried.handler)
+		const combobox = createVeneerCombobox(fixture.host, { min: 2 })
+		try {
+			await userEvent.click(fixture.input)
+			await waitForDelay(50)
+			expect([combobox.shown, short.checkVisibility(), queried.count]).toStrictEqual([
+				true,
+				true,
+				0,
+			])
+			// The rows that the application adds stand in the open list without another press.
+			fixture.control.append(new Option('Oslo', 'oslo'))
+			await waitForDelay(50)
+			expect([
+				short.checkVisibility(),
+				fixture.listbox.querySelectorAll('[role="option"]:not([hidden])').length,
+			]).toStrictEqual([false, 2])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back combobox hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {
@@ -2963,4 +3673,20 @@ describe('Combobox', () => {
 			}
 		},
 	)
+
+	it('refuses a min option that is not a nonnegative safe integer with COMBOBOX_OPTIONS', () => {
+		const fixture = renderComboboxFixture()
+		try {
+			for (const min of [Number.NaN, -1, 1.5, Number.POSITIVE_INFINITY]) {
+				expect(() => createVeneerCombobox(fixture.host, { min })).toThrow(
+					expect.objectContaining({
+						code: 'COMBOBOX_OPTIONS',
+						message: expect.stringContaining('a nonnegative safe integer'),
+					}),
+				)
+			}
+		} finally {
+			fixture.root.remove()
+		}
+	})
 })

@@ -50,6 +50,7 @@
 	@each $key in map.keys(maps.$theme-colors) {
 		$tints: list.append($tints, "[class~='bg-#{$key}-subtle']", $separator: comma);
 	}
+	$tints: list.append($tints, "[class~='bg-purple-subtle']", $separator: comma);
 
 	@each $key in map.keys(maps.$theme-colors) {
 		$glyph: require-key($glyphs, $key, 'Status glyphs');
@@ -106,6 +107,29 @@
 
 			color: var(--bs-#{$key}-text-emphasis);
 		}
+	}
+
+	// Purple stands outside Bootstrap's theme-color map. Raw `--bs-purple` reads under 3:1 on dark
+	// body, so the body dot uses the purple color in light and the emphasis ink in dark.
+	.status-dot-purple {
+		--vn-status-color: light-dark(var(--bs-purple), var(--vn-purple-text-emphasis));
+		--vn-status-icon: #{icon('circle-fill')};
+		--vn-status-shape: initial;
+		--vn-status-ink: initial;
+	}
+
+	:where(#{$tints}) .status-dot-purple {
+		--vn-status-color: var(--vn-purple-text-emphasis);
+	}
+
+	[data-vn-tone='purple'] {
+		--vn-status-color: var(--vn-purple-text-emphasis);
+		--vn-status-icon: #{icon('circle-fill')};
+		--vn-status-shape: initial;
+		--vn-status-ink: initial;
+
+		color: var(--vn-purple-text-emphasis);
+		background-color: var(--vn-purple-bg-subtle);
 	}
 
 	[data-vn-tone] > .status-dot:has(+ :empty) {

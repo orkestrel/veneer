@@ -17,7 +17,15 @@ describe('src browser entry', () => {
 		>()
 		expectTypeOf(entry.hasButtonText).parameters.toEqualTypeOf<[button: Element]>()
 		expectTypeOf<entry.VeneerTone>().toEqualTypeOf<
-			'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark'
+			| 'primary'
+			| 'secondary'
+			| 'success'
+			| 'danger'
+			| 'warning'
+			| 'info'
+			| 'light'
+			| 'dark'
+			| 'purple'
 		>()
 		expectTypeOf(entry.writeStatus).toEqualTypeOf<
 			(line: HTMLElement, text: string, tone?: entry.VeneerTone, busy?: boolean) => void
@@ -147,6 +155,7 @@ describe('src browser entry', () => {
 				'describeTaggerNotice',
 				'createVeneerCombobox',
 				'createVeneerComboboxPlugin',
+				'readComboboxMarkup',
 				'VeneerTree',
 				'createVeneerTreePlugin',
 				'findEditorBox',
@@ -343,9 +352,12 @@ describe('src browser entry', () => {
 				'VeneerRove',
 				'createVeneerRovePlugin',
 				'readRoveMarkup',
+				'VENEER_OVERFLOW_DEFAULTS',
 				'VENEER_OVERFLOW_EVENTS',
 				'VeneerOverflow',
+				'createVeneerOverflow',
 				'createVeneerOverflowPlugin',
+				'readOverflowMarkup',
 				'VENEER_EDITOR_DEFAULTS',
 				'VENEER_EDITOR_EVENTS',
 				'VENEER_EDITOR_COMMANDS',

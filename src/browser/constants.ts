@@ -62,6 +62,7 @@ import type {
 	VeneerPaletteOptions,
 	VeneerRoveOptions,
 	VeneerOverflowEventMap,
+	VeneerOverflowOptions,
 	VeneerEditorCommand,
 	VeneerEditorEventMap,
 	VeneerEditorOptions,
@@ -948,6 +949,10 @@ export const VENEER_PALETTE_DEFAULTS: Required<Pick<VeneerPaletteOptions, 'limit
 /** Supplies options for a group of controls whose arrow keys stay at its ends. */
 export const VENEER_ROVE_DEFAULTS: Required<VeneerRoveOptions> = Object.freeze({ wrap: false })
 
+/** Supplies options for a row whose items fold from the end, the current one included. */
+export const VENEER_OVERFLOW_DEFAULTS: Required<Pick<VeneerOverflowOptions, 'pinned'>> =
+	Object.freeze({ pinned: false })
+
 /** Maps overflow hooks to their wire events. */
 export const VENEER_OVERFLOW_EVENTS: Readonly<Record<keyof VeneerOverflowEventMap, string>> =
 	Object.freeze({ change: 'change.vn.overflow' })
@@ -1035,8 +1040,9 @@ export const VENEER_COMBOBOX_EVENTS: Readonly<Record<keyof VeneerComboboxEventMa
 		state: 'state.vn.combobox',
 	})
 
-/** Supplies combobox options with the default refusal message and no initial hooks. */
-export const VENEER_COMBOBOX_DEFAULTS: Required<Pick<VeneerComboboxOptions, 'message'>> =
+/** Supplies combobox options with the default refusal message, matches from the first character, and no initial hooks. */
+export const VENEER_COMBOBOX_DEFAULTS: Required<Pick<VeneerComboboxOptions, 'message' | 'min'>> =
 	Object.freeze({
 		message: 'Choose an option from the list.',
+		min: 0,
 	})

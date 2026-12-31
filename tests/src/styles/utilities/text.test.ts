@@ -101,13 +101,53 @@ describe('text utilities', () => {
 			['', '.writing-mode-vertical-rl', 'writing-mode', 'vertical-rl'],
 			['', '.text-upright', 'text-orientation', 'upright'],
 			['', '.text-emphasis-dot', 'text-emphasis', 'dot'],
-		].map(([context, selector, ...pairs]) => ({
-			selector,
-			context,
-			declarations: pairs.flatMap((property, index) =>
-				index % 2 === 0 ? [{ property, value: pairs[index + 1], important: false }] : [],
-			),
-		}))
+		]
+			.map(([context, selector, ...pairs]) => ({
+				selector,
+				context,
+				declarations: pairs.flatMap((property, index) =>
+					index % 2 === 0 ? [{ property, value: pairs[index + 1], important: false }] : [],
+				),
+			}))
+			.concat([
+				{
+					selector: '.text-pre-wrap',
+					context: '',
+					declarations: [{ property: 'white-space', value: 'pre-wrap', important: true }],
+				},
+				...BREAKPOINTS.flatMap(([breakpoint, width]) => {
+					const fluid: ReadonlyArray<readonly [string, string]> = [
+						['1', 'calc(1.375rem + 1.5vw)'],
+						['2', 'calc(1.325rem + 0.9vw)'],
+						['3', 'calc(1.3rem + 0.6vw)'],
+						['4', 'calc(1.275rem + 0.3vw)'],
+						['5', '1.25rem'],
+						['6', '1rem'],
+					]
+					const fixed: ReadonlyArray<readonly [string, string]> = [
+						['1', '2.5rem'],
+						['2', '2rem'],
+						['3', '1.75rem'],
+						['4', '1.5rem'],
+						['5', '1.25rem'],
+						['6', '1rem'],
+					]
+					const base = (width < 1200 ? fluid : fixed).map(([level, value]) => ({
+						selector: `.fs-${breakpoint}-${level}`,
+						context: `@media (min-width: ${width}px)`,
+						declarations: [{ property: 'font-size', value, important: true }],
+					}))
+					const cap =
+						width < 1200
+							? fixed.slice(0, 4).map(([level, value]) => ({
+									selector: `.fs-${breakpoint}-${level}`,
+									context: '@media (min-width: 1200px)',
+									declarations: [{ property: 'font-size', value, important: true }],
+								}))
+							: []
+					return [...base, ...cap]
+				}),
+			])
 		expect(readings).toEqual(
 			['utilities', 'bootstrap'].map((layer) => ({
 				blocks: [
@@ -523,5 +563,103 @@ describe('text utilities', () => {
 		// An upright letter takes its line's full height, so the column stands taller than a turned one.
 		expect(requireValue(upright).height).toBeGreaterThan(requireValue(turned).height)
 		expect([plain, dotted].map((reading) => reading?.mark)).toEqual(['none', 'dot'])
+	})
+
+	it('preserves embedded line breaks while wrapping long lines with text-pre-wrap and beats text-wrap, beside an unclassed paragraph', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const preWrap = utilities.text.pre.wrap
+		for (const width of [390, 1280]) {
+			await page.viewport(width, 800)
+			const fixture = render(
+				`<div style="inline-size: 200px; line-height: ${LINE}px">` +
+					`<p class="${preWrap} mb-0" data-case="pre">Alpha\nBeta</p>` +
+					`<p class="text-wrap ${preWrap} mb-0" data-case="over-wrap">Alpha\nBeta</p>` +
+					`<p class="text-nowrap ${preWrap} mb-0" data-case="over-nowrap">Alpha\nBeta</p>` +
+					`<p class="${preWrap} mb-0" data-case="long">Harbor dispatch note for the northern container lanes arriving tonight</p>` +
+					`<p class="mb-0" data-case="plain">Alpha\nBeta</p>` +
+					'</div>',
+			)
+			try {
+				for (const key of ['pre', 'over-wrap', 'over-nowrap']) {
+					const paragraph = requireValue(fixture.querySelector(`[data-case="${key}"]`))
+					expect(readStyle(paragraph, 'white-space'), `${width} ${key}`).toBe('pre-wrap')
+					expect(
+						Math.abs(paragraph.getBoundingClientRect().height - LINE * 2),
+						`${width} ${key} lines`,
+					).toBeLessThan(ROUNDING)
+				}
+				const long = requireValue(fixture.querySelector('[data-case="long"]'))
+				expect(long.getBoundingClientRect().height, `${width} wraps long`).toBeGreaterThan(LINE)
+				expect(long.scrollWidth, `${width} fits column`).toBeLessThanOrEqual(long.clientWidth + 1)
+				const plain = requireValue(fixture.querySelector('[data-case="plain"]'))
+				expect(readStyle(plain, 'white-space'), `${width} plain`).toBe('normal')
+				expect(
+					Math.abs(plain.getBoundingClientRect().height - LINE),
+					`${width} plain line`,
+				).toBeLessThan(ROUNDING)
+			} finally {
+				fixture.remove()
+			}
+		}
+	})
+
+	it('steps font-size to Bootstrap fs-1 through fs-6 from each breakpoint up, including fluid RFS sizes below 1200 px and fixed sizes from 1200 px, and beats base fs utilities', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const levels = ['1', '2', '3', '4', '5', '6'] as const
+		const fixture = render(
+			'<p data-ref="plain">Harbor</p>' +
+				levels.map((level) => `<p class="fs-${level}" data-ref="${level}">Harbor</p>`).join('') +
+				BREAKPOINTS.flatMap(([bp]) =>
+					levels.map(
+						(level) =>
+							`<p class="${utilities.fs[bp][level]}" data-bp="${bp}" data-level="${level}">Harbor</p>`,
+					),
+				).join('') +
+				`<p class="fs-5 ${utilities.fs.sm['6']}" data-override="step-down">Harbor</p>` +
+				`<p class="${utilities.fs.sm['1']} ${utilities.fs.md['6']}" data-override="chain">Harbor</p>`,
+		)
+		teardown.add(() => fixture.remove())
+		const widths = [390, 575, 576, 767, 768, 991, 992, 1199, 1200, 1280, 1399, 1400]
+		for (const width of widths) {
+			await page.viewport(width, 800)
+			const plain = readStyle(
+				requireValue(fixture.querySelector('[data-ref="plain"]')),
+				'font-size',
+			)
+			const stock = Object.fromEntries(
+				levels.map((level) => [
+					level,
+					readStyle(requireValue(fixture.querySelector(`[data-ref="${level}"]`)), 'font-size'),
+				]),
+			)
+			for (const [bp, minWidth] of BREAKPOINTS) {
+				for (const level of levels) {
+					const node = requireValue(
+						fixture.querySelector(`[data-bp="${bp}"][data-level="${level}"]`),
+					)
+					expect(readStyle(node, 'font-size'), `${bp}-${level} at ${width}`).toBe(
+						width >= minWidth ? stock[level] : plain,
+					)
+				}
+			}
+			const stepDown = requireValue(fixture.querySelector('[data-override="step-down"]'))
+			expect(readStyle(stepDown, 'font-size'), `step-down at ${width}`).toBe(
+				width >= 576 ? stock['6'] : stock['5'],
+			)
+			const chain = requireValue(fixture.querySelector('[data-override="chain"]'))
+			expect(readStyle(chain, 'font-size'), `chain at ${width}`).toBe(
+				width >= 768 ? stock['6'] : width >= 576 ? stock['1'] : plain,
+			)
+		}
 	})
 })

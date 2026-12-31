@@ -582,4 +582,176 @@ describe('reset layer', () => {
 			],
 		])
 	})
+
+	it('leaves a disabled current row and a checked selected option in the pack ring, and rings an active page-class row in white inside its edge, in light and dark', async () => {
+		const results: string[] = []
+		const expected: string[] = []
+		for (const [look, texts, scope, width, opacity] of [
+			['default', [bootstrap, styles, themes], 'data-vn-theme="default"', 4, 0.5],
+			['onehalf', [bootstrap, styles, onehalf], 'data-vn-theme="onehalf"', 2, 1],
+		] as const) {
+			for (const text of texts) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const rows = [
+				[
+					'disabled-current-list',
+					'<div class="list-group"><a class="list-group-item list-group-item-action disabled" aria-current="true" href="#harbor" data-case="disabled-current-list">Pier</a></div>',
+					false,
+					true,
+				],
+				[
+					'disabled-current-menu',
+					'<div class="dropdown-menu show position-static"><a class="dropdown-item disabled" aria-current="true" href="#harbor" data-case="disabled-current-menu">Kiel</a></div>',
+					false,
+					true,
+				],
+				[
+					'disabled-active-list',
+					'<div class="list-group"><a class="list-group-item list-group-item-action active disabled" href="#harbor" data-case="disabled-active-list">Berth</a></div>',
+					true,
+					true,
+				],
+				[
+					'checked-option-true',
+					'<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true" aria-checked="true" tabindex="0" data-case="checked-option-true">Oslo</div></div>',
+					false,
+					true,
+				],
+				[
+					'checked-option-false',
+					'<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true" aria-checked="false" tabindex="0" data-case="checked-option-false">Riga</div></div>',
+					false,
+					true,
+				],
+				[
+					'checked-menu-option',
+					'<div class="dropdown-menu show position-static" role="listbox"><div class="dropdown-item" role="option" aria-selected="true" aria-checked="true" tabindex="0" data-case="checked-menu-option">Bergen</div></div>',
+					false,
+					true,
+				],
+				[
+					'selected-option',
+					'<div class="list-group" role="listbox"><div class="list-group-item" role="option" aria-selected="true" tabindex="0" data-case="selected-option">Gdansk</div></div>',
+					true,
+					true,
+				],
+				[
+					'page-class-row',
+					'<div class="list-group"><a class="list-group-item list-group-item-row active" href="#harbor" data-case="page-class-row">Dock</a></div>',
+					true,
+					true,
+				],
+				[
+					'contextual-action-row',
+					'<div class="list-group"><a class="list-group-item list-group-item-action list-group-item-warning active" href="#harbor" data-case="contextual-action-row">Warn</a></div>',
+					false,
+					false,
+				],
+			] as const
+			const fixture = render(
+				`<button type="button" data-start>Start</button>${MODES.map(
+					(mode) =>
+						`<div data-bs-theme="${mode}" ${scope} class="bg-body text-body">${rows.map(([, html]) => html).join('')}</div>`,
+				).join('')}`,
+			)
+			teardown.add(() => fixture.remove())
+			requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+			for (const mode of MODES) {
+				for (const [name, , white, inset] of rows) {
+					await userEvent.tab()
+					const active = requireValue(document.activeElement)
+					expect(active.getAttribute('data-case'), `${look} ${mode}`).toBe(name)
+					const ring = requireValue(parseCSSColor(readStyle(active, 'outline-color'), active))
+					results.push(
+						`${look} ${mode} ${name}: ${white ? ring.slice(0, 3).join(',') : matchesColor(ring, readToken(active, '--bs-focus-ring-color'))} ${white ? Number(ring[3].toFixed(2)) : 'ring'} ${readStyle(active, 'outline-offset')}`,
+					)
+					expected.push(
+						`${look} ${mode} ${name}: ${white ? '255,255,255' : true} ${white ? opacity : 'ring'} -${inset ? width : width / 2}px`,
+					)
+				}
+			}
+			fixture.remove()
+		}
+		expect(results).toEqual(expected)
+	})
+
+	it('rings a link inside an inner solid row or a transparent surface of a solid row in white, and restores the pack ring in a nested opaque surface, in light and dark', async () => {
+		const results: string[] = []
+		const expected: string[] = []
+		for (const [look, texts, scope, opacity] of [
+			['default', [bootstrap, styles, themes], 'data-vn-theme="default"', 0.5],
+			['onehalf', [bootstrap, styles, onehalf], 'data-vn-theme="onehalf"', 1],
+		] as const) {
+			for (const text of texts) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const rows = [
+				[
+					'inner-solid-card',
+					'<ul class="list-group"><li class="list-group-item active"><div class="card"><ul class="list-group"><li class="list-group-item active"><a href="#harbor" data-link="inner-solid-card">Pier</a></li></ul></div></li></ul>',
+					true,
+				],
+				[
+					'inner-solid-bg-body',
+					'<ul class="list-group"><li class="list-group-item active"><div class="bg-body"><ul class="list-group"><li class="list-group-item" aria-current="true"><a href="#harbor" data-link="inner-solid-bg-body">Pier</a></li></ul></div></li></ul>',
+					true,
+				],
+				[
+					'inner-solid-list',
+					'<ul class="list-group"><li class="list-group-item active"><ul class="list-group"><li class="list-group-item active"><a href="#harbor" data-link="inner-solid-list">Pier</a></li></ul></li></ul>',
+					true,
+				],
+				[
+					'nested-opaque-surface',
+					'<ul class="list-group"><li class="list-group-item active"><div class="card"><ul class="list-group"><li class="list-group-item active"><div class="bg-body"><a href="#harbor" data-link="nested-opaque-surface">Pier</a></div></li></ul></div></li></ul>',
+					false,
+				],
+				[
+					'transparent-card',
+					'<ul class="list-group"><li class="list-group-item active"><div class="card bg-transparent"><a href="#harbor" data-link="transparent-card">Pier</a></div></li></ul>',
+					true,
+				],
+				[
+					'row-in-transparent-list',
+					'<ul class="list-group"><li class="list-group-item active"><div class="list-group bg-transparent"><div class="list-group-item"><a href="#harbor" data-link="row-in-transparent-list">Pier</a></div></div></li></ul>',
+					false,
+				],
+				[
+					'light-fill',
+					'<ul class="list-group"><li class="list-group-item active"><div class="text-bg-light"><a href="#harbor" data-link="light-fill">Pier</a></div></li></ul>',
+					false,
+				],
+				[
+					'translucent-bg-body',
+					'<ul class="list-group"><li class="list-group-item active"><div class="bg-body bg-opacity-25"><a href="#harbor" data-link="translucent-bg-body">Pier</a></div></li></ul>',
+					true,
+				],
+			] as const
+			const fixture = render(
+				`<button type="button" data-start>Start</button>${MODES.map(
+					(mode) =>
+						`<div data-bs-theme="${mode}" ${scope} class="bg-body text-body">${rows.map(([, html]) => html).join('')}</div>`,
+				).join('')}`,
+			)
+			teardown.add(() => fixture.remove())
+			requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+			for (const mode of MODES) {
+				for (const [name, , white] of rows) {
+					await userEvent.tab()
+					const active = requireValue(document.activeElement)
+					expect(active.getAttribute('data-link'), `${look} ${mode}`).toBe(name)
+					const ring = requireValue(parseCSSColor(readStyle(active, 'outline-color'), active))
+					results.push(
+						`${look} ${mode} ${name}: ${white ? `${ring.slice(0, 3).join(',')} ${Number(ring[3].toFixed(2))}` : matchesColor(ring, readToken(active, '--bs-focus-ring-color'))}`,
+					)
+					expected.push(`${look} ${mode} ${name}: ${white ? `255,255,255 ${opacity}` : true}`)
+				}
+			}
+			fixture.remove()
+		}
+		expect(results).toEqual(expected)
+	})
 })

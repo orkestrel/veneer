@@ -209,6 +209,9 @@ describe('file metadata descriptions', () => {
 		expect(describeFileRefusal({ reason: 'size', index: 0, file })).toBe('plan.txt exceeds 5 MiB.')
 		expect(describeFileRefusal({ reason: 'size' })).toBe('A file exceeds 5 MiB.')
 		expect(describeFileRefusal({ reason: 'count' })).toBe('Choose up to 5 files per batch.')
+		expect(describeFileRefusal({ reason: 'disabled' }, 'Attach files')).toBe(
+			'Attach files was turned off before the files arrived. Choose them again.',
+		)
 		expect(describeFileRefusal({ reason: 'unreadable' })).toBe(
 			'A dropped entry could not be read as a file. Choose files with Add files instead.',
 		)

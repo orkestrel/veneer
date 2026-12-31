@@ -6,13 +6,13 @@ This file reconciles the `@orkestrel/veneer` gap records of `brokerage` and `inf
 
 - **`brokerage`** (private): a Vue 3 workspace application using `@orkestrel/veneer/vue` (`useEngine`, `useEngineValue`), the One Half pack (`@orkestrel/veneer/bootstrap`, `@orkestrel/veneer/styles`, `@orkestrel/veneer/onehalf`), and `app/vue/styles/frame.css`; its shell boots `Veneer` with `createBootstrapPlugins()` and `createVeneerModePlugin()`, and uses `VeneerMode`, `BootstrapDropdown`, `BootstrapModal`, `VeneerCombobox`, `VeneerConfirm`, `VeneerOverflow`, `VeneerPassword`, `VeneerCopier`, and `VeneerForm`.
 - **`infer-pwa`** (private): a framework-free browser progressive web application on the default pack (`@orkestrel/veneer/bootstrap`, `@orkestrel/veneer/styles`) with custom brand tokens and page stylesheets under `app/browser/styles/`; its `Workbench` boots `Veneer` with `createBootstrapPlugins()`, `createVeneerCopierPlugin()`, `createVeneerConfirmPlugin()`, `createVeneerModePlugin()`, `createVeneerIntakePlugin()`, and `createVeneerAttachPlugin()`, and uses `VeneerMode`, `BootstrapModal`, `VeneerConfirm`, `VeneerIntake`, `VeneerAttach`, `VeneerForm`, and `VeneerCopier`.
-- **Ruling status:** Nothing in this file is ruled yet. Each entry states verified evidence, conflicting rulings, and candidate additions for the owner's decision; `## Candidates` lists further workarounds observed in both applications' stylesheets and scripts.
+- **Ruling status:** Every entry from `G1` to `G18` is settled, as its `Outcome` line states. `## Candidates` lists further workarounds observed in both applications' stylesheets and scripts, and none of them is measured or ruled.
 
 ## How to work it
 
 1. Read `ROADMAP.md` in the order `ROADMAP.md` § Read order specifies: Veneer `AGENTS.md` and every scaffold file it names, `ROADMAP.md` § Product, § Tenets, and § Limits, the `guides/veneer.md` section for the touched surface, `skills/enterprise-veneer/SKILL.md` with its routed references, and each entry of `ROADMAP.md` § Triggers, § Gaps, and § Ideas named in the entry you work.
 2. Reproduce the entry against real rendered output before editing any source file, and prove every closure failing first as `ROADMAP.md` § Closing a gap directs.
-3. Keep `G` ids (`G1` to `G18`) and candidate ids (`C1` to `C21`) local to this file. When an entry is accepted, assign it the next unused gap number in `ROADMAP.md` § Gaps (`103` is the last used number, so accepted entries start at `gap 104`), carrying the § Schema fields (`Need`, `Wanted by`, `Nearest stock`, `Addition`, and `Owner`) that every open entry in this file already carries, and apply the `gap` consistency rule.
+3. Keep `G` ids (`G1` to `G18`) and candidate ids (`C1` to `C21`) local to this file. When an entry is accepted, assign it the next unused gap number in `ROADMAP.md` § Gaps (the entries of this file take `104` to `120`), carrying the § Schema fields (`Need`, `Wanted by`, `Nearest stock`, `Addition`, and `Owner`) that every open entry in this file already carries, and apply the `gap` consistency rule.
 4. Where a cited line number in `src/` moved after commit `188ddf8`, locate the named class, method, Sass selector, or token map in that file rather than relying on the line number alone.
 5. Re-measure any entry in a browser test under `tests/src/` using the test helpers from `@orkestrel/test/browser` and `vitest/browser`:
    - Adopt the stylesheets in cascade order (`bootstrap`, `styles`, then the pack sheet `themes`, `onehalf`, or `highcontrast`) with `adoptSheet`, mount neutral fixture markup with `render`, and clean up with `createTeardown` from `@orkestrel/test` (see `tests/src/styles/modifiers/contrast.test.ts` and `tests/src/browser/VeneerMode.test.ts`).
@@ -25,33 +25,39 @@ The table lists every reconciled gap, its kind, its probe verdict, the work requ
 
 | Id | Title | Kind | Verdict | What it takes to close | Application |
 | --- | --- | --- | --- | --- | --- |
-| `G1` | One Half dark controls and borders under 3:1, and `--bs-tertiary-bg` lighter than the card | design question / partial defect | stands in part | Rule on One Half dark button borders/hover and dark surface polarity; direct `bg-page` and `contrast-field` | `brokerage` |
-| `G2` | `contrast-field` writes `--bs-link-color` on a focused border | defect | stands | Add focused-border contrast token so `contrast-field` preserves each pack's focus blue | `brokerage` |
-| `G3` | `--bs-code-color` under 4.5:1 on `bg-page` | defect | stands | Add opt-in text/code contrast lift and note `--bs-code-color` in guide § Purple and the page color | `infer-pwa` |
-| `G4` | `btn-danger` and `btn-body` on a current list row under 3:1, and the fill that `aria-current` gives a vertical `list-group-item` | design question / defect | stands | Fix child button borders and focus rings on solid active rows (ruling on P5, `focus`, ideas 475 and 476), or reopen P6 | `infer-pwa`, `brokerage` |
-| `G5` | A theme switch crossfades buttons and fields through colors that fail | defect | stands | Suspend button and field transitions for one flush inside `VeneerMode.#change()` and `#hold()` | `infer-pwa` |
-| `G6` | No purple mark or purple text | missing part | stands in part | Emit `.status-dot-purple`, `[data-vn-tone='purple']`, and `bg-purple-subtle` tint in `modifiers/_status.scss` | `brokerage` |
-| `G7` | `steps` draws a horizontal list alone | missing part | stands | Keep `flex: 1 1 0` horizontal-gated and relax the remaining rules in `components/_steps.scss` | `brokerage` |
-| `G8` | `max-lh-6` counts the padding of a field | missing part / design question | stands in part | Outer-frame pattern serves unclipped line cap; schedule idea 512 `:focus-within` framed-field class so the outer wrapper rings on focus | `brokerage` |
-| `G9` | No max-height of the viewport less an offset | missing part | stands | Add token-driven non-sticky viewport-less-offset `max-block-size` utility (coordinate with gap 2 / Q10) | `brokerage`, `infer-pwa` |
-| `G10` | No responsive font-size utilities, and no 44-pixel touch size in both directions | missing part | stands | Emit `fs-{bp}-{1..6}` and a 44 px two-axis touch-target utility (coordinate with `G17`) | `brokerage`, `infer-pwa` |
-| `G11` | No class for `white-space: pre-wrap`, and none that asks for a fine pointer | missing part | stands | Add `white-space: pre-wrap` utility (reopens idea 532) and `@media (pointer: fine)` visibility utility | `infer-pwa` |
-| `G12` | Unconditional focus-ring shadow utility for composite inputs | missing part | retired by compromise | None; `brokerage` adopted `.tags` (`:focus-within`), leaving single-control focus ring open | `brokerage` |
-| `G13` | Late `--mode` button shows no active choice | defect | stands | Add `refresh(): void` on `VeneerModeInterface` (no document-wide observer) | `brokerage`, `infer-pwa` |
-| `G14a` | `VeneerCombobox` two-line rich option rows | missing part | stands in part | Add optional `render` on `VeneerComboboxOptions` (for Vue 3.5.48 `<option>` compiler warnings) and active-row `[data-vn-aside]` ink (reopens idea 259) | `brokerage` |
-| `G14b` | `VeneerCombobox` has no least-characters (`min`) option | missing part | stands | Add `min` and `data-vn-min` to `VeneerCombobox`, forwarded to `VeneerListbox` | `brokerage` |
-| `G14c` | `VeneerCombobox` mirrors no `readonly` state and leaves `clear()` unguarded on a read-only input | missing part / defect | stands | Guard `VeneerCombobox.#clear()` on read-only/disabled and mirror `aria-readonly` from `<select>` | `brokerage` |
-| `G14d` | `VeneerCombobox` overrides `<input aria-label>` with `aria-labelledby` | defect | stands | Preserve authored `<input aria-label>` or `aria-labelledby` in `VeneerCombobox.#label()` | `brokerage` |
-| `G15` | Chosen `[role="option"]` painted inside Veneer engines alone | defect / design question | stands | Expand D-6 `state` admission and remove the four-host gate on `[role='option'][aria-selected='true']` | `brokerage` |
-| `G16` | `VeneerOverflow` folds the current item and exports no `createVeneerOverflow` factory | missing part / defect | stands | Export `createVeneerOverflow` and add opt-in current-item pinning in `VeneerOverflow.#narrow()` | `brokerage` |
-| `G17` | `VeneerAttach` remove button is `24 px` with no target-size option or coarse-pointer expansion | missing part / design question | stands | Expand `[data-vn-attach] [data-vn-files] .btn-close` to `44 × 44 px` on touch/narrow viewports (coordinate with `G10`) | `infer-pwa` |
-| `G18` | `VeneerIntake` silently clears and drops `change` while its input is disabled | defect | stands | Emit `refuse.vn.intake` with reason `'disabled'` on a late picker `change` on a disabled input or fieldset | `infer-pwa` |
+| `G1` | One Half dark controls and borders under 3:1, and `--bs-tertiary-bg` lighter than the card | design question / partial defect | settled | Nothing to build: the guide states the reason and the class to write | `brokerage` |
+| `G2` | `contrast-field` writes `--bs-link-color` on a focused border | defect | closed as gap 107 | Done with `--vn-form-contrast-focus-border` | `brokerage` |
+| `G3` | `--bs-code-color` under 4.5:1 on `bg-page` | defect | closed as gap 108 | Done with `contrast-code` | `infer-pwa` |
+| `G4` | `btn-danger` and `btn-body` on a current list row under 3:1, and the fill that `aria-current` gives a vertical `list-group-item` | design question / defect | closed as gap 109 | Done: a white ring on the solid row, and edges under `contrast-field` | `infer-pwa`, `brokerage` |
+| `G5` | A theme switch crossfades buttons and fields through colors that fail | defect | closed as gap 104 | Done in `VeneerMode` alone, with no attribute and no style rule | `infer-pwa` |
+| `G6` | No purple mark or purple text | missing part | closed as gap 110 | Done with `status-dot-purple` and `data-vn-tone="purple"` | `brokerage` |
+| `G7` | `steps` draws a horizontal list alone | missing part | closed as gap 111 | Done: `steps` paints a column too | `brokerage` |
+| `G8` | `max-lh-6` counts the padding of a field | missing part / design question | served | Nothing to build: the frame pattern stands | `brokerage` |
+| `G9` | No max-height of the viewport less an offset | missing part | closed as gap 112 | Done with `max-svh-offset` and `--vn-svh-offset` | `brokerage`, `infer-pwa` |
+| `G10` | No responsive font-size utilities, and no 44-pixel touch size in both directions | missing part | closed as gap 113 | Done with `fs-BREAKPOINT-N` and `touch-target` | `brokerage`, `infer-pwa` |
+| `G11` | No class for `white-space: pre-wrap`, and none that asks for a fine pointer | missing part | closed as gap 114 | Done with `text-pre-wrap` and `d-touch-none` | `infer-pwa` |
+| `G12` | Unconditional focus-ring shadow utility for composite inputs | missing part | served | Nothing to build: `tags` stands, and idea 512 stays deferred | `brokerage` |
+| `G13` | Late `--mode` button shows no active choice | defect | closed as gap 115 | Done with `VeneerModeInterface.refresh()` | `brokerage`, `infer-pwa` |
+| `G14a` | `VeneerCombobox` two-line rich option rows | missing part | served | Nothing to build: the recipe and its proof stand | `brokerage` |
+| `G14b` | `VeneerCombobox` has no least-characters (`min`) option | missing part | closed as gap 116 | Done with `min` and `data-vn-min` | `brokerage` |
+| `G14c` | `VeneerCombobox` mirrors no `readonly` state and leaves `clear()` unguarded on a read-only input | missing part / defect | closed as gap 105 | Done | `brokerage` |
+| `G14d` | `VeneerCombobox` overrides `<input aria-label>` with `aria-labelledby` | defect | closed as gap 106 | Done | `brokerage` |
+| `G15` | Chosen `[role="option"]` painted inside Veneer engines alone | defect / design question | closed as gap 117 | Done under the `state` admission, with no engine gate | `brokerage` |
+| `G16` | `VeneerOverflow` folds the current item and exports no `createVeneerOverflow` factory | missing part / defect | closed as gap 118 | Done with `createVeneerOverflow` and `pinned` | `brokerage` |
+| `G17` | `VeneerAttach` remove button is `24 px` with no target-size option or coarse-pointer expansion | missing part / design question | closed as gap 119 | Done: 2.75rem under a coarse pointer or below `md` | `infer-pwa` |
+| `G18` | `VeneerIntake` silently clears and drops `change` while its input is disabled | defect | closed as gap 120 | Done with the `disabled` reason | `infer-pwa` |
 
 Record mapping for all 19 application records (`brokerage` entries 62 to 73 and `infer-pwa` rows V1 to V7): `62` → `G12`; `63` → `G9` (also met by `infer-pwa` `app/browser/styles/chat.css`); `64` → `G1`; `65` → `G2`; `66` → `G8`; `67` → split into `G14a`, `G14b`, `G14c`, `G14d`; `68` → `G15`; `69` + `V2` → paired into `G13`; `70` → `G10` (sharing the 44 px touch-target question with `V1` → `G17` and `infer-pwa` mobile button/row overrides); `71` → `G7` (sharing the vertical solid-fill question with `V5` → `G4`); `72` → `G16`; `73` → `G6`; `V3` → `G18`; `V4` → `G3`; `V6` → `G11`; `V7` → `G5`.
 
 ## Decisions for the owner
 
-Five design questions cross standing `ROADMAP.md` rulings and require an owner decision before the groups that depend on them start.
+Each of the five decisions is settled on 2026-12-30: the owner gave them to Claude Fable 5.2 and Gemini 4 Carbon to rule, and both took option A of each. The text of each question stands as it was asked.
+
+- Decision 1 adds no edge to the buttons of One Half dark, and the guide states the reason (`G1`).
+- Decision 2 keeps the solid fill, draws a white ring with no class, and draws the resting edges under `contrast-field` (`G4`, `G7`).
+- Decision 3 keeps the current item in the row under `pinned` alone (`G16`).
+- Decision 4 adds `touch-target` at 2.75rem, and lifts the remove button of `VeneerAttach` under `(pointer: coarse), (width < 768px)` (`G10`, `G17`).
+- Decision 5 paints an option on its ARIA state with no engine around it (`G15`).
 
 ### 1. One Half dark controls and `--bs-tertiary-bg` surface polarity (`G1`)
 
@@ -88,7 +94,7 @@ Five design questions cross standing `ROADMAP.md` rulings and require an owner d
 
 ## Order of work
 
-Groups move from small browser defects and contract completions to ruling-gated and device-gated changes.
+Every group is settled on 2026-12-30, as the `Outcome` line of each entry states. The list keeps the order the work took.
 
 1. **Browser engine defects (`G13`, `G5`, `G18`) — touches public names (`VeneerModeInterface.refresh` for `G13`, `VeneerIntakeIssue['reason']` for `G18`, `ATTRIBUTE_NAMES` registration for `G5`) and D-4 (`G5` uses no `!important`); waits for Checkpoint A.**
    - Touches `src/browser/VeneerMode.ts`, `src/browser/VeneerIntake.ts`, `src/browser/types.ts`, `src/core/constants.ts`, a narrow transient-attribute rule in `src/styles/modifiers/` (or `composables/`, with no `!important` under D-4), mirrored browser tests, `guides/veneer.md`, and `skills/enterprise-veneer/`.
@@ -109,7 +115,7 @@ Groups move from small browser defects and contract completions to ruling-gated 
 
 ## Not settled
 
-No reading in this reconciliation settles the items that follow.
+The `Outcome` line of each entry settles its item here. The candidates alone stay open.
 
 - **`G1` (One Half dark button contrast vs dark surface polarity):** Resolving whether One Half dark holds 3:1 dark button borders, inverts dark hover/active direction, or records WCAG 2.2 SC 1.4.11's labeled-fill exemption while keeping Bootstrap dark's lighter `--bs-tertiary-bg` requires an owner ruling; `brokerage` record 64's single-blue override also conflicts with idea 468.
 - **`G4` and `G7` (solid `aria-current` fill on vertical list rows):** Preserving P6's solid fill and repairing nested child button borders and focus rings (P5, `focus`, ideas 475 and 476) versus reopening P6 / idea 277 to permit non-solid vertical `aria-current` rows requires an owner ruling.
@@ -122,6 +128,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G1: One Half dark controls and borders under 3:1, and `--bs-tertiary-bg` lighter than the card
 
+- **Outcome of 2026-12-30.** Settled by decision 1, with no change to the pack. `guides/veneer.md` § Theme packs states the reason: each solid fill holds its label at 4.5:1, and WCAG 2.2 success criterion 1.4.11 asks for no 3:1 edge where a label identifies the button. A button that holds an icon alone takes `btn-body` under `contrast-field`, or `btn-outline-KEY` under `contrast-outline`. `bg-page` is the recessed canvas, and `--bs-tertiary-bg` keeps the dark polarity of Bootstrap. High contrast needs no entry of its own.
 - **Kind.** design question (and partial defect in One Half dark interactive states).
 - **Need.** In the One Half dark theme, primary, danger, and secondary controls (at rest, under hover, and pressed) and default borders clear 3:1 non-text contrast against both card (`--bs-body-bg`) and recessed (`--bs-tertiary-bg`) surfaces, while recessed wells sit darker than a card.
 - **Wanted by.** `brokerage` (`app/vue/App.vue`, `app/vue/components/BarBrowse.vue`, `app/vue/components/BarField.vue`, `app/vue/components/TurnField.vue`, `app/vue/styles/frame.css`, `tests/app/vue/styles/index.test.ts`; `brokerage` record 64).
@@ -182,6 +189,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G2: `contrast-field` writes `--bs-link-color` on a focused border
 
+- **Outcome of 2026-12-30.** Closed as gap 107. The token is `--vn-form-contrast-focus-border`. One Half sets its own focus blue, so a focused field keeps the blue of the pack.
 - **Kind.** defect.
 - **Need.** Inside `.contrast-field`, a focused `.form-control` or `.form-select` draws its border in the pack's own focus blue (`--vn-form-focus-border`) whenever that token already clears 3:1, instead of replacing it with `--bs-link-color`.
 - **Wanted by.** `brokerage` (`app/vue/App.vue`, `app/vue/components/BarField.vue`, `app/vue/components/TurnField.vue`, `tests/app/vue/styles/index.test.ts`; `brokerage` record 65).
@@ -227,6 +235,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G3: `--bs-code-color` under 4.5:1 on `bg-page`
 
+- **Outcome of 2026-12-30.** Closed as gap 108. The class is `contrast-code`. Code in a `pre`, a link, or a `syntax` listing keeps its own ink, and code on a fill takes the ink of the text on that fill.
 - **Kind.** defect (in default light on `bg-page` and undocumented gap in `guides/veneer.md`).
 - **Need.** Inline `<code>` placed on `bg-page` (or on `--bs-tertiary-bg`) in Default light clears 4.5:1 text contrast without every application overriding `--bs-code-color`.
 - **Wanted by.** `infer-pwa` (`app/browser/components/MarkdownText.ts`, `app/browser/styles/theme.css`; `infer-pwa` record V4).
@@ -268,6 +277,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G4: `btn-danger` and `btn-body` on a current list row under 3:1, and the fill that `aria-current` gives a vertical `list-group-item`
 
+- **Outcome of 2026-12-30.** Closed as gap 109. Settled by decision 2: the solid fill stays, the ring needs no class, and the resting edges stand under `contrast-field` alone. `contrast-none` on the row is not needed. No class softens the fill (P6).
 - **Kind.** design question (and defect in nested control contrast on active/current list rows).
 - **Need.** Secondary and destructive action buttons (`btn-body`, `btn-danger`, and links) placed inside a current vertical `list-group-item[aria-current="true"]` remain legible, bordered at >= 3:1, and ringed at >= 3:1 on focus against the row's background.
 - **Wanted by.** `infer-pwa` (`app/browser/components/ChatList.ts`, `app/browser/styles/chats.css`; `infer-pwa` record V5) and `brokerage` (`app/vue/components/TurnSteps.vue`; `brokerage` record 71 notes the same solid vertical fill from `aria-current`, see `G7`).
@@ -324,6 +334,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G5: A theme switch crossfades buttons and fields through colors that fail
 
+- **Outcome of 2026-12-30.** Closed as gap 104. `VeneerMode` cancels each transition that its own write of `data-bs-theme` starts, and a style sheet that it adopts for the length of the write covers `::file-selector-button`, which `getAnimations()` does not list. The `data-vn-mode-switching` attribute and the style rule under Addition are not needed. A control inside a shadow tree still fades.
 - **Kind.** defect.
 - **Need.** Switching `data-bs-theme` between `light` and `dark` through `VeneerMode` (in `#change` and `#hold`) paints buttons, file-input buttons, and form controls in the destination mode immediately without crossfading through a low-contrast gray midpoint.
 - **Wanted by.** `infer-pwa` (`app/browser/main.ts`, `app/browser/styles/components.css`, `app/browser/styles/extract.css`; `infer-pwa` record V7).
@@ -379,6 +390,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G6: No purple mark or purple text
 
+- **Outcome of 2026-12-30.** Closed as gap 110. Purple draws a plain disc, because it states no role. `text-purple-emphasis` already served purple text.
 - **Kind.** missing part (partial; purple emphasis text and unkeyed purple dots already ship).
 - **Need.** A purple status mark (`status-dot-purple` and `data-vn-tone="purple"`) matching Bootstrap's eight role keys, and clear guidance or a class for purple text.
 - **Wanted by.** `brokerage` (`app/vue/components/BarBrowse.vue`, `app/vue/components/TurnSteps.vue`; `brokerage` record 73).
@@ -420,6 +432,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G7: `steps` draws a horizontal list alone
 
+- **Outcome of 2026-12-30.** Closed as gap 111. The equal widths alone stay with `list-group-horizontal`. It adds no class.
 - **Kind.** missing part (with an explicit P6 design constraint on vertical current paint).
 - **Need.** An always-vertical ordered step list (`ol.list-group.list-group-numbered.steps` with no `list-group-horizontal*` class) receives `.steps`'s completed check mark, muted upcoming steps, and invalid danger paint.
 - **Wanted by.** `brokerage` (`app/vue/components/TurnSteps.vue`; `brokerage` record 71).
@@ -464,6 +477,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G8: `max-lh-6` counts the padding of a field
 
+- **Outcome of 2026-12-30.** Served, and nothing is built. The control under Evidence shows six whole lines at 390 px: a `form-control` frame holds the padding and the border, and the text area inside takes `p-0 border-0 max-lh-6 field-sizing-content`, as `guides/veneer.md` § Growing text area states. The focus outline marks the inner field, and idea 512 stays deferred.
 - **Kind.** missing part / design question (stands in part: the outer-frame pattern serves unclipped six-line capping, while an unscripted `.form-control` wrapper draws no `:focus-within` ring on inner `<textarea>` focus — idea 512).
 - **Need.** A growing `textarea` capped at six visible lines shows all six lines before scrolling, without clipping the sixth line by the field's own vertical padding and border.
 - **Wanted by.** `brokerage` (`app/vue/components/TurnField.vue`; `brokerage` record 66).
@@ -510,6 +524,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G9: No max-height of the viewport less an offset
 
+- **Outcome of 2026-12-30.** Closed as gap 112. The class reads `svh`, so gap 2 and its device reading do not hold it. Set `--vn-svh-offset` on the element that carries the class, because the class itself starts the token at `0px`. The class has no least size and no fixed cap beside the offset: write those in a rule of the page.
 - **Kind.** missing part.
 - **Need.** A scrollable panel, popup, or disclosure whose `max-height` fills the remaining dynamic viewport less a configurable offset (`calc(100dvh - OFFSET)` with an optional floor), without forcing `position: sticky`.
 - **Wanted by.** Two applications: `brokerage` (`app/vue/components/BarBrowse.vue`, `app/vue/styles/frame.css`; `brokerage` record 63) and `infer-pwa` (`app/browser/pages/ChatPage.ts`, `app/browser/styles/chat.css:41,61`).
@@ -547,6 +562,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G10: No responsive font-size utilities, and no 44-pixel touch size in both directions
 
+- **Outcome of 2026-12-30.** Closed as gap 113. Settled by decision 4: `hit-area` stays at 24px, and `touch-target` is a class of its own.
 - **Kind.** missing part (two related utilities; `G17` covers the sibling `VeneerAttach` remove button from `infer-pwa` record V1).
 - **Need.** (a) Responsive font-size utilities (`fs-{bp}-{1..6}`) so an input or heading can step its type size across breakpoints (for example, keeping `1rem` at 320 px so a search placeholder fits and stepping up to `fs-sm-5` at 576 px, or holding `fs-5` on phones and stepping down to `fs-sm-6` from `sm` up); and (b) a 44 px minimum touch-target utility in both inline and block directions for narrow icon buttons and mobile rows.
 - **Wanted by.** `brokerage` (`app/vue/components/BarField.vue`, `app/vue/styles/frame.css`, `tests/app/vue/components/BarBrowse.test.ts`; `brokerage` record 70) and `infer-pwa` (`app/browser/styles/components.css:21-28,35-39`, `app/browser/styles/chats.css:24-27`; for `infer-pwa` record V1 on `VeneerAttach`, see `G17`).
@@ -593,6 +609,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G11: No class for `white-space: pre-wrap`, and none that asks for a fine pointer
 
+- **Outcome of 2026-12-30.** Closed as gap 114. Idea 532 is built.
 - **Kind.** missing part (and reopens deferred **idea 532**).
 - **Need.** (a) A text utility for `white-space: pre-wrap` so user-typed multi-line text preserves its line breaks while still wrapping long lines; and (b) a responsive/media display utility keyed on `@media (pointer: fine)` (or `(hover: hover) and (pointer: fine)`) so keyboard-shortcut hints such as Shift+Enter show only where a hardware pointer/keyboard is present rather than guessing by viewport width.
 - **Wanted by.** `infer-pwa` (`app/browser/pages/ChatPage.ts:603-607`, `app/browser/styles/components.css:66-68`; `infer-pwa` record V6).
@@ -632,6 +649,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G12: Unconditional focus-ring shadow utility for composite inputs (`brokerage` record 62 — retired by compromise)
 
+- **Outcome of 2026-12-30.** Nothing is built. `tags` rings its box, and a class that rings a frame for one inner field stays idea 512, deferred.
 - **Status.** Retired by compromise in `brokerage` on 2026-12-30; single-control focus ring remains open (`brokerage` `.orkestrel/brokerage/gaps.md:515-521` reopens on "A field that must ring for one inner control alone").
 - **What serves it in part.** `.tags` in `src/styles/components/_tags.scss:4-14` paints `border-color: var(--vn-form-focus-border)` and `@include ring` on `.tags:focus-within` without requiring `VeneerTagger` (`guides/veneer.md` § Search bar → Search and question bar, `guides/veneer.md:16647-16665`). `brokerage` (`app/vue/components/BarField.vue:412-419`, line 415) applies `tags` (without `form-control`) on `<form role="search">` and deleted `.shadow-ring` from `app/vue/styles/frame.css`, accepting that inner button focus also rings the bar.
 - **Evidence.** The probe confirmed on `<form class="form-control tags">` in One Half light and dark: rest `box-shadow: none` (`border: #d4d4d4` light), `<input>` focus draws `#0177a9` ring and border (light) / `#61afef` ring and border (dark), and `<button>` focus inside the `<form>` also triggers the `:focus-within` ring (`#0177a9` light / `#61afef` dark). (Note: **idea 512**, `ROADMAP.md` § Ideas, `ROADMAP.md:1092`, remains deferred for a focus-within framed-field class without `.tags`'s flex/gap layout.)
@@ -656,6 +674,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G13: Late `--mode` button shows no active choice
 
+- **Outcome of 2026-12-30.** Closed as gap 115. It observes nothing: the page calls `refresh()` after it renders a button.
 - **Kind.** defect.
 - **Need.** A `button[command="--mode"]` inserted after `VeneerMode` starts (a menu mounted after sign-in, or a settings screen built after the root paints its theme) reflects the engine's held `choice` through `aria-pressed="true"` and class `active` without forcing the application to toggle modes or delay theme paint.
 - **Wanted by.** `brokerage` (`app/vue/components/PageRoot.vue`, `app/vue/components/PersonMenu.vue`; `brokerage` record 69) and `infer-pwa` (`app/browser/controllers/Workbench.ts`, `app/browser/pages/DevicePage.ts`; `infer-pwa` record V2).
@@ -713,6 +732,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G14a: `VeneerCombobox` two-line rich option rows
 
+- **Outcome of 2026-12-30.** Served, and corrected instead of built. A second line in `d-block small` with `data-vn-aside` and no text color class takes the ink of its row and reads 4.5:1 or more at rest and active in the default and One Half packs, light and dark. The failing ratio under Evidence comes from `text-body-secondary`, whose color is important. `<component is="option">` renders the same element with no warning from the Vue compiler. So neither the `render` option nor the aside rule under Addition is needed, and idea 259 stays deferred. `guides/veneer.md` § Bind a model to the control of an engine holds the recipe, and `tests/src/styles/composables/listbox.test.ts` holds the proof.
 - **Kind.** missing part (stands in part: Chromium and Vue 3.5.48 keep rich `<option>` `<span>` children, while Vue's template compiler prints an HTML-spec warning for every `<span>` inside `<option>`, and `.text-body-secondary` fails to invert on `[role="option"][aria-selected="true"]`).
 - **Need.** Display a two-line option row (primary title plus secondary detail such as an identifier) inside a `VeneerCombobox` popup while matching and committing the primary label alone, without triggering Vue template-compiler warnings or losing secondary-line contrast on the active row.
 - **Wanted by.** `brokerage` (`app/vue/components/EntryLookup.vue`; `brokerage` record 67).
@@ -784,6 +804,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G14b: `VeneerCombobox` has no least-characters (`min`) option
 
+- **Outcome of 2026-12-30.** Closed as gap 116. The count gates typed text alone, and the default of 0 changes nothing. A press, an arrow key, and `show()` open every option of the select, with the chosen one active, where `VeneerAutocomplete` shows its short row. A select that holds no option with a value, as a source field does before its first answer, shows the short row.
 - **Kind.** missing part.
 - **Need.** Hold back remote queries and match listing on a `VeneerCombobox` until the user types at least `N` non-space characters, displaying the `data-vn-short` row in the meantime — the exact capability `VeneerListbox`, `VeneerAutocomplete`, and `VeneerTagger` already expose.
 - **Wanted by.** `brokerage` (`app/vue/components/EntryLookup.vue`; `brokerage` record 67).
@@ -845,6 +866,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G14c: `VeneerCombobox` mirrors no `readonly` state and leaves `clear()` unguarded on a read-only input
 
+- **Outcome of 2026-12-30.** Closed as gap 105. The engine writes `readonly` on the input and never `aria-readonly`, because the native attribute already exposes the state. The same guard repairs `VeneerAutocomplete.clear()`, which emptied a disabled or read-only field.
 - **Kind.** missing part / defect.
 - **Need.** Present a read-only combobox whose value remains readable, focusable, and submitted with its form (unlike `disabled`, which omits the control from `FormData` and dims it out of focus order), while preventing popup opening, commits, and programmatic/command clearing.
 - **Wanted by.** `brokerage` (`app/vue/components/EntryLookup.vue`; `brokerage` record 67).
@@ -918,6 +940,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G14d: `VeneerCombobox` overrides `<input aria-label>` with `aria-labelledby`
 
+- **Outcome of 2026-12-30.** Closed as gap 106. A `label` element of the input counts as its own name too.
 - **Kind.** defect.
 - **Need.** Name a `VeneerCombobox` input from an explicit `aria-label` or `aria-labelledby` (for example, to speak `"Time zone (required)"` instead of an uppercase visual `<label>` `"TIME ZONE"`) without `VeneerCombobox` clobbering the authored accessible name.
 - **Wanted by.** `brokerage` (`app/vue/components/AccountForm.vue`; `brokerage` record 67).
@@ -983,6 +1006,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G15: Chosen `[role="option"]` painted inside Veneer engines alone
 
+- **Outcome of 2026-12-30.** Closed as gap 117. Settled by decision 5: the `state` admission covers both attributes. A list whose rows show a choice by a check and no fill writes `aria-checked`: an option that carries it takes no fill, beside `aria-selected` too.
 - **Kind.** defect / design question (touches D-6 `state` admission boundary).
 - **Need.** Paint `[role="option"][aria-selected="true"]` (and `[aria-disabled="true"]`) with Bootstrap's solid active selection treatment (and forced-colors `HighlightText` on `Highlight`) in any Bootstrap `.dropdown-menu` or `.list-group` listbox, without requiring one of Veneer's four engine host attributes (`data-vn-autocomplete`, `data-vn-combobox`, `data-vn-palette`, `data-vn-tagger`).
 - **Wanted by.** `brokerage` (`app/vue/components/BarField.vue`, `app/vue/components/EntryLookup.vue`; `brokerage` record 68).
@@ -1028,6 +1052,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G16: `VeneerOverflow` folds the current item and exports no `createVeneerOverflow` factory
 
+- **Outcome of 2026-12-30.** Closed as gap 118. Settled by decision 3: `pinned` is off by default. A pinned item folds last, where the row has no room for it, and More takes the mark there.
 - **Kind.** missing part / defect (two parts in one engine).
 - **Need.**
   1. Keep the current item (carrying `.active` or `[aria-current]` other than `'false'`) visible in the row when `VeneerOverflow` folds siblings behind `More`, instead of hiding the current page/tab inside the `More` menu.
@@ -1035,7 +1060,7 @@ No reading in this reconciliation settles the items that follow.
 - **Wanted by.** `brokerage` (`app/vue/components/RecordParts.vue`; `brokerage` record 72).
 - **Nearest stock.**
   1. `VeneerOverflow.#narrow()` (`src/browser/VeneerOverflow.ts:288-294`) loops strictly over `this.#items().toReversed()` and folds from the end without checking whether an item is current. `#mark()` (`src/browser/VeneerOverflow.ts:399-412`) instead copies `.active` and `aria-current="true"` onto the `More` toggle whenever a folded item is current.
-  2. `src/browser/plugins.ts:1622-1631` exports `createVeneerOverflowPlugin`, and `src/browser/index.ts` exports `VeneerOverflow`, but `src/browser/factories.ts` declares no `createVeneerOverflow` factory (alongside `VeneerMenu` and `VeneerRove`, the only three engines with plugins and no standalone factory).
+  2. `src/browser/plugins.ts:1622-1631` exports `createVeneerOverflowPlugin`, and `src/browser/index.ts` exports `VeneerOverflow`, but `src/browser/factories.ts` declares no `createVeneerOverflow` factory (alongside `VeneerMenu` and `VeneerRove`, which also have a plugin and no standalone factory).
 - **Evidence.**
   - **Probe (One Half light, `320 px` container, 6 nav pills):**
 
@@ -1096,6 +1121,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G17: `VeneerAttach` remove button is `24 px` with no target-size option or coarse-pointer expansion
 
+- **Outcome of 2026-12-30.** Closed as gap 119. Settled by decision 4. It adds no option and no class.
 - **Kind.** missing part / design question (sibling to `G10`).
 - **Need.** Give the remove button generated by `VeneerAttach` a `44 px` touch-safe target on phones and coarse pointers (or configure its size/padding), without requiring application CSS that reaches into `[data-vn-files] .btn-close`.
 - **Wanted by.** `infer-pwa` (`app/browser/pages/ModelsPage.ts`, `app/browser/styles/models.css`; `infer-pwa` record V1).
@@ -1169,6 +1195,7 @@ No reading in this reconciliation settles the items that follow.
 
 ### G18: `VeneerIntake` silently clears and drops `change` while its input is disabled
 
+- **Outcome of 2026-12-30.** Closed as gap 120. A drop or a paste on a disabled input still reports nothing.
 - **Kind.** defect.
 - **Need.** When a native file chooser was opened before an asynchronous stage disabled the file `<input>` (directly or through an enclosing `<fieldset disabled>`) and the user finishes choosing a file, report a refusal instead of silently clearing `input.value` and emitting zero events.
 - **Wanted by.** `infer-pwa` (`app/browser/pages/ModelsPage.ts`; `infer-pwa` record V3).

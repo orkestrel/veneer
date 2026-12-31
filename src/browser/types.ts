@@ -3075,9 +3075,12 @@ export interface VeneerModeChange {
 /**
  * Describes a host whose color mode follows a choice.
  * @remarks
- * Projects `aria-pressed` and class `active` onto each `--mode` button bound to the host through
- * `commandfor` whose `value` names a `VeneerModeChoice` and whose role is absent or `button`, at
- * construction and on each change. Teardown restores every projected button to its authored state.
+ * Each write of `data-bs-theme` that changes the mode paints the destination mode at once by ending
+ * transitions the write starts in the host's tree and suppressing file-button transitions during
+ * the write, while transitions that already ran continue. Projects `aria-pressed` and class
+ * `active` onto each `--mode` button bound to the host through `commandfor` whose `value` names a
+ * `VeneerModeChoice` and whose role is absent or `button`, at construction and on each change.
+ * Teardown restores every projected button to its authored state.
  */
 export interface VeneerModeInterface extends VeneerComponentInterface {
 	/** Returns the choice in force. */
@@ -3086,6 +3089,8 @@ export interface VeneerModeInterface extends VeneerComponentInterface {
 	readonly mode: BootstrapMode
 	/** Takes a choice and paints the mode it resolves to; returns true if the choice changed. */
 	select(choice: VeneerModeChoice): boolean
+	/** Projects the choice in force onto each `--mode` button that the page added since, and reports no change. */
+	refresh(): void
 }
 
 /** Maps color mode notifications to their payloads. */
@@ -3765,8 +3770,8 @@ export interface VeneerIntakeBatch {
 
 /** Describes a batch or indexed file admission failure. */
 export interface VeneerIntakeIssue {
-	/** Names the failed admission constraint. */
-	readonly reason: 'format' | 'size' | 'count' | 'unreadable'
+	/** Names the failed admission constraint; `disabled` marks a batch that a chooser returned to an input disabled meanwhile. */
+	readonly reason: 'format' | 'size' | 'count' | 'unreadable' | 'disabled'
 	/** Counts the entry's place among the chosen or dropped entries from 0, absent for a batch issue. */
 	readonly index?: number
 	/** Carries the refused file, present for an indexed `format` or `size` issue. */
@@ -4560,14 +4565,14 @@ export interface VeneerListboxInterface extends VeneerComponentInterface {
 	readonly current: HTMLElement | undefined
 	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and their disabled state, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
-	/** Reports whether the last query failed and no later one was sent. */
+	/** Reports whether the last query failed, no later one was sent, and the field still holds its text. */
 	readonly failed: boolean
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
-	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`.
+	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`. Default: none, which lists every option under any `min` until the next text or close.
 	 * @returns The number of visible enabled options that are not pinned.
 	 */
-	filter(query: string): number
+	filter(query?: string): number
 	/**
 	 * Filters by the input's text and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, or nothing would show.
@@ -4662,13 +4667,13 @@ export interface VeneerAutocompleteInterface extends VeneerComponentInterface {
 	/**
 	 * Commits an option through the cancelable select event.
 	 * @param option - Enabled option of this field's listbox.
-	 * @returns True if the value was written; false when the option is refused or the select event is prevented.
+	 * @returns True if the value was written; false when the field is disabled or read-only, the option is refused, or the select event is prevented.
 	 */
 	select(option: HTMLElement): boolean
 	/**
 	 * Empties the field and dispatches the input and change events a person's edit does.
 	 * @remarks
-	 * Does nothing after destruction or while a commit runs.
+	 * Does nothing after destruction or while a commit runs, and closes an open list alone while the field is disabled or read-only.
 	 */
 	clear(): void
 }
@@ -4974,7 +4979,7 @@ export interface VeneerOverflowEventMap {
 }
 
 /**
- * Configures the hooks of a row that folds.
+ * Configures a row that folds.
  *
  * @example
  * ```ts
@@ -4982,6 +4987,8 @@ export interface VeneerOverflowEventMap {
  * ```
  */
 export interface VeneerOverflowOptions {
+	/** If `true`, the current item stays in the row while its siblings fold, and folds after them where it and More have no room together; if `false`, items fold from the end. Default: false, or true while the host carries `data-vn-overflow-pinned`. */
+	readonly pinned?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerOverflowEventMap>
 }
@@ -5227,12 +5234,12 @@ export interface VeneerComboboxInterface extends VeneerComponentInterface {
 	/**
 	 * Commits an option through the cancelable select event.
 	 * @param option - Enabled rendered option of this field's listbox.
-	 * @returns True if the option was committed; false when the option is refused or the select event is prevented.
+	 * @returns True if the option was committed; false when the field is disabled or read-only, the option is refused, or the select event is prevented.
 	 */
 	select(option: HTMLElement): boolean
 	/** Renders the select's options again and writes its chosen option into the field, clearing a refusal. */
 	refresh(): void
-	/** Empties the field, chooses the select's empty-value option or none, and clears a refusal. */
+	/** Empties the field, chooses the select's empty-value option or none, and clears a refusal; leaves the value unchanged and closes an open list when the field is disabled or read-only. */
 	clear(): void
 }
 
@@ -5305,6 +5312,8 @@ export interface VeneerComboboxEventMap {
  * ```
  */
 export interface VeneerComboboxOptions {
+	/** Names the least count of characters, spaces at the ends left out, that typed text needs to send a query or list a match; a press, an arrow key, and `show()` open every option that the select holds, and the `data-vn-short` row where it holds none. Default: 0, or the host's `data-vn-min` where it holds a valid number. */
+	readonly min?: number
 	/** Words the custom validity that refused text sets on the field and the select; blank text falls back to the default. Default: `Choose an option from the list.` */
 	readonly message?: string
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
@@ -5393,7 +5402,7 @@ export interface VeneerTaggerInterface extends VeneerComponentInterface {
 }
 
 /**
- * Names one of the eight Bootstrap theme-color keys admitted by `data-vn-tone`.
+ * Names a tone admitted by `data-vn-tone`: one of the eight Bootstrap theme-color keys, or `purple`.
  * @example
  * const tone: VeneerTone = 'success'
  */
@@ -5406,3 +5415,4 @@ export type VeneerTone =
 	| 'info'
 	| 'light'
 	| 'dark'
+	| 'purple'

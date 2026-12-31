@@ -467,6 +467,7 @@ export class FileDrop implements VeneerComponentInterface {
 						const name = issue.file?.name ?? 'A file'
 						const reasons = {
 							count: 'The folder holds more than 10 files.',
+							disabled: 'The field was turned off before the folder arrived.',
 							size: `${name} exceeds 5 MiB.`,
 							format: `${name} has a format this area does not take.`,
 							unreadable:

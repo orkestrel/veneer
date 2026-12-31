@@ -34,6 +34,28 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="sequence-column-title">
+			<div class="card-body">
+				<ol class="list-group list-group-numbered steps" aria-label="Pickup steps">
+					<li class="list-group-item">Parcel<span class="visually-hidden"> Completed</span></li>
+					<li class="list-group-item" aria-invalid="true">Address: the postal code is missing</li>
+					<li class="list-group-item" aria-current="step">Pickup</li>
+					<li class="list-group-item">Review</li>
+				</ol>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="sequence-column-title" class="d-block fw-semibold">Steps in a column</span>
+				<code class="text-body-secondary">list-group list-group-numbered steps</code>
+				<span class="d-block text-body-secondary"
+					>Without a horizontal class the steps stand in a column and keep every mark: the check of
+					a completed step, the danger colors of an
+					<code class="text-body-secondary">aria-invalid</code> step, the fill of the current one,
+					and a quieter ink for the rest.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="sequence-timeline-title">
 			<div class="card-body">
 				<ol class="list-group list-group-flush timeline" aria-label="Shipment history">

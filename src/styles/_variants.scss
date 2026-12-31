@@ -107,6 +107,7 @@ $mode-tokens: (
 		'--vn-purple-border-subtle': mixins.blend($white, $purple, 60%),
 		'--vn-page-bg': var(--bs-tertiary-bg),
 		'--vn-toast-bg': rgba(var(--bs-body-bg-rgb), 0.85),
+		'--vn-form-contrast-focus-border': var(--bs-link-color),
 	),
 	'dark': (
 		'--vn-syntax-comment': var(--bs-secondary-color),
@@ -126,6 +127,7 @@ $mode-tokens: (
 		'--vn-purple-border-subtle': mixins.blend($black, $purple, 40%),
 		'--vn-page-bg': mixins.blend($black, #212529, $page-shade),
 		'--vn-toast-bg': rgba(var(--bs-body-bg-rgb), 0.85),
+		'--vn-form-contrast-focus-border': var(--bs-link-color),
 	),
 );
 

@@ -104,6 +104,8 @@ describe('forced components', () => {
 			'.popover-arrow',
 			'.tooltip-arrow',
 			RINGS.map(([selector]) => selector).join(', '),
+			':is([class~="dropdown-item"], [class~="list-group-item"])[role="option"][aria-selected="true"]:not([aria-checked], [aria-disabled="true"], :disabled)',
+			':is([class~="dropdown-item"], [class~="list-group-item"])[role="option"]:is([aria-disabled="true"], :disabled):not([class~="disabled"])',
 			'[class~="btn-check"]:checked + [class~="btn"], [class~="btn"][class~="btn"][class~="active"]',
 			'[class~="btn-check"]:checked:focus-visible + [class~="btn"], [class~="btn"][class~="active"]:focus-visible',
 		]
@@ -670,5 +672,38 @@ describe('forced components', () => {
 				.map((entry) => [entry[0], entry[1], entry[5]]),
 		).toStrictEqual(expectedInset)
 		expect(requireValue(rest).map((entry) => entry.slice(0, 3))).toStrictEqual(expectedRest)
+	})
+
+	it('leaves a selected option that carries aria-checked off the Highlight fill under forced colors outside an engine, in light and dark', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			MODES.map((mode) =>
+				['dropdown-item', 'list-group-item']
+					.map(
+						(item) =>
+							`<div data-bs-theme="${mode}" role="listbox" aria-label="Ports">` +
+							`<div role="option" class="${item}" aria-selected="true" data-kind="selected">Kiel</div>` +
+							`<div role="option" class="${item}" aria-selected="true" aria-checked="true" data-kind="checked-true">Oslo</div>` +
+							`<div role="option" class="${item}" aria-selected="true" aria-checked="false" data-kind="checked-false">Riga</div>` +
+							'</div>',
+					)
+					.join(''),
+			).join(''),
+		)
+		teardown.add(() => fixture.remove())
+		await stageMedia({ forced: true })
+		const highlight = parseCSSColor('Highlight')
+		for (const box of fixture.children) {
+			const selected = requireValue(box.querySelector('[data-kind="selected"]'))
+			const checkedTrue = requireValue(box.querySelector('[data-kind="checked-true"]'))
+			const checkedFalse = requireValue(box.querySelector('[data-kind="checked-false"]'))
+			expect(parseColor(readStyle(selected, 'background-color'))).toStrictEqual(highlight)
+			expect(parseColor(readStyle(checkedTrue, 'background-color'))).not.toStrictEqual(highlight)
+			expect(parseColor(readStyle(checkedFalse, 'background-color'))).not.toStrictEqual(highlight)
+		}
 	})
 })

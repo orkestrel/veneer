@@ -133,11 +133,13 @@ import {
 	readIntervalMarkup,
 	readToasterMarkup,
 	readAutocompleteMarkup,
+	readComboboxMarkup,
 	readMenuMarkup,
 	readConfirmMarkup,
 	readFormFeedback,
 	readFormMarkup,
 	readRoveMarkup,
+	readOverflowMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
 	readClockMarkup,
@@ -1613,8 +1615,8 @@ export function createVeneerRovePlugin(
 /**
  * Creates the overflow plugin without registering components or listeners.
  * @remarks
- * Boots each row that carries `data-vn-overflow`. The Dropdown plugin opens the menu of its More button.
- * @param options - Initial hooks shared by the rows this plugin creates.
+ * Boots each row that carries `data-vn-overflow`. The Dropdown plugin opens the menu of its More button. A host this plugin boots resolves `pinned` as default, then these options, then the presence of the host's `data-vn-overflow-pinned`. A factory call that passes options on that host rebuilds the row from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Whether the current item stays in the row while its siblings fold, and initial hooks shared by the rows this plugin creates; the host's attribute turns it on.
  * @returns The frozen overflow plugin.
  * @example
  * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()] })
@@ -1625,7 +1627,11 @@ export function createVeneerOverflowPlugin(
 	return buildPlugin<VeneerOverflowInterface>({
 		name: 'overflow',
 		is: (value): value is VeneerOverflow => isInstance(value, VeneerOverflow),
-		create: (element, context) => new VeneerOverflow(element, context, options),
+		create: (element, context) =>
+			new VeneerOverflow(element, context, {
+				...options,
+				...readOverflowMarkup(element),
+			}),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.overflow.host}]` },
 	})
 }
@@ -1664,7 +1670,8 @@ export function createVeneerComboboxPlugin(
 	return buildPlugin<VeneerComboboxInterface>({
 		name: 'combobox',
 		is: (value): value is VeneerCombobox => isInstance(value, VeneerCombobox),
-		create: (element, context) => new VeneerCombobox(element, context, options),
+		create: (element, context) =>
+			new VeneerCombobox(element, context, { ...options, ...readComboboxMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.combobox.host}]` },
 		routes: [
 			{

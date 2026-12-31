@@ -109,12 +109,18 @@ describe('src core entry', () => {
 		expect(TOKEN_NAMES.veneer.table.dark.striped.bg).toBe('--vn-table-dark-striped-bg')
 		expect(TOKEN_NAMES.veneer.table.info.ink).toBe('--vn-table-info-ink')
 		expect(TOKEN_NAMES.veneer.form).toStrictEqual({
+			contrast: { focus: { border: '--vn-form-contrast-focus-border' } },
 			focus: { border: '--vn-form-focus-border' },
 			floating: { label: { opacity: '--vn-form-floating-label-opacity' } },
 			range: { active: { bg: '--vn-form-range-active-bg' } },
 			valid: { icon: '--vn-form-valid-icon', focus: { ring: '--vn-form-valid-focus-ring' } },
 			invalid: { icon: '--vn-form-invalid-icon', focus: { ring: '--vn-form-invalid-focus-ring' } },
 		})
+		expectTypeOf(
+			TOKEN_NAMES.veneer.form.contrast.focus.border,
+		).toEqualTypeOf<'--vn-form-contrast-focus-border'>()
+		expect(TOKEN_NAMES.veneer.svh).toStrictEqual({ offset: '--vn-svh-offset' })
+		expectTypeOf(TOKEN_NAMES.veneer.svh.offset).toEqualTypeOf<'--vn-svh-offset'>()
 		expect(TOKEN_NAMES.veneer.navbar).toStrictEqual({
 			opacity: '--vn-navbar-opacity',
 			toggler: { focus: { ring: '--vn-navbar-toggler-focus-ring' } },
@@ -244,6 +250,7 @@ describe('src core entry', () => {
 			'--vn-floater-inline',
 			'--vn-floater-start',
 			'--vn-floater-top',
+			'--vn-form-contrast-focus-border',
 			'--vn-form-floating-label-opacity',
 			'--vn-form-focus-border',
 			'--vn-form-invalid-focus-ring',
@@ -283,6 +290,7 @@ describe('src core entry', () => {
 			'--vn-status-tooltip-bg',
 			'--vn-status-tooltip-color',
 			'--vn-sticky-size',
+			'--vn-svh-offset',
 			'--vn-syntax-attribute',
 			'--vn-syntax-comment',
 			'--vn-syntax-constant',
@@ -372,16 +380,18 @@ describe('src core entry', () => {
 			'sticky',
 			'status',
 		])
-		expect(collectLeaves(CLASS_NAMES.veneer.modifiers)).toHaveLength(37)
+		expect(collectLeaves(CLASS_NAMES.veneer.modifiers)).toHaveLength(39)
 		expect(CLASS_NAMES.veneer.modifiers.level).toBe('level')
 		expect(CLASS_NAMES.veneer.modifiers.tile).toBe('tile')
 		expectTypeOf(CLASS_NAMES.veneer.modifiers.tile).toEqualTypeOf<'tile'>()
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
+		expect(CLASS_NAMES.veneer.modifiers.status.dot.purple).toBe('status-dot-purple')
 		expect(CLASS_NAMES.veneer.modifiers.carousel).toStrictEqual({
 			body: { emphasis: 'carousel-body-emphasis' },
 		})
 		expect(CLASS_NAMES.veneer.modifiers.contrast).toStrictEqual({
 			check: 'contrast-check',
+			code: 'contrast-code',
 			disabled: 'contrast-disabled',
 			field: 'contrast-field',
 			none: 'contrast-none',
@@ -394,12 +404,22 @@ describe('src core entry', () => {
 				purple: { emphasis: 'text-purple-emphasis' },
 				balance: 'text-balance',
 				pretty: 'text-pretty',
+				pre: { wrap: 'text-pre-wrap' },
 				trim: 'text-trim',
 				fit: 'text-fit',
 				indent: { hanging: 'text-indent-hanging' },
 				upright: 'text-upright',
 				emphasis: { dot: 'text-emphasis-dot' },
 			},
+			d: { touch: { none: 'd-touch-none' } },
+			fs: Object.fromEntries(
+				['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
+					breakpoint,
+					Object.fromEntries(
+						['1', '2', '3', '4', '5', '6'].map((level) => [level, `fs-${breakpoint}-${level}`]),
+					),
+				]),
+			),
 			font: {
 				tabular: 'font-tabular',
 				slashed: { zero: 'font-slashed-zero' },
@@ -488,6 +508,7 @@ describe('src core entry', () => {
 					'50': 'max-svh-50',
 					'75': 'max-svh-75',
 					'100': 'max-svh-100',
+					offset: 'max-svh-offset',
 					...Object.fromEntries(
 						['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => [
 							breakpoint,
@@ -498,6 +519,7 @@ describe('src core entry', () => {
 					),
 				},
 			},
+			touch: { target: 'touch-target' },
 			field: { sizing: { content: 'field-sizing-content' } },
 			content: { visibility: { auto: 'content-visibility-auto' } },
 			reading: { flow: { visual: 'reading-flow-visual' } },
@@ -827,6 +849,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.overflow).toStrictEqual({
 			host: 'data-vn-overflow',
 			more: 'data-vn-overflow-more',
+			pinned: 'data-vn-overflow-pinned',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
@@ -1004,7 +1027,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(188)
+		expect(leaves).toHaveLength(189)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-copier-format',
 			copied: 'data-vn-copier-copied',

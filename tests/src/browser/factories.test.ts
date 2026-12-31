@@ -69,6 +69,8 @@ import {
 	createVeneerCalendarPlugin,
 	VENEER_WIZARD_EVENTS,
 	VENEER_OVERFLOW_EVENTS,
+	VeneerOverflow,
+	createVeneerOverflow,
 	createVeneerOverflowPlugin,
 	VENEER_EDITOR_EVENTS,
 	createVeneerEditor,
@@ -1222,5 +1224,41 @@ describe('factories', () => {
 		expect(replacement).not.toBe(configured)
 		replacement.destroy()
 		fixture.root.remove()
+	})
+
+	it('replaces a markup-built overflow with explicit hooks and keeps the configured lifetime', () => {
+		const root = render(
+			'<style>.factory-overflow-row{display:flex;flex-wrap:nowrap}.factory-overflow-item{display:block;box-sizing:border-box;width:80px;flex-shrink:0}.factory-overflow-more{display:block;box-sizing:border-box;width:70px;flex-shrink:0}</style>' +
+				'<div style="width:250px"><nav class="nav nav-pills flex-nowrap factory-overflow-row" data-vn-overflow>' +
+				'<a class="nav-link factory-overflow-item" href="#a">Alpha</a>' +
+				'<a class="nav-link factory-overflow-item" href="#b">Beta</a>' +
+				'<a class="nav-link factory-overflow-item" href="#c">Gamma</a>' +
+				'<a class="nav-link factory-overflow-item" href="#d">Delta</a>' +
+				'<div class="dropdown flex-shrink-0" data-vn-overflow-more hidden><button type="button" class="nav-link factory-overflow-more dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button><div class="dropdown-menu"></div></div>' +
+				'</nav></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const automatic = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		const first = createRecorder<readonly [Event]>()
+		const second = createRecorder<readonly [Event]>()
+		const configured = createVeneerOverflow(host, { on: { change: first.handler } })
+		try {
+			expect(automatic.destroyed).toBe(true)
+			expect(configured).toBeInstanceOf(VeneerOverflow)
+			expect(createVeneerOverflow(host)).toBe(configured)
+			expect(createVeneerOverflow(host, { on: { change: second.handler } })).toBe(configured)
+			expect(first.count).toBe(1)
+			expect(second.count).toBe(0)
+			host.dispatchEvent(new Event(VENEER_OVERFLOW_EVENTS.change))
+			expect(first.count).toBe(2)
+			expect(second.count).toBe(0)
+		} finally {
+			configured.destroy()
+		}
+		expect(host.querySelectorAll(':scope > a')).toHaveLength(4)
+		const replacement = createVeneerOverflow(host)
+		expect(replacement).not.toBe(configured)
+		replacement.destroy()
+		root.remove()
 	})
 })

@@ -2,6 +2,7 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../../../dist/src/onehalf/index.css?raw'
+import highcontrast from '../../../../dist/src/highcontrast/index.css?raw'
 import partial from '../../../../src/styles/modifiers/_status.scss?inline'
 import statusMatrix from '../../../fixtures/matrices/status.md?raw'
 import type { MatrixCase } from '@orkestrel/test'
@@ -24,13 +25,20 @@ import {
 	render,
 	stageMedia,
 } from '@orkestrel/test/browser'
+import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CONTRAST_LOOKS, readMarkContrast } from '../../../setupBrowser.js'
 import { THEME_KEYS, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-const TONES: readonly string[] = Object.freeze([...THEME_KEYS, 'absent', 'empty', 'unknown'])
+const TONE_KEYS: readonly string[] = Object.freeze([...THEME_KEYS, 'purple'])
+const TONES: readonly string[] = Object.freeze([...TONE_KEYS, 'absent', 'empty', 'unknown'])
 const LOOKS: readonly string[] = Object.freeze(['light', 'dark', 'nested', 'onehalf', 'forced'])
+const PACK_MODES = Object.freeze(
+	(['default', 'onehalf', 'highcontrast'] as const).flatMap((pack) =>
+		(['light', 'dark'] as const).map((mode) => ({ name: `${pack} ${mode}`, pack, mode })),
+	),
+)
 const CONTEXTS: readonly string[] = Object.freeze(['page', 'alert', 'outer'])
 const DOTS: readonly string[] = Object.freeze(['bare', 'keyed', 'small', 'live'])
 
@@ -84,7 +92,7 @@ describe('status modifiers', () => {
 							: '<div data-bs-theme="light" class="bg-body text-body">'
 			const close = look === 'nested' ? '</div></div>' : '</div>'
 			const refs =
-				THEME_KEYS.map(
+				TONE_KEYS.map(
 					(key) => `<span class="status-dot status-dot-${key}" data-ref="${key}"></span>`,
 				).join('') + '<span class="status-dot status-dot-sm" data-ref="small"></span>'
 			const cells = TONES.flatMap((tone) =>
@@ -129,7 +137,8 @@ describe('status modifiers', () => {
 					'mask-image',
 				)
 				for (const tone of TONES) {
-					const known = THEME_KEYS.includes(tone)
+					const known = TONE_KEYS.includes(tone)
+					const token = `--${tone === 'purple' ? 'vn' : 'bs'}-${tone}`
 					const outerKey = tone === 'warning' ? 'danger' : 'warning'
 					for (const context of CONTEXTS) {
 						const wrap = requireValue(fixture.querySelector(`[data-wrap="${tone}|${context}"]`))
@@ -147,7 +156,7 @@ describe('status modifiers', () => {
 									? 'system'
 									: 'other'
 								: known
-									? matchesColor(lineColor, readToken(line, `--bs-${tone}-text-emphasis`))
+									? matchesColor(lineColor, readToken(line, `${token}-text-emphasis`))
 										? 'emphasis'
 										: 'other'
 									: lineColor === readStyle(control, 'color')
@@ -163,7 +172,7 @@ describe('status modifiers', () => {
 								: known
 									? lineBgColor[3] === 0
 										? 'clear'
-										: matchesColor(lineBg, readToken(line, `--bs-${tone}-bg-subtle`))
+										: matchesColor(lineBg, readToken(line, `${token}-bg-subtle`))
 											? 'subtle'
 											: 'other'
 									: lineBgColor[3] === 0
@@ -177,7 +186,7 @@ describe('status modifiers', () => {
 							const toneShape = rest ? readToken(plain, '--vn-status-shape') : ''
 							const toneColor = rest
 								? readToken(plain, '--vn-status-color')
-								: readToken(line, `--bs-${tone}-text-emphasis`)
+								: readToken(line, `${token}-text-emphasis`)
 							const glyph =
 								dot === 'keyed'
 									? readToken(mark, '--vn-status-color') ===
@@ -239,7 +248,7 @@ describe('status modifiers', () => {
 				fixture.remove()
 			}
 		}
-		expect(cases).toHaveLength(660)
+		expect(cases).toHaveLength(720)
 		const matrix = filterMatrixRows(
 			parseMatrix('status', statusMatrix),
 			({ section }) => section === 'Tone',
@@ -392,4 +401,109 @@ describe('status modifiers', () => {
 		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
+
+	it.each(PACK_MODES)(
+		'paints status-dot-purple and data-vn-tone="purple" at contrast across body, subtle surfaces, alerts, and forced colors beside unclassed controls, in $name',
+		async ({ name, pack, mode }) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles, themes, onehalf, highcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const purpleDot = CLASS_NAMES.veneer.modifiers.status.dot.purple
+			const fixture = render(
+				`<div data-vn-theme="${pack}" data-bs-theme="${mode}" class="bg-body text-body p-3">` +
+					`<span class="status-dot status-dot-primary" data-ref="primary"></span>` +
+					`<span class="status-dot" data-part="control-dot"></span>` +
+					`<p data-part="control-line">Plain</p>` +
+					`<span class="status-dot ${purpleDot}" data-part="body-dot"></span>` +
+					`<div class="bg-purple-subtle p-2"><span class="status-dot ${purpleDot}" data-part="subtle-dot"></span><span class="status-dot status-dot-primary" data-part="tinted-primary"></span></div>` +
+					`<div class="alert alert-info"><span class="status-dot ${purpleDot}" data-part="alert-dot"></span></div>` +
+					`<p data-vn-tone="purple" class="px-2 py-1" data-part="tone-line"><span class="status-dot" data-part="tone-dot"></span><span>Draft</span></p>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.firstElementChild)
+			const primaryRef = requireValue(host.querySelector('[data-ref="primary"]'))
+			const controlDot = requireValue(host.querySelector('[data-part="control-dot"]'))
+			const controlLine = requireValue(host.querySelector('[data-part="control-line"]'))
+			const bodyDot = requireValue(host.querySelector('[data-part="body-dot"]'))
+			const subtleDot = requireValue(host.querySelector('[data-part="subtle-dot"]'))
+			const tintedPrimary = requireValue(host.querySelector('[data-part="tinted-primary"]'))
+			const alertDot = requireValue(host.querySelector('[data-part="alert-dot"]'))
+			const toneLine = requireValue(host.querySelector('[data-part="tone-line"]'))
+			const toneDot = requireValue(host.querySelector('[data-part="tone-dot"]'))
+			const expectedDotToken =
+				mode === 'light' ? TOKEN_NAMES.bootstrap.purple : TOKEN_NAMES.veneer.purple.text.emphasis
+			const bodyDotRatio = readMarkContrast(bodyDot)
+			expect(
+				matchesColor(readStyle(bodyDot, 'background-color'), readToken(bodyDot, expectedDotToken)),
+				`${name} body dot color`,
+			).toBe(true)
+			expect(bodyDotRatio, `${name} body dot ratio`).toBeGreaterThanOrEqual(3)
+			expect(readStyle(bodyDot, 'mask-image'), `${name} body dot glyph`).toBe(
+				readStyle(primaryRef, 'mask-image'),
+			)
+			expect(readToken(bodyDot, '--vn-status-shape'), `${name} body dot plain`).toBe('')
+			expect(readStyle(controlDot, 'background-color'), `${name} control dot`).toBe(
+				readStyle(host, 'color'),
+			)
+			expect(readStyle(controlLine, 'background-color'), `${name} control line`).toBe(
+				'rgba(0, 0, 0, 0)',
+			)
+			for (const [label, dot] of [
+				['subtle', subtleDot],
+				['alert', alertDot],
+			] as const) {
+				expect(
+					matchesColor(
+						readStyle(dot, 'background-color'),
+						readToken(dot, TOKEN_NAMES.veneer.purple.text.emphasis),
+					),
+					`${name} ${label}`,
+				).toBe(true)
+			}
+			expect(
+				matchesColor(
+					readStyle(tintedPrimary, 'background-color'),
+					readToken(tintedPrimary, '--bs-primary-text-emphasis'),
+				),
+				`${name} bg-purple-subtle tint`,
+			).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(toneLine, 'color'),
+					readToken(toneLine, TOKEN_NAMES.veneer.purple.text.emphasis),
+				),
+				`${name} tone ink`,
+			).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(toneLine, 'background-color'),
+					readToken(toneLine, TOKEN_NAMES.veneer.purple.bg.subtle),
+				),
+				`${name} tone fill`,
+			).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(toneDot, 'background-color'),
+					readToken(toneLine, TOKEN_NAMES.veneer.purple.text.emphasis),
+				),
+				`${name} tone dot`,
+			).toBe(true)
+			expect(readContrast(toneLine), `${name} tone text ratio`).toBeGreaterThanOrEqual(4.5)
+			expect(readMarkContrast(toneDot), `${name} tone dot ratio`).toBeGreaterThanOrEqual(3)
+			await stageMedia({ forced: true, motion: false })
+			const canvasText = requireValue(parseCSSColor('CanvasText'))
+			expect(
+				matchesColor(requireValue(parseColor(readStyle(bodyDot, 'background-color'))), canvasText),
+				`${name} forced body dot`,
+			).toBe(true)
+			expect(
+				matchesColor(requireValue(parseColor(readStyle(toneLine, 'color'))), canvasText),
+				`${name} forced tone line`,
+			).toBe(true)
+		},
+	)
 })

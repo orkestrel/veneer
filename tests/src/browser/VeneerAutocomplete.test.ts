@@ -351,6 +351,40 @@ describe('Autocomplete', () => {
 		}
 	})
 
+	it('keeps the text through clear on a disabled or read-only field, without an event, and closes an open list', () => {
+		const fixture = renderListboxFixture()
+		const fieldset = document.createElement('fieldset')
+		fixture.host.before(fieldset)
+		fieldset.append(fixture.host)
+		const events = createRecorder<readonly [string]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host)
+		try {
+			fixture.input.value = 'gd'
+			for (const name of ['input', 'change'])
+				fixture.input.addEventListener(name, () => events.handler(name))
+			for (const [element, state] of [
+				[fixture.input, 'disabled'],
+				[fixture.input, 'readonly'],
+				[fieldset, 'disabled'],
+			] as const) {
+				expect(autocomplete.show()).toBe(true)
+				element.setAttribute(state, '')
+				autocomplete.clear()
+				expect([fixture.input.value, autocomplete.shown, events.count]).toStrictEqual([
+					'gd',
+					false,
+					0,
+				])
+				element.removeAttribute(state)
+			}
+			autocomplete.clear()
+			expect([fixture.input.value, events.count]).toStrictEqual(['', 2])
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('accepts a call made from the change event that ends a commit', () => {
 		const fixture = renderListboxFixture()
 		const field = createVeneerAutocomplete(fixture.host)
@@ -1460,4 +1494,20 @@ describe('Autocomplete', () => {
 			}
 		},
 	)
+
+	it('refuses a min option that is not a nonnegative safe integer with AUTOCOMPLETE_OPTIONS', () => {
+		const fixture = renderListboxFixture()
+		try {
+			for (const min of [Number.NaN, -1, 1.5, Number.POSITIVE_INFINITY]) {
+				expect(() => createVeneerAutocomplete(fixture.host, { min })).toThrow(
+					expect.objectContaining({
+						code: 'AUTOCOMPLETE_OPTIONS',
+						message: expect.stringContaining('a nonnegative safe integer'),
+					}),
+				)
+			}
+		} finally {
+			fixture.root.remove()
+		}
+	})
 })

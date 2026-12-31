@@ -1015,8 +1015,8 @@ describe('styles paint tokens', () => {
 		expect(styles.startsWith(LAYER_STATEMENT)).toBe(true)
 		// The paint root, and the light rule of the tokens that differ by mode, which names the root first.
 		expect([...styles.matchAll(/:where\(:root\)/gu)]).toHaveLength(2)
-		// 115 paint tokens, the caret gap, and the purple, page, syntax, and toast background tokens in each of the two mode rules.
-		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(150)
+		// 115 paint tokens, the caret gap, and the purple, page, syntax, toast background, and contrast focus border tokens in each of the two mode rules.
+		expect([...styles.matchAll(/^\s+--vn-[\w-]+: [^;]+;$/gmu)]).toHaveLength(152)
 		const themes = compileEntry("@use 'src/styles/themes';")
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')

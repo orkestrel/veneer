@@ -14,7 +14,9 @@ import type {
 	VeneerListboxSelectHandler,
 } from './types.js'
 import {
+	andOf,
 	attempt,
+	boundsOf,
 	defaultOption,
 	isFunction,
 	isInstance,
@@ -22,6 +24,7 @@ import {
 	isPromiseLike,
 	isBoolean,
 	isNumber,
+	isSafeInteger,
 	optionalOption,
 	requiredOption,
 	resolveOptions,
@@ -104,6 +107,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#more = false
 	// Reports that the last filter ran while the host was busy, so no option leads yet.
 	#held = false
+	// Reports that the owner asked for the whole list, which the least count holds back for typed text alone.
+	#whole = false
 	#silent = false
 	// Holds the text the composition in flight last filtered; a commit of that text filters nothing.
 	#composed: string | undefined
@@ -127,7 +132,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 			{
 				query: optionalOption(isComponentHandler<NonNullable<VeneerListboxOptions['query']>>),
 				automatic: defaultOption(isBoolean, VENEER_LISTBOX_DEFAULTS.automatic),
-				min: defaultOption(isNumber, VENEER_LISTBOX_DEFAULTS.min),
+				min: defaultOption(andOf(isSafeInteger, boundsOf(0)), VENEER_LISTBOX_DEFAULTS.min, {
+					limit: 'a nonnegative safe integer',
+				}),
 				pressable: defaultOption(isBoolean, VENEER_LISTBOX_DEFAULTS.pressable),
 				admit: optionalOption(isComponentHandler<VeneerListboxAdmitHandler>),
 				limit: optionalOption(isNumber),
@@ -285,20 +292,21 @@ export class VeneerListbox implements VeneerListboxInterface {
 	get count(): number {
 		return this.#candidates().filter((option) => !this.#pinned(option)).length
 	}
-	/** Reports whether the last query failed and no later one was sent. */
+	/** Reports whether the last query failed, no later one was sent, and the field still holds its text. */
 	get failed(): boolean {
-		return this.#failed !== undefined
+		return this.#failed !== undefined && this.#failed === this.#query()
 	}
 
 	/**
 	 * Filters options by folded tokens, paints the matches, schedules the status sentence, and returns the enabled match count.
-	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`.
+	 * @param query - Text whose whitespace-separated tokens every visible option that is not pinned contains outside its asides or in its `data-vn-keywords`. Default: none, which lists every option under any `min` until the next text or close.
 	 * @returns The number of visible enabled options that are not pinned.
 	 */
-	filter(query: string): number {
+	filter(query?: string): number {
 		if (this.destroyed) return 0
-		const count = this.#filter(query)
-		this.#announce(count, query)
+		this.#whole = query === undefined
+		const count = this.#filter(query ?? '')
+		this.#announce(count, query ?? '')
 		return count
 	}
 
@@ -316,12 +324,13 @@ export class VeneerListbox implements VeneerListboxInterface {
 		if (this.#anatomy.frame.hasAttribute('popover')) this.#ask(query)
 		// An abort listener of the replaced request can destroy the engine or open the list.
 		if (this.destroyed || this.#expanded) return false
-		const count = this.#filter(query)
+		const text = this.#whole ? '' : query
+		const count = this.#filter(text)
 		if (!this.#show()) {
 			this.#close()
 			return false
 		}
-		this.#announce(count, query)
+		this.#announce(count, text)
 		return true
 	}
 
@@ -339,6 +348,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const { host, frame } = this.#anatomy
 		const shown = this.#expanded
 		this.#expanded = false
+		this.#whole = false
 		this.#report()
 		this.#activate(undefined)
 		this.#erase()
@@ -441,6 +451,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		)
 			return false
 		this.#failed = this.#asked
+		// The failure of the text in the field ends the listing of every option.
+		this.#whole = false
 		this.#set(this.#anatomy.host, 'aria-busy', 'false')
 		this.#refresh()
 		return true
@@ -741,8 +753,8 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const realm = listbox.ownerDocument.defaultView ?? window
 		const busy = this.#busy()
 		const remote = this.#remote()
-		const failed = query === this.#failed
-		const short = this.#short(query)
+		const failed = this.#lapsed(query)
+		const short = !this.#whole && this.#short(query)
 		// Rows on show stay while a later query runs. A query with no answer to show lists no row.
 		const kept = busy && this.#expanded && !short
 		const unlisted = failed || short || busy
@@ -981,6 +993,11 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#sight = undefined
 	}
 
+	// Reports whether a filter shows the failure of the query it reads, which a listing of every option does not.
+	#lapsed(query: string): boolean {
+		return !this.#whole && this.failed && query === this.#failed
+	}
+
 	// Reads the sentence of a state row, without the controls the row holds.
 	#sentence(name: 'failed' | 'short'): string | undefined {
 		const row = this.#row(name)
@@ -1003,9 +1020,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
 			if (this.destroyed || !this.#output || this.#busy()) return
-			if (query === this.#failed)
+			if (this.#lapsed(query))
 				this.#output.textContent = this.#sentence('failed') ?? 'The search failed'
-			else if (this.#short(query)) this.#output.textContent = this.#sentence('short') ?? ''
+			else if (!this.#whole && this.#short(query))
+				this.#output.textContent = this.#sentence('short') ?? ''
 			else
 				this.#output.textContent = (this.#options.describe ?? describeListboxCount)(
 					count,
@@ -1112,6 +1130,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#dismiss()
 			return
 		}
+		this.#whole = false
 		if (this.#remote() && this.#options.query) {
 			if (this.#short(query)) this.#abort()
 			else this.#schedule(query)
@@ -1268,7 +1287,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		else if (this.#busy()) this.#linger()
 		else this.#hasten()
 		if (!this.#expanded && !this.#request && !this.#active) return
-		const query = this.#query() ?? ''
+		const query = this.#whole ? '' : (this.#query() ?? '')
 		// The answer a busy host held back leads as typed text does, unless a person chose a row meanwhile.
 		const count = this.#filter(query, this.#held && !this.#busy() && !this.#active)
 		if (

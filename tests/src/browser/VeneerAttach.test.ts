@@ -1637,4 +1637,37 @@ describe('Attach', () => {
 			}
 		}
 	})
+
+	it('keeps retained files in the selection, input, and list when a chooser returns to a disabled input', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const intakeRefused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const attachChanged = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
+		const attachRefused = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
+		const intake = createVeneerIntake(host, { on: { refuse: intakeRefused.handler } })
+		const attach = createVeneerAttach(host, {
+			on: { change: attachChanged.handler, refuse: attachRefused.handler },
+		})
+		const held = new File(['held'], 'held.txt', { type: 'text/plain' })
+		const late = new File(['late'], 'late.txt', { type: 'text/plain' })
+		try {
+			dispatchIntakeSelection(input, [held])
+			expect(attachChanged.count).toBe(1)
+			input.disabled = true
+			dispatchIntakeSelection(input, [late])
+			expect(intakeRefused.count).toBe(1)
+			expect(requireValue(intakeRefused.calls[0]?.[0]).detail).toStrictEqual({
+				files: [late],
+				by: 'picker',
+				issues: [{ reason: 'disabled' }],
+			})
+			expect([attachChanged.count, attachRefused.count]).toStrictEqual([1, 0])
+			expect(attach.files).toStrictEqual([held])
+			expect(Array.from(input.files ?? [])).toStrictEqual([held])
+			expect(Array.from(list.children, (row) => row.textContent)).toStrictEqual(['held.txt'])
+		} finally {
+			attach.destroy()
+			intake.destroy()
+			form.remove()
+		}
+	})
 })

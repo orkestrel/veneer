@@ -1431,13 +1431,13 @@ describe('page and overview composition', () => {
 			'Enter go',
 			'Esc back',
 		])
-		// The shell opts in to the check, disabled, field, outline, and progress scopes.
+		// The shell keeps Bootstrap's code color, because its reference shows that color.
 		expect(
-			Object.values(CLASS_NAMES.veneer.modifiers.contrast)
-				.filter((name) => name !== CLASS_NAMES.veneer.modifiers.contrast.none)
-				.map((name) => shell.classList.contains(name)),
-		).toEqual([true, true, true, true, true])
-		expect(shell.classList.contains(CLASS_NAMES.veneer.modifiers.contrast.none)).toBe(false)
+			Object.entries(CLASS_NAMES.veneer.modifiers.contrast)
+				.filter(([, name]) => shell.classList.contains(name))
+				.map(([key]) => key)
+				.toSorted(),
+		).toEqual(['check', 'disabled', 'field', 'outline', 'progress'])
 		// Go to and Contents carry no selection scope, so each active item takes Bootstrap's solid fill.
 		expect(shell.querySelector('#go-to-list')?.classList).toHaveLength(0)
 		expect(shell.querySelector('#contents-panel nav')?.classList).toHaveLength(0)

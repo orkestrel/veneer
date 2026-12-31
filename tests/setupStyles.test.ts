@@ -1007,7 +1007,10 @@ describe('theme pack instruments', () => {
 		)
 		// The focus border is the ring's color, so it carries the ring's bar on the four text surfaces.
 		expect(rows.filter(({ foreground }) => foreground === '--vn-form-focus-border')).toHaveLength(4)
-		expect(rows).toHaveLength(260)
+		expect(
+			rows.filter(({ foreground }) => foreground === '--vn-form-contrast-focus-border'),
+		).toHaveLength(4)
+		expect(rows).toHaveLength(264)
 		// The navbar ink at the styles sheet's root default is the color Bootstrap alone paints a navbar
 		// link with, beside an opaque control. Each reading mounts its own nodes.
 		const adopted = adoptSheet(bootstrap)
@@ -1164,6 +1167,33 @@ describe('sheet placement readers', () => {
 		])
 		expect(readRedeclarations(sheet, new CSSStyleSheet())).toEqual([])
 		expect(readRedeclarations(new CSSStyleSheet(), stock)).toEqual([])
+	})
+
+	it('reads a ring token as focus inside a scope of active rows alone, and collects the classes of the scope bounds', () => {
+		const stock = new CSSStyleSheet()
+		stock.replaceSync('.btn, .card, .row, .active { color: var(--bs-body-color) }')
+		const ring = '.btn { --bs-btn-focus-box-shadow: 0 0 0 4px var(--bs-focus-ring-color) }'
+		const starts = [
+			['.row[aria-current]', 'focus'],
+			['.row.active', 'focus'],
+			['.row:is(.active, [aria-current])', 'focus'],
+			['.row.active, .card', 'token'],
+			['.row[aria-disabled="true"]', 'token'],
+			['.card', 'token'],
+		] as const
+		for (const [start, admission] of starts) {
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(`@layer components { @scope (${start}) to (.card) { ${ring} } }`)
+			expect(
+				readRedeclarations(sheet, stock).map((entry) => [start, entry.admission]),
+			).toStrictEqual([[start, admission]])
+			expect(collectLayerClasses(sheet).get('components')).toContain('card')
+		}
+		const nested = new CSSStyleSheet()
+		nested.replaceSync(`@layer components { @scope (.card) { @scope (.row.active) { ${ring} } } }`)
+		expect(readRedeclarations(nested, stock).map((entry) => entry.admission)).toStrictEqual([
+			'token',
+		])
 	})
 
 	it('derives each rule its token, state, or motion admission and refuses a literal, a state selector that matches its class, an undeclared state paint, and a value other than none', () => {

@@ -1294,6 +1294,11 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			focus: /* @__PURE__ */ Object.freeze({
 				border: '--vn-form-focus-border' as const,
 			} as const),
+			contrast: /* @__PURE__ */ Object.freeze({
+				focus: /* @__PURE__ */ Object.freeze({
+					border: '--vn-form-contrast-focus-border' as const,
+				} as const),
+			} as const),
 			floating: /* @__PURE__ */ Object.freeze({
 				label: /* @__PURE__ */ Object.freeze({
 					opacity: '--vn-form-floating-label-opacity' as const,
@@ -1359,6 +1364,9 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 		} as const),
 		sticky: /* @__PURE__ */ Object.freeze({
 			size: '--vn-sticky-size' as const,
+		} as const),
+		svh: /* @__PURE__ */ Object.freeze({
+			offset: '--vn-svh-offset' as const,
 		} as const),
 		toast: /* @__PURE__ */ Object.freeze({
 			bg: '--vn-toast-bg' as const,
@@ -4862,6 +4870,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			contrast: /* @__PURE__ */ Object.freeze({
 				check: 'contrast-check' as const,
+				code: 'contrast-code' as const,
 				disabled: 'contrast-disabled' as const,
 				field: 'contrast-field' as const,
 				none: 'contrast-none' as const,
@@ -4914,6 +4923,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					danger: 'status-dot-danger' as const,
 					light: 'status-dot-light' as const,
 					dark: 'status-dot-dark' as const,
+					purple: 'status-dot-purple' as const,
 					sm: 'status-dot-sm' as const,
 					live: 'status-dot-live' as const,
 				}),
@@ -4968,6 +4978,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 				balance: 'text-balance' as const,
 				pretty: 'text-pretty' as const,
+				pre: /* @__PURE__ */ Object.freeze({ wrap: 'text-pre-wrap' as const }),
 				trim: 'text-trim' as const,
 				fit: 'text-fit' as const,
 				indent: /* @__PURE__ */ Object.freeze({ hanging: 'text-indent-hanging' as const }),
@@ -5149,6 +5160,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					'50': 'max-svh-50' as const,
 					'75': 'max-svh-75' as const,
 					'100': 'max-svh-100' as const,
+					offset: 'max-svh-offset' as const,
 					sm: /* @__PURE__ */ Object.freeze({
 						'25': 'max-svh-sm-25' as const,
 						'50': 'max-svh-sm-50' as const,
@@ -5186,6 +5198,54 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			hit: /* @__PURE__ */ Object.freeze({
 				area: 'hit-area' as const,
+			}),
+			touch: /* @__PURE__ */ Object.freeze({
+				target: 'touch-target' as const,
+			}),
+			d: /* @__PURE__ */ Object.freeze({
+				touch: /* @__PURE__ */ Object.freeze({ none: 'd-touch-none' as const }),
+			}),
+			fs: /* @__PURE__ */ Object.freeze({
+				sm: /* @__PURE__ */ Object.freeze({
+					'1': 'fs-sm-1' as const,
+					'2': 'fs-sm-2' as const,
+					'3': 'fs-sm-3' as const,
+					'4': 'fs-sm-4' as const,
+					'5': 'fs-sm-5' as const,
+					'6': 'fs-sm-6' as const,
+				}),
+				md: /* @__PURE__ */ Object.freeze({
+					'1': 'fs-md-1' as const,
+					'2': 'fs-md-2' as const,
+					'3': 'fs-md-3' as const,
+					'4': 'fs-md-4' as const,
+					'5': 'fs-md-5' as const,
+					'6': 'fs-md-6' as const,
+				}),
+				lg: /* @__PURE__ */ Object.freeze({
+					'1': 'fs-lg-1' as const,
+					'2': 'fs-lg-2' as const,
+					'3': 'fs-lg-3' as const,
+					'4': 'fs-lg-4' as const,
+					'5': 'fs-lg-5' as const,
+					'6': 'fs-lg-6' as const,
+				}),
+				xl: /* @__PURE__ */ Object.freeze({
+					'1': 'fs-xl-1' as const,
+					'2': 'fs-xl-2' as const,
+					'3': 'fs-xl-3' as const,
+					'4': 'fs-xl-4' as const,
+					'5': 'fs-xl-5' as const,
+					'6': 'fs-xl-6' as const,
+				}),
+				xxl: /* @__PURE__ */ Object.freeze({
+					'1': 'fs-xxl-1' as const,
+					'2': 'fs-xxl-2' as const,
+					'3': 'fs-xxl-3' as const,
+					'4': 'fs-xxl-4' as const,
+					'5': 'fs-xxl-5' as const,
+					'6': 'fs-xxl-6' as const,
+				}),
 			}),
 			field: /* @__PURE__ */ Object.freeze({
 				sizing: /* @__PURE__ */ Object.freeze({
@@ -5549,6 +5609,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		overflow: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-overflow' as const,
 			more: 'data-vn-overflow-more' as const,
+			pinned: 'data-vn-overflow-pinned' as const,
 		}),
 		mode: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-mode' as const,

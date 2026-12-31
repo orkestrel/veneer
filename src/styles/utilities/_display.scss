@@ -11,4 +11,11 @@
 	.level > fieldset[data-vn-wizard-step][hidden] {
 		display: block !important;
 	}
+
+	// Hides keyboard-only or hover-only affordances when the primary pointer is coarse.
+	@media (pointer: coarse) {
+		.d-touch-none {
+			display: none !important;
+		}
+	}
 }

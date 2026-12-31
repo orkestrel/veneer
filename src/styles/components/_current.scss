@@ -1,4 +1,5 @@
 @use '../../bootstrap/maps';
+@use '../rows';
 
 @layer components {
 	$current: '[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active)';
@@ -24,9 +25,20 @@
 		color: var(--bs-navbar-active-color);
 	}
 
-	.dropdown-item#{$current} {
-		color: var(--bs-dropdown-link-active-color);
-		background-color: var(--bs-dropdown-link-active-bg);
+	// An unchecked option states its choice by `aria-selected`, and takes the paint of `.active` for it.
+	$option: "[role='option'][aria-selected='true']:not([aria-checked], [aria-disabled='true'], .disabled, :disabled, .active)";
+	$refused: "[role='option'][aria-disabled='true']:not(.disabled, :disabled)";
+
+	@each $state in $current, $option {
+		.dropdown-item#{$state} {
+			color: var(--bs-dropdown-link-active-color);
+			background-color: var(--bs-dropdown-link-active-bg);
+		}
+	}
+
+	.dropdown-item#{$refused} {
+		color: var(--bs-dropdown-link-disabled-color);
+		background-color: transparent;
 	}
 
 	.page-link#{$current}:not(.disabled > *, .active > *) {
@@ -36,42 +48,62 @@
 		border-color: var(--bs-pagination-active-border-color);
 	}
 
-	.list-group-item#{$current} {
-		z-index: 2;
-		color: var(--bs-list-group-active-color);
-		background-color: var(--bs-list-group-active-bg);
-		border-color: var(--bs-list-group-active-border-color);
-	}
+	$ring: '0 0 0 var(--bs-focus-ring-width) rgba(var(--bs-white-rgb), var(--vn-btn-focus-opacity))';
 
-	// A current item after a sibling overlaps that sibling's edge with its own border, as Bootstrap's
-	// `.active` sibling rule draws it: the top edge in a vertical group, and the left edge from each
-	// horizontal breakpoint, whose rule also clears the vertical overlap.
-	.list-group-item + .list-group-item#{$current} {
-		margin-top: calc(-1 * var(--bs-list-group-border-width));
-		border-top-width: var(--bs-list-group-border-width);
-	}
+	@each $state,
+		$sibling in ($current: '.list-group-item', $option: '.list-group-item:not(:where([hidden]))')
+	{
+		.list-group-item#{$state} {
+			z-index: 2;
+			color: var(--bs-list-group-active-color);
+			background-color: var(--bs-list-group-active-bg);
+			border-color: var(--bs-list-group-active-border-color);
+		}
 
-	.list-group-horizontal > .list-group-item#{$current} {
-		margin-top: 0;
-	}
+		// A current item or visible-sibling option overlaps its preceding sibling's edge with its own border.
+		#{$sibling} + .list-group-item#{$state} {
+			margin-top: calc(-1 * var(--bs-list-group-border-width));
+			border-top-width: var(--bs-list-group-border-width);
+		}
 
-	.list-group-horizontal > .list-group-item + .list-group-item#{$current} {
-		margin-left: calc(-1 * var(--bs-list-group-border-width));
-		border-left-width: var(--bs-list-group-border-width);
-	}
+		.list-group-horizontal > .list-group-item#{$state} {
+			margin-top: 0;
+		}
 
-	@each $breakpoint, $width in maps.$grid-breakpoints {
-		@if $width != 0 {
-			@media (min-width: $width) {
-				.list-group-horizontal-#{$breakpoint} > .list-group-item#{$current} {
-					margin-top: 0;
-				}
+		.list-group-horizontal > #{$sibling} + .list-group-item#{$state} {
+			margin-left: calc(-1 * var(--bs-list-group-border-width));
+			border-left-width: var(--bs-list-group-border-width);
+		}
 
-				.list-group-horizontal-#{$breakpoint} > .list-group-item + .list-group-item#{$current} {
-					margin-left: calc(-1 * var(--bs-list-group-border-width));
-					border-left-width: var(--bs-list-group-border-width);
+		@each $breakpoint, $width in maps.$grid-breakpoints {
+			@if $width != 0 {
+				@media (min-width: $width) {
+					.list-group-horizontal-#{$breakpoint} > .list-group-item#{$state} {
+						margin-top: 0;
+					}
+
+					.list-group-horizontal-#{$breakpoint} > #{$sibling} + .list-group-item#{$state} {
+						margin-left: calc(-1 * var(--bs-list-group-border-width));
+						border-left-width: var(--bs-list-group-border-width);
+					}
 				}
 			}
+		}
+	}
+
+	.list-group-item#{$refused} {
+		color: var(--bs-list-group-disabled-color);
+		background-color: var(--bs-list-group-disabled-bg);
+	}
+
+	// A control on a solid row takes the white ring of the row, unless inside a surface the row holds.
+	@scope (#{rows.$solid}) to (:scope #{rows.$surfaces}:not(#{rows.$solid})) {
+		:scope .btn {
+			--bs-btn-focus-box-shadow: #{$ring};
+		}
+
+		:scope .btn-close {
+			--bs-btn-close-focus-shadow: #{$ring};
 		}
 	}
 }

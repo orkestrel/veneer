@@ -3822,6 +3822,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'break', section: 'print' }),
 	Object.freeze({ prefix: 'status-dot', section: 'status-dots' }),
 	Object.freeze({ prefix: 'status-tooltip', section: 'tags-input' }),
+	Object.freeze({ prefix: 'touch-target', section: 'environments' }),
 	Object.freeze({ prefix: 'avatar', section: 'avatars' }),
 	Object.freeze({ prefix: 'keycap', section: 'keycaps' }),
 	Object.freeze({ prefix: 'syntax', section: 'syntax' }),
@@ -4471,7 +4472,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	}),
 	Object.freeze({
 		prefix: 'text',
-		values: Object.freeze(['wrap', 'nowrap', 'break']),
+		values: Object.freeze(['wrap', 'nowrap', 'pre-wrap', 'break']),
 		section: 'text',
 		template: 'prose',
 		title: 'Wrapping and breaking',

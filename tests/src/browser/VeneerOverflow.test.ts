@@ -4,12 +4,17 @@ import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import partial from '../../../src/styles/components/_button.scss?inline'
 import matrix from '../../fixtures/matrices/overflow.md?raw'
 import {
+	VENEER_OVERFLOW_DEFAULTS,
+	VeneerOverflow,
 	VeneerRegistry,
 	createBootstrapDropdown,
 	createBootstrapPlugins,
+	createBootstrapTab,
 	createVeneer,
+	createVeneerOverflow,
 	createVeneerOverflowPlugin,
 	createVeneerRovePlugin,
+	readOverflowMarkup,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
@@ -802,6 +807,884 @@ describe('VeneerOverflow', () => {
 			).toStrictEqual([])
 		} finally {
 			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('creates or returns a live controller through the factory, and rebuilds once when explicit options arrive', () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+		const first = createVeneerOverflow(host)
+		try {
+			expect(first).toBeInstanceOf(VeneerOverflow)
+			expect(createVeneerOverflow(host)).toBe(first)
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			first.destroy()
+			const booted = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+			expect(createVeneerOverflow(host)).toBe(booted)
+			const configured = createVeneerOverflow(host, { on: { change: changes.handler } })
+			expect(booted.destroyed).toBe(true)
+			expect(configured).not.toBe(booted)
+			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2])
+			expect(createVeneerOverflow(host, { on: { change: changes.handler } })).toBe(configured)
+			configured.destroy()
+		} finally {
+			first.destroy()
+			root.remove()
+		}
+	})
+
+	it('resolves pinned across default, plugin option, host attribute, and factory option, and refuses non-boolean values with OVERFLOW_OPTIONS', () => {
+		const markup = TABS.replace('width: 320px', 'width: 250px')
+			.replace(
+				'id="overflow-parcels" class="nav-link overflow-item active"',
+				'id="overflow-parcels" class="nav-link overflow-item"',
+			)
+			.replace(
+				'id="overflow-claims" class="nav-link overflow-item"',
+				'id="overflow-claims" class="nav-link overflow-item active"',
+			)
+		expect(VENEER_OVERFLOW_DEFAULTS.pinned).toBe(false)
+		// Default (false): the current trailing item folds behind More.
+		const defaultRoot = render(markup)
+		const defaultHost = requireValue(defaultRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const defaultRow = createVeneerOverflow(defaultHost)
+		try {
+			expect(readOverflow(defaultHost)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'current',
+				open: false,
+			})
+		} finally {
+			defaultRow.destroy()
+			defaultRoot.remove()
+		}
+		// Plugin option (true) over default.
+		const pluginRoot = render(markup)
+		const pluginHost = requireValue(pluginRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const pluginScope = createVeneer(pluginRoot, {
+			plugins: [createVeneerOverflowPlugin({ pinned: true })],
+		})
+		try {
+			expect(readOverflow(pluginHost)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+		} finally {
+			pluginScope.destroy()
+			pluginRoot.remove()
+		}
+		// Host attribute presence beats plugin option false.
+		const attrRoot = render(
+			markup.replace('data-vn-overflow>', 'data-vn-overflow data-vn-overflow-pinned>'),
+		)
+		const attrHost = requireValue(attrRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const attrScope = createVeneer(attrRoot, {
+			plugins: [createVeneerOverflowPlugin({ pinned: false })],
+		})
+		try {
+			expect(readOverflow(attrHost)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+		} finally {
+			attrScope.destroy()
+			attrRoot.remove()
+		}
+		// Factory option false beats host attribute presence.
+		const factoryRoot = render(
+			markup.replace('data-vn-overflow>', 'data-vn-overflow data-vn-overflow-pinned>'),
+		)
+		const factoryHost = requireValue(factoryRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const factoryRow = createVeneerOverflow(factoryHost, { pinned: false })
+		try {
+			expect(readOverflow(factoryHost)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'current',
+				open: false,
+			})
+		} finally {
+			factoryRow.destroy()
+			factoryRoot.remove()
+		}
+		// Non-boolean pinned values throw OVERFLOW_OPTIONS and leave markup untouched.
+		const refusedRoot = render(markup)
+		const refusedHost = requireValue(refusedRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const authored = refusedHost.outerHTML
+		try {
+			for (const bad of [{ pinned: 'yes' }, { pinned: 1 }, { pinned: null }]) {
+				expect(
+					attempt(() => Reflect.apply(createVeneerOverflow, undefined, [refusedHost, bad])),
+				).toMatchObject({ success: false, error: { code: 'OVERFLOW_OPTIONS' } })
+				expect(
+					attempt(() =>
+						Reflect.apply(createVeneerOverflowPlugin, undefined, [bad]).create(
+							refusedHost,
+							new VeneerRegistry(document),
+						),
+					),
+				).toMatchObject({ success: false, error: { code: 'OVERFLOW_OPTIONS' } })
+			}
+			expect(refusedHost.outerHTML).toBe(authored)
+		} finally {
+			refusedRoot.remove()
+		}
+	})
+
+	it('reads data-vn-overflow-pinned presence through readOverflowMarkup', () => {
+		const root = render(
+			'<nav data-vn-overflow></nav><nav data-vn-overflow data-vn-overflow-pinned></nav><nav data-vn-overflow data-vn-overflow-pinned="false"></nav>',
+		)
+		try {
+			const [plain, bare, valued] = [...root.querySelectorAll<HTMLElement>('nav')]
+			expect([
+				readOverflowMarkup(requireValue(plain)),
+				readOverflowMarkup(requireValue(bare)),
+				readOverflowMarkup(requireValue(valued)),
+			]).toStrictEqual([{}, { pinned: true }, { pinned: true }])
+		} finally {
+			root.remove()
+		}
+	})
+
+	it.for([
+		[
+			'when the current item is first',
+			'overflow-parcels',
+			[
+				[319, ['Parcels', 'Lanes', 'Drivers'], ['Claims'], 'plain'],
+				[250, ['Parcels', 'Lanes'], ['Drivers', 'Claims'], 'plain'],
+				[150, ['Parcels'], ['Lanes', 'Drivers', 'Claims'], 'plain'],
+				[60, [], ['Parcels', 'Lanes', 'Drivers', 'Claims'], 'current'],
+				[150, ['Parcels'], ['Lanes', 'Drivers', 'Claims'], 'plain'],
+				[250, ['Parcels', 'Lanes'], ['Drivers', 'Claims'], 'plain'],
+				[310, ['Parcels', 'Lanes', 'Drivers'], ['Claims'], 'plain'],
+				[320, ['Parcels', 'Lanes', 'Drivers', 'Claims'], [], 'gone'],
+			],
+		],
+		[
+			'when the current item is in the middle',
+			'overflow-drivers',
+			[
+				[319, ['Parcels', 'Lanes', 'Drivers'], ['Claims'], 'plain'],
+				[250, ['Parcels', 'Drivers'], ['Lanes', 'Claims'], 'plain'],
+				[150, ['Drivers'], ['Parcels', 'Lanes', 'Claims'], 'plain'],
+				[60, [], ['Parcels', 'Lanes', 'Drivers', 'Claims'], 'current'],
+				[150, ['Drivers'], ['Parcels', 'Lanes', 'Claims'], 'plain'],
+				[250, ['Parcels', 'Drivers'], ['Lanes', 'Claims'], 'plain'],
+				[310, ['Parcels', 'Lanes', 'Drivers'], ['Claims'], 'plain'],
+				[320, ['Parcels', 'Lanes', 'Drivers', 'Claims'], [], 'gone'],
+			],
+		],
+		[
+			'when the current item is last',
+			'overflow-claims',
+			[
+				[319, ['Parcels', 'Lanes', 'Claims'], ['Drivers'], 'plain'],
+				[250, ['Parcels', 'Claims'], ['Lanes', 'Drivers'], 'plain'],
+				[150, ['Claims'], ['Parcels', 'Lanes', 'Drivers'], 'plain'],
+				[60, [], ['Parcels', 'Lanes', 'Drivers', 'Claims'], 'current'],
+				[150, ['Claims'], ['Parcels', 'Lanes', 'Drivers'], 'plain'],
+				[250, ['Parcels', 'Claims'], ['Lanes', 'Drivers'], 'plain'],
+				[310, ['Parcels', 'Lanes', 'Claims'], ['Drivers'], 'plain'],
+				[320, ['Parcels', 'Lanes', 'Drivers', 'Claims'], [], 'gone'],
+			],
+		],
+	] as const)(
+		'keeps the current item in the row while siblings fold from the end, preserves document order, and returns items on growth %s',
+		async ([, currentId, steps]) => {
+			const markup = TABS.replace(
+				'id="overflow-parcels" class="nav-link overflow-item active"',
+				'id="overflow-parcels" class="nav-link overflow-item"',
+			).replace(
+				`id="${currentId}" class="nav-link overflow-item"`,
+				`id="${currentId}" class="nav-link overflow-item active"`,
+			)
+			const root = render(markup)
+			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+			const overflow = createVeneerOverflow(host, {
+				pinned: true,
+				on: { change: changes.handler },
+			})
+			try {
+				expect([changes.count, readOverflow(host)]).toStrictEqual([
+					0,
+					{ row: ['Parcels', 'Lanes', 'Drivers', 'Claims'], menu: [], more: 'gone', open: false },
+				])
+				for (const [width, row, menu, more] of steps) {
+					await resizeOverflow(frame, width)
+					expect([width, readOverflow(host)]).toStrictEqual([
+						width,
+						{ row: [...row], menu: [...menu], more, open: false },
+					])
+				}
+				expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([
+					1, 2, 3, 4, 3, 2, 1, 0,
+				])
+			} finally {
+				overflow.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('restores authored markup and document order at teardown with a pinned item, with and without text nodes between items', async () => {
+		const compact =
+			'<style>.compact-item{box-sizing:border-box;width:80px;flex-shrink:0;padding-inline:0}.compact-more{box-sizing:border-box;width:70px;flex-shrink:0;padding-inline:0}</style>' +
+			'<div style="width:250px" data-frame><nav class="nav nav-pills flex-nowrap" data-vn-overflow data-vn-overflow-pinned>' +
+			'<a class="nav-link compact-item" href="#a" aria-current="false">Alpha</a>' +
+			'<a class="nav-link compact-item" href="#b">Beta</a>' +
+			'<a class="nav-link compact-item" href="#c" aria-current="page">Gamma</a>' +
+			'<a class="nav-link compact-item" href="#d">Delta</a>' +
+			'<div class="dropdown flex-shrink-0" data-vn-overflow-more hidden><button type="button" class="nav-link compact-more dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button><div class="dropdown-menu"></div></div>' +
+			'</nav></div>'
+		const root = render(compact)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const authored = host.outerHTML
+		const overflow = createVeneerOverflow(host)
+		try {
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Alpha', 'Gamma'],
+				menu: ['Beta', 'Delta'],
+				more: 'plain',
+				open: false,
+			})
+			await resizeOverflow(frame, 60)
+			expect(readOverflow(host)).toStrictEqual({
+				row: [],
+				menu: ['Alpha', 'Beta', 'Gamma', 'Delta'],
+				more: 'current',
+				open: false,
+			})
+			await resizeOverflow(frame, 250)
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Alpha', 'Gamma'],
+				menu: ['Beta', 'Delta'],
+				more: 'plain',
+				open: false,
+			})
+			overflow.destroy()
+			expect([overflow.destroyed, host.outerHTML]).toStrictEqual([true, authored])
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+		const spaced = render(
+			TABS.replace('width: 320px', 'width: 250px')
+				.replace(
+					'id="overflow-parcels" class="nav-link overflow-item active"',
+					'id="overflow-parcels" class="nav-link overflow-item"',
+				)
+				.replace(
+					'id="overflow-claims" class="nav-link overflow-item"',
+					'id="overflow-claims" class="nav-link overflow-item active"',
+				),
+		)
+		const spacedHost = requireValue(spaced.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const spacedAuthored = spacedHost.outerHTML
+		const spacedRow = createVeneerOverflow(spacedHost, { pinned: true })
+		try {
+			expect(readOverflow(spacedHost)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+			spacedRow.destroy()
+			expect([spacedRow.destroyed, spacedHost.outerHTML]).toStrictEqual([true, spacedAuthored])
+		} finally {
+			spacedRow.destroy()
+			spaced.remove()
+		}
+	})
+
+	it('keeps two current items in the row and folds them last from the end in document order', async () => {
+		const markup = TABS.replace(
+			'id="overflow-parcels" class="nav-link overflow-item active"',
+			'id="overflow-parcels" class="nav-link overflow-item"',
+		)
+			.replace(
+				'id="overflow-lanes" class="nav-link overflow-item"',
+				'id="overflow-lanes" class="nav-link overflow-item active"',
+			)
+			.replace(
+				'id="overflow-claims" class="nav-link overflow-item"',
+				'id="overflow-claims" class="nav-link overflow-item" aria-current="page"',
+			)
+		const root = render(markup)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const overflow = createVeneerOverflow(host, { pinned: true })
+		try {
+			for (const [width, row, menu, more] of [
+				[319, ['Parcels', 'Lanes', 'Claims'], ['Drivers'], 'plain'],
+				[250, ['Lanes', 'Claims'], ['Parcels', 'Drivers'], 'plain'],
+				[150, ['Lanes'], ['Parcels', 'Drivers', 'Claims'], 'current'],
+				[60, [], ['Parcels', 'Lanes', 'Drivers', 'Claims'], 'current'],
+				[150, ['Lanes'], ['Parcels', 'Drivers', 'Claims'], 'current'],
+			] as const) {
+				await resizeOverflow(frame, width)
+				expect([width, readOverflow(host)]).toStrictEqual([
+					width,
+					{ row: [...row], menu: [...menu], more, open: false },
+				])
+			}
+			// Clearing the earlier current item lets the remaining folded current item enter the row.
+			requireValue(host.querySelector<HTMLElement>('#overflow-lanes')).classList.remove('active')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Claims'],
+				menu: ['Parcels', 'Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+			await resizeOverflow(frame, 320)
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes', 'Drivers', 'Claims'],
+				menu: [],
+				more: 'gone',
+				open: false,
+			})
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves a newly current folded item into the row by class or aria-current, hands focus from a folded sibling to More, and reports count changes alone', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const parcels = requireValue(host.querySelector<HTMLElement>('#overflow-parcels'))
+		const lanes = requireValue(host.querySelector<HTMLElement>('#overflow-lanes'))
+		const drivers = requireValue(host.querySelector<HTMLElement>('#overflow-drivers'))
+		const claims = requireValue(host.querySelector<HTMLElement>('#overflow-claims'))
+		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+		const overflow = createVeneerOverflow(host, { pinned: true, on: { change: changes.handler } })
+		try {
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2])
+			// Changing current to an item already in the row moves nothing.
+			parcels.classList.remove('active')
+			lanes.classList.add('active')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			// Changing current by class to a folded item moves it into the row and sends focus from a folded sibling to More.
+			lanes.focus()
+			lanes.classList.remove('active')
+			claims.classList.add('active')
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), readRove(host).focus]).toStrictEqual([
+				{ row: ['Parcels', 'Claims'], menu: ['Lanes', 'Drivers'], more: 'plain', open: false },
+				'More',
+			])
+			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2])
+			// Changing current by aria-current to an item in the row folds the formerly pinned item.
+			claims.classList.remove('active')
+			parcels.setAttribute('aria-current', 'page')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			// Changing current by aria-current to a folded item moves it into the row and hands focus from the folded sibling to More.
+			lanes.focus()
+			parcels.setAttribute('aria-current', 'false')
+			drivers.setAttribute('aria-current', 'page')
+			await waitForFrame()
+			await waitForFrame()
+			expect([readOverflow(host), readRove(host).focus]).toStrictEqual([
+				{ row: ['Parcels', 'Drivers'], menu: ['Lanes', 'Claims'], more: 'plain', open: false },
+				'More',
+			])
+			// A wider folded item becoming current changes the folded count and dispatches change.vn.overflow once.
+			claims.style.width = '150px'
+			drivers.removeAttribute('aria-current')
+			claims.setAttribute('aria-current', 'page')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Claims'],
+				menu: ['Parcels', 'Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+			expect(changes.calls.map(([event]) => event.detail.count)).toStrictEqual([2, 3])
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('defers pinning a newly current folded item during a pointer press or an open menu, and refits after each ends', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const parcels = requireValue(host.querySelector<HTMLElement>('#overflow-parcels'))
+		const lanes = requireValue(host.querySelector<HTMLElement>('#overflow-lanes'))
+		const drivers = requireValue(host.querySelector<HTMLElement>('#overflow-drivers'))
+		const claims = requireValue(host.querySelector<HTMLElement>('#overflow-claims'))
+		const more = requireValue(host.querySelector<HTMLElement>('#overflow-more'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin({ pinned: true })],
+		})
+		try {
+			lanes.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+			parcels.classList.remove('active')
+			claims.classList.add('active')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'current',
+				open: false,
+			})
+			lanes.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+			const dropdown = createBootstrapDropdown(more)
+			dropdown.show()
+			claims.classList.remove('active')
+			drivers.classList.add('active')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'current',
+				open: true,
+			})
+			dropdown.hide()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Lanes', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('pins a folded tab selected through BootstrapTab by arrow keys or from the open menu', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 310px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin({ pinned: true })],
+		})
+		try {
+			await userEvent.click(requireValue(root.querySelector('#overflow-drivers')))
+			await pressKeys('{ArrowRight}')
+			expect([
+				readRove(host).focus,
+				root.querySelector('.tab-pane.active')?.textContent,
+				readOverflow(host),
+			]).toStrictEqual([
+				'Claims',
+				'One claim.',
+				{ row: ['Parcels', 'Lanes', 'Claims'], menu: ['Drivers'], more: 'plain', open: false },
+			])
+			await pressKeys('{ArrowRight}')
+			expect([
+				readRove(host).focus,
+				root.querySelector('.tab-pane.active')?.textContent,
+				readOverflow(host),
+			]).toStrictEqual([
+				'Drivers',
+				'Three drivers.',
+				{ row: ['Parcels', 'Lanes', 'Drivers'], menu: ['Claims'], more: 'plain', open: false },
+			])
+			await pressKeys('{ArrowLeft}')
+			expect([
+				readRove(host).focus,
+				root.querySelector('.tab-pane.active')?.textContent,
+				readOverflow(host),
+			]).toStrictEqual([
+				'Lanes',
+				'Two lanes.',
+				{ row: ['Parcels', 'Lanes', 'Drivers'], menu: ['Claims'], more: 'plain', open: false },
+			])
+			await userEvent.click(requireValue(root.querySelector('#overflow-more')))
+			await userEvent.click(requireValue(root.querySelector('#overflow-claims')))
+			await waitForFrame()
+			await waitForFrame()
+			expect([
+				root.querySelector('.tab-pane.active')?.textContent,
+				readOverflow(host),
+			]).toStrictEqual([
+				'One claim.',
+				{ row: ['Parcels', 'Lanes', 'Claims'], menu: ['Drivers'], more: 'plain', open: false },
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('unfolds compact markup in page order after more.before and host.prepend while items stand in More', async () => {
+		const compact =
+			'<style>.compact-order-item{box-sizing:border-box;width:80px;flex-shrink:0;padding-inline:0}.compact-order-more{box-sizing:border-box;width:70px;flex-shrink:0;padding-inline:0}</style>' +
+			'<div style="width:250px" data-frame><nav class="nav nav-pills flex-nowrap" data-vn-overflow>' +
+			'<a class="nav-link compact-order-item" href="#a">Alpha</a>' +
+			'<a class="nav-link compact-order-item" href="#b">Beta</a>' +
+			'<a class="nav-link compact-order-item" href="#c">Gamma</a>' +
+			'<a class="nav-link compact-order-item" href="#d">Delta</a>' +
+			'<div class="dropdown flex-shrink-0" data-vn-overflow-more hidden><button type="button" class="nav-link compact-order-more dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button><div class="dropdown-menu"></div></div>' +
+			'</nav></div>'
+		const firstRoot = render(compact)
+		const firstFrame = requireValue(firstRoot.querySelector<HTMLElement>('[data-frame]'))
+		const firstHost = requireValue(firstRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const firstMore = requireValue(firstHost.querySelector<HTMLElement>('[data-vn-overflow-more]'))
+		const firstRow = createVeneerOverflow(firstHost)
+		const epsilon = document.createElement('a')
+		epsilon.className = 'nav-link compact-order-item'
+		epsilon.href = '#e'
+		epsilon.textContent = 'Epsilon'
+		try {
+			expect(readOverflow(firstHost).menu).toStrictEqual(['Gamma', 'Delta'])
+			firstMore.before(epsilon)
+			await waitForFrame()
+			await waitForFrame()
+			await resizeOverflow(firstFrame, 420)
+			expect(readOverflow(firstHost).row).toStrictEqual([
+				'Alpha',
+				'Beta',
+				'Gamma',
+				'Delta',
+				'Epsilon',
+			])
+		} finally {
+			firstRow.destroy()
+			firstRoot.remove()
+		}
+		const secondRoot = render(compact)
+		const secondFrame = requireValue(secondRoot.querySelector<HTMLElement>('[data-frame]'))
+		const secondHost = requireValue(secondRoot.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const delta = requireValue(secondHost.querySelector<HTMLElement>('a[href="#d"]'))
+		const secondRow = createVeneerOverflow(secondHost)
+		try {
+			expect(readOverflow(secondHost).menu).toStrictEqual(['Gamma', 'Delta'])
+			secondHost.prepend(delta)
+			await waitForFrame()
+			await waitForFrame()
+			await resizeOverflow(secondFrame, 340)
+			expect(readOverflow(secondHost).row).toStrictEqual(['Delta', 'Alpha', 'Beta', 'Gamma'])
+		} finally {
+			secondRow.destroy()
+			secondRoot.remove()
+		}
+	})
+
+	it('restores page order when more.before and destroy run in one task', () => {
+		const compact =
+			'<style>.compact-teardown-item{box-sizing:border-box;width:80px;flex-shrink:0;padding-inline:0}.compact-teardown-more{box-sizing:border-box;width:70px;flex-shrink:0;padding-inline:0}</style>' +
+			'<div style="width:250px" data-frame><nav class="nav nav-pills flex-nowrap" data-vn-overflow>' +
+			'<a class="nav-link compact-teardown-item" href="#a">Alpha</a>' +
+			'<a class="nav-link compact-teardown-item" href="#b">Beta</a>' +
+			'<a class="nav-link compact-teardown-item" href="#c">Gamma</a>' +
+			'<a class="nav-link compact-teardown-item" href="#d">Delta</a>' +
+			'<div class="dropdown flex-shrink-0" data-vn-overflow-more hidden><button type="button" class="nav-link compact-teardown-more dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button><div class="dropdown-menu"></div></div>' +
+			'</nav></div>'
+		const root = render(compact)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const more = requireValue(host.querySelector<HTMLElement>('[data-vn-overflow-more]'))
+		const overflow = createVeneerOverflow(host)
+		const epsilon = document.createElement('a')
+		epsilon.className = 'nav-link compact-teardown-item'
+		epsilon.href = '#e'
+		epsilon.textContent = 'Epsilon'
+		try {
+			expect(readOverflow(host).menu).toStrictEqual(['Gamma', 'Delta'])
+			more.before(epsilon)
+			overflow.destroy()
+			expect([...host.querySelectorAll('a')].map((link) => link.textContent)).toStrictEqual([
+				'Alpha',
+				'Beta',
+				'Gamma',
+				'Delta',
+				'Epsilon',
+			])
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('runs a whole fit for equal-size row changes, including after a press or an open menu, and skips a fit for an unchanged item label', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const parcels = requireValue(host.querySelector<HTMLElement>('#overflow-parcels'))
+		const lanesItem = requireValue(host.querySelector('#overflow-lanes')?.closest('li'))
+		const driversItem = requireValue(host.querySelector('#overflow-drivers')?.closest('li'))
+		const claimsItem = requireValue(host.querySelector('#overflow-claims')?.closest('li'))
+		const morePart = requireValue(host.querySelector<HTMLElement>('[data-vn-overflow-more]'))
+		const moreButton = requireValue(host.querySelector<HTMLElement>('#overflow-more'))
+		const sealItem = document.createElement('li')
+		sealItem.className = 'nav-item'
+		sealItem.innerHTML =
+			'<button type="button" class="nav-link overflow-item" data-bs-toggle="tab">Seal</button>'
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()],
+		})
+		const moves = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver(moves.handler)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			lanesItem.remove()
+			morePart.before(sealItem)
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Claims', 'Seal'],
+				more: 'plain',
+				open: false,
+			})
+			parcels.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+			driversItem.remove()
+			morePart.before(lanesItem)
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Claims', 'Seal'],
+				more: 'plain',
+				open: false,
+			})
+			parcels.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Seal', 'Lanes'],
+				more: 'plain',
+				open: false,
+			})
+			const dropdown = createBootstrapDropdown(moreButton)
+			dropdown.show()
+			claimsItem.remove()
+			morePart.before(driversItem)
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Drivers'],
+				menu: ['Seal', 'Lanes'],
+				more: 'plain',
+				open: true,
+			})
+			dropdown.hide()
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Seal'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+			observer.observe(host, { childList: true, subtree: true })
+			parcels.textContent = 'Boxes'
+			await waitForFrame()
+			await waitForFrame()
+			expect(
+				moves.calls.flatMap(([records]) => records).filter((record) => record.target === host),
+			).toStrictEqual([])
+		} finally {
+			observer.disconnect()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('treats an empty aria-current attribute as not current in plain and pinned rows', async () => {
+		const markup = TABS.replace('width: 320px', 'width: 250px')
+			.replace(
+				'id="overflow-parcels" class="nav-link overflow-item active"',
+				'id="overflow-parcels" class="nav-link overflow-item"',
+			)
+			.replace(
+				'id="overflow-claims" class="nav-link overflow-item"',
+				'id="overflow-claims" class="nav-link overflow-item" aria-current=""',
+			)
+		for (const pinned of [false, true]) {
+			const root = render(markup)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			const drivers = requireValue(host.querySelector<HTMLElement>('#overflow-drivers'))
+			const overflow = createVeneerOverflow(host, { pinned })
+			try {
+				expect(readOverflow(host)).toStrictEqual({
+					row: ['Parcels', 'Lanes'],
+					menu: ['Drivers', 'Claims'],
+					more: 'plain',
+					open: false,
+				})
+				drivers.setAttribute('aria-current', '')
+				await waitForFrame()
+				await waitForFrame()
+				expect(readOverflow(host)).toStrictEqual({
+					row: ['Parcels', 'Lanes'],
+					menu: ['Drivers', 'Claims'],
+					more: 'plain',
+					open: false,
+				})
+			} finally {
+				overflow.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('folds a formerly pinned item when current moves to an item in the row, and causes no second fit for two current items wider than the row', async () => {
+		const markup = TABS.replace('width: 320px', 'width: 250px')
+			.replace(
+				'id="overflow-parcels" class="nav-link overflow-item active"',
+				'id="overflow-parcels" class="nav-link overflow-item"',
+			)
+			.replace(
+				'id="overflow-claims" class="nav-link overflow-item"',
+				'id="overflow-claims" class="nav-link overflow-item active"',
+			)
+		const root = render(markup)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const parcels = requireValue(host.querySelector<HTMLElement>('#overflow-parcels'))
+		const lanes = requireValue(host.querySelector<HTMLElement>('#overflow-lanes'))
+		const claims = requireValue(host.querySelector<HTMLElement>('#overflow-claims'))
+		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+		const moves = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver(moves.handler)
+		const overflow = createVeneerOverflow(host, { pinned: true, on: { change: changes.handler } })
+		try {
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Claims'],
+				menu: ['Lanes', 'Drivers'],
+				more: 'plain',
+				open: false,
+			})
+			claims.classList.remove('active')
+			parcels.setAttribute('aria-current', 'page')
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims'],
+				more: 'plain',
+				open: false,
+			})
+			parcels.removeAttribute('aria-current')
+			lanes.classList.add('active')
+			claims.setAttribute('aria-current', 'page')
+			await resizeOverflow(frame, 150)
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Lanes'],
+				menu: ['Parcels', 'Drivers', 'Claims'],
+				more: 'current',
+				open: false,
+			})
+			const settled = changes.count
+			observer.observe(host, { childList: true, subtree: true })
+			parcels.classList.add('probe-mark')
+			await waitForFrame()
+			await waitForFrame()
+			expect(changes.count).toBe(settled)
+			expect(moves.calls.flatMap(([records]) => records)).toHaveLength(0)
+		} finally {
+			observer.disconnect()
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('drains the records that marking More writes in check so no second check turn runs', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const claims = requireValue(host.querySelector<HTMLElement>('#overflow-claims'))
+		const toggle = requireValue(host.querySelector<HTMLElement>('#overflow-more'))
+		const changes = createRecorder<readonly [VeneerOverflowEventMap['change']]>()
+		const marked = createRecorder<readonly [string | null]>()
+		const probe = new MutationObserver(() => {
+			marked.handler(toggle.getAttribute('aria-current'))
+			host.style.paddingRight = '100px'
+		})
+		const overflow = createVeneerOverflow(host, { on: { change: changes.handler } })
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			expect(changes.count).toBe(1)
+			probe.observe(toggle, { attributes: true, attributeFilter: ['aria-current'] })
+			claims.setAttribute('aria-current', 'page')
+			await Promise.resolve()
+			await Promise.resolve()
+			await Promise.resolve()
+			expect(marked.calls).toStrictEqual([['true']])
+			expect([changes.count, readOverflow(host).menu]).toStrictEqual([1, ['Drivers', 'Claims']])
+		} finally {
+			probe.disconnect()
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves focus to a folded tab shown through BootstrapTab.show while More is closed and a row tab holds focus', () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const parcels = requireValue(host.querySelector<HTMLElement>('#overflow-parcels'))
+		const claims = requireValue(host.querySelector<HTMLElement>('#overflow-claims'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin({ pinned: true })],
+		})
+		try {
+			parcels.focus()
+			expect([readRove(host).focus, readOverflow(host).open]).toStrictEqual(['Parcels', false])
+			createBootstrapTab(claims).show()
+			expect([
+				document.activeElement,
+				readRove(host).focus,
+				root.querySelector('.tab-pane.active')?.textContent,
+				readOverflow(host),
+			]).toStrictEqual([
+				claims,
+				'Claims',
+				'One claim.',
+				{ row: ['Parcels', 'Claims'], menu: ['Lanes', 'Drivers'], more: 'plain', open: false },
+			])
+		} finally {
+			scope.destroy()
 			root.remove()
 		}
 	})

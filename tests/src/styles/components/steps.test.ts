@@ -1,5 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -65,6 +66,64 @@ describe('steps component', () => {
 				})
 				expect(gaps).toHaveLength(9)
 				expect(gaps.filter((gap) => gap > 0.1)).toStrictEqual([])
+			}
+		},
+	)
+
+	it.each([
+		{ mode: 'light', theme: 'default' },
+		{ mode: 'dark', theme: 'default' },
+		{ mode: 'light', theme: 'onehalf' },
+		{ mode: 'dark', theme: 'onehalf' },
+	])(
+		'marks the completed, the later, and the refused step of a column as it marks them in a row, at 390 px and at 1280 px, in $theme $mode',
+		async ({ mode, theme }) => {
+			const original = { width: innerWidth, height: innerHeight }
+			teardown.add(() => page.viewport(original.width, original.height))
+			for (const text of [bootstrap, styles, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div data-bs-theme="${mode}" data-vn-theme="${theme}" class="bg-body text-body">${[
+					'',
+					'list-group-horizontal',
+				]
+					.flatMap((direction) => [`${STEPS} ${direction}`, direction])
+					.map(
+						(classes) =>
+							`<ol class="list-group list-group-numbered ${classes}"><li class="list-group-item">Parcel</li><li class="list-group-item" aria-invalid="true">Address</li><li class="list-group-item" ${CURRENT}>Pickup</li><li class="list-group-item">Review</li><li class="list-group-item">Paid<br>in full</li></ol>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 800)
+				const [column, plain, row] = Array.from(fixture.querySelectorAll('ol'), (list) =>
+					Array.from(list.children, (item) => [
+						readStyle(item, 'color'),
+						readStyle(item, 'background-color'),
+						readStyle(item, 'content', '::after'),
+						readStyle(item, 'background-color', '::after'),
+					]),
+				)
+				expect(column).toStrictEqual(row)
+				expect(requireValue(column).map(([, , content]) => content)).toStrictEqual([
+					'""',
+					'none',
+					'none',
+					'none',
+					'none',
+				])
+				const differs = requireValue(column).map(
+					([ink, fill], at) =>
+						ink !== requireValue(plain)[at]?.[0] || fill !== requireValue(plain)[at]?.[1],
+				)
+				expect(differs).toStrictEqual([false, true, false, true, true])
+				const heights = Array.from(requireValue(fixture.querySelector('ol')).children, (item) =>
+					Math.round(item.getBoundingClientRect().height),
+				)
+				expect(requireValue(heights[4])).toBeGreaterThan(requireValue(heights[3]) + 10)
 			}
 		},
 	)

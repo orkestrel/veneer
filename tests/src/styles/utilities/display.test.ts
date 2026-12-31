@@ -2,8 +2,10 @@ import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/utilities/_display.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, releaseMedia, render, stageMedia } from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -48,6 +50,10 @@ describe('display utilities', () => {
 			{
 				selector: '.level > fieldset[data-vn-wizard-step][hidden]',
 				declarations: [{ property: 'display', value: 'block', important: true }],
+			},
+			{
+				selector: '.d-touch-none',
+				declarations: [{ property: 'display', value: 'none', important: true }],
 			},
 		]
 		expect(readings).toEqual([
@@ -111,5 +117,38 @@ describe('display utilities', () => {
 		])
 		// Without the attribute both arrangements read the utility alone.
 		expect(added.released).toEqual(alone.released)
+	})
+
+	it('hides an element with d-touch-none under a coarse pointer even over Bootstrap display utilities and shows it under a fine pointer at 390 px and 1280 px, beside an unclassed control', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const touchNone = CLASS_NAMES.veneer.utilities.d.touch.none
+		const fixture = render(
+			`<span class="${touchNone}" data-part="bare">Shift+Enter</span>` +
+				`<div class="d-flex ${touchNone}" data-part="flex">Shift+Enter</div>` +
+				'<div class="d-flex" data-part="control">Shift+Enter</div>',
+		)
+		teardown.add(() => fixture.remove())
+		const bare = requireValue(fixture.querySelector('[data-part="bare"]'))
+		const flex = requireValue(fixture.querySelector('[data-part="flex"]'))
+		const control = requireValue(fixture.querySelector('[data-part="control"]'))
+		for (const width of [390, 1280]) {
+			await page.viewport(width, 800)
+			await stageMedia({ pointer: 'fine' })
+			expect(
+				[readStyle(bare, 'display'), readStyle(flex, 'display'), readStyle(control, 'display')],
+				`fine at ${width}`,
+			).toEqual(['inline', 'flex', 'flex'])
+			await stageMedia({ pointer: 'coarse' })
+			expect(
+				[readStyle(bare, 'display'), readStyle(flex, 'display'), readStyle(control, 'display')],
+				`coarse at ${width}`,
+			).toEqual(['none', 'none', 'flex'])
+		}
 	})
 })

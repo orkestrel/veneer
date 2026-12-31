@@ -360,6 +360,39 @@ describe('Intake', () => {
 		}
 	})
 
+	it.each([
+		{ cause: 'the input', by: 'input' },
+		{ cause: 'its fieldset', by: 'fieldset' },
+	])('refuses the files of a chooser that $cause turned off meanwhile', ({ by }) => {
+		const { host, input } = renderIntakeFixture()
+		const fieldset = document.createElement('fieldset')
+		host.append(fieldset)
+		fieldset.append(input)
+		const file = new File(['x'], 'late.txt')
+		const proposed = createRecorder<readonly [VeneerIntakeEventMap['intake']]>()
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const intake = createVeneerIntake(host, {
+			on: { intake: proposed.handler, accept: accepted.handler, refuse: refused.handler },
+		})
+		try {
+			fieldset.disabled = by === 'fieldset'
+			input.disabled = by === 'input'
+			dispatchIntakeSelection(input, [file])
+			expect(refused.calls.map(([event]) => [event.cancelable, event.detail])).toStrictEqual([
+				[false, { files: [file], by: 'picker', issues: [{ reason: 'disabled' }] }],
+			])
+			expect([input.value, proposed.count, accepted.count]).toStrictEqual(['', 0, 0])
+			fieldset.disabled = false
+			input.disabled = false
+			dispatchIntakeSelection(input, [file])
+			expect([refused.count, accepted.count]).toStrictEqual([1, 1])
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
 	it('keeps nearest disabled intake ownership and leaves text drags and effectAllowed untouched', () => {
 		const parent = renderIntakeFixture()
 		const child = renderIntakeFixture()
@@ -1401,6 +1434,34 @@ describe('Intake', () => {
 			editorFixture.editor.destroy()
 			tagger.destroy()
 			combobox.destroy()
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('guards a disabled picker refusal under busy so a reentrant change event fires one refusal', () => {
+		const { host, input } = renderIntakeFixture()
+		input.disabled = true
+		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
+		const first = new File(['one'], 'one.txt', { type: 'text/plain' })
+		const second = new File(['two'], 'two.txt', { type: 'text/plain' })
+		host.addEventListener(
+			engines.VENEER_INTAKE_EVENTS.refuse,
+			() => {
+				dispatchIntakeSelection(input, [second])
+			},
+			{ once: true },
+		)
+		const intake = createVeneerIntake(host, { on: { refuse: refused.handler } })
+		try {
+			dispatchIntakeSelection(input, [first])
+			expect(refused.count).toBe(1)
+			expect(requireValue(refused.calls[0]?.[0]).detail.issues).toStrictEqual([
+				{ reason: 'disabled' },
+			])
+			dispatchIntakeSelection(input, [second])
+			expect(refused.count).toBe(2)
+		} finally {
 			intake.destroy()
 			host.remove()
 		}

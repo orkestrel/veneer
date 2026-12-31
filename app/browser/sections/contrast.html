@@ -507,6 +507,52 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="contrast-code-title">
+			<div class="card-body vstack gap-3">
+				<div
+					id="contrast-code-specimen"
+					class="contrast-code"
+					role="group"
+					aria-label="Code ink specimen"
+				>
+					<p class="mb-0">Run <code id="contrast-code-print">npm run print</code> at the gate.</p>
+					<div class="contrast-none border-top mt-3 pt-3">
+						<p class="mb-0">Run <code id="contrast-code-stock">npm run print</code>, stock.</p>
+					</div>
+				</div>
+				<dl class="row small mb-0">
+					<dt class="col-sm-4 fw-normal text-body-secondary">Scope ink</dt>
+					<dd class="col-sm-8">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-code-print"
+							>Not resolved on this page</code
+						>
+					</dd>
+					<dt class="col-sm-4 fw-normal text-body-secondary">Stock ink, contrast-none</dt>
+					<dd class="col-sm-8 mb-0">
+						<code
+							class="text-break"
+							data-workbench-read="color"
+							data-workbench-probe="#contrast-code-stock"
+							>Not resolved on this page</code
+						>
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="contrast-code-title" class="d-block fw-semibold">Code ink</span>
+				<code class="text-body-secondary">contrast-code</code>
+				<span class="d-block text-body-secondary"
+					>Inline code takes the ink of a keyword in a listing, which reads at least 4.5:1 on the
+					body and on the surfaces beside it. The stock line under
+					<code class="text-body-secondary">contrast-none</code> keeps Bootstrap's pink.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a class="link-body-emphasis" href="#themes">Themes</a>,

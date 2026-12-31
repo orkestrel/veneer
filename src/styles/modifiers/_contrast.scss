@@ -2,6 +2,7 @@
 @use 'sass:map';
 @use '../../bootstrap/maps';
 @use '../lift' as *;
+@use '../rows';
 
 // Opt-in scopes lift Bootstrap chrome without changing a default value.
 // A page outside these scopes renders as Bootstrap renders it. A modifier rule wins over the
@@ -100,8 +101,9 @@
 		}
 
 		// Bootstrap paints the edge of a field in focus in a pale tint that reads under 3:1 in light, so it
-		// takes the link color, which each mode and pack holds at text contrast. A Tagger host has the
-		// focus through `:focus-within`, and the ring stays the ring of the pack.
+		// takes the contrast focus border token, which holds the link color on Default and each pack's own
+		// focus border on retuned packs. A Tagger host has the focus through `:focus-within`, and the ring
+		// stays the ring of the pack.
 		:is(.form-control, .form-select):focus-within:not(
 				.form-control-flush,
 				:has(> .tags-input[aria-invalid='true']),
@@ -109,7 +111,7 @@
 				.is-invalid,
 				.was-validated :where(:valid, :invalid)
 			) {
-			border-color: var(--bs-link-color);
+			border-color: var(--vn-form-contrast-focus-border);
 		}
 
 		// The neutral button draws a field's edge, so the edge lifts with it. The button changes no edge
@@ -117,10 +119,25 @@
 		// toggle keeps its own edge.
 		.btn-body:not(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']):not(
 				:where(fieldset:disabled) *,
-				:where(.active, .btn-check:checked + *),
+				:where(.active, .btn-check:checked + *, .btn-check:is(:disabled, [disabled]) + *),
 				:where(.btn-check.is-invalid + .tile, .was-validated .btn-check:invalid + .tile)
 			) {
 			border-color: var(--bs-secondary-color);
+		}
+
+		// An enabled button on a solid row takes the row's ink as its edge, unless inside a surface the row holds.
+		@scope (#{rows.$solid}) to (:scope #{rows.$surfaces}:not(#{rows.$solid})) {
+			// The class stands three times to outweigh the edge that a held neutral button keeps, and to yield
+			// to the system selection of a held button under forced colors.
+			:scope
+				.btn.btn.btn:not(
+					.btn-link,
+					:where(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']),
+					:where(fieldset:disabled) *,
+					:where(.btn-check:is(:disabled, [disabled]) + *)
+				) {
+				border-color: var(--bs-list-group-active-color);
+			}
 		}
 
 		.invalid-feedback {
@@ -309,6 +326,55 @@
 			progress::-moz-progress-bar {
 				background-color: $native;
 			}
+		}
+	}
+
+	// The code scope lifts inline code to the syntax keyword ink, which each pack and mode holds at
+	// 4.5:1 on the body, tertiary, and secondary surfaces. Code inside a code block, inside a link, or
+	// already painted by a syntax class keeps its own ink, and forced colors keep system colors.
+	@include lift(code) {
+		code:not(pre code, a > code, .syntax) {
+			color: var(--vn-syntax-keyword);
+		}
+	}
+
+	$bg-fills: "[class~='bg-black'], [class~='bg-white']";
+	@each $key in map.keys(maps.$theme-colors) {
+		$bg-fills: "#{$bg-fills}, [class~='bg-#{$key}'], [class~='text-bg-#{$key}']";
+	}
+	$code-fills: (
+		"[class~='btn']",
+		"[class~='badge']",
+		"[class~='alert']",
+		"[class~='tooltip-inner']",
+		"[class~='valid-tooltip']",
+		"[class~='invalid-tooltip']",
+		"[class~='dropdown-menu-dark']",
+		"[class~='bg-purple-subtle']",
+		"[data-vn-tone='purple']",
+		":is(#{$bg-fills}):not([class~='bg-opacity-10'], [class~='bg-opacity-25'], [class~='bg-transparent'])",
+		'mark',
+		"[class~='mark']",
+		rows.$contextual,
+		rows.$solid,
+		"[class~='dropdown-item']:is([class~='active'], #{rows.$current}, #{rows.$option})",
+		"[class~='nav-pills'] [class~='nav-link']:is([class~='active'], #{rows.$current})",
+		"[class~='active'] > [class~='page-link']",
+		"[class~='page-link']:is([class~='active'], #{rows.$current}:not([class~='disabled'] > *))",
+		":is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger]) [role='option'][aria-selected='true']:not([aria-disabled='true'], :disabled)"
+	);
+	@each $key in map.keys(maps.$theme-colors) {
+		$code-fills: list.append($code-fills, "[class~='bg-#{$key}-subtle']", $separator: comma);
+		$code-fills: list.append($code-fills, "[class~='table-#{$key}']", $separator: comma);
+		@if $key != 'secondary' {
+			$code-fills: list.append($code-fills, "[data-vn-tone='#{$key}']", $separator: comma);
+		}
+	}
+
+	// Inline code on a filled surface inherits the fill's ink; a body surface inside it restarts keyword ink.
+	@include lift-fill(code, $code-fills) {
+		code:not(pre code, a > code, .syntax) {
+			color: inherit;
 		}
 	}
 }

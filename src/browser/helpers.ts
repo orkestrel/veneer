@@ -78,6 +78,8 @@ import type {
 	VeneerAutocompleteOptions,
 	VeneerMenuOptions,
 	VeneerRoveOptions,
+	VeneerOverflowOptions,
+	VeneerComboboxOptions,
 	VeneerPaletteOptions,
 	FocusReturnHandler,
 	FocusReturnOptions,
@@ -4281,6 +4283,18 @@ export function readTaggerMarkup(element: HTMLElement): VeneerTaggerOptions {
 }
 
 /**
+ * Reads the combobox leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Combobox host.
+ * @returns Only the declared leaf: `min` when `data-vn-min` holds a valid number.
+ * @example
+ * readComboboxMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.combobox.host}]`))
+ */
+export function readComboboxMarkup(element: HTMLElement): VeneerComboboxOptions {
+	const min = parseMarkupNumber(element.getAttribute(ATTRIBUTE_NAMES.veneer.autocomplete.min))
+	return min === undefined ? {} : { min }
+}
+
+/**
  * Reads the autocomplete leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Autocomplete host.
  * @returns Only the declared leaves: `pressable` when the host carries `data-vn-pressable`, whose presence only turns the press on, and `min` when `data-vn-min` holds a valid number.
@@ -4344,6 +4358,17 @@ export function readMenuMarkup(element: HTMLElement): VeneerMenuOptions {
  */
 export function readRoveMarkup(element: HTMLElement): VeneerRoveOptions {
 	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.rove.wrap) ? { wrap: true } : {}
+}
+
+/**
+ * Reads the overflow leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Row host.
+ * @returns Only the declared leaf: `pinned` when `data-vn-overflow-pinned` is present.
+ * @example
+ * readOverflowMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.overflow.host}]`)) // { pinned: true }
+ */
+export function readOverflowMarkup(element: HTMLElement): VeneerOverflowOptions {
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.overflow.pinned) ? { pinned: true } : {}
 }
 
 /**

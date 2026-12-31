@@ -560,6 +560,11 @@ export function collectLayerClasses(
 			const names = layers.get(layer) ?? new Set<string>()
 			for (const name of collectSelectorClasses(rule.selectorText)) names.add(name)
 			layers.set(layer, names)
+		} else if (rule instanceof CSSScopeRule) {
+			const names = layers.get(layer) ?? new Set<string>()
+			for (const bound of [rule.start, rule.end])
+				if (bound) for (const name of collectSelectorClasses(bound)) names.add(name)
+			if (names.size > 0) layers.set(layer, names)
 		}
 		if (rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule) {
 			const nested =
@@ -901,6 +906,13 @@ export function readScopeBounds(rule: CSSRule | null): readonly string[] {
 	return [...bounds, ...readScopeBounds(rule.parentRule)]
 }
 
+// Reads the scoping root selector of each enclosing `@scope` rule from the innermost outward.
+function readScopeStarts(rule: CSSRule | null): readonly string[] {
+	if (rule === null) return []
+	const start = rule instanceof CSSScopeRule && rule.start ? [rule.start] : []
+	return [...start, ...readScopeStarts(rule.parentRule)]
+}
+
 /** Names the admission a rule on Bootstrap classes alone takes: a routed token, an ARIA state paint, a reduced-motion stop, a mark restored under forced colors, or the placement of the focus ring the reset floor draws. */
 export type SheetAdmission = 'token' | 'state' | 'motion' | 'forced' | 'focus'
 
@@ -911,6 +923,12 @@ const RING_TOKEN_PATTERN = /var\(--(?:bs-focus-ring-|vn-(?:[a-z]+-)*focus-)/u
 export const FOCUS_PROPERTIES: readonly string[] = Object.freeze([
 	'outline-offset',
 	'outline-color',
+])
+
+/** Names the two tokens that draw the ring of a button and of a close button, which a `focus` rule outside the `reset` layer declares alone. */
+export const FOCUS_TOKENS: readonly string[] = Object.freeze([
+	'--bs-btn-focus-box-shadow',
+	'--bs-btn-close-focus-shadow',
 ])
 
 /** Names the CSS system colors in lower case, the case Chromium serializes a system color keyword in. */
@@ -945,6 +963,7 @@ export const FORCED_MARKS: Readonly<Record<string, string>> = Object.freeze({
 /** Maps each ARIA or native state a `state` rule keys on, as the CSSOM serializes it, to the Bootstrap class whose rule it repeats. */
 export const STATE_CLASSES: Readonly<Record<string, string>> = Object.freeze({
 	'[aria-current]': 'active',
+	'[aria-selected="true"]': 'active',
 	'[aria-disabled="true"]': 'disabled',
 	'[aria-busy="true"]': 'disabled',
 	':disabled': 'disabled',
@@ -1034,7 +1053,8 @@ export function readDeclarations(style: CSSStyleDeclaration): readonly SheetDecl
  * ```
  */
 export function inferTwin(complex: string): StateTwin | undefined {
-	const bare = complex.replace(NOT_GROUP_PATTERN, '')
+	// An option repeats the state class of an item that carries no role.
+	const bare = complex.replace(NOT_GROUP_PATTERN, '').replace('[role="option"]', '')
 	const found = Object.entries(STATE_CLASSES).find(([key]) => bare.includes(key))
 	if (found === undefined) return undefined
 	const [key, state] = found
@@ -1082,7 +1102,7 @@ export function inferAdmission(
  * @param stock - The parsed Bootstrap sheet, whose classes bound the rules read, whose state rules each `state` rule must repeat, and whose fill and zero outline each `forced` selector must carry.
  * @returns Unique rules in encounter order; a rule repeated under one layer and condition appears once, with the declarations and refusals of every repeat.
  * @remarks A name inside a negation counts as named, so `.btn:not(.chip)` is no redeclaration when `chip` is not a Bootstrap class. A scope's bounds count as part of the selector, so a rule inside `@scope (.chip)` is none either.
- * A `focus` rule refuses a property other than `FOCUS_PROPERTIES`, a value that names no ring token, a complex selector without `:focus-visible`, and one that names a class of a Bootstrap rule declaring an `outline`.
+ * A `focus` rule refuses a property other than `FOCUS_PROPERTIES`, a value that names no ring token, a complex selector without `:focus-visible`, and one that names a class of a Bootstrap rule declaring an `outline`. A rule on an active or current row that declares `FOCUS_TOKENS` alone is a `focus` rule too, and refuses only a value that names no ring token.
  * A `motion` rule refuses each value other than `none`, read as the CSSOM serializes `none` for the property. A `state` rule refuses a complex selector that no negation keeps off the state class, and a declaration that no Bootstrap rule declares for the twin. A `forced` rule refuses a property other than `background-color`, `forced-color-adjust`, `opacity`, `outline`, or a `--bs-*` token; a token that holds no system color, one without `forced-color-adjust: none`, and one that Bootstrap gives no border of the selector's pseudo-element; an `opacity` other than `1`, one beside no `background-color` fill, and one on a complex selector for which Bootstrap declares no opacity below `1`; a fill or an outline that names no `SYSTEM_COLORS` entry at either end of its value; a fill without `forced-color-adjust: none`; and a complex selector for which Bootstrap declares no `FORCED_MARKS` value of a property the rule declares, read as the CSSOM serializes that value. Whether Bootstrap draws the selector's focus as a `box-shadow` stays unread. A `token` rule refuses a value that holds no `var()`.
  * @example
  * ```ts
@@ -1162,17 +1182,33 @@ export function readRedeclarations(
 			return []
 		const condition = context || 'all'
 		const inferred = inferAdmission(rule.selectorText, condition, layer)
+		const starts = readScopeStarts(rule.parentRule)
+		const scopedState =
+			inferred === 'token' &&
+			starts.length > 0 &&
+			starts
+				.flatMap((start) => extractSelectors(start))
+				.every(
+					(part) =>
+						inferTwin(part)?.state === 'active' ||
+						collectSelectorClasses(part.replace(NOT_GROUP_PATTERN, '')).includes('active'),
+				)
 		// A selector Bootstrap itself declares with no class twin (such as `.form-range:disabled::-webkit-slider-thumb`)
 		// re-expresses that Bootstrap rule's tokens rather than repeating a Bootstrap state class.
-		const admission =
-			inferred === 'state' &&
-			extractSelectors(rule.selectorText).every((complex) => {
-				const { twin } = requireValue(inferTwin(complex))
-				return stockSelectors.has(complex) && !stockSelectors.has(twin)
-			})
-				? 'token'
-				: inferred
 		const declarations = readDeclarations(rule.style)
+		const ringed =
+			declarations.length > 0 &&
+			declarations.every(({ property }) => FOCUS_TOKENS.includes(property))
+		const admission =
+			(inferred === 'state' || scopedState) && ringed
+				? 'focus'
+				: inferred === 'state' &&
+					  extractSelectors(rule.selectorText).every((complex) => {
+							const { twin } = requireValue(inferTwin(complex))
+							return stockSelectors.has(complex) && !stockSelectors.has(twin)
+					  })
+					? 'token'
+					: inferred
 		const refusals =
 			admission === 'motion'
 				? declarations.flatMap(({ property, value }) => {
@@ -1185,18 +1221,20 @@ export function readRedeclarations(
 				: admission === 'focus'
 					? [
 							...declarations.flatMap(({ property, value }) => [
-								...(FOCUS_PROPERTIES.includes(property)
+								...(ringed || FOCUS_PROPERTIES.includes(property)
 									? []
 									: [`${property}: ${value} is not outline-offset or outline-color`]),
 								...(RING_TOKEN_PATTERN.test(value)
 									? []
 									: [`${property}: ${value} names no ring token`]),
 							]),
-							...extractSelectors(rule.selectorText).flatMap((complex) => [
+							...extractSelectors(ringed ? '' : rule.selectorText).flatMap((complex) => [
 								...(complex.includes(':focus-visible')
 									? []
 									: [`${complex} names no :focus-visible`]),
-								...(collectSelectorClasses(complex).some((name) => outlined.has(name))
+								...([complex, ...starts]
+									.flatMap((part) => collectSelectorClasses(part))
+									.some((name) => outlined.has(name))
 									? [`${complex} names a class that Bootstrap gives an outline`]
 									: []),
 							]),
@@ -1295,12 +1333,16 @@ export function readRedeclarations(
 	})
 	const keys = [
 		...new Set(
-			entries.map(({ selector, layer, condition }) => `${selector}\n${layer}\n${condition}`),
+			entries.map(
+				({ selector, layer, condition, admission }) =>
+					`${selector}\n${layer}\n${condition}\n${admission}`,
+			),
 		),
 	]
 	return keys.map((key) => {
 		const repeats = entries.filter(
-			({ selector, layer, condition }) => `${selector}\n${layer}\n${condition}` === key,
+			({ selector, layer, condition, admission }) =>
+				`${selector}\n${layer}\n${condition}\n${admission}` === key,
 		)
 		return {
 			...requireValue(repeats[0]),
@@ -1561,6 +1603,7 @@ export function buildPackBars(options?: PackBarOptions): readonly BarRow[] {
 		),
 		[both, '--bs-focus-ring-color', text, 3],
 		[both, '--vn-form-focus-border', text, 3],
+		[both, '--vn-form-contrast-focus-border', text, 3],
 		[both, '--vn-navbar-toggler-focus-ring', text, 3],
 		[both, '--bs-body-color', neutral, textBar],
 		[both, '--bs-emphasis-color', neutral, textBar],

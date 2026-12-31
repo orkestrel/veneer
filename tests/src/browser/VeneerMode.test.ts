@@ -1,4 +1,7 @@
 import modeMatrix from '../../fixtures/matrices/mode.md?raw'
+import bootstrapSheet from '../../../src/bootstrap/index.scss?inline'
+import stylesSheet from '../../../src/styles/index.scss?inline'
+import oneHalfSheet from '../../../src/onehalf/index.scss?inline'
 import type { MatrixCase } from '@orkestrel/test'
 import type { VeneerModeEventMap } from '@src/browser'
 import {
@@ -11,8 +14,16 @@ import {
 	requireValue,
 	scanMatrixCases,
 	waitForCondition,
+	waitForDelay,
 } from '@orkestrel/test'
-import { readProtocolNode, render, sendProtocol } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	parkPointer,
+	readProtocolNode,
+	readStyle,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import {
 	VENEER_MODE_CHOICES,
 	VENEER_MODE_DEFAULTS,
@@ -703,6 +714,33 @@ describe('VeneerMode', () => {
 		])
 	})
 
+	it('projects the choice onto a button that the page added since on refresh, reports no change, and restores it', () => {
+		const host = render('<section></section>')
+		host.id = 'refreshed'
+		teardown.add(() => host.remove())
+		const changed = createRecorder<readonly [VeneerModeEventMap['change']]>()
+		const engine = createVeneerMode(host, { choice: 'dark', on: { change: changed.handler } })
+		teardown.add(() => engine.destroy())
+		const page = render(
+			'<button class="btn btn-body" type="button" command="--mode" commandfor="refreshed" value="dark">Dark</button>',
+		)
+		teardown.add(() => page.remove())
+		const late = requireValue(page.querySelector('button'))
+		const plain = [late.getAttribute('aria-pressed'), late.className]
+		engine.refresh()
+		const projected = [late.getAttribute('aria-pressed'), late.className]
+		engine.destroy()
+		const restored = [late.getAttribute('aria-pressed'), late.className]
+		engine.refresh()
+		expect([plain, projected, restored, late.hasAttribute('aria-pressed')]).toStrictEqual([
+			[null, 'btn btn-body'],
+			['true', 'btn btn-body active'],
+			[null, 'btn btn-body'],
+			false,
+		])
+		expect([changed.count, engine.choice]).toStrictEqual([0, 'dark'])
+	})
+
 	it.each(CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back a throwing hook getter and preserves the original error: cleanup=%s',
 		(throwing) => {
@@ -1108,5 +1146,696 @@ describe('VeneerMode', () => {
 			inserted.getAttribute('aria-pressed'),
 			inserted.classList.contains('active'),
 		]).toStrictEqual([true, null, false, null, false])
+	})
+
+	it.each([
+		['default', ''],
+		['onehalf', ' data-vn-theme="onehalf"'],
+	])(
+		'paints controls at once with no transition across mode changes in the %s pack',
+		(_pack, theme) => {
+			for (const css of [bootstrapSheet, stylesSheet, oneHalfSheet]) {
+				const adopted = adoptSheet(css)
+				teardown.add(() => adopted.release())
+			}
+			const markup =
+				'<button class="btn btn-body" type="button">Save</button>' +
+				'<button class="btn btn-outline-secondary" type="button">Cancel</button>' +
+				'<input class="form-control" type="text" value="Note" />' +
+				'<input class="form-check-input" type="checkbox" checked />'
+			const root = render(
+				`<section id="mode-live"${theme} data-bs-theme="light" class="bg-page contrast-field p-3">${markup}</section>` +
+					`<section id="mode-ref-light"${theme} data-bs-theme="light" class="bg-page contrast-field p-3">${markup}</section>` +
+					`<section id="mode-ref-dark"${theme} data-bs-theme="dark" class="bg-page contrast-field p-3">${markup}</section>`,
+			)
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector<HTMLElement>('#mode-live'))
+			const lightRef = requireValue(root.querySelector<HTMLElement>('#mode-ref-light'))
+			const darkRef = requireValue(root.querySelector<HTMLElement>('#mode-ref-dark'))
+			const selectors = [
+				'.btn-body',
+				'.btn-outline-secondary',
+				'.form-control',
+				'.form-check-input',
+			]
+			const controls = selectors.map((selector) =>
+				requireValue(host.querySelector<HTMLElement>(selector)),
+			)
+			const settledLight = selectors.map((selector) => {
+				const sample = requireValue(lightRef.querySelector<HTMLElement>(selector))
+				return [
+					readStyle(sample, 'color'),
+					readStyle(sample, 'background-color'),
+					readStyle(sample, 'border-top-color'),
+				]
+			})
+			const settledDark = selectors.map((selector) => {
+				const sample = requireValue(darkRef.querySelector<HTMLElement>(selector))
+				return [
+					readStyle(sample, 'color'),
+					readStyle(sample, 'background-color'),
+					readStyle(sample, 'border-top-color'),
+				]
+			})
+			// Commit the initial light styles before construction switches the host to dark.
+			for (const control of controls) readStyle(control, 'color')
+			const engine = createVeneerMode(host, { choice: 'dark' })
+			teardown.add(() => engine.destroy())
+			expect(
+				controls.flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			expect(
+				controls.map((control) => [
+					readStyle(control, 'color'),
+					readStyle(control, 'background-color'),
+					readStyle(control, 'border-top-color'),
+				]),
+			).toStrictEqual(settledDark)
+			engine.select('light')
+			expect(
+				controls.flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			expect(
+				controls.map((control) => [
+					readStyle(control, 'color'),
+					readStyle(control, 'background-color'),
+					readStyle(control, 'border-top-color'),
+				]),
+			).toStrictEqual(settledLight)
+			engine.select('dark')
+			expect(
+				controls.flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			expect(
+				controls.map((control) => [
+					readStyle(control, 'color'),
+					readStyle(control, 'background-color'),
+					readStyle(control, 'border-top-color'),
+				]),
+			).toStrictEqual(settledDark)
+			engine.destroy()
+			expect(
+				controls.flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			expect(
+				controls.map((control) => [
+					readStyle(control, 'color'),
+					readStyle(control, 'background-color'),
+					readStyle(control, 'border-top-color'),
+				]),
+			).toStrictEqual(settledLight)
+		},
+	)
+
+	it.each([
+		['default', ''],
+		['onehalf', ' data-vn-theme="onehalf"'],
+	])(
+		'paints controls at once with no transition when the system preference changes in the %s pack',
+		async (_pack, theme) => {
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: 'light' }],
+			})
+			for (const css of [bootstrapSheet, stylesSheet, oneHalfSheet]) {
+				const adopted = adoptSheet(css)
+				teardown.add(() => adopted.release())
+			}
+			const markup =
+				'<button class="btn btn-body" type="button">Save</button>' +
+				'<button class="btn btn-outline-secondary" type="button">Cancel</button>' +
+				'<input class="form-control" type="text" value="Note" />' +
+				'<input class="form-check-input" type="checkbox" checked />'
+			const root = render(
+				`<section id="mode-sys"${theme} class="bg-page contrast-field p-3">${markup}</section>` +
+					`<section id="mode-sys-light"${theme} data-bs-theme="light" class="bg-page contrast-field p-3">${markup}</section>` +
+					`<section id="mode-sys-dark"${theme} data-bs-theme="dark" class="bg-page contrast-field p-3">${markup}</section>`,
+			)
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector<HTMLElement>('#mode-sys'))
+			const lightRef = requireValue(root.querySelector<HTMLElement>('#mode-sys-light'))
+			const darkRef = requireValue(root.querySelector<HTMLElement>('#mode-sys-dark'))
+			const selectors = [
+				'.btn-body',
+				'.btn-outline-secondary',
+				'.form-control',
+				'.form-check-input',
+			]
+			const controls = selectors.map((selector) =>
+				requireValue(host.querySelector<HTMLElement>(selector)),
+			)
+			const settledLight = selectors.map((selector) => {
+				const sample = requireValue(lightRef.querySelector<HTMLElement>(selector))
+				return [
+					readStyle(sample, 'color'),
+					readStyle(sample, 'background-color'),
+					readStyle(sample, 'border-top-color'),
+				]
+			})
+			const settledDark = selectors.map((selector) => {
+				const sample = requireValue(darkRef.querySelector<HTMLElement>(selector))
+				return [
+					readStyle(sample, 'color'),
+					readStyle(sample, 'background-color'),
+					readStyle(sample, 'border-top-color'),
+				]
+			})
+			const snapshots = createRecorder<readonly [number, ReadonlyArray<readonly string[]>]>()
+			const engine = createVeneerMode(host, {
+				choice: 'system',
+				on: {
+					change: () => {
+						const count = controls.flatMap((control) =>
+							control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+						).length
+						const colors = controls.map((control) => [
+							readStyle(control, 'color'),
+							readStyle(control, 'background-color'),
+							readStyle(control, 'border-top-color'),
+						])
+						snapshots.handler(count, colors)
+					},
+				},
+			})
+			teardown.add(() => engine.destroy())
+			for (const control of controls) readStyle(control, 'color')
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+			})
+			await waitForCondition('the system mode follows to dark', () => snapshots.count === 1)
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-color-scheme', value: 'light' }],
+			})
+			await waitForCondition('the system mode follows to light', () => snapshots.count === 2)
+			expect(snapshots.calls).toStrictEqual([
+				[0, settledDark],
+				[0, settledLight],
+			])
+		},
+	)
+
+	it.each([
+		['default', ''],
+		['onehalf', ' data-vn-theme="onehalf"'],
+	])(
+		'paints controls at once with no transition at the start and end of a print mode in the %s pack',
+		(_pack, theme) => {
+			for (const css of [bootstrapSheet, stylesSheet, oneHalfSheet]) {
+				const adopted = adoptSheet(css)
+				teardown.add(() => adopted.release())
+			}
+			const markup =
+				'<button class="btn btn-body" type="button">Save</button>' +
+				'<button class="btn btn-outline-secondary" type="button">Cancel</button>' +
+				'<input class="form-control" type="text" value="Note" />' +
+				'<input class="form-check-input" type="checkbox" checked />'
+			const root = render(
+				`<section id="mode-print"${theme} class="bg-page contrast-field p-3">${markup}</section>` +
+					`<section id="mode-print-light"${theme} data-bs-theme="light" class="bg-page contrast-field p-3">${markup}</section>` +
+					`<section id="mode-print-dark"${theme} data-bs-theme="dark" class="bg-page contrast-field p-3">${markup}</section>`,
+			)
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector<HTMLElement>('#mode-print'))
+			const lightRef = requireValue(root.querySelector<HTMLElement>('#mode-print-light'))
+			const darkRef = requireValue(root.querySelector<HTMLElement>('#mode-print-dark'))
+			const selectors = [
+				'.btn-body',
+				'.btn-outline-secondary',
+				'.form-control',
+				'.form-check-input',
+			]
+			const controls = selectors.map((selector) =>
+				requireValue(host.querySelector<HTMLElement>(selector)),
+			)
+			const settledLight = selectors.map((selector) => {
+				const sample = requireValue(lightRef.querySelector<HTMLElement>(selector))
+				return [
+					readStyle(sample, 'color'),
+					readStyle(sample, 'background-color'),
+					readStyle(sample, 'border-top-color'),
+				]
+			})
+			const settledDark = selectors.map((selector) => {
+				const sample = requireValue(darkRef.querySelector<HTMLElement>(selector))
+				return [
+					readStyle(sample, 'color'),
+					readStyle(sample, 'background-color'),
+					readStyle(sample, 'border-top-color'),
+				]
+			})
+			const engine = createVeneerMode(host, { choice: 'dark', print: 'light' })
+			teardown.add(() => engine.destroy())
+			for (const control of controls) readStyle(control, 'color')
+			dispatchEvent(new Event('beforeprint'))
+			expect(
+				controls.flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			expect(
+				controls.map((control) => [
+					readStyle(control, 'color'),
+					readStyle(control, 'background-color'),
+					readStyle(control, 'border-top-color'),
+				]),
+			).toStrictEqual(settledLight)
+			dispatchEvent(new Event('afterprint'))
+			expect(
+				controls.flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			expect(
+				controls.map((control) => [
+					readStyle(control, 'color'),
+					readStyle(control, 'background-color'),
+					readStyle(control, 'border-top-color'),
+				]),
+			).toStrictEqual(settledDark)
+		},
+	)
+
+	it('adopts the file-button sheet during a write, keeps other sheets in order, and removes it on return and throw', () => {
+		const base = adoptSheet(bootstrapSheet)
+		const first = adoptSheet('.mode-order-a { order: 1; }')
+		const second = adoptSheet('.mode-order-b { order: 2; }')
+		const extra = new CSSStyleSheet()
+		extra.replaceSync('.mode-order-extra { order: 3; }')
+		teardown.add(() => {
+			document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== extra)
+			second.release()
+			first.release()
+			base.release()
+		})
+		const seen = createRecorder<readonly [readonly string[], string]>()
+		const baseline = [...document.adoptedStyleSheets]
+		const plain = document.createElement('section')
+		plain.innerHTML = '<input class="form-control" type="file" />'
+		const adopts = document.createElement('section')
+		const throws = document.createElement('section')
+		for (const host of [plain, adopts, throws]) {
+			host.setAttribute('data-bs-theme', 'light')
+			document.body.append(host)
+			teardown.add(() => host.remove())
+		}
+		const file = requireValue(plain.querySelector('input'))
+		const plainEngine = createVeneerMode(plain, { choice: 'light' })
+		const adoptsEngine = createVeneerMode(adopts, { choice: 'light' })
+		const throwsEngine = createVeneerMode(throws, { choice: 'light' })
+		teardown.add(() => plainEngine.destroy())
+		teardown.add(() => adoptsEngine.destroy())
+		teardown.add(() => throwsEngine.destroy())
+		Object.defineProperty(plain, 'setAttribute', {
+			value: (attribute: string, value: string) => {
+				Element.prototype.setAttribute.call(plain, attribute, value)
+				seen.handler(
+					document.adoptedStyleSheets.flatMap((sheet) =>
+						[...sheet.cssRules].map((rule) => rule.cssText),
+					),
+					getComputedStyle(file, '::file-selector-button').transitionDuration,
+				)
+			},
+		})
+		Object.defineProperty(throws, 'setAttribute', {
+			value: () => {
+				seen.handler(
+					document.adoptedStyleSheets.flatMap((sheet) =>
+						[...sheet.cssRules].map((rule) => rule.cssText),
+					),
+					'',
+				)
+				throw new Error('write refused')
+			},
+		})
+		Object.defineProperty(adopts, 'setAttribute', {
+			value: (attribute: string, value: string) => {
+				Element.prototype.setAttribute.call(adopts, attribute, value)
+				document.adoptedStyleSheets = [...document.adoptedStyleSheets, extra]
+			},
+		})
+		plainEngine.select('dark')
+		expect(document.adoptedStyleSheets).toStrictEqual(baseline)
+		expect(
+			seen.calls[0]?.[0].some(
+				(rule) =>
+					rule.includes('::file-selector-button') &&
+					rule.includes('transition') &&
+					rule.includes('none !important'),
+			),
+		).toBe(true)
+		expect(seen.calls[0]?.[1]).toBe('0s')
+		expect(() => throwsEngine.select('dark')).toThrow('write refused')
+		expect(
+			seen.calls[1]?.[0].some(
+				(rule) =>
+					rule.includes('::file-selector-button') &&
+					rule.includes('transition') &&
+					rule.includes('none !important'),
+			),
+		).toBe(true)
+		expect(document.adoptedStyleSheets).toStrictEqual(baseline)
+		adoptsEngine.select('dark')
+		expect(document.adoptedStyleSheets).toStrictEqual([...baseline, extra])
+	})
+
+	it('skips sheet adoption and ends no transition when the mode does not change', async () => {
+		await sendProtocol('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-color-scheme', value: 'light' }],
+		})
+		const motion = adoptSheet(
+			'.mode-same { width: 80px; transition: width 1s linear; } .mode-same.wide { width: 220px; }',
+		)
+		teardown.add(() => motion.release())
+		const writes = createRecorder<readonly [string | null]>()
+		const name = `mode-noop-${crypto.randomUUID()}`
+		customElements.define(
+			name,
+			class extends HTMLElement {
+				static get observedAttributes(): string[] {
+					return ['data-bs-theme']
+				}
+				attributeChangedCallback(_attr: string, _from: string | null, to: string | null): void {
+					writes.handler(to)
+				}
+			},
+		)
+		const host = document.createElement(name)
+		host.setAttribute('data-bs-theme', 'light')
+		host.innerHTML = '<div class="mode-same"></div>'
+		document.body.append(host)
+		teardown.add(() => host.remove())
+		const box = requireValue(host.querySelector<HTMLElement>('.mode-same'))
+		readStyle(box, 'width')
+		const canceled = createRecorder<readonly [Event]>()
+		box.addEventListener('transitioncancel', canceled.handler)
+		box.classList.add('wide')
+		const [prior] = box.getAnimations()
+		expect(prior).toBeInstanceOf(CSSTransition)
+		const initialWrites = writes.count
+		const engine = createVeneerMode(host, { choice: 'light' })
+		teardown.add(() => engine.destroy())
+		// First construction on a host already carrying light writes nothing and ends no transition.
+		expect(writes.count).toBe(initialWrites)
+		expect(box.getAnimations()).toStrictEqual([prior])
+		// Switching choice from light to system under a light preference keeps light and writes nothing.
+		expect(engine.select('system')).toBe(true)
+		expect(writes.count).toBe(initialWrites)
+		expect(box.getAnimations()).toStrictEqual([prior])
+		await waitForDelay(30)
+		expect(canceled.count).toBe(0)
+	})
+
+	it.each([
+		['default', ''],
+		['onehalf', ' data-vn-theme="onehalf"'],
+	])(
+		'keeps a width transition from before a mode change and lets hover and focus fade after it in the %s pack',
+		async (_pack, theme) => {
+			for (const css of [
+				bootstrapSheet,
+				stylesSheet,
+				oneHalfSheet,
+				'.mode-grow { width: 80px; transition: width 1s linear; } .mode-grow.wide { width: 220px; }',
+			]) {
+				const adopted = adoptSheet(css)
+				teardown.add(() => adopted.release())
+			}
+			const root = render(
+				`<section id="mode-keep"${theme} class="bg-page contrast-field p-3">` +
+					'<div class="mode-grow"></div>' +
+					'<button class="btn btn-body" type="button">Save</button>' +
+					'<input class="form-control" type="text" value="Note" />' +
+					'</section>',
+			)
+			teardown.add(() => root.remove())
+			teardown.add(() => parkPointer())
+			await parkPointer()
+			const host = requireValue(root.querySelector<HTMLElement>('#mode-keep'))
+			const box = requireValue(host.querySelector<HTMLElement>('.mode-grow'))
+			const button = requireValue(host.querySelector<HTMLButtonElement>('button'))
+			const field = requireValue(host.querySelector<HTMLInputElement>('input'))
+			const engine = createVeneerMode(host, { choice: 'light' })
+			teardown.add(() => engine.destroy())
+			for (const control of [box, button, field]) readStyle(control, 'color')
+			readStyle(box, 'width')
+			const canceled = createRecorder<readonly [Event]>()
+			box.addEventListener('transitioncancel', canceled.handler)
+			box.classList.add('wide')
+			const [prior] = box.getAnimations()
+			expect(prior).toBeInstanceOf(CSSTransition)
+			await waitForDelay(30)
+			const progressBefore = Number(prior?.currentTime ?? 0)
+			engine.select('dark')
+			expect(box.getAnimations()).toStrictEqual([prior])
+			expect(Number(prior?.currentTime ?? 0)).toBeGreaterThanOrEqual(progressBefore)
+			expect(
+				[button, field].flatMap((control) =>
+					control.getAnimations().filter((animation) => animation instanceof CSSTransition),
+				),
+			).toStrictEqual([])
+			await waitForDelay(30)
+			expect(canceled.count).toBe(0)
+			readStyle(button, 'background-color')
+			await userEvent.hover(button)
+			expect(button.getAnimations().some((animation) => animation instanceof CSSTransition)).toBe(
+				true,
+			)
+			readStyle(field, 'border-top-color')
+			field.focus()
+			expect(field.getAnimations().some((animation) => animation instanceof CSSTransition)).toBe(
+				true,
+			)
+		},
+	)
+
+	it('ends transitions on a host in another frame and adopts and removes the sheet on that document', () => {
+		const frame = document.createElement('iframe')
+		document.body.append(frame)
+		teardown.add(() => frame.remove())
+		const frameDocument = requireValue(frame.contentDocument)
+		const frameWindow = requireValue(frameDocument.defaultView)
+		const frameBootstrap = new frameWindow.CSSStyleSheet()
+		frameBootstrap.replaceSync(bootstrapSheet)
+		const frameStyles = new frameWindow.CSSStyleSheet()
+		frameStyles.replaceSync(stylesSheet)
+		frameDocument.adoptedStyleSheets = [frameBootstrap, frameStyles]
+		const seen = createRecorder<readonly [readonly string[]]>()
+		const name = `mode-frame-${crypto.randomUUID()}`
+		frameWindow.customElements.define(
+			name,
+			class extends frameWindow.HTMLElement {
+				static get observedAttributes(): string[] {
+					return ['data-bs-theme']
+				}
+				attributeChangedCallback(_attr: string, _from: string | null, to: string | null): void {
+					if (to !== 'dark') return
+					seen.handler(
+						frameDocument.adoptedStyleSheets.flatMap((sheet) =>
+							[...sheet.cssRules].map((rule) => rule.cssText),
+						),
+					)
+				}
+			},
+		)
+		const host = frameDocument.createElement(name)
+		host.className = 'bg-page contrast-field p-3'
+		host.innerHTML =
+			'<button class="btn btn-body" type="button">Save</button>' +
+			'<input class="form-control" type="text" value="Note" />'
+		const darkRef = frameDocument.createElement('section')
+		darkRef.setAttribute('data-bs-theme', 'dark')
+		darkRef.className = 'bg-page contrast-field p-3'
+		darkRef.innerHTML =
+			'<button class="btn btn-body" type="button">Save</button>' +
+			'<input class="form-control" type="text" value="Note" />'
+		frameDocument.body.append(host, darkRef)
+		const button = requireValue(host.querySelector<HTMLElement>('.btn-body'))
+		const refButton = requireValue(darkRef.querySelector<HTMLElement>('.btn-body'))
+		const parentSheets = [...document.adoptedStyleSheets]
+		const engine = createVeneerMode(host, { choice: 'light' })
+		teardown.add(() => engine.destroy())
+		const settledDark = frameWindow.getComputedStyle(refButton).backgroundColor
+		expect(frameWindow.getComputedStyle(button).backgroundColor).not.toBe(settledDark)
+		engine.select('dark')
+		expect([...button.getAnimations()]).toStrictEqual([])
+		expect(frameWindow.getComputedStyle(button).backgroundColor).toBe(settledDark)
+		expect([...frameDocument.adoptedStyleSheets]).toStrictEqual([frameBootstrap, frameStyles])
+		expect(document.adoptedStyleSheets).toStrictEqual(parentSheets)
+		expect(
+			seen.calls[0]?.[0].some(
+				(rule) =>
+					rule.includes('::file-selector-button') &&
+					rule.includes('transition') &&
+					rule.includes('none !important'),
+			),
+		).toBe(true)
+	})
+
+	it.each(['html', 'body'])(
+		'ends a color transition on %s itself when it is the mode host',
+		(tag) => {
+			for (const css of [
+				bootstrapSheet,
+				stylesSheet,
+				'html, body { color: var(--bs-body-color); background-color: var(--bs-body-bg); transition: color 0.2s linear, background-color 0.2s linear; }',
+			]) {
+				const adopted = adoptSheet(css)
+				teardown.add(() => adopted.release())
+			}
+			const host = tag === 'html' ? document.documentElement : document.body
+			const hold = new VeneerHold()
+			hold.attributes.acquire(host, 'data-bs-theme')
+			teardown.add(() => hold.release())
+			const engine = createVeneerMode(host, { choice: 'light' })
+			teardown.add(() => engine.destroy())
+			readStyle(host, 'background-color')
+			readStyle(host, 'color')
+			engine.select('dark')
+			expect(
+				host.getAnimations().filter((animation) => animation instanceof CSSTransition),
+			).toStrictEqual([])
+			expect(readStyle(host, 'background-color')).toBe(BODY.dark)
+			engine.select('light')
+			expect(
+				host.getAnimations().filter((animation) => animation instanceof CSSTransition),
+			).toStrictEqual([])
+			expect(readStyle(host, 'background-color')).toBe(BODY.light)
+		},
+	)
+
+	it('leaves nested mode hosts without transitions and reads a shadow file button during a mode change', () => {
+		for (const css of [bootstrapSheet, stylesSheet]) {
+			const adopted = adoptSheet(css)
+			teardown.add(() => adopted.release())
+		}
+		const shadowReadings = createRecorder<readonly [string, string]>()
+		const name = `mode-shadow-${crypto.randomUUID()}`
+		customElements.define(
+			name,
+			class extends HTMLElement {
+				static get observedAttributes(): string[] {
+					return ['data-bs-theme']
+				}
+				attributeChangedCallback(_attr: string, _from: string | null, to: string | null): void {
+					if (to !== 'dark') return
+					const lightFile = this.querySelector<HTMLInputElement>('input[type="file"]')
+					const shadowInput =
+						this.querySelector<HTMLElement>(
+							'#shadow-host',
+						)?.shadowRoot?.querySelector<HTMLInputElement>('input[type="file"]')
+					shadowReadings.handler(
+						lightFile === null
+							? ''
+							: getComputedStyle(lightFile, '::file-selector-button').transitionDuration,
+						shadowInput === null || shadowInput === undefined
+							? ''
+							: getComputedStyle(shadowInput, '::file-selector-button').transitionDuration,
+					)
+				}
+			},
+		)
+		const outer = document.createElement(name)
+		outer.className = 'bg-page contrast-field p-3'
+		outer.innerHTML =
+			'<input class="form-control" type="file" />' +
+			'<div id="nested-light" data-bs-theme="light" class="p-2">' +
+			'<button class="btn btn-body" type="button">Light</button>' +
+			'<input class="form-control" type="text" value="A" />' +
+			'</div>' +
+			'<div id="nested-dark" data-bs-theme="dark" class="p-2">' +
+			'<button class="btn btn-body" type="button">Dark</button>' +
+			'<input class="form-control" type="text" value="B" />' +
+			'</div>' +
+			'<div id="shadow-host"></div>'
+		document.body.append(outer)
+		teardown.add(() => outer.remove())
+		const shadowHost = requireValue(outer.querySelector<HTMLElement>('#shadow-host'))
+		const shadow = shadowHost.attachShadow({ mode: 'open' })
+		const shadowBootstrap = new CSSStyleSheet()
+		shadowBootstrap.replaceSync(bootstrapSheet)
+		shadow.adoptedStyleSheets = [shadowBootstrap]
+		shadow.innerHTML = '<input class="form-control" type="file" />'
+		const engine = createVeneerMode(outer, { choice: 'light' })
+		teardown.add(() => engine.destroy())
+		const nestedLight = requireValue(outer.querySelector<HTMLElement>('#nested-light'))
+		const nestedDark = requireValue(outer.querySelector<HTMLElement>('#nested-dark'))
+		for (const control of outer.querySelectorAll<HTMLElement>('.btn-body, .form-control'))
+			readStyle(control, 'color')
+		engine.select('dark')
+		expect(
+			nestedLight
+				.getAnimations({ subtree: true })
+				.filter((animation) => animation instanceof CSSTransition),
+		).toStrictEqual([])
+		expect(
+			nestedDark
+				.getAnimations({ subtree: true })
+				.filter((animation) => animation instanceof CSSTransition),
+		).toStrictEqual([])
+		// Light DOM file button sees 0s from the document sheet; shadow root keeps Bootstrap's 0.15s.
+		expect(shadowReadings.calls).toStrictEqual([['0s', '0.15s, 0.15s, 0.15s, 0.15s']])
+	})
+
+	it('releases a button that leaves the document or changes command or host on refresh and projection, and releases every held button on destroy', () => {
+		const root = render(
+			`<section id="mode-release-a" ${HOST}="dark"></section>` +
+				'<section id="mode-release-b"></section>' +
+				'<div role="group">' +
+				'<button id="mode-btn-detached" type="button" command="--mode" commandfor="mode-release-a" value="light" class="btn active" aria-pressed="true">Light</button>' +
+				'<button id="mode-btn-command" type="button" command="--mode" commandfor="mode-release-a" value="dark" class="btn">Dark</button>' +
+				'<button id="mode-btn-target" type="button" command="--mode" commandfor="mode-release-a" value="system" class="btn" aria-pressed="false">System</button>' +
+				'<button id="mode-btn-kept" type="button" command="--mode" commandfor="mode-release-a" value="dark" class="btn active" aria-pressed="true">Kept</button>' +
+				'</div>',
+		)
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const hostA = requireValue(root.querySelector<HTMLElement>('#mode-release-a'))
+		const detached = requireValue(root.querySelector<HTMLButtonElement>('#mode-btn-detached'))
+		const changedCommand = requireValue(root.querySelector<HTMLButtonElement>('#mode-btn-command'))
+		const changedTarget = requireValue(root.querySelector<HTMLButtonElement>('#mode-btn-target'))
+		const kept = requireValue(root.querySelector<HTMLButtonElement>('#mode-btn-kept'))
+		const engine = createVeneerMode(hostA)
+		teardown.add(() => engine.destroy())
+		expect([
+			[detached.getAttribute('aria-pressed'), detached.classList.contains('active')],
+			[changedCommand.getAttribute('aria-pressed'), changedCommand.classList.contains('active')],
+			[changedTarget.getAttribute('aria-pressed'), changedTarget.classList.contains('active')],
+			[kept.getAttribute('aria-pressed'), kept.classList.contains('active')],
+		]).toStrictEqual([
+			['false', false],
+			['true', true],
+			['false', false],
+			['true', true],
+		])
+		detached.remove()
+		engine.refresh()
+		expect([
+			detached.getAttribute('aria-pressed'),
+			detached.classList.contains('active'),
+		]).toStrictEqual(['true', true])
+		changedCommand.setAttribute('command', '--other')
+		changedTarget.setAttribute('commandfor', 'mode-release-b')
+		engine.select('light')
+		expect([
+			[changedCommand.getAttribute('aria-pressed'), changedCommand.classList.contains('active')],
+			[changedTarget.getAttribute('aria-pressed'), changedTarget.classList.contains('active')],
+			[kept.getAttribute('aria-pressed'), kept.classList.contains('active')],
+		]).toStrictEqual([
+			[null, false],
+			['false', false],
+			['false', false],
+		])
+		engine.destroy()
+		expect([kept.getAttribute('aria-pressed'), kept.classList.contains('active')]).toStrictEqual([
+			'true',
+			true,
+		])
 	})
 })

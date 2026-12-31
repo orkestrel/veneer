@@ -1,3 +1,5 @@
+@use 'sass:map';
+@use 'sass:math';
 @use '../../bootstrap/maps';
 
 // A status whose sentence changes length reserves the lines it can fill, in its own line height, so
@@ -141,5 +143,50 @@ $column-counts: (2, 3);
 
 	.text-emphasis-dot {
 		text-emphasis: dot;
+	}
+
+	// Preserves embedded line breaks while still wrapping long lines; beats Bootstrap's `text-wrap`.
+	.text-pre-wrap {
+		white-space: pre-wrap !important;
+	}
+
+	// Responsive font-size utilities matching Bootstrap's `fs-1` through `fs-6` RFS scale across each
+	// named breakpoint, with each breakpoint's 1200 px cap placed before the next breakpoint.
+	$rfs-base: map.get(maps.$font-sizes, 5);
+	$rfs-breakpoint: map.get(maps.$grid-breakpoints, xl);
+	$rfs-factor: 10;
+	$rfs-rem: 16;
+
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				@each $level, $size in maps.$font-sizes {
+					.fs-#{$breakpoint}-#{$level} {
+						@if $width < $rfs-breakpoint and $size > $rfs-base {
+							$min: $rfs-base + math.div($size - $rfs-base, $rfs-factor);
+							$vw: math.div(
+								math.div($size - $min, 1rem) * $rfs-rem * 100,
+								math.div($rfs-breakpoint, 1px)
+							);
+							font-size: calc(#{$min} + #{$vw}vw) !important;
+						} @else {
+							font-size: $size !important;
+						}
+					}
+				}
+			}
+
+			@if $width < $rfs-breakpoint {
+				@media (min-width: $rfs-breakpoint) {
+					@each $level, $size in maps.$font-sizes {
+						@if $size > $rfs-base {
+							.fs-#{$breakpoint}-#{$level} {
+								font-size: $size !important;
+							}
+						}
+					}
+				}
+			}
+		}
 	}
 }

@@ -2871,6 +2871,7 @@ describe('browser setup', () => {
 					'.max-svh-50',
 					'.max-svh-75',
 					'.max-svh-100',
+					'.max-svh-offset',
 					'.max-svh-sm-25',
 					'.max-svh-sm-50',
 					'.max-svh-sm-75',

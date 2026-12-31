@@ -1,0 +1,15 @@
+@use 'sass:map';
+@use '../../bootstrap/maps';
+
+@layer surfaces {
+	// Expands the attach file list's remove button to a 44 px touch target on coarse pointers and
+	// narrow viewports while keeping Bootstrap's centered 1em cross and desktop fine-pointer sizing.
+	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {
+		[data-vn-attach] [data-vn-files] .btn-close {
+			box-sizing: border-box;
+			flex-shrink: 0;
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
+		}
+	}
+}

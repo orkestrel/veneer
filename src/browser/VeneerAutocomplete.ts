@@ -11,13 +11,15 @@ import type {
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
+	andOf,
 	attempt,
+	boundsOf,
 	optionalOption,
 	resolveOptions,
 	pickDefined,
 	defaultOption,
 	isBoolean,
-	isNumber,
+	isSafeInteger,
 } from '@orkestrel/contract'
 import { VENEER_AUTOCOMPLETE_DEFAULTS, VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import {
@@ -76,7 +78,9 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			{ ...readAutocompleteMarkup(element), ...pickDefined(options) },
 			{
 				pressable: defaultOption(isBoolean, VENEER_AUTOCOMPLETE_DEFAULTS.pressable),
-				min: defaultOption(isNumber, VENEER_AUTOCOMPLETE_DEFAULTS.min),
+				min: defaultOption(andOf(isSafeInteger, boundsOf(0)), VENEER_AUTOCOMPLETE_DEFAULTS.min, {
+					limit: 'a nonnegative safe integer',
+				}),
 				describe: defaultOption(
 					isComponentHandler<VeneerListboxDescribeHandler>,
 					describeListboxCount,
@@ -177,11 +181,15 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	/**
 	 * Empties the field and dispatches the input and change events a person's edit does.
 	 * @remarks
-	 * Does nothing after destruction or while a commit runs.
+	 * Does nothing after destruction or while a commit runs, and closes an open list alone while the field is disabled or read-only.
 	 */
 	clear(): void {
 		if (this.destroyed || this.#busy) return
 		const { input } = this.#anatomy
+		if (this.#locked()) {
+			this.hide()
+			return
+		}
 		const realm = input.ownerDocument.defaultView ?? window
 		input.value = ''
 		input.dispatchEvent(
@@ -264,15 +272,18 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		this.#nodes = Object.freeze(nodes)
 	}
 
+	#locked(): boolean {
+		const { input } = this.#anatomy
+		return input.matches(':disabled') || input.readOnly
+	}
+
 	#commit(option: HTMLElement, by: VeneerListboxSelection['by']): boolean {
 		const listbox = this.#listbox
-		const { input } = this.#anatomy
 		if (
 			this.#busy ||
 			this.destroyed ||
 			!listbox ||
-			input.matches(':disabled') ||
-			input.readOnly ||
+			this.#locked() ||
 			option.getAttribute('role') !== 'option' ||
 			!this.#anatomy.listbox.contains(option) ||
 			option.getAttribute('aria-disabled') === 'true' ||

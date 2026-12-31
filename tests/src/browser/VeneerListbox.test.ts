@@ -2623,4 +2623,86 @@ describe('Listbox', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('lists every option for a filter with no text under any least count, across a show and an added option, until the next text or close', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			min: 9,
+			select: () => undefined,
+		})
+		try {
+			fixture.input.value = 'zz'
+			const total = fixture.listbox.querySelectorAll('[role="option"]').length
+			expect(listbox.filter('zz')).toBe(0)
+			const enabled = listbox.filter()
+			expect(enabled).toBeGreaterThan(0)
+			expect(listbox.show()).toBe(true)
+			expect(listbox.count).toBe(enabled)
+			const added = requireValue(fixture.listbox.querySelector('[role="option"]')).cloneNode(true)
+			fixture.listbox.append(added)
+			await waitForDelay(20)
+			expect(fixture.listbox.querySelectorAll('[role="option"]:not([hidden])')).toHaveLength(
+				total + 1,
+			)
+			listbox.hide()
+			listbox.show()
+			expect(listbox.count).toBe(0)
+			listbox.filter()
+			fixture.input.focus()
+			await userEvent.keyboard('z')
+			expect(listbox.count).toBe(0)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('lists every option for a filter with no text after a blank query failed, and shows the failed row for no other text', async () => {
+		const fixture = renderListboxFixture({ rows: ['failed'] })
+		fixture.host.setAttribute('data-vn-filter', 'none')
+		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			query: () => undefined,
+			select: () => undefined,
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.fill(fixture.input, 'a')
+			await waitForCondition('the first query leaves', () => listbox.fail())
+			await userEvent.fill(fixture.input, '')
+			await waitForCondition('the blank query leaves', () => listbox.fail())
+			listbox.filter('')
+			expect([listbox.failed, failed.hidden]).toStrictEqual([true, false])
+			expect(listbox.filter()).toBeGreaterThan(0)
+			expect(failed.hidden).toBe(true)
+			fixture.input.value = 'Oslo'
+			expect(listbox.filter('')).toBeGreaterThan(0)
+			expect([listbox.failed, failed.hidden]).toStrictEqual([false, true])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses a min option that is not a nonnegative safe integer with LISTBOX_OPTIONS', () => {
+		const fixture = renderListboxFixture()
+		try {
+			for (const min of [Number.NaN, -1, 1.5, Number.POSITIVE_INFINITY]) {
+				expect(
+					() =>
+						new VeneerListbox(readListboxAnatomy(fixture.host), {
+							min,
+							select: () => undefined,
+						}),
+				).toThrow(
+					expect.objectContaining({
+						code: 'LISTBOX_OPTIONS',
+						message: expect.stringContaining('a nonnegative safe integer'),
+					}),
+				)
+			}
+		} finally {
+			fixture.root.remove()
+		}
+	})
 })

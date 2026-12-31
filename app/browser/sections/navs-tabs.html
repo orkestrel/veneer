@@ -1801,6 +1801,181 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-pinned-title" data-rove>
+			<div class="card-body vstack gap-3">
+				<div>
+					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2">
+						Row width
+					</p>
+					<div class="btn-group" role="group" aria-label="Width of the tab row">
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace active"
+							aria-pressed="true"
+							data-rove-width="w-100"
+						>
+							100%
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace"
+							aria-pressed="false"
+							data-rove-width="w-75"
+						>
+							75%
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1 font-monospace"
+							aria-pressed="false"
+							data-rove-width="w-50"
+						>
+							50%
+						</button>
+					</div>
+				</div>
+				<div class="w-100" data-rove-frame="tab">
+					<ul
+						class="nav nav-tabs"
+						role="tablist"
+						aria-labelledby="navs-tabs-pinned-title"
+						data-vn-overflow
+						data-vn-overflow-pinned
+					>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-pinned-parcels-tab"
+								class="nav-link lh-lg py-2 py-md-1"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-pinned-parcels"
+								aria-controls="navs-tabs-pinned-parcels"
+								aria-selected="false"
+							>
+								Parcels
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-pinned-lanes-tab"
+								class="nav-link lh-lg py-2 py-md-1"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-pinned-lanes"
+								aria-controls="navs-tabs-pinned-lanes"
+								aria-selected="false"
+							>
+								Lanes
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-pinned-drivers-tab"
+								class="nav-link lh-lg py-2 py-md-1"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-pinned-drivers"
+								aria-controls="navs-tabs-pinned-drivers"
+								aria-selected="false"
+							>
+								Drivers
+							</button>
+						</li>
+						<li class="nav-item" role="presentation">
+							<button
+								type="button"
+								id="navs-tabs-pinned-claims-tab"
+								class="nav-link lh-lg py-2 py-md-1 active"
+								role="tab"
+								data-bs-toggle="tab"
+								data-bs-target="#navs-tabs-pinned-claims"
+								aria-controls="navs-tabs-pinned-claims"
+								aria-selected="true"
+							>
+								Claims
+							</button>
+						</li>
+						<li class="nav-item dropdown" role="presentation" data-vn-overflow-more hidden>
+							<button
+								type="button"
+								class="nav-link lh-lg py-2 py-md-1 dropdown-toggle"
+								data-bs-toggle="dropdown"
+								data-bs-return-focus="true"
+								aria-expanded="false"
+							>
+								More
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end" role="presentation"></ul>
+						</li>
+					</ul>
+				</div>
+				<div class="tab-content level">
+					<p
+						id="navs-tabs-pinned-parcels"
+						class="tab-pane mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-pinned-parcels-tab"
+						tabindex="0"
+					>
+						Twelve parcels wait at the Oslo dock.
+					</p>
+					<p
+						id="navs-tabs-pinned-lanes"
+						class="tab-pane mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-pinned-lanes-tab"
+						tabindex="0"
+					>
+						Two lanes run to Lisbon and to Porto.
+					</p>
+					<p
+						id="navs-tabs-pinned-drivers"
+						class="tab-pane mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-pinned-drivers-tab"
+						tabindex="0"
+					>
+						Three drivers start before noon.
+					</p>
+					<p
+						id="navs-tabs-pinned-claims"
+						class="tab-pane active mb-0"
+						role="tabpanel"
+						aria-labelledby="navs-tabs-pinned-claims-tab"
+						tabindex="0"
+					>
+						One claim is open for a broken seal.
+					</p>
+				</div>
+				<div
+					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
+					data-vn-tone="secondary"
+				>
+					<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Pinned row state"
+						>Every tab is in the row.</span
+					>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="navs-tabs-pinned-title" class="d-block fw-semibold">Selected tab in the row</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">data-vn-overflow data-vn-overflow-pinned</code>
+				<span class="d-block text-body-secondary"
+					>With <code class="text-body-secondary">data-vn-overflow-pinned</code> the selected tab
+					stays in the row while the others fold. A tab chosen in the More menu takes its place in
+					the row, and More takes the mark only where the selected tab itself has no room.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="navs-tabs-counts-more-title" data-rove>
 			<div class="card-body vstack gap-3">
 				<div>
@@ -1845,6 +2020,12 @@
 						<a class="nav-link lh-lg py-2 py-md-1" href="#" data-rove-link
 							>Claims <span class="badge text-bg-secondary font-monospace">1</span></a
 						>
+						<a class="nav-link lh-lg py-2 py-md-1" href="#" data-rove-link
+							>Photos <span class="badge text-bg-secondary font-monospace">9</span></a
+						>
+						<a class="nav-link lh-lg py-2 py-md-1" href="#" data-rove-link
+							>Notes <span class="badge text-bg-secondary font-monospace">6</span></a
+						>
 						<div class="dropdown" data-vn-overflow-more hidden>
 							<button
 								type="button"
@@ -1863,6 +2044,8 @@
 					<p class="tab-pane active mb-0">Twelve parcels stand on the load.</p>
 					<p class="tab-pane mb-0">Four invoices bill the load, and one is unpaid.</p>
 					<p class="tab-pane mb-0">One claim is open for a broken seal.</p>
+					<p class="tab-pane mb-0">Nine photos show the load at the dock.</p>
+					<p class="tab-pane mb-0">Six notes record calls with the driver.</p>
 				</div>
 				<div
 					class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"

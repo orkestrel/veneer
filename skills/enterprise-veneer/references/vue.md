@@ -64,6 +64,7 @@ function retry(): void {
 
 - Call `useEngine` and `useEngineValue` in `setup`, before the first `await`.
 - Pass the host as a template ref, a getter, or the element, as `document.documentElement` for `createVeneerMode`.
+- After a render adds a `--mode` button, as under `v-if`, call `refresh()` in `nextTick`, by `engines-platform.md` § VeneerMode.
 - Pass every option in `create`: it runs one time for each element, and again at each activation under `KeepAlive`, and no reactive value that it reads builds the engine again. Change the `:key` of the host for another option. In `create`, never write the ref of the host, and never write a value that its getter reads.
 - Read `modal.value` in the script and `modal` in the template. Expect `undefined` until Vue renders the host, while `v-if` keeps the host out, and after the unmount: call a member as `modal.value?.show()`.
 - Refuse a write to either ref: both are readonly at run time.
@@ -162,6 +163,7 @@ watch(note, () => nextTick(() => editor.value?.refresh()))
 - From the engine to the model, write no code.
 - From the model to the engine, call `refresh()` in `nextTick`. Refuse a watcher with `flush: 'post'` for it: that watcher runs before Vue writes the select.
 - Render the options of the select with `v-for`. Leave the listbox and the region empty in the template.
+- Write an option that holds elements, such as a second line, as `<component is="option">`, never as `<option>`.
 
 ## Keep what the engine writes
 

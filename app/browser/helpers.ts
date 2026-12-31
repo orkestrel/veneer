@@ -164,6 +164,8 @@ export function describeFileSize(size: number): string {
 export function describeFileRefusal(issue: VeneerIntakeIssue, control = 'Add files'): string {
 	const subject = issue.file?.name ?? 'A file'
 	if (issue.reason === 'count') return 'Choose up to 5 files per batch.'
+	if (issue.reason === 'disabled')
+		return `${control} was turned off before the files arrived. Choose them again.`
 	if (issue.reason === 'size') return `${subject} exceeds 5 MiB.`
 	if (issue.reason === 'format') return `${subject} must be PDF, PNG, JPEG, or plain text.`
 	return `A dropped entry could not be read as a file. Choose files with ${control} instead.`

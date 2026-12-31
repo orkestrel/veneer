@@ -123,7 +123,7 @@ const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
 const WITHHELD_SECTIONS: ReadonlyMap<string, number> = new Map([['command-palette', 1]])
 // The More parts that each section holds: one for each row that folds.
 const MORE_SECTIONS: ReadonlyMap<string, number> = new Map([
-	['navs-tabs', 2],
+	['navs-tabs', 3],
 	['rich-text', 1],
 ])
 // The hidden elements that follow a timer in each section: the next step of the five-minute timer

@@ -26,7 +26,7 @@ import {
 	readModeMarkup,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
-import { isComponentHooks } from './validators.js'
+import { isComponentHooks, isRealmCSSTransition } from './validators.js'
 
 /**
  * Resolves a host's color mode from a choice and the system's preference and paints it as `data-bs-theme`.
@@ -39,7 +39,7 @@ export class VeneerMode implements VeneerModeInterface {
 	#context: ComponentContext<VeneerModeInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	readonly #pressed: VeneerHoldInterface = new VeneerHold()
+	readonly #holds = new Map<HTMLButtonElement, VeneerHoldInterface>()
 	#query: MediaQueryList
 	#choice: VeneerModeChoice
 	// Retains the resolved mode, which tells a preference change from a repeat.
@@ -91,7 +91,7 @@ export class VeneerMode implements VeneerModeInterface {
 					signal: this.#lifetime.signal,
 				})
 			}
-			element.setAttribute('data-bs-theme', this.#mode)
+			this.#paint(this.#mode)
 			if (!this.destroyed) this.#project()
 		} catch (error) {
 			attempt(() => this.destroy())
@@ -121,7 +121,7 @@ export class VeneerMode implements VeneerModeInterface {
 
 	/**
 	 * Takes a choice and paints the mode it resolves to; returns true if the choice changed.
-	 * @remarks The change notification precedes the return, and the engine stores nothing. While a page with a print mode prints, the paint waits for `afterprint`.
+	 * @remarks Each write of `data-bs-theme` that changes the mode ends transitions it starts in the host's tree so controls paint at once. The change notification precedes the return, and the engine stores nothing. While a page with a print mode prints, the paint waits for `afterprint`.
 	 * @param choice - A Bootstrap mode, or `system` to follow the system's preference.
 	 * @returns True if the choice changed; false when the choice is already in force or teardown ran.
 	 */
@@ -131,17 +131,28 @@ export class VeneerMode implements VeneerModeInterface {
 		return true
 	}
 
+	/**
+	 * Projects the choice in force onto each `--mode` button that the page added since, and reports no change.
+	 * @remarks A teardown before the call leaves the buttons alone.
+	 */
+	refresh(): void {
+		if (!this.destroyed) this.#project()
+	}
+
 	/** Stops following the preference, restores projected `--mode` buttons and the authored `data-bs-theme` while the host carries the engine's last write, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#unbind?.(),
-			() => this.#pressed.release(),
+			() => {
+				const holds = [...this.#holds.values()]
+				this.#holds.clear()
+				for (const hold of holds) hold.release()
+			},
 			() => {
 				if (this.#element.getAttribute('data-bs-theme') === (this.#held ?? this.#mode)) {
-					if (this.#authored === undefined) this.#element.removeAttribute('data-bs-theme')
-					else this.#element.setAttribute('data-bs-theme', this.#authored)
+					this.#paint(this.#authored)
 				}
 			},
 			() => this.#context.release(this),
@@ -159,14 +170,14 @@ export class VeneerMode implements VeneerModeInterface {
 
 	#hold(print: BootstrapMode | undefined): void {
 		this.#held = print
-		this.#element.setAttribute('data-bs-theme', print ?? this.#mode)
+		this.#paint(print ?? this.#mode)
 	}
 
 	#change(choice: VeneerModeChoice): void {
 		const mode = this.#resolve(choice)
 		this.#choice = choice
 		this.#mode = mode
-		if (this.#held === undefined) this.#element.setAttribute('data-bs-theme', mode)
+		if (this.#held === undefined) this.#paint(mode)
 		// An attribute reaction can destroy the engine or take another choice, which reports itself.
 		if (this.destroyed || this.#choice !== choice || this.#mode !== mode) return
 		this.#project()
@@ -175,18 +186,53 @@ export class VeneerMode implements VeneerModeInterface {
 		if (!this.destroyed) this.#project()
 	}
 
+	#paint(mode: string | undefined): void {
+		const current = this.#element.getAttribute('data-bs-theme') ?? undefined
+		if (current === mode) return
+		const prior = new Set(
+			this.#element.getAnimations({ subtree: true }).filter(isRealmCSSTransition),
+		)
+		const owner = this.#element.ownerDocument
+		const view = owner.defaultView
+		const sheet = view === null ? undefined : new view.CSSStyleSheet()
+		if (sheet !== undefined) {
+			// Suppress transitions on file input buttons, which getAnimations does not expose.
+			sheet.replaceSync('::file-selector-button { transition: none !important; }')
+			owner.adoptedStyleSheets = [...owner.adoptedStyleSheets, sheet]
+		}
+		try {
+			if (mode === undefined) this.#element.removeAttribute('data-bs-theme')
+			else this.#element.setAttribute('data-bs-theme', mode)
+			for (;;) {
+				const started = this.#element
+					.getAnimations({ subtree: true })
+					.filter((animation) => isRealmCSSTransition(animation) && !prior.has(animation))
+				if (started.length === 0) break
+				for (const animation of started) animation.cancel()
+			}
+		} finally {
+			if (sheet !== undefined) {
+				owner.adoptedStyleSheets = owner.adoptedStyleSheets.filter((entry) => entry !== sheet)
+			}
+		}
+	}
+
 	#project(): void {
 		const buttons = collectCommandButtons(this.#element, '--mode').filter((button) =>
 			VENEER_MODE_CHOICES.some((candidate) => candidate === button.value),
 		)
+		const active = new Set(buttons)
+		for (const [button, hold] of [...this.#holds]) {
+			if (active.has(button)) continue
+			this.#holds.delete(button)
+			hold.release()
+			if (this.#lifetime.signal.aborted) return
+		}
 		for (const button of buttons) {
 			if (this.#lifetime.signal.aborted) return
-			projectPressed(
-				[button],
-				this.#pressed,
-				() => button.value === this.#choice,
-				this.#lifetime.signal,
-			)
+			const hold = this.#holds.get(button) ?? new VeneerHold()
+			this.#holds.set(button, hold)
+			projectPressed([button], hold, () => button.value === this.#choice, this.#lifetime.signal)
 		}
 	}
 }

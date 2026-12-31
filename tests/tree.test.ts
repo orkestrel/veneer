@@ -4297,7 +4297,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			),
 		).toContain('conflict')
 
-		const keys = ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark']
+		const keys = [
+			'primary',
+			'secondary',
+			'success',
+			'info',
+			'warning',
+			'danger',
+			'light',
+			'dark',
+			'purple',
+		]
 		const tones = buildMatrixSubjects({
 			tone: [...keys, 'absent', 'empty', 'unknown'],
 			look: ['light', 'dark', 'nested', 'onehalf', 'forced'],
@@ -4310,7 +4320,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(toneTable, 'tone', keys)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(toneTable, 'status-8'), tones, 'fill')).toHaveLength(48)
 		expect(scanMatrixSilent(dropMatrixRow(toneTable, 'status-13'), tones, 'glyph')).toHaveLength(
-			165,
+			180,
 		)
 		expect(
 			scanMatrix(appendMatrixConflict(toneTable, 'status-8', 'fill', 'subtle')).map(

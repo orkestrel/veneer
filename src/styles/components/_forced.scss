@@ -50,6 +50,22 @@
 		@include forced-ring;
 	}
 
+	// The fill is the one mark of an active option, and forced colors repaint it.
+	:is([class~='dropdown-item'], [class~='list-group-item'])[role='option'] {
+		@media (forced-colors: active) {
+			&[aria-selected='true']:not([aria-checked], [aria-disabled='true'], :disabled) {
+				color: HighlightText;
+				background-color: Highlight;
+				border-color: Highlight;
+				forced-color-adjust: none;
+			}
+
+			&:is([aria-disabled='true'], :disabled):not([class~='disabled']) {
+				color: GrayText;
+			}
+		}
+	}
+
 	// The fill is the only mark of a checked label or a pressed button, and forced colors repaint it,
 	// so each takes the system selection. Its ring draws in the color of the fill, so it stands off by
 	// its own width. The second selector repeats its class to carry the weight of the paint partial's

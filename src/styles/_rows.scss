@@ -1,0 +1,27 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'variants';
+
+// Bootstrap's eight contextual list-group classes, shared with `_reset.scss` and `_contrast.scss`.
+$contextual: ();
+@each $key in map.keys(variants.$roles) {
+	$contextual: list.append($contextual, "[class~='list-group-item-#{$key}']", comma);
+}
+
+// Current and selected-option states that `components/_current.scss` paints with the solid primary fill.
+$current: "[aria-current]:not([aria-current='false'], [aria-current=''], [class~='disabled'], :disabled)";
+$option: "[role='option'][aria-selected='true']:not([aria-checked], [aria-disabled='true'], [class~='disabled'], :disabled)";
+
+// A non-contextual list-group row that wears the solid primary fill, keeping `.active` solid even when disabled.
+$solid: ".list-group-item:is([class~='active'], #{$current}, #{$option}):not(#{$contextual})";
+
+// The fills that read the opacity of a `bg-opacity-*` class.
+$-washes: "[class~='bg-body'], [class~='bg-body-secondary'], [class~='bg-body-tertiary'], [class~='bg-light'], [class~='bg-white'], [class~='text-bg-light']";
+$-subtles: ();
+@each $key in map.keys(variants.$roles) {
+	$-subtles: list.append($-subtles, "[class~='bg-#{$key}-subtle']", comma);
+}
+
+// Surfaces that paint a pale or a body fill of their own over a solid row that holds them. The row
+// shows through a transparent one, and through a fill of a quarter or less.
+$surfaces: ":is(#{$-washes}, #{$-subtles}, [class~='alert'], [class~='card'], [class~='dropdown-menu'], [class~='list-group-item'], [class~='modal-content'], [class~='offcanvas'], [class~='popover'], [class~='table'], [class~='toast']):not([class~='bg-transparent'], :is(#{$-washes}):is([class~='bg-opacity-10'], [class~='bg-opacity-25']))";

@@ -79,9 +79,11 @@ describe('theme packs', () => {
 			...inks.map((name) => `${LIGHT} ${name}`),
 			`${LIGHT} --vn-page-bg`,
 			`${LIGHT} --vn-toast-bg`,
+			`${LIGHT} --vn-form-contrast-focus-border`,
 			...rings.map((name) => `${DARK} ${name}`),
 			...inks.map((name) => `${DARK} ${name}`),
 			`${DARK} --vn-toast-bg`,
+			`${DARK} --vn-form-contrast-focus-border`,
 		]
 		expect(collectLiteralTokens(flattenRules(adopted.sheet), [LIGHT, DARK], tokens)).toEqual(
 			references,

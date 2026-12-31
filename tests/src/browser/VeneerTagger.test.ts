@@ -2797,4 +2797,20 @@ describe('Tagger sources', () => {
 			}
 		},
 	)
+
+	it('refuses a min option that is not a nonnegative safe integer with TAGGER_OPTIONS', () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture()
+		try {
+			for (const min of [Number.NaN, -1, 1.5, Number.POSITIVE_INFINITY]) {
+				expect(() => entry.createVeneerTagger(fixture.host, { min })).toThrow(
+					expect.objectContaining({
+						code: 'TAGGER_OPTIONS',
+						message: expect.stringContaining('a nonnegative safe integer'),
+					}),
+				)
+			}
+		} finally {
+			fixture.root.remove()
+		}
+	})
 })

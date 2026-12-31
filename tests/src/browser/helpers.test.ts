@@ -82,6 +82,8 @@ import {
 	readDragKeys,
 	readDragMarkup,
 	readFormDocument,
+	readAutocompleteMarkup,
+	readComboboxMarkup,
 	readConfirmMarkup,
 	readFormFeedback,
 	readFormMarkup,
@@ -2487,6 +2489,7 @@ describe('markup options of the enterprise-veneer cards', () => {
 			VeneerAutocomplete: browser.readAutocompleteMarkup,
 			VeneerCalendar: readCalendarMarkup,
 			VeneerClock: readClockMarkup,
+			VeneerCombobox: browser.readComboboxMarkup,
 			VeneerConfirm: readConfirmMarkup,
 			VeneerCopier: readCopierMarkup,
 			VeneerDrag: readDragMarkup,
@@ -2497,6 +2500,7 @@ describe('markup options of the enterprise-veneer cards', () => {
 			VeneerInterval: readIntervalMarkup,
 			VeneerMenu: readMenuMarkup,
 			VeneerMode: readModeMarkup,
+			VeneerOverflow: browser.readOverflowMarkup,
 			VeneerPalette: browser.readPaletteMarkup,
 			VeneerPassword: readPasswordMarkup,
 			VeneerPlayer: readPlayerMarkup,
@@ -6514,6 +6518,30 @@ describe('listbox leaves', () => {
 		expect(readTaggerMarkup(host)).toStrictEqual({})
 	})
 
+	it('reads the combobox markup leaf min from valid numbers and ignores malformed or unrelated attributes', () => {
+		const host = document.createElement('div')
+		expect(readComboboxMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-min', '2')
+		expect(readComboboxMarkup(host)).toStrictEqual({ min: 2 })
+		host.setAttribute('data-vn-min', 'two')
+		expect(readComboboxMarkup(host)).toStrictEqual({})
+		host.removeAttribute('data-vn-min')
+		host.setAttribute('data-vn-maximum', '2')
+		expect(readComboboxMarkup(host)).toStrictEqual({})
+	})
+
+	it('reads the autocomplete markup leaves, with pressable only on its presence and min from valid numbers', () => {
+		const host = document.createElement('div')
+		expect(readAutocompleteMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-pressable', 'false')
+		expect(readAutocompleteMarkup(host)).toStrictEqual({ pressable: true })
+		host.removeAttribute('data-vn-pressable')
+		host.setAttribute('data-vn-min', '2')
+		expect(readAutocompleteMarkup(host)).toStrictEqual({ min: 2 })
+		host.setAttribute('data-vn-min', 'two')
+		expect(readAutocompleteMarkup(host)).toStrictEqual({})
+	})
+
 	it('dispatches the query event, awaits a returned promise, and unbinds cleanly through bindListboxQuery', async () => {
 		const host = document.createElement('div')
 		const events = createRecorder<readonly [Event]>()
@@ -8798,6 +8826,43 @@ describe('writeStatus', () => {
 				'success',
 				'Done',
 			])
+		} finally {
+			observer.disconnect()
+			root.remove()
+		}
+	})
+
+	it('repaints data-vn-tone with purple without rewriting equal text, moving focus, or writing aria-busy', () => {
+		const root = render(`
+			<div>
+				<button type="button">Action</button>
+				<div id="purple-line" data-vn-tone="secondary"><span class="status-dot" aria-hidden="true"></span><output>Idle</output></div>
+			</div>
+		`)
+		const button = requireValue(root.querySelector('button'))
+		const line = requireValue(root.querySelector<HTMLElement>('#purple-line'))
+		const mark = requireValue(line.querySelector('span'))
+		const output = requireValue(line.querySelector('output'))
+		const observer = new MutationObserver(() => {})
+		observer.observe(line, {
+			attributes: true,
+			characterData: true,
+			childList: true,
+			subtree: true,
+		})
+		try {
+			button.focus()
+			writeStatus(line, 'Idle', 'purple')
+			expect([
+				line.getAttribute('data-vn-tone'),
+				output.textContent,
+				mark.className,
+				line.hasAttribute('aria-busy'),
+				document.activeElement,
+			]).toStrictEqual(['purple', 'Idle', 'status-dot', false, button])
+			const records = observer.takeRecords()
+			expect(records.every((record) => record.type === 'attributes')).toBe(true)
+			expect(records.every((record) => record.attributeName === 'data-vn-tone')).toBe(true)
 		} finally {
 			observer.disconnect()
 			root.remove()

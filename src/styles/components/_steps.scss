@@ -1,6 +1,7 @@
 @use '../mixins' as *;
 
 @layer components {
+	// Steps in a row share its width. A column keeps the height of each step's own content.
 	.list-group-numbered.steps:is(
 			.list-group-horizontal,
 			.list-group-horizontal-sm,
@@ -12,7 +13,9 @@
 		> .list-group-item {
 			flex: 1 1 0;
 		}
+	}
 
+	.list-group-numbered.steps {
 		// The element rules center a button without a class in its line, which lifts the number off the
 		// baseline of the word.
 		> .list-group-item > button {

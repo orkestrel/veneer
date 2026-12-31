@@ -89,6 +89,7 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-62  | sd87c439a2581 | "data-vn-theme"                                                       | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-64  | s5ea58405f8fb | "data-vn-theme"                                                       | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-506 | s5f73832ca652 | "contrast-check, contrast-field, contrast-outline, contrast-disabled" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-548 | s5ae395f339ff | "contrast-code"                                                       | direction |      |       |      |          | Advice. | holds |       |
 
 ## Layout
 
@@ -113,11 +114,14 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-87  | s8d7762aeb1a0 | "Before a row that shows a set, follow"                 | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-88  | s68a885b7bd7a | "h2, p, ul, code, del, ins, address"                    | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-90  | s74340441e5fb | "h1 to h6, display-N, lead"                             | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-549 | sd03885909e8e | "fs-BREAKPOINT-N"                                       | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-92  | s993e79fcf91b | "text-balance, text-pretty, hyphens-auto, font-tabular" | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-550 | s097f88fa306c | "text-pre-wrap"                                         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-94  | sa67cc0ad3473 | "columns-N, columns-BREAKPOINT-N, break-inside-avoid"   | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-96  | s3542f948dd9c | "list-multilevel, list-check"                           | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-98  | s69579b151c44 | "prose"                                                 | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-100 | s52b390e1c387 | "keycap"                                                | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-551 | se62d05510ae7 | "d-touch-none"                                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-102 | s76fb19d62c61 | "syntax, syntax-FAMILY, syntax-line, syntax-inserted"   | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-104 | sa329938ca881 | "syntax-field"                                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-106 | sf34255e14f01 | "img-fluid, img-thumbnail"                              | direction |      |       |      |          | Advice. | holds |       |
@@ -213,12 +217,13 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-248 | sa91db161e52f | "badge"                                                 | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-250 | s92b029df9e82 | "card, font-tabular, badge bg-KEY-subtle"               | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-252 | s0c98c5e1a701 | "status-dot status-dot-KEY"                             | direction |      |       |      |          | Advice. | holds |       |
-| claimsSelection-254 | s7b876f8b1fdd | "bg-purple-subtle"                                      | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-552 | sc1150b752478 | "status-dot-purple, bg-purple-subtle"                   | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-256 | s866a6f1617dd | "breadcrumb, breadcrumb-chevron"                        | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-258 | s82618e49e246 | "a with href, icon-link"                                | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-260 | s670ed06278fc | "btn btn-primary, btn btn-body"                         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-262 | s6cd6845d1a96 | "btn-xs, btn-xl"                                        | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-523 | s0b261ed8e48b | "hit-area"                                              | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-553 | s3f4eb6b0180b | "touch-target"                                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-266 | sc57b0193b818 | "aria-busy, aria-disabled"                              | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-524 | s279f181ec5a7 | "toast, createVeneerConfirm, tab-content level, modal"  | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-270 | s5abd832495de | "createVeneerConfirm"                                   | direction |      |       |      |          | Advice. | holds |       |
@@ -328,6 +333,7 @@ Which case proves each statement of `references/selection.md` in the `enterprise
 | claimsSelection-443 | sed79b619f08b | "bg-body, shadow-lg"                                          | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-445 | s241b9e7b56d1 | "w-N, h-N, mw-100"                                            | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-447 | sb11320de5e0f | "svh-lg-75, max-svh-lg-50"                                    | direction |      |       |      |          | Advice. | holds |       |
+| claimsSelection-554 | s1ad686906f2b | "max-svh-offset"                                              | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-449 | s9813a8290aa8 | "mw-measure"                                                  | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-451 | sf3f7a51ddece | "mb-3, mb-4, row g-3"                                         | direction |      |       |      |          | Advice. | holds |       |
 | claimsSelection-453 | s0f3833589b5f | "p-N, m-N, mb-N"                                              | direction |      |       |      |          | Advice. | holds |       |

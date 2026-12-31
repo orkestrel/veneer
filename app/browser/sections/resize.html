@@ -120,13 +120,41 @@
 						</ul>
 					</div>
 				</div>
+				<div>
+					<p
+						id="resize-cap-offset"
+						class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+					>
+						Pallets on the dock
+					</p>
+					<div
+						class="max-svh-offset overflow-auto border rounded"
+						style="--vn-svh-offset: 80svh"
+						tabindex="0"
+						role="region"
+						aria-labelledby="resize-cap-offset"
+					>
+						<ul class="list-group list-group-flush">
+							<li class="list-group-item">LF-2070, bay 1</li>
+							<li class="list-group-item">LF-2071, bay 1</li>
+							<li class="list-group-item">LF-2072, bay 2</li>
+							<li class="list-group-item">LF-2073, bay 2</li>
+							<li class="list-group-item">LF-2074, bay 3</li>
+							<li class="list-group-item">LF-2075, bay 3</li>
+							<li class="list-group-item">LF-2076, bay 4</li>
+							<li class="list-group-item">LF-2077, bay 4</li>
+						</ul>
+					</div>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="resize-cap-title" class="d-block fw-semibold">Capped region</span>
 				<code class="text-body-secondary">max-svh-25 overflow-auto</code>
 				<span class="d-block text-body-secondary"
 					>The short list keeps its own height, and the long list stops at a quarter of the small
-					viewport height and scrolls.</span
+					viewport height and scrolls. On the dock list,
+					<code class="text-body-secondary">max-svh-offset</code> takes the length in
+					<code class="text-body-secondary">--vn-svh-offset</code> off the viewport height.</span
 				>
 			</figcaption>
 		</figure>

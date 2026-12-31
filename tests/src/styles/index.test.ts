@@ -195,23 +195,26 @@ describe('styles entry', () => {
 					},
 				])
 			const paint = collectLeaves(TOKEN_NAMES.veneer)
-				.filter(([path]) =>
-					['btn', 'caret', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? ''),
+				.filter(
+					([path]) =>
+						['btn', 'caret', 'carousel', 'form', 'navbar', 'table'].includes(path[0] ?? '') &&
+						path.join('.') !== 'form.contrast.focus.border',
 				)
 				.map(([, name]) => name)
 				.sort()
 			expect(paint).toHaveLength(116)
-			// The purple, page, code family, and toast background tokens differ by color mode, so each
-			// mode's rule declares them all.
+			// The purple, page, code family, toast background, and contrast focus border tokens differ by
+			// color mode, so each mode's rule declares them all.
 			const modes = collectLeaves(TOKEN_NAMES.veneer)
 				.filter(
 					([path]) =>
 						['page', 'purple'].includes(path[0] ?? '') ||
 						(path[0] === 'syntax' && path[1] !== 'gutter') ||
-						path.join('.') === 'toast.bg',
+						path.join('.') === 'toast.bg' ||
+						path.join('.') === 'form.contrast.focus.border',
 				)
 				.map(([, name]) => name)
-			expect(modes).toHaveLength(17)
+			expect(modes).toHaveLength(18)
 			for (const name of modes)
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{
@@ -1114,7 +1117,10 @@ describe('styles entry', () => {
 					'.placeholder, .spinner-grow | components | @media (forced-colors: active)',
 					'.vr | components | @media (forced-colors: active)',
 					`${FORCED_RINGS} | components | @media (forced-colors: active)`,
-					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-secondary"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-success"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-info"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-warning"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-danger"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-light"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-dark"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])))):where(:focus-visible) | reset | all',
+					':where(.dropdown-item, .list-group-item):where(:not(:is([class~="list-group-item-primary"], [class~="list-group-item-secondary"], [class~="list-group-item-success"], [class~="list-group-item-info"], [class~="list-group-item-warning"], [class~="list-group-item-danger"], [class~="list-group-item-light"], [class~="list-group-item-dark"]):is(.active, [aria-current]:not([aria-current="false"], [aria-current=""], [class~="disabled"], :disabled), [role="option"][aria-selected="true"]:not([aria-checked], [aria-disabled="true"], [class~="disabled"], :disabled)))):where(:focus-visible) | reset | all',
+					':where(:scope :focus-visible) | reset | all',
+					':scope .btn | components | all',
+					':scope .btn-close | components | all',
 				]),
 			)
 			// An opt-in class, a scope bound, or an engine attribute keeps a rule out of the record.
@@ -1251,8 +1257,11 @@ describe('styles entry', () => {
 					'.btn | components | all | token',
 					'.navbar-toggler:focus | components | all | token',
 					'.blockquote-footer::before | components | all | token',
-					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-secondary"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-success"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-info"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-warning"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-danger"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-light"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-dark"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])))):where(:focus-visible) | reset | all | focus',
-					':where(.dropdown-item, .list-group-item):where(:not([class~="list-group-item-primary"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-secondary"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-success"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-info"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-warning"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-danger"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-light"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])), [class~="list-group-item-dark"]:is(.active, [aria-current]:not([aria-current="false"], [aria-current=""])))):where(.active:focus-visible, [aria-current]:not([aria-current="false"], [aria-current=""]):focus-visible) | reset | all | focus',
+					':where(.dropdown-item, .list-group-item):where(:not(:is([class~="list-group-item-primary"], [class~="list-group-item-secondary"], [class~="list-group-item-success"], [class~="list-group-item-info"], [class~="list-group-item-warning"], [class~="list-group-item-danger"], [class~="list-group-item-light"], [class~="list-group-item-dark"]):is(.active, [aria-current]:not([aria-current="false"], [aria-current=""], [class~="disabled"], :disabled), [role="option"][aria-selected="true"]:not([aria-checked], [aria-disabled="true"], [class~="disabled"], :disabled)))):where(:focus-visible) | reset | all | focus',
+					':where(.dropdown-item, .list-group-item):where(:not(:is([class~="list-group-item-primary"], [class~="list-group-item-secondary"], [class~="list-group-item-success"], [class~="list-group-item-info"], [class~="list-group-item-warning"], [class~="list-group-item-danger"], [class~="list-group-item-light"], [class~="list-group-item-dark"]):is(.active, [aria-current]:not([aria-current="false"], [aria-current=""], [class~="disabled"], :disabled), [role="option"][aria-selected="true"]:not([aria-checked], [aria-disabled="true"], [class~="disabled"], :disabled)))):where(.active:focus-visible, [aria-current]:not([aria-current="false"], [aria-current=""], [class~="disabled"], :disabled):focus-visible, [role="option"][aria-selected="true"]:not([aria-checked], [aria-disabled="true"], [class~="disabled"], :disabled):focus-visible) | reset | all | focus',
+					':where(:scope :focus-visible) | reset | all | focus',
+					':scope .btn | components | all | focus',
+					':scope .btn-close | components | all | focus',
 				]),
 			)
 			expect({

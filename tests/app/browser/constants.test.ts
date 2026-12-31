@@ -416,6 +416,7 @@ describe('OWNERSHIP', () => {
 			'text-purple-emphasis',
 			'text-balance',
 			'text-pretty',
+			'text-pre-wrap',
 			'text-trim',
 			'text-fit',
 			'text-indent-hanging',
@@ -465,11 +466,18 @@ describe('OWNERSHIP', () => {
 			'max-lh-2',
 			'max-lh-3',
 			'max-lh-6',
-			...['', 'sm-', 'md-', 'lg-', 'xl-', 'xxl-'].flatMap((breakpoint) =>
-				[25, 50, 75, 100].map((height) => `max-svh-${breakpoint}${height}`),
+			...[25, 50, 75, 100].map((height) => `max-svh-${height}`),
+			'max-svh-offset',
+			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
+				[25, 50, 75, 100].map((height) => `max-svh-${breakpoint}-${height}`),
 			),
 			'mw-measure',
 			'hit-area',
+			'touch-target',
+			'd-touch-none',
+			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) =>
+				[1, 2, 3, 4, 5, 6].map((size) => `fs-${breakpoint}-${size}`),
+			),
 			'field-sizing-content',
 			'content-visibility-auto',
 			'reading-flow-visual',

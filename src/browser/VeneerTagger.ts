@@ -21,7 +21,6 @@ import {
 	boundsOf,
 	defaultOption,
 	isBoolean,
-	isNumber,
 	isSafeInteger,
 } from '@orkestrel/contract'
 import {
@@ -143,7 +142,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					limit: 'a nonnegative safe integer',
 				}),
 				strict: defaultOption(isBoolean, VENEER_TAGGER_DEFAULTS.strict),
-				min: defaultOption(isNumber, VENEER_TAGGER_DEFAULTS.min),
+				min: defaultOption(andOf(isSafeInteger, boundsOf(0)), VENEER_TAGGER_DEFAULTS.min, {
+					limit: 'a nonnegative safe integer',
+				}),
 				render: optionalOption(isComponentHandler<VeneerTaggerRenderHandler>),
 				describe: defaultOption(
 					isComponentHandler<VeneerTaggerDescribeHandler>,

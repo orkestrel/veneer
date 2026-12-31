@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use '../../bootstrap/maps';
 
 // Bootstrap's 25-step sizing scale over the small viewport height, the height a mobile browser
@@ -31,6 +32,12 @@ $width-floors: (
 		.max-svh-#{$key} {
 			max-height: $value;
 		}
+	}
+
+	// Caps a region at the small viewport height less a host-supplied offset.
+	.max-svh-offset {
+		--vn-svh-offset: 0px;
+		max-height: calc(100svh - var(--vn-svh-offset));
 	}
 
 	@each $breakpoint, $width in maps.$grid-breakpoints {
@@ -102,6 +109,14 @@ $width-floors: (
 			height: max(100%, 24px);
 			translate: -50% -50%;
 			content: '';
+		}
+	}
+
+	// Expands a compact control to a 44 px touch target on coarse pointers and narrow viewports.
+	@media (pointer: coarse), (width < #{map.get(maps.$grid-breakpoints, md)}) {
+		.touch-target {
+			min-width: 2.75rem !important;
+			min-height: 2.75rem !important;
 		}
 	}
 }

@@ -1,7 +1,6 @@
 @use 'sass:list';
-@use 'sass:map';
 @use 'mixins' as *;
-@use 'variants';
+@use 'rows';
 
 // A link, a button, a field, and a summary take focus natively, so a negative `tabindex` on one marks
 // a control that script moves focus to, and never a place.
@@ -17,16 +16,8 @@ $places: ();
 {
 	$places: list.append($places, "[role='#{$role}']", comma);
 }
-// Bootstrap's contextual active and current rows, whose fill and ink swap with the color mode. The layer excludes
-// them by attribute and paints none.
-$contextual: ();
-@each $key in map.keys(variants.$roles) {
-	$contextual: list.append(
-		$contextual,
-		"[class~='list-group-item-#{$key}']:is(.active, #{$current})",
-		comma
-	);
-}
+// Bootstrap's contextual active, current, or selected rows, whose fill and ink swap with the color mode.
+$contextual: ':is(#{rows.$contextual}):is(.active, #{rows.$current}, #{rows.$option})';
 
 @layer reset {
 	// Bootstrap names the scheme of dark alone, and a scheme is inherited, so without this rule a light
@@ -82,17 +73,28 @@ $contextual: ();
 		outline-offset: calc(var(--bs-focus-ring-width) * -1);
 	}
 
-	// A solid active or current row would hide a ring in the primary, so its ring is white, which is
-	// Bootstrap's ink on the solid primary.
+	// A solid active, current, or selected row would hide a primary ring, so its ring is white.
 	:where(.dropdown-item, .list-group-item):where(:not(#{$contextual})):where(
 			.active:focus-visible,
-			#{$current}:focus-visible
+			#{rows.$current}:focus-visible,
+			#{rows.$option}:focus-visible
 		) {
 		outline-color: color-mix(
 			in srgb,
 			var(--bs-white) calc(var(--vn-btn-focus-opacity) * 100%),
 			transparent
 		);
+	}
+
+	// A link inside a solid row stands on the same fill, unless inside a surface the row holds.
+	@scope (#{rows.$solid}) to (:scope #{rows.$surfaces}:not(#{rows.$solid})) {
+		:where(:scope :focus-visible) {
+			outline-color: color-mix(
+				in srgb,
+				var(--bs-white) calc(var(--vn-btn-focus-opacity) * 100%),
+				transparent
+			);
+		}
 	}
 
 	// An element that script focuses and Tab never reaches, and that is no control, no widget, and no

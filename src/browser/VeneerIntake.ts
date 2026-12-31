@@ -222,7 +222,19 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		const files = Object.freeze(Array.from(this.#input.files ?? []))
 		if (files.length === 0) return
 		this.#input.value = ''
-		this.#admit(Object.freeze({ files, by: 'picker' }), snapshot, [])
+		const batch: VeneerIntakeBatch = Object.freeze({ files, by: 'picker' })
+		// A chooser opened before the input was disabled returns its files afterwards.
+		if (snapshot.disabled) {
+			this.#busy = true
+			try {
+				const issues = Object.freeze([Object.freeze({ reason: 'disabled' } as const)])
+				emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.refuse, { ...batch, issues }, false)
+			} finally {
+				this.#busy = false
+			}
+			return
+		}
+		this.#admit(batch, snapshot, [])
 	}
 
 	#owner(event: Event): VeneerIntake | undefined {

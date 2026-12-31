@@ -61,6 +61,8 @@ import type {
 	VeneerWizardOptions,
 	VeneerPlayerInterface,
 	VeneerPlayerOptions,
+	VeneerOverflowInterface,
+	VeneerOverflowOptions,
 	VeneerEditorInterface,
 	VeneerEditorOptions,
 	VeneerPopoutInterface,
@@ -138,6 +140,7 @@ import {
 	createVeneerCalendarPlugin,
 	createVeneerWizardPlugin,
 	createVeneerPlayerPlugin,
+	createVeneerOverflowPlugin,
 	createVeneerEditorPlugin,
 	createVeneerPopoutPlugin,
 	createVeneerWakePlugin,
@@ -163,6 +166,7 @@ import { VeneerTree } from './VeneerTree.js'
 import { VeneerPassword } from './VeneerPassword.js'
 import { VeneerCalendar } from './VeneerCalendar.js'
 import { VeneerPlayer } from './VeneerPlayer.js'
+import { VeneerOverflow } from './VeneerOverflow.js'
 import { VeneerEditor } from './VeneerEditor.js'
 import { VeneerPopout } from './VeneerPopout.js'
 import { Veneer } from './Veneer.js'
@@ -870,6 +874,30 @@ export function createVeneerPlayer(
 }
 
 /**
+ * Creates or returns the registered overflow controller for a row.
+ * @param element - Row whose children before the `data-vn-overflow-more` part are its items.
+ * @param options - Whether the current item stays in the row while its siblings fold, and initial hooks, applied when configuring the lifetime.
+ * @returns The row's live overflow controller.
+ * @throws Thrown when the row holds no More part with a Dropdown toggle and a `dropdown-menu`: VeneerError with code OVERFLOW_ANATOMY.
+ * @throws Thrown for an option of another name or form: VeneerError with code OVERFLOW_OPTIONS.
+ * @example
+ * const overflow = createVeneerOverflow(row, { pinned: true })
+ * overflow.destroy()
+ */
+export function createVeneerOverflow(
+	element: HTMLElement,
+	options: VeneerOverflowOptions = {},
+): VeneerOverflowInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerOverflowPlugin(),
+		element,
+		options,
+		(context) => new VeneerOverflow(element, context, options),
+	)
+}
+
+/**
  * Creates or returns the registered editor for a host.
  * @param element - Host that holds the `data-vn-editor-region` part and can hold a `textarea` with `data-vn-editor-control`.
  * @param options - Heading level, transform of the markup the editor reads, and initial hooks, applied when configuring the lifetime.
@@ -1125,9 +1153,10 @@ export function createVeneerPalette(
 /**
  * Creates or returns the registered combobox for a native select and its searchable popup.
  * @param element - Marked `data-vn-combobox` host.
- * @param options - Initial refusal message, status wording, and hooks, applied when configuring the lifetime.
+ * @param options - Initial refusal message, least text count (`min`), status wording, and hooks, applied when configuring the lifetime.
  * @returns The host's live combobox.
- * @throws Thrown for a host without exactly one single native select, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
+ * @throws Thrown for a host without exactly one single native select, a select inside the frame, or a select another live combobox owns: VeneerError with code COMBOBOX_CONTROL.
+ * @throws Thrown for an unmarked host with code COMBOBOX_MARKER, a frame without `popover`, a missing empty row, or authored options with code COMBOBOX_PRESENTATION, an invalid option with code COMBOBOX_OPTIONS, or invalid shared anatomy with code LISTBOX_ANATOMY.
  * @example
  * createVeneerCombobox(host).show()
  */
