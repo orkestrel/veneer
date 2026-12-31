@@ -264,8 +264,8 @@ Report none of these as a defect. Repair one when its condition holds.
 
 ### Owed
 
-- **scaffold.** A 60 s limit for the case `holds the tracked TypeScript of this workspace clear of dist` in `tests/policy.test.ts`, which Veneer holds as drift, and a limit longer than 20 s for the case `enforces the workspace policy laws including surface ownership` there, which reads 19 s on a busy machine. Scaffold 0.0.182 ships neither. The user releases scaffold in another system.
-- **scaffold.** The `enterprise-veneer` skill as this repository holds it on 2026-12-30: the rules for a read-only Combobox and its `min`, a second line in an `option`, an `option` that holds elements in a Vue template, the paint of a mode change and `refresh()`, the `disabled` reason of an Intake, `createVeneerOverflow` and `pinned`, an option outside an engine, `steps` in a column, a button in a current row, and the classes of gaps 107 to 114 (R4). Ship it with the Veneer release that carries gaps 104 to 120, never before it.
+- **scaffold.** A 60 s limit for the case `holds the tracked TypeScript of this workspace clear of dist` in `tests/policy.test.ts`, which Veneer holds as drift, and a limit longer than 20 s for the case `enforces the workspace policy laws including surface ownership` there, which reads 19 s on a busy machine. Scaffold 0.0.183 ships neither. The user releases scaffold in another system.
+- **scaffold.** The `enterprise-veneer` skill as this repository holds it on 2026-12-30: the rules for a read-only Combobox and its `min`, a second line in an `option`, an `option` that holds elements in a Vue template, the paint of a mode change and `refresh()`, the `disabled` reason of an Intake, `createVeneerOverflow` and `pinned`, an option outside an engine, `steps` in a column, a button in a current row, and the classes of gaps 107 to 114 (R4). Copy the directory from Veneer 0.0.3, which carries gaps 104 to 120, after npm serves that version.
 
 ## Triggers
 
