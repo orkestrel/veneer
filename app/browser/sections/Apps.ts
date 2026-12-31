@@ -68,7 +68,7 @@ export class Apps implements VeneerComponentInterface {
 		if (line !== null) writeStatus(line, text, tone)
 	}
 
-	// Dates each sample from its age in minutes, so the groups of Today and Earlier stay true.
+	// An age of whole days in minutes lands on the same time of an earlier day, whatever the hour.
 	#date(): readonly VeneerTimeInterface[] {
 		return [...this.#element.querySelectorAll<HTMLTimeElement>('time[data-apps-age]')].map(
 			(time) => {
