@@ -9982,7 +9982,7 @@ describe('decision matrix parity', () => {
 						copier.destroy()
 					}
 					const item = requireValue((await navigator.clipboard.read())[0])
-					const text = await (await item.getType('text/plain')).text()
+					const text = (await (await item.getType('text/plain')).text()).replaceAll('\r\n', '\n')
 					const beside = Object.entries(COPIER_OPTIONS).find(
 						([, { format }]) => format !== undefined && item.types.includes(format),
 					)

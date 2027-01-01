@@ -3620,7 +3620,7 @@ describe('browser setup', () => {
 			const video = document.createElement('video')
 			video.src = await recordClip()
 			teardown.add(() => URL.revokeObjectURL(video.src))
-			await waitForCondition('the clip loads', () => video.readyState > 0)
+			await waitForCondition('the clip loads', () => video.readyState > 0, { budget: 5000 })
 			expect([video.videoWidth, video.videoHeight]).toEqual([160, 90])
 			const alone = renderAlone('<p>Northline Freight</p>')
 			teardown.add(() => alone.root.remove())

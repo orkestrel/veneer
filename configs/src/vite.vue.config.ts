@@ -7,7 +7,7 @@ import {
 } from '../helpers.js'
 import { peers, srcVue, resolveWorkspacePath } from '../../vite.config.ts'
 
-const siblings = {
+const siblings: Readonly<Record<string, string>> = {
 	[resolveWorkspacePath('src/core/index.ts').replaceAll('\\', '/')]: '@orkestrel/veneer',
 	[resolveWorkspacePath('src/core/index.js').replaceAll('\\', '/')]: '@orkestrel/veneer',
 	[resolveWorkspacePath('src/browser/index.ts').replaceAll('\\', '/')]: '@orkestrel/veneer/browser',
@@ -30,7 +30,7 @@ export default defineConfig(
 						refused: ['vue', '@vue/'],
 						siblings: Object.keys(siblings),
 					}),
-				output: { paths: siblings },
+				output: { paths: (id: string) => siblings[id.replaceAll('\\', '/')] ?? id },
 			},
 		},
 	}),

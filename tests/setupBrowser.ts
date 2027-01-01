@@ -10666,19 +10666,67 @@ export async function recordClip(): Promise<string> {
 	const canvas = document.createElement('canvas')
 	canvas.width = 160
 	canvas.height = 90
+	document.body.append(canvas)
 	const pen = requireValue(canvas.getContext('2d'))
+	const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+		? 'video/webm;codecs=vp8'
+		: 'video/webm'
+	const stream = canvas.captureStream(0)
+	const [track] = stream.getVideoTracks()
 	const chunks = createRecorder<readonly [BlobEvent]>()
-	const recorder = new MediaRecorder(canvas.captureStream(), { mimeType: 'video/webm' })
+	const stopped = createRecorder<readonly [Event]>()
+	const recorder = new MediaRecorder(stream, { mimeType })
 	recorder.addEventListener('dataavailable', chunks.handler)
-	recorder.start()
-	for (const color of ['black', 'navy', 'teal', 'olive']) {
-		pen.fillStyle = color
-		pen.fillRect(0, 0, 160, 90)
-		await waitForDelay(50)
+	recorder.addEventListener('stop', stopped.handler)
+	try {
+		recorder.start(40)
+		for (const color of ['black', 'navy', 'teal', 'olive']) {
+			pen.fillStyle = color
+			pen.fillRect(0, 0, 160, 90)
+			if (
+				track !== undefined &&
+				'requestFrame' in track &&
+				typeof track.requestFrame === 'function'
+			) {
+				track.requestFrame()
+			}
+			await waitForPaint()
+			await waitForDelay(50)
+		}
+		await waitForCondition(
+			'the recorder receives a frame',
+			() => {
+				if (chunks.calls.some(([{ data }]) => data.size > 0)) return true
+				if (
+					track !== undefined &&
+					'requestFrame' in track &&
+					typeof track.requestFrame === 'function'
+				) {
+					pen.fillRect(0, 0, 160, 90)
+					track.requestFrame()
+				}
+				return false
+			},
+			{ budget: 5000 },
+		)
+		recorder.requestData()
+		recorder.stop()
+		await waitForCondition('the recorder stops', () => stopped.count > 0, { budget: 5000 })
+		if (!chunks.calls.some(([{ data }]) => data.size > 0)) {
+			throw new Error(
+				`empty clip: mime=${mimeType} count=${chunks.count} sizes=${chunks.calls.map(([{ data }]) => data.size).join(',')} stopped=${stopped.count} state=${recorder.state}`,
+			)
+		}
+	} finally {
+		for (const item of stream.getTracks()) item.stop()
+		canvas.remove()
 	}
-	recorder.stop()
-	await waitForCondition('the recorder writes the clip', () => chunks.count > 0)
-	return URL.createObjectURL(new Blob(chunks.calls.map(([{ data }]) => data)))
+	return URL.createObjectURL(
+		new Blob(
+			chunks.calls.map(([{ data }]) => data),
+			{ type: mimeType },
+		),
+	)
 }
 
 /**

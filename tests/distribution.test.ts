@@ -771,7 +771,11 @@ const ENTRY_PEERS: ReadonlyMap<string, readonly string[]> = new Map([['./vue', [
 function placePeers(stage: Pick<Stage, 'consumer'>, subpath: string): readonly string[] {
 	return (ENTRY_PEERS.get(subpath) ?? []).map((name) => {
 		const path = join(stage.consumer, 'node_modules', name)
-		symlinkSync(join(ROOT, 'node_modules', name), path)
+		symlinkSync(
+			join(ROOT, 'node_modules', name),
+			path,
+			process.platform === 'win32' ? 'junction' : 'dir',
+		)
 		return path
 	})
 }
@@ -1737,7 +1741,11 @@ describe('distribution', () => {
 			// package while its fences compile, and leaves for the cases that follow.
 			const peer = join(stage.consumer, 'node_modules', 'vue')
 			expect(existsSync(peer)).toBe(false)
-			symlinkSync(join(ROOT, 'node_modules', 'vue'), peer)
+			symlinkSync(
+				join(ROOT, 'node_modules', 'vue'),
+				peer,
+				process.platform === 'win32' ? 'junction' : 'dir',
+			)
 			onTestFinished(() => rmSync(peer))
 			expect(checkProject(stage, project)).toEqual([
 				expect.stringMatching(/planted-added\.ts.*"mood".* does not exist in .*Options/u),
