@@ -249,7 +249,10 @@ describe('text utilities', () => {
 			small: { caps: 'font-small-caps' },
 			ligatures: { none: 'font-ligatures-none' },
 		})
-		const fixture = render('<p><span></span></p>')
+		// Candara ships on Windows with proportional figures and ligatures; Linux falls through to system-ui.
+		const fixture = render(
+			'<p style="font-family: \'Candara\', system-ui, sans-serif"><span></span></p>',
+		)
 		teardown.add(() => fixture.remove())
 		const span = requireValue(fixture.querySelector('span'))
 		const measure = Object.fromEntries(
@@ -301,7 +304,7 @@ describe('text utilities', () => {
 				['', 'hyphens-auto', 'hyphens-auto', 'hyphens-auto hyphens-none']
 					.map(
 						(name, index) =>
-							`<p class="${name}" lang="${index === 2 ? '' : 'en'}" style="inline-size: 7rem">International transportation documentation</p>`,
+							`<p class="${name}" lang="${index === 2 ? '' : 'en'}" style="inline-size: 6.25rem">International transportation documentation</p>`,
 					)
 					.join(''),
 		)

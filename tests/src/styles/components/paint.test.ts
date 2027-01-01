@@ -969,7 +969,7 @@ describe('paint components', () => {
 				teardown.add(() => adopted.release())
 			}
 			await page.viewport(width, 844)
-			const levels = ['Night lanes', 'Road carriers of the north'].reduce(
+			const levels = ['Night lanes', 'Road carriers of the northern corridor'].reduce(
 				(inner, name) =>
 					`<li class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${name}</button><ul class="dropdown-menu">${inner}</ul></li>`,
 				'<li><button type="button" class="dropdown-item">Tern Haulage</button></li>',

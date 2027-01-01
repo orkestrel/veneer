@@ -396,7 +396,7 @@ describe('sizing utilities', () => {
 			[area, '']
 				.map(
 					(name) =>
-						`<div style="padding: 40px"><p>Slots open at noon.<sup><button type="button" class="btn btn-link border-0 p-0 lh-1 ${name}">2</button></sup> Book one.</p><button type="button" class="btn btn-body ${name}">Book a slot</button></div>`,
+						`<div style="padding: 40px"><p>Slots open at noon.<sup><button type="button" class="btn btn-link border-0 p-0 lh-1 ${name}" style="font-size: 0.75rem">2</button></sup> Book one.</p><button type="button" class="btn btn-body ${name}">Book a slot</button></div>`,
 				)
 				.join(''),
 		)

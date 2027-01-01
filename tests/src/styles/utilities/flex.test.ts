@@ -8,17 +8,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
-const CHIPS = [
-	'All',
-	'In transit',
-	'Delayed',
-	'At customs',
-	'Delivered',
-	'Returned',
-	'Held',
-	'Express',
-]
-	.map((label) => `<button type="button" class="btn btn-sm btn-secondary">${label}</button>`)
+const CHIPS = ['All', 'Held', 'Delayed', 'Express']
+	.map(
+		(label) =>
+			`<button type="button" class="btn btn-sm btn-secondary" style="inline-size: 92px">${label}</button>`,
+	)
 	.join('')
 
 describe('flex utilities', () => {
